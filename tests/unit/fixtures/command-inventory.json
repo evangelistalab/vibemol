@@ -689,6 +689,26 @@
     "target": "VibeMolVectors.clear"
   },
   {
+    "id": "vectors.hide",
+    "title": "Hide selected or all vector sets and free arrows",
+    "params": {
+      "type": "object",
+      "properties": {
+        "names": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "mutates": true,
+    "target": "vmVectorDisplay.request"
+  },
+  {
     "id": "vectors.list",
     "title": "List atom vector sets and free arrows",
     "params": {
@@ -830,6 +850,26 @@
     },
     "mutates": true,
     "target": "VibeMolVectors.setAtoms"
+  },
+  {
+    "id": "vectors.show",
+    "title": "Show selected or all vector sets and free arrows",
+    "params": {
+      "type": "object",
+      "properties": {
+        "names": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "mutates": true,
+    "target": "vmVectorDisplay.request"
   },
   {
     "id": "view.set",

@@ -630,6 +630,18 @@ def step3b_command_cases(page):
     check('vectors.setAtoms applied scale', accepted('vectors.setAtoms', atoms)['sets'][0]['scale'], 0.5)
     check('vectors.setArrow applied scale', accepted('vectors.setArrow', arrow)['sets'][1]['scale'], 2)
     before = accepted('vectors.list')
+    check('new sets are visible', [row['visible'] for row in before['sets']], [True, True])
+    subset = {'names': ['forces']}
+    hidden = {**before, 'sets': [{**before['sets'][0], 'visible': False}, before['sets'][1]]}
+    check('hide subset readback', accepted('vectors.hide', subset), hidden)
+    check('hide subset is idempotent', accepted('vectors.hide', subset), hidden)
+    refusal('vectors.show', {'names': ['forces', 'missing']}, 'invalid-params', 'names')
+    refusal('vectors.hide', {'names': []}, 'invalid-params', '$.names')
+    check('visibility refusals are atomic', accepted('vectors.list'), hidden)
+    check('show subset readback', accepted('vectors.show', subset), before)
+    check('hide all readback', accepted('vectors.hide'),
+          {**before, 'sets': [{**row, 'visible': False} for row in before['sets']]})
+    check('show all readback', accepted('vectors.show'), before)
     for command, request, field in (
         ('vectors.setAtoms', {**atoms, 'scale':1}, 'scale'),
         ('vectors.setAtoms', {**atoms, 'atomicNumbers':[1,8,1]}, 'atomicNumbers'),

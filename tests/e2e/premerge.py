@@ -1488,9 +1488,10 @@ def commands(page, dialogs):
 
 STEP3B_COMMAND_COMPLETION = {
     'commands': ['orbitals.configure', 'orbitals.hide', 'orbitals.list', 'orbitals.show',
-                 'vectors.clear', 'vectors.list', 'vectors.remove', 'vectors.setArrow', 'vectors.setAtoms',
+                 'vectors.clear', 'vectors.hide', 'vectors.list', 'vectors.remove', 'vectors.setArrow',
+                 'vectors.setAtoms', 'vectors.show',
                  'view.set', 'view.setMode', 'view.snapshot'],
-    'successes': 32, 'rejections': 31, 'errorCodes': ['failed', 'invalid-params', 'not-available'],
+    'successes': 38, 'rejections': 33, 'errorCodes': ['failed', 'invalid-params', 'not-available'],
 }
 
 

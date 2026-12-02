@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { loadGlobalModules } from './load-global-module.mjs';
+import { evaluateInContext, loadGlobalModules } from './load-global-module.mjs';
 
-const scripts = ['assets/app/js/command-registry.js', 'assets/app/js/commands.js'];
+const scripts = ['assets/app/js/vectors-model.js', 'assets/app/js/command-registry.js', 'assets/app/js/commands.js'];
 const inventory = JSON.parse(readFileSync(new URL('./fixtures/command-inventory.json', import.meta.url), 'utf8'));
 const plain = value => structuredClone(value);
 const success = value => ({ ok: true, value });
@@ -203,4 +203,26 @@ test('Step 3b hidden orbital surfaces retain the exact command error envelope', 
   });
   assert.deepEqual(plain(await commands.run('orbitals.show', { indices: [1] })), { ok: false, error });
   assert.deepEqual(plain(await commands.run('orbitals.configure', { iso: 0.04 })), { ok: false, error });
+});
+
+test('vector visibility commands use private dispatch and validate the optional selection', async () => {
+  const { commands, host } = fixture();
+  const calls = [];
+  host.visibilityCallback = (...args) => {
+    calls.push(args);
+    return success({ sets: [] });
+  };
+  evaluateInContext(host, 'vmVectorDisplay.connect(visibilityCallback)');
+  assert.equal(Object.hasOwn(host, 'vmVectorDisplay'), false);
+  for (const [id, params, expected] of [
+    ['vectors.hide', { names: ['forces'] }, false],
+    ['vectors.show', {}, true],
+  ]) {
+    assert.deepEqual(plain(await commands.run(id, params)), success({ sets: [] }));
+    assert.deepEqual(plain(calls.at(-1)), [params, expected]);
+  }
+  for (const params of [{ names: [] }, { names: 'forces' }, { names: [false] }, { visible: false }]) {
+    assert.equal((await commands.run('vectors.hide', params)).error.code, 'invalid-params');
+  }
+  assert.equal(calls.length, 2);
 });

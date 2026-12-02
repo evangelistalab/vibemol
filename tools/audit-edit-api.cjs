@@ -79,6 +79,30 @@ function requireDeletedBinding(ast, name) {
   ReferencedIdentifier(p){assert.notEqual(p.node.name,name,name+' is still referenced');},
  });
 }
+const privateProductChanges = [
+      'statement:tutorialConnection','statement:bindTransformShortcut','isEditTargetHidden','prepareOutlinerEditTarget',
+      'statement:metalGrowPreview','beginCatalogMetalDrag','finishCatalogMetalDrag','showMetalBuildPressSites',
+      'applyCatalogLigandAtMetal','attachCatalogDonorAtPointer','buildXyzVectorArrows','commitAtomAtHaloGhost','describeMetalLigandMoves',
+      'getBuildMetalLigandType','getDisplayedMetalBondStyle','getOpenMetalPlacement',
+      'selectMetalBuildAnchor','setSelectedAtomFormalCharge','updateGrowPlacementPreview',
+      'rejectTrajectoryStructureEdit','statement:trajectoryEditHint',
+      'resetAppOptions','resetSceneDisplayOptions','resetVisualizationOptions','statement:defaultAppOptions',
+      'syncMoldenOccupationDividers',
+      'cloneVectorState','vectorStatesEqual','transformVectorState','applyQuaternionVectorTransform',
+      'syncTransformedAtomArrows','prepareCoordinationLigandMoves',
+      'applyCoordinationLigandVectors','refreshCoordinationGeometryPresentation',
+      'step3bRequest','step3bRequireIdle','readProductMode','setProductMode','requireProductOrbitalSurfaces',
+      'moldenProductSource','listProductOrbitals',
+      'validateMoldenProductIndices','moldenProductLayers','readVisibleMoldenProductIndices','setMoldenProductLayerVisibility',
+      'presentMoldenProductSelection','showProductOrbitals','hideProductOrbitals','configureProductOrbitals',
+      'applyMoldenProductAppearance','setProductView','readViewportPng','paintSnapshotFrame',
+      'captureViewportPng','snapshotProductView',
+      'buildFreeArrowDisplay','vectorProductTarget','readVectorProductTarget','listProductVectors',
+      'applyVectorProductState','changeProductVectors','validateVectorProductPlan','setProductAtomVectors',
+      'setProductFreeArrow','removeProductVectors','clearProductVectors',
+      'refreshProductVectorDisplay','statement:setProductVectorVisibility',
+];
+
 function additiveApp(source, baseline, testingChanges={}, productChanges={}, legacyStatementRemovals={}) {
  const api=surface(source),old=surface(baseline,{requireProduct:false});
  const hash=s=>require('node:crypto').createHash('sha256').update(s).digest('hex');
@@ -173,28 +197,7 @@ function additiveApp(source, baseline, testingChanges={}, productChanges={}, leg
    assert.equal(hash(code),change.after,name+' changed product fingerprint');
    assert(!appliedProductChanges.has(name),'Product change must occur once');appliedProductChanges.add(name);
    if(change.before===null) {
-    assert([
-      'statement:tutorialConnection','statement:bindTransformShortcut','isEditTargetHidden','prepareOutlinerEditTarget',
-      'statement:metalGrowPreview','beginCatalogMetalDrag','finishCatalogMetalDrag','showMetalBuildPressSites',
-      'applyCatalogLigandAtMetal','attachCatalogDonorAtPointer','buildXyzVectorArrows','commitAtomAtHaloGhost','describeMetalLigandMoves',
-      'getBuildMetalLigandType','getDisplayedMetalBondStyle','getOpenMetalPlacement',
-      'selectMetalBuildAnchor','setSelectedAtomFormalCharge','updateGrowPlacementPreview',
-      'rejectTrajectoryStructureEdit','statement:trajectoryEditHint',
-      'resetAppOptions','resetSceneDisplayOptions','resetVisualizationOptions','statement:defaultAppOptions',
-      'syncMoldenOccupationDividers',
-      'cloneVectorState','vectorStatesEqual','transformVectorState','applyQuaternionVectorTransform',
-      'syncTransformedAtomArrows','prepareCoordinationLigandMoves',
-      'applyCoordinationLigandVectors','refreshCoordinationGeometryPresentation',
-      'step3bRequest','step3bRequireIdle','readProductMode','setProductMode','requireProductOrbitalSurfaces',
-      'moldenProductSource','listProductOrbitals',
-      'validateMoldenProductIndices','moldenProductLayers','readVisibleMoldenProductIndices','setMoldenProductLayerVisibility',
-      'presentMoldenProductSelection','showProductOrbitals','hideProductOrbitals','configureProductOrbitals',
-      'applyMoldenProductAppearance','setProductView','readViewportPng','paintSnapshotFrame',
-      'captureViewportPng','snapshotProductView',
-      'buildFreeArrowDisplay','vectorProductTarget','readVectorProductTarget','listProductVectors',
-      'applyVectorProductState','changeProductVectors','validateVectorProductPlan','setProductAtomVectors',
-      'setProductFreeArrow','removeProductVectors','clearProductVectors',
-    ].includes(name),
+    assert(privateProductChanges.includes(name),
      'Only the enumerated private product statements may be added');
     assert(!previousFunctions.has(name),'A new function may not replace a legacy statement');
    } else {
@@ -349,7 +352,7 @@ function recordProductChanges(root, source, contract, pinned, names, reason, {un
  for(const name of targets) {
   const prior=Object.hasOwn(pinned.productChanges,name)?pinned.productChanges[name]:undefined;
   const deleting=deletions.includes(name), originalNodes=namedAppStatement(baseStatements,name);
-  const originalCount=prior?.before===null&&!deleting?0:1;
+  const originalCount=!deleting&&(prior?.before===null||(!originalNodes.length&&privateProductChanges.includes(name)))?0:1;
   assert.equal(originalNodes.length,originalCount,name+' original target must resolve in baseCommit');
   const original=originalNodes[0];
   const before=original?hash(baseSource.slice(original.start,original.end)):null;

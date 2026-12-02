@@ -1,3 +1,4 @@
+/* global vmVectorDisplay */
 (function () {
   // Pure private storage precedes even function-reference guards below.
   const scientificBufferOwner = createScientificBufferOwner();
@@ -4904,9 +4905,9 @@
   }
 
   // Share the shaft, head and outline resources across each arrow group.
-  function buildXyzVectorArrows(vectors, freeItems = []) {
+  function buildXyzVectorArrows(vectors, freeItems = [], hidden = []) {
     const sets = vectors?.sets || [];
-    if (!sets.length && !freeItems.length) return null;
+    if (!sets.some(set => !hidden.includes(set.name)) && !freeItems.length) return null;
     const shaft = new THREE.CylinderGeometry(1, 1, 1, 12);
     const head = new THREE.ConeGeometry(1, 1, 12);
     const outline = new THREE.MeshBasicMaterial({ color: 0x292d32, side: THREE.BackSide });
@@ -4951,8 +4952,9 @@
     return {
       addToAtom(mesh, atomId, atomScale) {
         if (!Object.hasOwn(vectors.byAtomId, atomId)) return;
-        vectors.byAtomId[atomId].forEach((components, index) =>
-          appendArrow(mesh, components, sets[index], materials[index], atomScale));
+        vectors.byAtomId[atomId].forEach((components, index) => {
+          if (!hidden.includes(sets[index].name)) appendArrow(mesh, components, sets[index], materials[index], atomScale);
+        });
       },
       addToStructure(group, center) {
         freeItems.forEach((arrow, index) => appendArrow(group, arrow.vector, arrow,
@@ -4966,7 +4968,7 @@
   }
 
   function buildFreeArrowDisplay(vol) {
-    const items = vol?.arrows?.items;
+    const items = vol.arrows?.items.filter(arrow => !vmVectorDisplay.hidden(vol).includes(arrow.name));
     if (!items?.length) return;
     const center = computeMassProperties(vol);
     const units = vol.units === 'angstrom' ? 1 : BOHR_TO_ANG;
@@ -4990,7 +4992,7 @@
    */
   function buildAtoms(vol, display = getMoleculeDisplay()) {
     const group = new THREE.Group();
-    const vectors = buildXyzVectorArrows(vol.xyzVectors);
+    const vectors = buildXyzVectorArrows(vol.xyzVectors, [], vmVectorDisplay.hidden(vol));
     const profile = getMoleculeStyleProfile();
     const hasRelativeOutline = appearanceState.effects.atomOutlineFraction > 0;
     const usesOutline = hasRelativeOutline || appearanceState.effects.outlineWidth > 0;
@@ -34233,8 +34235,7 @@
   window.VibeMolOrbitals=Object.freeze({list:orbitalProductApi.list,show:orbitalProductApi.show,hide:orbitalProductApi.hide,configure:orbitalProductApi.configure,setView:orbitalProductApi.setView,setMode:orbitalProductApi.setMode,snapshot:orbitalProductApi.snapshot});
 
 
-  function vectorProductTarget() {
-    const record = getFocusedScene()?.moleculeRecord;
+  function vectorProductTarget(record = getFocusedScene()?.moleculeRecord) {
     const source = sceneSources.getSources().find(item => item.record === record);
     if (!record?.vol?.atoms?.length || !source) {
       editApiFault('not-available', 'structure', null, 'structure with atoms', 'There is no active structure with atoms.');
@@ -34253,8 +34254,9 @@
     });
   }
 
-  function applyVectorProductState(record, afterVectors, beforeVectors) {
+  function applyVectorProductState(record, afterVectors, beforeVectors, reveal) {
     window.VibeMolVectorsModel.restore(record.vol, afterVectors);
+    if (reveal !== undefined) vmVectorDisplay.setVisible(record.vol, [reveal], true);
     if (beforeVectors !== undefined && volumes.includes(record)) {
       const atoms = cloneAtomsSnapshot(record.vol);
       // Vector-only history leaves coordinates, including live trajectory frames, untouched.
@@ -34265,25 +34267,32 @@
         redo() { return applyVectorProductState(record, afterVectors); },
       });
     }
-    rebuildAppearanceMolecules();
-    markSessionChanged();
+    refreshProductVectorDisplay();
     return true;
   }
 
-  function changeProductVectors(input, fields, plan) {
+  function refreshProductVectorDisplay(changed = true) {
+    if (changed) rebuildAppearanceMolecules();
+    markSessionChanged();
+  }
+
+  function changeProductVectors(input, fields, plan, reveal = false, record) {
     return editApiCall(() => {
       step3bRequest(input, fields);
-      const target = vectorProductTarget();
+      const target = vectorProductTarget(record);
       step3bRequireIdle();
       const vol = target.record.vol;
       const requested = validateVectorProductPlan(plan, vol, input);
       const before = cloneVectorState(vol) ?? {};
       const after = cloneVectorState(requested) ?? {};
+      const name = reveal ? input.name.trim() : undefined;
       if (!vectorStatesEqual(before, after)) {
         if (addAtomOperatorSession || Object.values(editApiPointerInterlocks()).some(Boolean)) {
           editApiFault('not-available', 'interactions', 'busy', 'idle', 'Finish the current edit before changing vectors.');
         }
-        applyVectorProductState(target.record, after, before);
+        applyVectorProductState(target.record, after, before, name);
+      } else if (name !== undefined && vmVectorDisplay.setVisible(vol, [name], true)) {
+        refreshProductVectorDisplay();
       }
       return { value: readVectorProductTarget(target) };
     });
@@ -34300,12 +34309,12 @@
 
   function setProductAtomVectors(input = {}) {
     return changeProductVectors(input, ['name', 'color', 'values', 'scale', 'maxLength', 'atomicNumbers'],
-      (vol, request) => window.VibeMolVectorsModel.atomSetPlan(vol, request));
+      (vol, request) => window.VibeMolVectorsModel.atomSetPlan(vol, request), true);
   }
 
   function setProductFreeArrow(input = {}) {
     return changeProductVectors(input, ['name', 'color', 'vector', 'scale', 'length', 'anchor', 'origin', 'heads'],
-      (vol, request) => window.VibeMolVectorsModel.arrowPlan(vol, request));
+      (vol, request) => window.VibeMolVectorsModel.arrowPlan(vol, request), true);
   }
 
   function removeProductVectors(input = {}) {
@@ -34315,6 +34324,17 @@
   function clearProductVectors(input = {}) {
     return changeProductVectors(input, [], () => ({}));
   }
+
+  const setProductVectorVisibility = vmVectorDisplay.connect(function setProductVectorVisibility(input, visible, record) {
+    return editApiCall(() => {
+      step3bRequest(input, ['names']);
+      const target = vectorProductTarget(record);
+      const changed = validateVectorProductPlan((vol, request) => vmVectorDisplay.setVisible(vol, request.names, visible),
+        target.record.vol, input);
+      refreshProductVectorDisplay(changed);
+      return { value: readVectorProductTarget(target) };
+    });
+  });
 
   const vectorProductApi = Object.freeze({
     list: listProductVectors, setAtoms: setProductAtomVectors, setArrow: setProductFreeArrow,

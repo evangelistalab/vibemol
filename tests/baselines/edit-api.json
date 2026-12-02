@@ -1419,8 +1419,8 @@
     },
     "buildXyzVectorArrows": {
       "before": null,
-      "after": "5603282d33b75c1c97294e816df1ce375c05aa61a2f8d4871aca97655354e692",
-      "reason": "Render free arrows with the shared vector-arrow geometry (Step 3b).",
+      "after": "bf1fb3f7fcaddc6d9a1defb60ed4ed151236013b7b90b53156d809bd07739104",
+      "reason": "Represent vector visibility separately from vector data, and apply it through the shared command and rendering paths (0.10.19).",
       "units": [
         {
           "file": "app.js",
@@ -1434,8 +1434,8 @@
     },
     "buildAtoms": {
       "before": "c745f98cb0213344c92caefb02d46c9c3ac911601ae48816413fedfd00767ae8",
-      "after": "d98286b3d605f70e464f7b3779c910aa4d746fc284e19488f54da4e2322ae8e9",
-      "reason": "Render XYZ vector fields with the molecule.",
+      "after": "60522503404576042ea5ddca6bd95cda40fa8415fd6c826a39a3af13e28f2f1b",
+      "reason": "Represent vector visibility separately from vector data, and apply it through the shared command and rendering paths (0.10.19).",
       "units": []
     },
     "buildBonds": {
@@ -2989,8 +2989,8 @@
     },
     "vectorProductTarget": {
       "before": null,
-      "after": "b34cbd3d5bf1da2b5dea6b470f1d5e1e4c56e28b78f5ce141ab69d3115d1c49b",
-      "reason": "Construct the VibeMolOrbitals and VibeMolVectors product APIs (Step 3b).",
+      "after": "5e5c659a892a0f0f5c42a3e9bd7d7fe2e9d4b50c33f99dea714bc53b25266a02",
+      "reason": "Represent vector visibility separately from vector data, and apply it through the shared command and rendering paths (0.10.19).",
       "units": [
         {
           "file": "app.js",
@@ -3037,18 +3037,17 @@
     },
     "applyVectorProductState": {
       "before": null,
-      "after": "c423ef98d7398da194a4d7be0b7e358666b1167e58cbf080f5a3b097279101a0",
-      "reason": "Make vector commands Undo steps so restores never overwrite newer vector state (Step 3b review).",
+      "after": "bec22ef142dac88f21514fbd8097d009d0851fb6db21679b5d9460c2a8ee9691",
+      "reason": "Represent vector visibility separately from vector data, and apply it through the shared command and rendering paths (0.10.19).",
       "units": [
         {
           "file": "app.js",
           "name": "applyVectorProductState",
-          "count": 5,
+          "count": 4,
           "inputs": [
             "cloneAtomsSnapshot",
             "editState",
-            "markSessionChanged",
-            "rebuildAppearanceMolecules",
+            "refreshProductVectorDisplay",
             "volumes"
           ]
         }
@@ -3056,13 +3055,13 @@
     },
     "changeProductVectors": {
       "before": null,
-      "after": "5dca885626cea98fe9bc98a4e2b8f20ba12fbf653c901272c920e4d036ca9fd1",
-      "reason": "Make vector commands Undo steps so restores never overwrite newer vector state (Step 3b review).",
+      "after": "4bbc93ed41ce9f536ed12aa5feb450a155892116e35ff998a710fe997694dd47",
+      "reason": "Represent vector visibility separately from vector data, and apply it through the shared command and rendering paths (0.10.19).",
       "units": [
         {
           "file": "app.js",
           "name": "changeProductVectors",
-          "count": 12,
+          "count": 13,
           "inputs": [
             "addAtomOperatorSession",
             "applyVectorProductState",
@@ -3071,6 +3070,7 @@
             "editApiFault",
             "editApiPointerInterlocks",
             "readVectorProductTarget",
+            "refreshProductVectorDisplay",
             "step3bRequest",
             "step3bRequireIdle",
             "validateVectorProductPlan",
@@ -3100,8 +3100,8 @@
     },
     "setProductAtomVectors": {
       "before": null,
-      "after": "852fbac05bbe1f9ccf69fb25d34d249bdf3800b984a0f0094989f248db5e8a75",
-      "reason": "Construct the VibeMolOrbitals and VibeMolVectors product APIs (Step 3b).",
+      "after": "7647994597b325bfeb8e45cba13d68a10ec7fd43151aaebfc9d629991ef07d66",
+      "reason": "Represent vector visibility separately from vector data, and apply it through the shared command and rendering paths (0.10.19).",
       "units": [
         {
           "file": "app.js",
@@ -3115,8 +3115,8 @@
     },
     "setProductFreeArrow": {
       "before": null,
-      "after": "bb638e19fe18790b190cc3cb88319519ed3c2e0ce0c85a74c07ce4f36e527992",
-      "reason": "Construct the VibeMolOrbitals and VibeMolVectors product APIs (Step 3b).",
+      "after": "8be41876c95d5ea9ed9f0e433a23aaf5ea7d361e32f0367803bca99f731bbbe8",
+      "reason": "Represent vector visibility separately from vector data, and apply it through the shared command and rendering paths (0.10.19).",
       "units": [
         {
           "file": "app.js",
@@ -3160,8 +3160,8 @@
     },
     "buildFreeArrowDisplay": {
       "before": null,
-      "after": "b7e216a57a813d2a787072dc7f6cdc85d1338c79532700d82d50fcc1959a07ce",
-      "reason": "Render free arrows with the shared vector-arrow geometry (Step 3b).",
+      "after": "9541cd1146c424745ecf0c2046a50bb2d218d54cbe08a8474903486fbe5edd82",
+      "reason": "Represent vector visibility separately from vector data, and apply it through the shared command and rendering paths (0.10.19).",
       "units": [
         {
           "file": "app.js",
@@ -3301,6 +3301,28 @@
       "before": "79d08fd805434e11039f121aa2d806ed060557ed6cbf2398e86aa9b0b96e16f0",
       "after": null,
       "reason": "Move the camera only on new content or explicit user actions (0.10.17)",
+      "units": []
+    },
+    "refreshProductVectorDisplay": {
+      "before": null,
+      "after": "03862401d4b1179d822e45e4bf1e9c9bfcac2a7685451565e8d4644b392c80cf",
+      "reason": "Represent vector visibility separately from vector data, and apply it through the shared command and rendering paths (0.10.19).",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "refreshProductVectorDisplay",
+          "count": 2,
+          "inputs": [
+            "markSessionChanged",
+            "rebuildAppearanceMolecules"
+          ]
+        }
+      ]
+    },
+    "statement:setProductVectorVisibility": {
+      "before": null,
+      "after": "8485c89eb131d0bc31a1fa405c1902598853a637c00c3c7d89cc57bdfa6749ef",
+      "reason": "Represent vector visibility separately from vector data, and apply it through the shared command and rendering paths (0.10.19).",
       "units": []
     }
   },

@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { loadGlobalModule } from './load-global-module.mjs';
+import { evaluateInContext, loadGlobalModule } from './load-global-module.mjs';
 
-const model = loadGlobalModule('assets/app/js/vectors-model.js', { globals: { structuredClone } }).VibeMolVectorsModel;
+const host = loadGlobalModule('assets/app/js/vectors-model.js', { globals: { structuredClone } });
+const model = host.VibeMolVectorsModel;
+const display = evaluateInContext(host, 'vmVectorDisplay');
 const vol = { atoms: [{ id: 'a', Z: 8 }, { id: 'b', Z: 1 }] };
 const plain = value => structuredClone(value);
 const input = { name: 'forces', color: '#4400FF', values: [[0, 0, 0], [0.25, -0, 0]],
@@ -131,4 +133,35 @@ test('restore does not alias the input sets, vector components or arrow origins'
   record.arrows.items[0].vector[0] = 3;
   assert.equal(state.xyzVectors.byAtomId.b[0][0], 0.25);
   assert.equal(state.arrows.items[0].vector[0], 1);
+});
+
+test('visibility is atomic and independent of the vector data', () => {
+  const state = savedVectors();
+  const record = { ...vol, ...state };
+  const visibility = () => plain(model.describe(record).sets.map(set => [set.name, set.visible]));
+  assert.deepEqual(visibility(), [['forces', true], ['transition', true]]);
+  assert.equal(display.setVisible(record, ['forces'], false), true);
+  assert.equal(display.setVisible(record, ['forces'], false), false);
+  assert.throws(() => display.setVisible(record, ['forces', 'typo'], true), error => error.field === 'names');
+  assert.deepEqual(visibility(), [['forces', false], ['transition', true]]);
+  assert.deepEqual(plain(record.vectorDisplay), { hidden: ['forces'] });
+  assert.equal(record.xyzVectors, state.xyzVectors);
+  assert.equal(record.arrows, state.arrows);
+  assert.equal(display.setVisible(record, undefined, false), true);
+  assert.deepEqual(visibility(), [['forces', false], ['transition', false]]);
+  assert.equal(display.setVisible(record, undefined, true), true);
+  assert.deepEqual(visibility(), [['forces', true], ['transition', true]]);
+  assert.equal(Object.hasOwn(record, 'vectorDisplay'), false);
+});
+
+test('restoring vector data prunes only missing visibility names and restores removed sets visible', () => {
+  const state = savedVectors();
+  const record = { ...vol, ...state };
+  display.setVisible(record, undefined, false);
+  model.restore(record, { arrows: state.arrows });
+  assert.deepEqual(plain(record.vectorDisplay), { hidden: ['transition'] });
+  model.restore(record, state);
+  assert.deepEqual(plain(model.describe(record).sets.map(set => set.visible)), [true, false]);
+  model.restore(record, {});
+  assert.equal(Object.hasOwn(record, 'vectorDisplay'), false);
 });

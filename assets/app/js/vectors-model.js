@@ -1,3 +1,62 @@
+/* exported vmVectorDisplay */
+const vmVectorDisplay = (function () {
+  'use strict';
+
+  let handler;
+
+  function names(vol) {
+    return [...(vol.xyzVectors?.sets || []), ...(vol.arrows?.items || [])].map(item => item.name);
+  }
+
+  function hidden(vol) {
+    return vol.vectorDisplay?.hidden || [];
+  }
+
+  function saveHidden(vol, next) {
+    const before = hidden(vol);
+    const ordered = names(vol).filter(name => next.has(name));
+    if (ordered.length === before.length && ordered.every((name, index) => name === before[index])) return false;
+    if (ordered.length) vol.vectorDisplay = { hidden: ordered };
+    else delete vol.vectorDisplay;
+    return true;
+  }
+
+  function setVisible(vol, requested, visible) {
+    const all = names(vol);
+    if (requested !== undefined && (!Array.isArray(requested) || !requested.length
+        || ![...requested].every(name => all.includes(name)))) {
+      const error = new TypeError('Expected a nonempty list of existing vector set names.');
+      error.field = 'names';
+      throw error;
+    }
+    const next = new Set(hidden(vol));
+    for (const name of requested ?? all) {
+      if (visible) next.delete(name);
+      else next.add(name);
+    }
+    return saveHidden(vol, next);
+  }
+
+  function prune(vol) {
+    if (vol.vectorDisplay) saveHidden(vol, new Set(hidden(vol)));
+  }
+
+  // Bind the app's product handler for the command registry without expanding
+  // the window API. The callback runs only when a command is dispatched.
+  function connect(callback) {
+    handler = callback;
+    return callback;
+  }
+
+  function request(input, visible) {
+    return handler?.(input, visible) ?? {
+      ok: false, error: { code: 'not-available', message: 'Vector display is unavailable.' },
+    };
+  }
+
+  return Object.freeze({ hidden, setVisible, prune, connect, request });
+})();
+
 (function (global) {
   'use strict';
 
@@ -48,13 +107,14 @@
   function describe(vol) {
     const atomSets = vol.xyzVectors?.sets || [];
     const arrowItems = vol.arrows?.items || [];
+    const hidden = new Set(vmVectorDisplay.hidden(vol));
     const sets = atomSets.map(({ name, color, scale }, index) => {
       const values = vol.atoms.map(atom => vol.xyzVectors.byAtomId[atom.id]?.[index]?.slice() || [0, 0, 0]);
       const longest = values.reduce((max, value) => Math.max(max, magnitude(value)), 0);
-      return { name, kind: 'atoms', color, scale, values, drawnMaxLengthAngstrom: scale * longest };
+      return { name, kind: 'atoms', color, scale, visible: !hidden.has(name), values, drawnMaxLengthAngstrom: scale * longest };
     });
     for (const arrow of arrowItems) {
-      sets.push({ ...arrow, kind: 'arrow', vector: arrow.vector.slice(),
+      sets.push({ ...arrow, kind: 'arrow', visible: !hidden.has(arrow.name), vector: arrow.vector.slice(),
         ...(arrow.origin ? { origin: arrow.origin.slice() } : {}),
         drawnMaxLengthAngstrom: arrow.scale * magnitude(arrow.vector) });
     }
@@ -182,6 +242,7 @@
       if (snapshot[key] === undefined) delete vol[key];
       else vol[key] = snapshot[key];
     }
+    vmVectorDisplay.prune(vol);
   }
 
   function transform(vol, before, indices, rotate, pivot, delta) {
