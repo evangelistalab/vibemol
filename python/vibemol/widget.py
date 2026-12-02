@@ -243,6 +243,14 @@ class Viewer(anywidget.AnyWidget):
             params.update(anchor="point", origin=list(origin))
         return self.run("vectors.setArrow", name=name, vector=list(vector), color=color, **_provided(params))
 
+    def show_vectors(self, names=None) -> CommandFuture:
+        """Show named vector sets and free arrows, or all when names is omitted."""
+        return self.run("vectors.show", **({} if names is None else {"names": list(names)}))
+
+    def hide_vectors(self, names=None) -> CommandFuture:
+        """Hide named vector sets and free arrows, or all when names is omitted."""
+        return self.run("vectors.hide", **({} if names is None else {"names": list(names)}))
+
     def remove_vectors(self, name) -> CommandFuture:
         """Remove one atom vector set or free arrow."""
         return self.run("vectors.remove", name=name)

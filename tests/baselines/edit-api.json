@@ -3130,8 +3130,8 @@
     },
     "removeProductVectors": {
       "before": null,
-      "after": "939d1be26ca58e24378909eac92c51b21a9c8b37b411d60d4dbbab51af3204ee",
-      "reason": "Construct the VibeMolOrbitals and VibeMolVectors product APIs (Step 3b).",
+      "after": "f3db3c302c6f564a3b844ffca429d7da8f8b2804503d8b13815938dbe68d8fab",
+      "reason": "Project vector rows in the outliner and use the shared product actions for visibility and removal (0.10.19).",
       "units": [
         {
           "file": "app.js",
@@ -3305,16 +3305,17 @@
     },
     "refreshProductVectorDisplay": {
       "before": null,
-      "after": "03862401d4b1179d822e45e4bf1e9c9bfcac2a7685451565e8d4644b392c80cf",
-      "reason": "Represent vector visibility separately from vector data, and apply it through the shared command and rendering paths (0.10.19).",
+      "after": "bfd0357ac1a15050d2f660a89e9d06f359ac8945e55ffffca01f4969d5749c51",
+      "reason": "Project vector rows in the outliner and use the shared product actions for visibility and removal (0.10.19).",
       "units": [
         {
           "file": "app.js",
           "name": "refreshProductVectorDisplay",
-          "count": 2,
+          "count": 3,
           "inputs": [
             "markSessionChanged",
-            "rebuildAppearanceMolecules"
+            "rebuildAppearanceMolecules",
+            "renderSceneOutliner"
           ]
         }
       ]
@@ -3323,6 +3324,12 @@
       "before": null,
       "after": "8485c89eb131d0bc31a1fa405c1902598853a637c00c3c7d89cc57bdfa6749ef",
       "reason": "Represent vector visibility separately from vector data, and apply it through the shared command and rendering paths (0.10.19).",
+      "units": []
+    },
+    "getSceneOutliner": {
+      "before": "62a1db30138e3c9899d5fcc472ef899919b4da21133ef442f6e53c5502989e9a",
+      "after": "324c02a90bf1376321dc1574555bb1549b63d0b7b04d46c0a652d1bd1fdf3a49",
+      "reason": "Project vector rows in the outliner and use the shared product actions for visibility and removal (0.10.19).",
       "units": []
     }
   },

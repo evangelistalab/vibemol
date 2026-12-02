@@ -2724,6 +2724,9 @@
       syncTrajectoryControls,
       toggleCubeLayerSelection,
       updateSidePanel,
+      vectorRows: record => vmVectorDisplay.rows(record?.vol),
+      setVectorVisibility: (record, input, visible) => setProductVectorVisibility(input, visible, record),
+      removeVector: (record, name) => removeProductVectors({ name }, record),
       validateArithmeticInputGrids,
       validateCrossSceneLayerMove,
       getCurrentMode: () => currentMode,
@@ -34272,8 +34275,12 @@
   }
 
   function refreshProductVectorDisplay(changed = true) {
-    if (changed) rebuildAppearanceMolecules();
-    markSessionChanged();
+    if (!changed) {
+      markSessionChanged();
+      return;
+    }
+    rebuildAppearanceMolecules();
+    renderSceneOutliner();
   }
 
   function changeProductVectors(input, fields, plan, reveal = false, record) {
@@ -34317,8 +34324,8 @@
       (vol, request) => window.VibeMolVectorsModel.arrowPlan(vol, request), true);
   }
 
-  function removeProductVectors(input = {}) {
-    return changeProductVectors(input, ['name'], (vol, request) => window.VibeMolVectorsModel.remove(vol, request));
+  function removeProductVectors(input = {}, record) {
+    return changeProductVectors(input, ['name'], (vol, request) => window.VibeMolVectorsModel.remove(vol, request), false, record);
   }
 
   function clearProductVectors(input = {}) {

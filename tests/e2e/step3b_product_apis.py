@@ -379,6 +379,106 @@ def check_vector_history_path(page, states):
             }, {'hint': f'{action}: {label}', 'state': expected})
 
 
+def vector_visibility_cases(page):
+    load_vector_water(page)
+    rows = page.locator('#sceneOutlinerBody .vm-outliner-row--vector')
+    check('no Vectors group without sets', rows.count(), 0)
+    atom_set = {'name': 'forces', 'color': '#AB2288', 'values': [[1, 0, 2], [0, 0, 0], [0, 0, 0]], 'scale': 1}
+    arrow = {'name': 'dipole', 'color': '#228844', 'vector': [0, 1, 0], 'scale': 1}
+    vector_history_command(page, 'setAtoms', atom_set)
+    visible = vector_history_command(page, 'setArrow', arrow)['sets']
+    check('Vectors rows follow command order', rows.locator('.vm-outliner-row__label').all_text_contents(),
+          ['Vectors', *[set_['name'] for set_ in visible]])
+    check('outliner kinds and swatches', rows.evaluate_all("""rows => rows.map(row => [
+        row.dataset.vectorKind, row.querySelector('.vm-outliner-row__vector-swatch')?.style.backgroundColor || null
+      ])"""), [['group', None], ['atoms', 'rgb(171, 34, 136)'], ['arrow', 'rgb(34, 136, 68)']])
+
+    def camera():
+        return page.evaluate('() => VibeMolTesting.getCameraSnapshot()')
+
+    def png():
+        return sha256(b64decode(value(page, 'snapshot', {'width': 320, 'height': 230})['dataBase64'])).hexdigest()
+
+    def list_visibility():
+        return [set_['visible'] for set_ in vector_history_command(page, 'list')['sets']]
+
+    value(page, 'setView', {'axis': '+y'})
+    initial_camera = camera()
+
+    def check_camera(action):
+        actual = camera()
+        compared = dict(actual=actual, expected=initial_camera)
+        print('[vector-camera] ' + json.dumps(compared), flush=True)
+        for key in ('mode', 'controlsEnabled'):
+            check(action + ' ' + key, actual[key], initial_camera[key])
+        for key in ('camera', 'target', 'up'):
+            check(action + ' ' + key, [numbers_close(actual[key][axis], initial_camera[key][axis])
+                                       for axis in 'xyz'], [True] * 3)
+
+    initial_png = png()
+    rows.get_by_role('button', name='Hide forces', exact=True).click()
+    check('native eye updates list and leaves group visible',
+          [list_visibility(), rows.get_by_role('button', name='Hide Vectors', exact=True).count()], [[False, True], 1])
+    hidden_png = png()
+    rows.get_by_text('forces', exact=True).click()
+    check('clicking a vector label leaves display alone', list_visibility(), [False, True])
+    check_camera('hide and row click preserve the camera')
+
+    vector_history_command(page, 'hide')
+    check('all hidden from command updates group eye',
+          [list_visibility(), rows.get_by_role('button', name='Show Vectors', exact=True).count()], [[False, False], 1])
+    rows.get_by_role('button', name='Show Vectors', exact=True).click()
+    check('group eye shows both sets', list_visibility(), [True, True])
+    rows.get_by_role('button', name='Hide Vectors', exact=True).click()
+    check('group eye hides both sets', list_visibility(), [False, False])
+    vector_history_command(page, 'show')
+    check('showing all reproduces the original PNG', png(), initial_png)
+
+    vector_history_command(page, 'hide', {'names': ['forces']})
+    check('same data set again becomes visible', vector_history_command(page, 'setAtoms', atom_set)['sets'], visible)
+    rows.get_by_role('button', name='Remove forces', exact=True).click()
+    check('hiding a set renders exactly like removing it', png(), hidden_png)
+    check('removing an atom set leaves the remaining arrow unchanged',
+          vector_history_command(page, 'list')['sets'], visible[1:])
+    check_camera('show, hide, and removal preserve the camera')
+
+    check('enter Edit for vector display history', page.evaluate('() => VibeMolEdit.enter()')['ok'], True)
+    page.locator('#canvas').focus()
+    page.keyboard.press('ControlOrMeta+z')
+    check('row removal is one Undo step and restores visibility',
+          [page.locator('#hint .vm-edit-tool-status').text_content(), list_visibility()],
+          ['Undo: Vectors', [True, True]])
+    vector_history_command(page, 'hide', {'names': ['forces']})
+    page.keyboard.press('ControlOrMeta+z')
+    check('Undo after hide removes the previous data change', vector_history_command(page, 'list')['sets'],
+          [{**visible[0], 'visible': False}])
+
+    before = vector_history_snapshot(page)
+    translated = page.evaluate("""() => {
+      const selector = VibeMolEdit.resolveSelection({kind:'all'});
+      return selector.ok ? VibeMolEdit.translate(selector.value, [1, 2, 3]) : selector;
+    }""")
+    check('translate while hidden succeeds', translated.get('ok'), True)
+    after = vector_history_snapshot(page)
+    check('hidden atom vectors retain components through translation', after['vectors'], before['vectors'])
+    check('translation moved atoms while their vectors were hidden', after['atoms'] != before['atoms'], True)
+    page.keyboard.press('p')
+    rotated = vector_history_snapshot(page)
+    check('hidden atom vectors rotate with their atoms',
+          [rotated['atoms'] != after['atoms'], rotated['vectors'] != after['vectors'], list_visibility()],
+          [True, True, [False]])
+    hidden = page.evaluate('() => VibeMolSession.exportText()')
+    imported = page.evaluate('text => VibeMolSession.importText(text)', hidden)
+    check('saved hidden vector session restores successfully', imported.get('ok'), True)
+    check('hidden names survive session import', vector_session_volume(page).get('vectorDisplay'), {'hidden': ['forces']})
+    check('show returns the transformed components',
+          vector_history_command(page, 'show')['sets'][0]['values'],
+          [rotated['vectors']['xyzVectors']['byAtomId'][atom['id']][0] for atom in rotated['atoms']])
+    check('all-visible session omits vectorDisplay', 'vectorDisplay' in vector_session_volume(page), False)
+    vector_history_command(page, 'clear')
+    check('removing the last set removes the Vectors group', rows.count(), 0)
+
+
 def vector_history_cases(page):
     load_vector_water(page)
     check('enter Edit for vector history', page.evaluate('() => VibeMolEdit.enter()')['ok'], True)
@@ -698,6 +798,7 @@ def step3b_command_cases(page):
           ['89504e470d0a1a0a',240,200])
     refusal('view.snapshot', {'width':32,'height':32}, 'failed', 'snapshot', encode_failure=True)
     vector_history_cases(page)
+    vector_visibility_cases(page)
 
     page.goto(urljoin(page.url, '?workspaceLab=0'), wait_until='domcontentloaded')
     page.wait_for_function('() => !!window.VibeMolCommands')

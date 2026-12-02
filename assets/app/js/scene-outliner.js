@@ -63,6 +63,9 @@
       syncTrajectoryControls,
       toggleCubeLayerSelection,
       updateSidePanel,
+      vectorRows,
+      setVectorVisibility,
+      removeVector,
       validateArithmeticInputGrids,
       validateCrossSceneLayerMove,
       getCurrentMode,
@@ -777,7 +780,79 @@
         for (const layer of roots) {
           renderOutlinerLayer(scene, layer, 1, activeLayer);
         }
+        renderOutlinerVectors(scene);
       }
+    }
+
+    function renderOutlinerVectors(scene) {
+      const record = scene.moleculeRecord;
+      const sets = vectorRows(record);
+      if (!sets.length) return;
+      const anyVisible = sets.some(set => set.visible);
+      sceneOutlinerBodyEl.appendChild(buildVectorRow({
+        name: 'Vectors', kind: 'group', visible: anyVisible,
+        toggle: () => setVectorVisibility(record, {}, !anyVisible),
+      }));
+      for (const set of sets) {
+        sceneOutlinerBodyEl.appendChild(buildVectorRow({
+          ...set,
+          toggle: () => setVectorVisibility(record, { names: [set.name] }, !set.visible),
+          remove: () => removeVector(record, set.name),
+        }));
+      }
+    }
+
+    function buildVectorRow({ name, kind, visible, color, toggle, remove }) {
+      const row = document.createElement('div');
+      row.className = 'vm-outliner-row vm-outliner-row--vector';
+      row.dataset.vectorKind = kind;
+      const isGroup = kind === 'group';
+      const depth = isGroup ? 1 : 2;
+      row.dataset.depth = depth;
+      row.style.setProperty('--vm-outliner-indent', `${depth * 16}px`);
+      row.setAttribute('role', 'treeitem');
+      row.setAttribute('aria-selected', 'false');
+      row.classList.toggle('is-group', isGroup);
+      row.classList.toggle('is-hidden', !visible);
+      const spacer = document.createElement('span');
+      const eye = document.createElement('button');
+      eye.type = 'button';
+      eye.className = 'vm-outliner-row__eye material-symbols-rounded';
+      eye.classList.toggle('is-off', !visible);
+      eye.textContent = visible ? 'visibility' : 'visibility_off';
+      eye.setAttribute('aria-label', `${visible ? 'Hide' : 'Show'} ${name}`);
+      eye.addEventListener('click', () => {
+        const result = toggle();
+        if (!result.ok) setHintMessage(result.error.message, 2300);
+      });
+      const icon = document.createElement('span');
+      icon.className = 'vm-outliner-row__icon material-symbols-rounded';
+      icon.textContent = isGroup ? 'folder' : kind === 'atoms' ? 'scatter_plot' : 'north_east';
+      icon.setAttribute('aria-hidden', 'true');
+      const label = document.createElement('span');
+      label.className = 'vm-outliner-row__label';
+      if (color) {
+        const swatch = document.createElement('span');
+        swatch.className = 'vm-outliner-row__vector-swatch';
+        swatch.style.backgroundColor = color;
+        swatch.setAttribute('aria-hidden', 'true');
+        label.append(swatch);
+      }
+      label.append(name);
+      row.append(spacer, eye, icon, label);
+      if (remove) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'vm-outliner-row__vector-remove material-symbols-rounded';
+        button.textContent = 'close';
+        button.setAttribute('aria-label', `Remove ${name}`);
+        button.addEventListener('click', () => {
+          const result = remove();
+          if (!result.ok) setHintMessage(result.error.message, 2300);
+        });
+        row.append(button);
+      }
+      return row;
     }
 
     function renderOutlinerLayer(scene, layer, depth, activeLayer) {

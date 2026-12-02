@@ -21,6 +21,14 @@ const vmVectorDisplay = (function () {
     return true;
   }
 
+  function rows(vol) {
+    if (!vol) return [];
+    const hiddenNames = new Set(hidden(vol));
+    const describeRow = kind => ({ name, color }) => ({ name, color, kind, visible: !hiddenNames.has(name) });
+    return [...(vol.xyzVectors?.sets || []).map(describeRow('atoms')),
+      ...(vol.arrows?.items || []).map(describeRow('arrow'))];
+  }
+
   function setVisible(vol, requested, visible) {
     const all = names(vol);
     if (requested !== undefined && (!Array.isArray(requested) || !requested.length
@@ -54,7 +62,7 @@ const vmVectorDisplay = (function () {
     };
   }
 
-  return Object.freeze({ hidden, setVisible, prune, connect, request });
+  return Object.freeze({ hidden, rows, setVisible, prune, connect, request });
 })();
 
 (function (global) {
