@@ -11363,12 +11363,15 @@
         const zAxis = buildMoldenAxisTables(nz, grid.origin[2], grid.stepBohr, center.z);
         const shells = Array.isArray(atomBlock && atomBlock.shells) ? atomBlock.shells : [];
         for (const shell of shells) {
-          const count = countMoldenShellFunctionCount(shell && shell.label, angularFlags);
+          const flags = shell?.angularRepresentation
+            ? { ...angularFlags, [shell.label]: shell.angularRepresentation }
+            : angularFlags;
+          const count = countMoldenShellFunctionCount(shell && shell.label, flags);
           if (aoOffset + count > mo.coefficients.length) {
             throw new Error(`Molden MO rendering failed: MO ${moIndex + 1} is missing coefficients for shell "${shell && shell.label}" on atom ${atomIndex + 1}.`);
           }
           const coeffs = mo.coefficients.subarray(aoOffset, aoOffset + count);
-          accumulateMoldenShellContribution(data, grid.nxyz, xAxis, yAxis, zAxis, shell, coeffs, angularFlags);
+          accumulateMoldenShellContribution(data, grid.nxyz, xAxis, yAxis, zAxis, shell, coeffs, flags);
           aoOffset += count;
         }
       }
@@ -29649,19 +29652,31 @@
       syncTrajectoryControls();
     };
   }
+  function applyVibrationPanelSettings(info, { mode, amplitude, speed, playing, arrows }) {
+    if (mode !== undefined) {
+      vibrationRuntimeController.revealMode(info.vib.modes[mode]);
+      info.vib.modeIndex = mode;
+      info.vib.phase = 0;
+    }
+    if (amplitude !== undefined) info.vib.amplitude = amplitude;
+    if (speed !== undefined) info.vib.speed = speed;
+    if (playing || mode !== undefined) stopAllTrajectoryPlayback({ syncUi: false });
+    if (playing !== undefined || mode !== undefined) {
+      vibrationRuntimeController.setPlaybackState({ playing: playing ?? vibrationRuntimeController.getPlaybackState().playing, lastStepMs: 0 });
+    }
+    if (mode !== undefined || amplitude !== undefined || playing === false) {
+      applyActiveVibrationPhase(info.vib.phase || 0, { syncUi: false });
+    }
+    if (playing !== undefined || mode !== undefined) syncTrajectoryControls();
+    if (arrows !== undefined) vibrationRuntimeController.setDisplacementArrows(info, arrows);
+    syncVibrationControls();
+  }
+
   if (vibrationPlayBtn) {
     vibrationPlayBtn.onclick = () => {
       const info = getActiveVibrationInfo();
       if (!info.enabled) return;
-      const nextPlaying = !vibrationRuntimeController.getPlaybackState().playing;
-      if (nextPlaying) {
-        stopAllTrajectoryPlayback({ syncUi: false });
-      }
-      vibrationRuntimeController.setPlaybackState({ playing: nextPlaying });
-      vibrationRuntimeController.setPlaybackState({ lastStepMs: 0 });
-      if (!nextPlaying) applyActiveVibrationPhase(info.vib.phase || 0, { syncUi: false });
-      syncTrajectoryControls();
-      syncVibrationControls();
+      applyVibrationPanelSettings(info, { playing: !vibrationRuntimeController.getPlaybackState().playing });
     };
   }
   if (vibrationResetBtn) {
@@ -29680,22 +29695,10 @@
       if (!info.enabled) return;
       const modeIndex = Number(row.getAttribute('data-mode-index'));
       if (!Number.isInteger(modeIndex) || modeIndex < 0 || modeIndex >= info.modeCount) return;
-      const playBtn = e.target && e.target.closest ? e.target.closest('button[data-action=\"play\"]') : null;
+      const playBtn = e.target && e.target.closest ? e.target.closest('button[data-action="play"]') : null;
       const sameMode = modeIndex === (info.vib.modeIndex | 0);
-      const shouldTogglePlayback = !!playBtn && sameMode;
-
-      info.vib.modeIndex = modeIndex;
-      info.vib.phase = 0;
-      stopAllTrajectoryPlayback({ syncUi: false });
-      if (shouldTogglePlayback) {
-        vibrationRuntimeController.setPlaybackState({ playing: !vibrationRuntimeController.getPlaybackState().playing });
-      } else {
-        vibrationRuntimeController.setPlaybackState({ playing: true });
-      }
-      vibrationRuntimeController.setPlaybackState({ lastStepMs: 0 });
-      applyActiveVibrationPhase(0, { syncUi: false });
-      syncTrajectoryControls();
-      syncVibrationControls();
+      const playing = !(playBtn && sameMode && vibrationRuntimeController.getPlaybackState().playing);
+      applyVibrationPanelSettings(info, { mode: modeIndex, playing });
     };
   }
   if (vibrationAmplitudeEl) {
@@ -29703,9 +29706,8 @@
       const info = getActiveVibrationInfo();
       if (!info.enabled) return;
       const n = Math.max(0, Math.min(8, toNum(vibrationAmplitudeEl.value, info.vib.amplitude || VIBRATION_DEFAULT_AMPLITUDE)));
-      info.vib.amplitude = n;
       vibrationAmplitudeEl.value = n.toFixed(2);
-      applyActiveVibrationPhase(info.vib.phase || 0, { syncUi: true });
+      applyVibrationPanelSettings(info, { amplitude: n });
     };
   }
   if (vibrationSpeedEl) {
@@ -29713,9 +29715,8 @@
       const info = getActiveVibrationInfo();
       if (!info.enabled) return;
       const n = Math.max(0.1, Math.min(30, toNum(vibrationSpeedEl.value, info.vib.speed || VIBRATION_DEFAULT_SPEED)));
-      info.vib.speed = n;
       vibrationSpeedEl.value = n.toFixed(2);
-      syncVibrationControls();
+      applyVibrationPanelSettings(info, { speed: n });
     };
   }
   if (vibrationHideLowFreqEl) {
@@ -29793,7 +29794,9 @@
         label: mode && mode.label ? String(mode.label) : `Mode ${idx + 1}`,
         frequencyCm1: Number.isFinite(Number(mode && mode.frequencyCm1)) ? Number(mode.frequencyCm1) : NaN,
         irIntensityKmMol: Number.isFinite(Number(mode && mode.irIntensityKmMol)) ? Number(mode.irIntensityKmMol) : NaN,
-        displacements: new Float32Array(mode && mode.displacements ? mode.displacements : []),
+        displacements: mode?.displacements instanceof Float64Array
+          ? new Float64Array(mode.displacements)
+          : new Float32Array(mode?.displacements || []),
       })),
       modeIndex: Number.isFinite(Number(vib.modeIndex)) ? Number(vib.modeIndex) | 0 : 0,
       amplitude: Number.isFinite(Number(vib.amplitude)) ? Number(vib.amplitude) : VIBRATION_DEFAULT_AMPLITUDE,
@@ -31065,7 +31068,7 @@
    * @param {number} modeNumber
    * @returns {{atomCount:number, values:Float32Array}}
    */
-  function parseVibrationDisplacements(raw, expectedAtomCount, modeNumber) {
+  function parseVibrationDisplacements(raw, expectedAtomCount, modeNumber, ArrayType = Float32Array) {
     const modeLabel = `mode ${modeNumber}`;
     if (!Array.isArray(raw) || raw.length === 0) {
       throw new Error(`Malformed vibration payload: ${modeLabel} is missing displacement vectors.`);
@@ -31075,7 +31078,7 @@
       if (expectedAtomCount != null && atomCount !== expectedAtomCount) {
         throw new Error(`Malformed vibration payload: ${modeLabel} atom count ${atomCount} does not match ${expectedAtomCount}.`);
       }
-      const out = new Float32Array(atomCount * 3);
+      const out = new ArrayType(atomCount * 3);
       for (let i = 0; i < atomCount; i++) {
         const vec = raw[i];
         if (!Array.isArray(vec) || vec.length < 3) {
@@ -31100,7 +31103,7 @@
     if (expectedAtomCount != null && atomCount !== expectedAtomCount) {
       throw new Error(`Malformed vibration payload: ${modeLabel} atom count ${atomCount} does not match ${expectedAtomCount}.`);
     }
-    const out = new Float32Array(atomCount * 3);
+    const out = new ArrayType(atomCount * 3);
     for (let i = 0; i < out.length; i++) {
       const n = Number(raw[i]);
       if (!Number.isFinite(n)) {
@@ -31117,7 +31120,7 @@
    * @param {string} sourceName
    * @returns {{kind:string,version:number,units:'angstrom'|'bohr',atomCount:number,atomSymbols:(string[]|null),modes:Array<{label:string,frequencyCm1:number,displacements:Float32Array}>}}
    */
-  function parseVibrationPayload(text, sourceName) {
+  function parseVibrationPayload(text, sourceName, ArrayType = Float32Array) {
     let parsed;
     try {
       parsed = JSON.parse(text);
@@ -31172,7 +31175,7 @@
         irIntensityKmMol = Number(irIntensities[i]);
       }
       if (irIntensityKmMol < 0) throw new Error(`Mode ${i + 1} has a negative IR intensity. Use a nonnegative value in km/mol.`);
-      const parsedDisp = parseVibrationDisplacements(displacementRaw, atomCount, i + 1);
+      const parsedDisp = parseVibrationDisplacements(displacementRaw, atomCount, i + 1, ArrayType);
       atomCount = parsedDisp.atomCount;
       modes.push({
         label,
@@ -31349,7 +31352,7 @@
         : 1;
     const convertedModes = payload.modes.map((mode, idx) => {
       const src = mode.displacements;
-      const out = new Float32Array(src.length);
+      const out = src instanceof Float64Array ? new Float64Array(src.length) : new Float32Array(src.length);
       for (let i = 0; i < src.length; i++) out[i] = src[i] * convertFactor;
       return {
         label: mode.label || `Mode ${idx + 1}`,
@@ -34243,6 +34246,76 @@
   });
   window.VibeMolOrbitals=Object.freeze({list:orbitalProductApi.list,show:orbitalProductApi.show,hide:orbitalProductApi.hide,configure:orbitalProductApi.configure,setView:orbitalProductApi.setView,setMode:orbitalProductApi.setMode,snapshot:orbitalProductApi.snapshot});
 
+
+  function readVibrationCommandValue() {
+    const { enabled, vib } = getActiveVibrationInfo();
+    if (!enabled) editApiFault('not-available', 'vibrations', null, 'vibrational modes', 'There are no vibrational modes in the active file.');
+    return {
+      modes: vib.modes.map(({ label, frequencyCm1 }, index) => ({ index, label, frequencyCm1 })),
+      modeIndex: vib.modeIndex, amplitude: vib.amplitude, speed: vib.speed,
+      playing: vibrationRuntimeController.getPlaybackState().playing, showArrows: vib.showArrows === true, enabled,
+    };
+  }
+
+  function listProductVibrations(input = {}) {
+    return editApiCall(() => {
+      step3bRequest(input, []);
+      return { value: readVibrationCommandValue() };
+    });
+  }
+
+  function validateVibrationCommand(input, modeCount) {
+    step3bRequest(input, ['mode', 'amplitude', 'speed', 'playing', 'arrows']);
+    for (const [field, minimum, maximum] of [['mode', 0, modeCount - 1], ['amplitude', 0, 8], ['speed', 0.1, 30]]) {
+      const value = input[field];
+      if (value === undefined) continue;
+      if (!Number.isFinite(value) || (field === 'mode' && !Number.isInteger(value)) || value < minimum || value > maximum) {
+        editApiFault('invalid-params', field, value, [minimum, maximum], `Invalid ${field}: expected ${field === 'mode' ? 'an integer' : 'a number'} from ${minimum} through ${maximum}.`);
+      }
+    }
+    for (const field of ['playing', 'arrows']) {
+      if (input[field] !== undefined && typeof input[field] !== 'boolean') {
+        editApiFault('invalid-params', field, input[field], 'boolean', `Invalid ${field}: expected a boolean.`);
+      }
+    }
+  }
+
+  function setProductVibration(input = {}) {
+    return editApiCall(() => {
+      const modeCount = volumes[currentIndex]?.vol?.vibration?.modes?.length;
+      if (!modeCount) editApiFault('not-available', 'vibrations', null, 'vibrational modes', 'There are no vibrational modes in the active file.');
+      validateVibrationCommand(input, modeCount);
+      step3bRequireIdle();
+      const info = getActiveVibrationInfo();
+      if (info.enabled && Object.keys(input).length) {
+        applyVibrationPanelSettings(info, input);
+        markSessionChanged();
+      }
+      return { value: readVibrationCommandValue() };
+    });
+  }
+
+  function describeProductResults(input = {}) {
+    return editApiCall(() => {
+      step3bRequest(input, []);
+      const vol = volumes[currentIndex]?.vol;
+      const results = vol?.results;
+      if (!results) editApiFault('not-available', 'results', null, 'VibeMol results', 'The active file does not contain VibeMol results.');
+      return { value: {
+        source: results.source,
+        units: results.units,
+        structure: { atomicNumbers: results.structure.atomicNumbers },
+        orbitalCount: vol.molden?.mos?.length ?? 0,
+        modeCount: vol.vibration?.modes?.length ?? 0,
+        states: (results.states ?? []).map(({ index, label, energy, multiplicity, dipole }) => ({
+          index, label, energy, ...(multiplicity === undefined ? {} : { multiplicity }), ...(dipole === undefined ? {} : { dipole }),
+        })),
+        transitions: results.transitions ?? [],
+      } };
+    });
+  }
+
+  window.VibeMolResults=Object.freeze({describe:describeProductResults,listVibrations:listProductVibrations,setVibration:setProductVibration});
 
   function vectorProductTarget(record = getFocusedScene()?.moleculeRecord) {
     const source = sceneSources.getSources().find(item => item.record === record);

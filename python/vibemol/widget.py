@@ -15,6 +15,7 @@ import anywidget
 import traitlets
 
 from ._files import normalize_embed_files
+from .results import dumps
 
 
 class PendingResult(RuntimeError):
@@ -192,6 +193,19 @@ class Viewer(anywidget.AnyWidget):
         records = [record for spec in files for record in normalize_embed_files(spec, encoding="utf-8")]
         options.setdefault("clearFirst", bool(clear_first))
         return self.run("files.load", files=records, options=options)
+
+    def load_results(self, doc, *, clear_first=True) -> CommandFuture:
+        """Validate and load a results document through the file command."""
+        text = dumps(doc)
+        return self.load((f"{doc['title']}.vibemol.json", text), clear_first=clear_first)
+
+    def list_vibrations(self) -> CommandFuture:
+        """List the active structure's normal modes and playback settings."""
+        return self.run("vibrations.list")
+
+    def set_vibration(self, **kwargs) -> CommandFuture:
+        """Set mode, amplitude, speed, playing, or displacement arrow visibility."""
+        return self.run("vibrations.set", **kwargs)
 
     def set_mode(self, mode: str) -> CommandFuture:
         """Resolve when the requested mode is applied.

@@ -79,6 +79,9 @@ A command’s reply never waits for the page to draw. By the time a command succ
 | `calculations.configure` | `VibeMolCalculations.configure` | Yes |
 | `forte2.export` | `VibeMolForte2.export` | No |
 | `view.setMode` | `VibeMolOrbitals.setMode` | Yes |
+| `vibrations.list` | `VibeMolResults.listVibrations` | No |
+| `vibrations.set` | `VibeMolResults.setVibration` | Yes |
+| `results.describe` | `VibeMolResults.describe` | No |
 
 Enter Edit explicitly before changing atom selection. `edit.setSelection` accepts a documented selection predicate and gives the original resolver result to Edit inside the same call. See [Edit selection](edit-build-api.md) and [forte2 export](../forte2-interchange.md).
 
@@ -95,7 +98,7 @@ Enter Edit explicitly before changing atom selection. `edit.setSelection` accept
 
 While the current mode suppresses surfaces, `orbitals.show` and `orbitals.configure` return `not-available` with `{mode, surfacesSuppressed: true}` and leave the scene unchanged. Call `view.setMode` with `mode: 'view'` before showing or configuring orbitals. Listing and hiding orbitals work in every mode.
 
-`orbitals.list` reports the active Molden source and its orbitals, including one-based
+`orbitals.list` reports the active Molden or VibeMol results source and its orbitals, including one-based
 indices and occupations. `orbitals.show` accepts one to eight distinct indices and
 defaults to exclusive visibility. `orbitals.hide` hides all when indices are
 omitted. `orbitals.configure` applies iso and opacity and returns the applied values.
@@ -120,6 +123,27 @@ not create an Undo step. Setting a vector set or arrow makes it visible.
 The 0.10.16 release records 19 named members across `VibeMolOrbitals`,
 `VibeMolVectors` and `VibeMolVectorsModel`. Edit history uses the model's
 `restore` method.
+
+`files.load` recognizes [VibeMol results](../formats/vibemol-results-v1.md) by
+content. If the document has unrecognized fields, the load receipt includes
+`warnings`.
+
+`results.describe` returns `{source, units, structure: {atomicNumbers},
+orbitalCount, modeCount, states, transitions}` for the active results file.
+States include energies and any stored dipoles. State gradients remain in the
+document and session. Counts are totals across spin sets and all vibrational
+modes. Without an active results file the command returns `not-available`.
+
+`vibrations.list` returns `{modes, modeIndex, amplitude, speed, playing,
+showArrows, enabled}`. Each mode has `{index, label, frequencyCm1}`.
+`vibrations.set({mode, amplitude, speed, playing, arrows})` applies the supplied
+fields through the Vibrations panel's actions and returns the same readback.
+`mode` is a zero-based index. Selecting a mode hidden by the low-frequency
+filter reveals it in the table. Amplitude ranges from 0 to 8 and speed from
+0.1 to 30 cycles per second. An invalid field rejects the entire request with
+`invalid-params`. Both commands return `not-available` if the active file has
+no modes. Vibration changes add no Edit history step and resolve as soon as the
+settings are applied.
 
 ### Proposed follow-up
 

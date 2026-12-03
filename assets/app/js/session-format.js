@@ -3,6 +3,7 @@
 
   const KIND = 'vibemol.session';
   const VERSION = 1;
+  const RESULTS_VERSION = 2;
   const MAX_BYTES = 256 * 1024 * 1024;
   const TYPES = { Float32Array, Float64Array, Int32Array, Uint32Array, Uint8Array };
   const LAYER_KINDS = new Set(['molecule', 'orbitals_group', 'cube', 'arithmetic', 'measurements_group', 'measurement']);
@@ -51,6 +52,7 @@
     requireValue(object(vol) && Array.isArray(vol.atoms), `${label}: missing molecular data.`);
     requireValue(vol.units === 'angstrom' || vol.units === 'bohr' || vol.units == null, `${label}: unsupported units.`);
     const atoms = uniqueMap(vol.atoms, `${label} atoms`);
+    if (vol.results !== undefined) global.VibeMolResultsFormat.validate(vol.results);
     if (vol.xyzVectors !== undefined) validateXyzVectors(vol.xyzVectors, label);
     if (vol.arrows !== undefined) {
       try {
@@ -138,8 +140,11 @@
   // Validate all references and payload shapes before any live workspace is changed.
   function validate(session) {
     requireValue(object(session) && session.kind === KIND, 'unexpected file kind.');
-    requireValue(session.sessionVersion === VERSION, `unsupported version ${session.sessionVersion}; expected ${VERSION}.`);
+    requireSupportedVersion(session.sessionVersion);
     const sources = uniqueMap(session.sources, 'sources');
+    if (Array.from(sources.values()).some(source => source.volume?.results !== undefined)) {
+      requireValue(session.sessionVersion === RESULTS_VERSION, 'results require session version 2.');
+    }
     sources.forEach(source => {
       requireValue(typeof source.name === 'string' && id(source.sceneKey) && object(source.recordState), 'invalid source metadata.');
       validateVolume(source.volume, source.name || source.id);
@@ -278,6 +283,11 @@
     return session;
   }
 
+  function requireSupportedVersion(version) {
+    requireValue(version === VERSION || version === RESULTS_VERSION,
+      `unsupported version ${version}; expected ${VERSION} or ${RESULTS_VERSION}.`);
+  }
+
   function hashBytes(bytes) {
     let hash = 2166136261;
     for (let i = 0; i < bytes.length; i++) hash = Math.imul(hash ^ bytes[i], 16777619);
@@ -345,7 +355,7 @@
     let envelope;
     try { envelope = JSON.parse(text); } catch { throw new Error('Invalid session: the file is not valid JSON.'); }
     requireValue(object(envelope) && envelope.kind === KIND, 'unexpected file kind.');
-    requireValue(envelope.sessionVersion === VERSION, `unsupported version ${envelope.sessionVersion}; expected ${VERSION}.`);
+    requireSupportedVersion(envelope.sessionVersion);
     const buffers = uniqueMap(envelope.buffers, 'buffers');
     const decoded = new Map();
     let bytes = 0;
@@ -389,5 +399,5 @@
     return validate(unpack(envelope));
   }
 
-  global.VibeMolSessionFormat = Object.freeze({ KIND, VERSION, MAX_BYTES, encode, decode, validate, validateVolume });
+  global.VibeMolSessionFormat = Object.freeze({ KIND, VERSION, RESULTS_VERSION, MAX_BYTES, encode, decode, validate, validateVolume });
 })(typeof window !== 'undefined' ? window : globalThis);

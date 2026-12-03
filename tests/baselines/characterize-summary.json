@@ -1,8 +1,8 @@
 {
   "baseline": {
-    "commit": "f74eb8ebef06da057c50c45166c7fb7ee33aa956",
-    "tag": "declared-api-delta",
-    "appSha256": "f042ff7a9e4a21b0ee604f03e7c49297fcf40a97fa84780859a97b577bb38e55",
+    "commit": "eae09e6fac9212bb9335466560884e85eb93a760",
+    "tag": "v0.10.20",
+    "appSha256": "00d72ca57df0b6108a2de0a66cf334f903dbbe828d3b1a6c61fd4146b101b26f",
     "viewport": {
       "width": 1512,
       "height": 1000
@@ -18,24 +18,25 @@
       0
     ],
     "metrics": {
-      "lines": 34413,
-      "functionDeclarations": 1301,
+      "lines": 34486,
+      "functionDeclarations": 1307,
       "letDeclarations": 248,
       "constDeclarations": 597
     },
     "captureProvenance": {
       "os": "Linux",
-      "osRelease": "7.0.0-1018-aws",
+      "osRelease": "7.0.0-1020-azure",
       "architecture": "x86_64",
       "browserName": "chromium",
       "browserVersion": "156.0.8078.4",
       "ci": {
         "provider": "GitHub Actions",
-        "runUrl": "https://github.com/evangelistalab/vibemol/actions/runs/47006001705",
+        "runUrl": "https://github.com/evangelistalab/vibemol/actions/runs/47176758503",
         "runAttempt": "1",
         "runnerImage": "ubuntu24"
       }
-    }
+    },
+    "recordingMode": "version-projection"
   },
   "captures": 102,
   "comparison": {
@@ -60,8 +61,8 @@
     "identical": true,
     "exact": true,
     "captureSha256PerRun": [
-      "b4ef12d66632a3fc8bac3999c582fded78e01b8a03c28788a08f2f3528598746",
-      "b4ef12d66632a3fc8bac3999c582fded78e01b8a03c28788a08f2f3528598746"
+      "323f16c5b0a75da188ebc80dc755db3419ed8321372d3830041340e0b3ade3a3",
+      "323f16c5b0a75da188ebc80dc755db3419ed8321372d3830041340e0b3ade3a3"
     ]
   },
   "api": {
@@ -547,6 +548,15 @@
       "maxMagnitude",
       "maxTotalDensity"
     ],
+    "VibeMolResults": [
+      "describe",
+      "listVibrations",
+      "setVibration"
+    ],
+    "VibeMolResultsFormat": [
+      "toRecords",
+      "validate"
+    ],
     "VibeMolSceneExport": [
       "activateTarget",
       "captureGraphState",
@@ -580,6 +590,7 @@
     "VibeMolSessionFormat": [
       "KIND",
       "MAX_BYTES",
+      "RESULTS_VERSION",
       "VERSION",
       "decode",
       "encode",
@@ -877,7 +888,7 @@
       "resolveId"
     ]
   },
-  "goldenSha256": "459365814b51ed51d8826b6092633c93e3968e5cab714e11ea90ddb4e605ca61",
+  "goldenSha256": "b20bb50f97aadf08a5fdfb061bb655c3fa2137b4949b24efba06d8cd0869c21d",
   "pixelDiagnostic": {
     "hashesPerRun": 64,
     "changedSnapshots": []

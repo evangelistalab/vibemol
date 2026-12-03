@@ -1,12 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { loadGlobalModule, loadGlobalModules } from './load-global-module.mjs';
 
 function createController(options = {}) {
-  const context = loadGlobalModule('assets/app/js/file-loader.js', {
+  const context = loadGlobalModules(
+    ['assets/app/js/results-format.js', 'assets/app/js/file-loader.js'], {
     globals: {
       atob: (value) => Buffer.from(String(value), 'base64').toString('binary'),
-      File,
+      File, structuredClone,
     },
   });
   let volumes = options.volumes || [];
@@ -624,4 +626,54 @@ test('rejected mixed session imports do not prompt about XYZ units or clear the 
   assert.equal(result.ok, false);
   assert.match(result.error, /Open one session file at a time/);
   assert.equal(getVolumes()[0].name, 'existing.cube');
+});
+
+
+const resultsFixture = new URL('../fixtures/results/valid/complete.json', import.meta.url);
+
+test('results load by content with warnings and precise displacements', async () => {
+  const { VibeMolIOUtils } = loadGlobalModules(['assets/app/js/io-utils.js']);
+  const attached = [];
+  const { controller, getVolumes } = createController({
+    detectInputFileKind: VibeMolIOUtils.detectInputFileKind,
+    parseVibrationPayload: (text, name, ArrayType) => {
+      assert.equal(ArrayType.name, 'Float64Array');
+      return JSON.parse(text);
+    },
+    attachVibrationPayloadToBestVolume: (name, payload, target) => {
+      attached.push({ name, payload, target });
+      return { ok: true };
+    },
+  });
+  const doc = JSON.parse(readFileSync(resultsFixture, 'utf8'));
+  doc.unrecognized = 'ignored';
+  const name = 'hydrogen.xyz';
+  const reply = await controller.handleFiles([new File([JSON.stringify(doc)], name)]);
+  assert.equal(reply.ok, true, reply.error);
+  assert.deepEqual(JSON.parse(JSON.stringify(reply.warnings)),
+    [{ code: 'unknown-key', path: '$.unrecognized', filename: name }]);
+  const { vol } = getVolumes()[0];
+  assert.equal(vol.kind, 'molden');
+  assert.equal(vol.units, 'bohr');
+  assert.deepEqual(JSON.parse(JSON.stringify(vol.results.states)), doc.states);
+  assert.deepEqual(JSON.parse(JSON.stringify(vol.results.transitions)), doc.transitions);
+  assert.equal(vol.results.unrecognized, undefined);
+  assert.deepEqual(attached.map(({ name, payload, target }) => ({ name, payload, target: { ...target } })), [{
+    name, payload: { kind: 'vibemol.vibrations', version: 1, units: 'bohr', atomCount: 2,
+      frequencies: doc.vibrations.frequencies, modes: doc.vibrations.modes,
+      irIntensities: doc.vibrations.irIntensities },
+    target: { preferredIndex: 0, sourceStem: undefined },
+  }]);
+});
+
+test('invalid results are refused before replacing the working scene', async () => {
+  const { VibeMolIOUtils } = loadGlobalModules(['assets/app/js/io-utils.js']);
+  const initial = [{name:'existing.cube',vol:{ data: [1] }}];
+  const { controller, getVolumes } = createController({ detectInputFileKind: VibeMolIOUtils.detectInputFileKind, volumes: initial });
+  const doc = JSON.parse(readFileSync(resultsFixture, 'utf8'));
+  doc.version = 2;
+  const reply = await controller.handleFiles([new File([JSON.stringify(doc)], 'hydrogen.data')], { clearFirst: true });
+  assert.equal(reply.ok, false);
+  assert.match(reply.error, /Only results format version 1 is supported/);
+  assert.equal(getVolumes(), initial);
 });

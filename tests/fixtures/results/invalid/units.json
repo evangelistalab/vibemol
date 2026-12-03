@@ -1,0 +1,46 @@
+{
+  "expected": {
+    "code": "invalid-units",
+    "path": "$.units.length"
+  },
+  "document": {
+    "schema": "vibemol.results",
+    "version": 1,
+    "title": "Hydrogen model",
+    "source": {
+      "program": "Fixture",
+      "programVersion": "1",
+      "method": "Two-state model",
+      "producer": "VibeMol",
+      "created": "2026-12-03T00:00:00Z"
+    },
+    "units": {
+      "length": "angstrom",
+      "energy": "hartree",
+      "gradient": "hartree/bohr",
+      "dipole": "e*bohr",
+      "frequency": "cm^-1",
+      "mass": "amu"
+    },
+    "structure": {
+      "atomicNumbers": [
+        1,
+        1
+      ],
+      "coordinates": [
+        [
+          0,
+          0,
+          -0.7
+        ],
+        [
+          0,
+          0,
+          0.7
+        ]
+      ],
+      "charge": 0,
+      "multiplicity": 1
+    }
+  }
+}

@@ -50,6 +50,10 @@ function appStatements(ast) {
  return ast.program.body[0].expression.callee.body.body;
 }
 function namedAppStatement(statements, name) {
+ if(name.startsWith('statement:if:')) {
+  const binding=name.slice('statement:if:'.length);
+  return statements.filter(node=>node.type==='IfStatement'&&node.test.type==='Identifier'&&node.test.name===binding);
+ }
  if(name.startsWith('statement:let:')) {
   const binding=name.slice('statement:let:'.length);
   return statements.filter(node=>node.type==='VariableDeclaration'&&node.kind==='let'
@@ -101,6 +105,8 @@ const privateProductChanges = [
       'applyVectorProductState','changeProductVectors','validateVectorProductPlan','setProductAtomVectors',
       'setProductFreeArrow','removeProductVectors','clearProductVectors',
       'refreshProductVectorDisplay','setProductVectorVisibility','createVectorProductApi',
+      'applyVibrationPanelSettings','readVibrationCommandValue','listProductVibrations',
+      'validateVibrationCommand','setProductVibration','describeProductResults',
 ];
 
 function applyLegacyStatementMoves(legacy, current, moves, productChanges, hash) {
@@ -183,7 +189,7 @@ function additiveApp(source, baseline, testingChanges={}, productChanges={}, leg
   deletedStatements.add(before);
   appliedProductChanges.add(name);
  }
- const preserved=[];let exposed=0,orbitalDeclarations=0,orbitalExposures=0,vectorDeclarations=0,vectorExposures=0;
+ const preserved=[];let exposed=0,orbitalDeclarations=0,orbitalExposures=0,vectorDeclarations=0,vectorExposures=0,resultsExposures=0;
  const fresh=/^(editApi|createEditApi|createEditSelectionApi|classifyEditApiSource|enterEditApi|callEditApiTesting|defaultEditApiMetalLigandType)/;
  for(const n of appStatements(currentAst)) {
   if(n.type==='FunctionDeclaration'&&(fresh.test(n.id.name)||n.id.name==='readForte2MinaoSnapshot'))continue;
@@ -221,6 +227,13 @@ function additiveApp(source, baseline, testingChanges={}, productChanges={}, leg
    vectorExposures++;
    continue;
   }
+  if(n.type==='ExpressionStatement'&&n.expression.type==='AssignmentExpression'&&n.expression.left.type==='MemberExpression'
+    &&n.expression.left.object.name==='window'&&n.expression.left.property.name==='VibeMolResults') {
+   assert.equal(source.slice(n.start,n.end),'window.VibeMolResults=Object.freeze({describe:describeProductResults,listVibrations:listProductVibrations,setVibration:setProductVibration});',
+    'Exact VibeMolResults exposure');
+   resultsExposures++;
+   continue;
+  }
   const code=source.slice(n.start,n.end).replace(api.testingCode,old.testingCode);
   const name=n.type==='FunctionDeclaration'?n.id.name:statementChanges.get(hash(code));
   if(name&&Object.hasOwn(productChanges,name)) {
@@ -247,6 +260,7 @@ function additiveApp(source, baseline, testingChanges={}, productChanges={}, leg
  assert.equal(orbitalExposures,1,'Exactly one VibeMolOrbitals exposure');
  assert.equal(vectorDeclarations,1,'Exactly one vector product API declaration');
  assert.equal(vectorExposures,1,'Exactly one VibeMolVectors exposure');
+ assert.equal(resultsExposures,1,'Exactly one VibeMolResults exposure');
  assert.deepEqual([...appliedProductChanges].sort(),Object.keys(productChanges).sort(),'Every declared product change must be checked');
  const legacyOrder=applyLegacyStatementMoves(legacy.filter(statement=>!deletedStatements.has(statement)),
   appStatements(currentAst).map(n=>source.slice(n.start,n.end)),legacyStatementMoves,productChanges,hash);

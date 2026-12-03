@@ -2131,8 +2131,8 @@
     },
     "parseVibrationPayload": {
       "before": "94e88d5c68959ee604ee96a7838a34b4ecfe423b77efd5903b8430a64bcd6788",
-      "after": "c4cf958aedf40e6687353689c2d685d82e10cc71382d7a38c3217c31e0da791b",
-      "reason": "Reject negative JSON IR intensities with the mode number.",
+      "after": "420d0e3c46211fd852e6a7d3122045411351abfe183290ee9f55dda6846972f9",
+      "reason": "Load results orbitals and high-precision vibrations through the existing evaluator and vibration normalization (0.10.20).",
       "units": []
     },
     "findMatchingVolumesForVibrationPayload": {
@@ -2143,8 +2143,8 @@
     },
     "attachVibrationPayloadToBestVolume": {
       "before": "a3e440992341e5942a4e6ebda02661a6359f9f8206ee6582886bfe209bef34c4",
-      "after": "50e4839070ca15fa0e5fabd3dcefdd63a5b3a8352b124ec7abc3086767c4563b",
-      "reason": "Reject mismatched atom order with a user-visible explanation. Restore disabled playback only for a sidecar with verified atom order.",
+      "after": "a2c7b5273a478d4d6ef12d3a54a1d2cbee02bbdca137fe8f14f121f84e148854",
+      "reason": "Load results orbitals and high-precision vibrations through the existing evaluator and vibration normalization (0.10.20).",
       "units": []
     },
     "ensureEditableVolumeRecord": {
@@ -3344,8 +3344,8 @@
     },
     "cloneVibrationState": {
       "before": "062a44c7c3db9c0b49b6a4349003faca67d272269184131158b1b78e217d40fe",
-      "after": "39b6c04772edc2805c6b12ec74cfa32098bcd224f77f6fee4648342112f69ea2",
-      "reason": "Construct the vibration controller before the adaptive-menu callback can use it, and use a hoisted vector visibility handler (0.10.19).",
+      "after": "8dcd3dd6d20a0148fbbd4f938d877d201fa0cd1df1c0697a93bb1e1391dc747b",
+      "reason": "Load results orbitals and high-precision vibrations through the existing evaluator and vibration normalization (0.10.20).",
       "units": []
     },
     "setProductVectorVisibility": {
@@ -3386,6 +3386,154 @@
           ]
         }
       ]
+    },
+    "evaluateMoldenGrid": {
+      "before": "d9a2529e69db1410772a6faf37f8a9ae193642e07231bfe43599191f899f9731",
+      "after": "9d3a9cd81e1080ac3e096671ea7594fb690ef6aea468980d9cdcb6c13f7b7f2f",
+      "reason": "Load results orbitals and high-precision vibrations through the existing evaluator and vibration normalization (0.10.20).",
+      "units": []
+    },
+    "parseVibrationDisplacements": {
+      "before": "09ea6499e4ff1b272522ef1db15baeb7c26516e28ada3bf64c17e1cd6b517633",
+      "after": "e6bb9412048a8af3db5bf0bc2766fd1e56fd7f048b8cb39979b911f7275775ce",
+      "reason": "Load results orbitals and high-precision vibrations through the existing evaluator and vibration normalization (0.10.20).",
+      "units": []
+    },
+    "applyVibrationPanelSettings": {
+      "before": null,
+      "after": "47ef9031d75425becb1220772c9f2e2068defc3f4ebde6a2a3601f8da8eabe0a",
+      "reason": "Share the Vibrations panel actions with the playback commands and expose the loaded results metadata (0.10.20).",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "applyVibrationPanelSettings",
+          "count": 5,
+          "inputs": [
+            "applyActiveVibrationPhase",
+            "stopAllTrajectoryPlayback",
+            "syncTrajectoryControls",
+            "syncVibrationControls",
+            "vibrationRuntimeController"
+          ]
+        }
+      ]
+    },
+    "readVibrationCommandValue": {
+      "before": null,
+      "after": "5f224f00fbbaefc254243e68a5f8102a9cd34243526f16ad59eaf0828e8c0f1d",
+      "reason": "Share the Vibrations panel actions with the playback commands and expose the loaded results metadata (0.10.20).",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "readVibrationCommandValue",
+          "count": 3,
+          "inputs": [
+            "editApiFault",
+            "getActiveVibrationInfo",
+            "vibrationRuntimeController"
+          ]
+        }
+      ]
+    },
+    "listProductVibrations": {
+      "before": null,
+      "after": "1e3576577f7ceb42dfb6d9f58d88dc7596f0d8dd7c747a7adcbf09a318373c31",
+      "reason": "Share the Vibrations panel actions with the playback commands and expose the loaded results metadata (0.10.20).",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "listProductVibrations",
+          "count": 3,
+          "inputs": [
+            "editApiCall",
+            "readVibrationCommandValue",
+            "step3bRequest"
+          ]
+        }
+      ]
+    },
+    "validateVibrationCommand": {
+      "before": null,
+      "after": "254dec570ca2a5446d2f0ba2877954c12d1ef649d46730861146702d3736c519",
+      "reason": "Share the Vibrations panel actions with the playback commands and expose the loaded results metadata (0.10.20).",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "validateVibrationCommand",
+          "count": 2,
+          "inputs": [
+            "editApiFault",
+            "step3bRequest"
+          ]
+        }
+      ]
+    },
+    "setProductVibration": {
+      "before": null,
+      "after": "0e63561db2c4a412ab82e72e6382118ca4afd16096ee20f8f6136459bc538f33",
+      "reason": "Share the Vibrations panel actions with the playback commands and expose the loaded results metadata (0.10.20).",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "setProductVibration",
+          "count": 10,
+          "inputs": [
+            "applyVibrationPanelSettings",
+            "currentIndex",
+            "editApiCall",
+            "editApiFault",
+            "getActiveVibrationInfo",
+            "markSessionChanged",
+            "readVibrationCommandValue",
+            "step3bRequireIdle",
+            "validateVibrationCommand",
+            "volumes"
+          ]
+        }
+      ]
+    },
+    "describeProductResults": {
+      "before": null,
+      "after": "b21a077d1684756be76635fcc1622245534f743529b66c6cb79555f197db6830",
+      "reason": "Share the Vibrations panel actions with the playback commands and expose the loaded results metadata (0.10.20).",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "describeProductResults",
+          "count": 5,
+          "inputs": [
+            "currentIndex",
+            "editApiCall",
+            "editApiFault",
+            "step3bRequest",
+            "volumes"
+          ]
+        }
+      ]
+    },
+    "statement:if:vibrationPlayBtn": {
+      "before": "202df0b1f7db69c7f41f86e32c523c9552f966c216b1027ee28a90d1197a10e5",
+      "after": "7cee0cf2ac7be012caa59eaa1bb9da9c65b3af84e21bd5af06526acec38060fd",
+      "reason": "Share the Vibrations panel actions with the playback commands and expose the loaded results metadata (0.10.20).",
+      "units": []
+    },
+    "statement:if:vibrationModeTableBody": {
+      "before": "10a06f6a38f462a77b388e267e7490f721fc3846679221ad423d8ec3851f87e8",
+      "after": "2c397419757ab1de0a8d09be24a53783bf1bad9fe8100c5d681e03a898dc17f9",
+      "reason": "Share the Vibrations panel actions with the playback commands and expose the loaded results metadata (0.10.20).",
+      "units": []
+    },
+    "statement:if:vibrationAmplitudeEl": {
+      "before": "53215716fdf968075df9150adf8374c47a027d5b9fff44511ddeea15c4ce5922",
+      "after": "e6e1e3630a36489248d514a893b3c9476e3259c4107d513d1aba7dcfe46d0739",
+      "reason": "Share the Vibrations panel actions with the playback commands and expose the loaded results metadata (0.10.20).",
+      "units": []
+    },
+    "statement:if:vibrationSpeedEl": {
+      "before": "9a29da3f99757413ea38a6afa14b6d61ab7e03657c4d7e86dee671191fbeae61",
+      "after": "d20b309665ae81aa321138bbb05e5f64be49c5f761a9dd5b2c23a99bbb32d587",
+      "reason": "Share the Vibrations panel actions with the playback commands and expose the loaded results metadata (0.10.20).",
+      "units": []
     }
   },
   "placementChanges": {

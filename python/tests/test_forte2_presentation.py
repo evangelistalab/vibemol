@@ -6,7 +6,6 @@ import pytest
 from vibemol.forte2 import (
     Shown,
     atomic_numbers,
-    orbitals_molden,
     show_dipole,
     show_forces,
     show_orbitals,
@@ -20,14 +19,18 @@ pytestmark = [pytest.mark.forte2, pytest.mark.usefixtures("forte2_package")]
 
 
 @pytest.mark.parametrize("indices", [None, [11]])
-def test_orbital_commands(molden_writer, cyclopropene, recording_viewer, indices):
+def test_orbital_commands(cyclopropene, recording_viewer, indices):
     mc, _ = cyclopropene
     viewer = recording_viewer
     shown = show_orbitals(viewer, mc, indices=indices, title="Cyclopropene")
     assert isinstance(shown, Shown)
-    expected = [
-        ("load", (orbitals_molden(mc, title="Cyclopropene"),), {"clear_first": True})
-    ]
+    document, = viewer.calls[0][1]
+    assert document["schema"] == "vibemol.results"
+    assert document["title"] == "Cyclopropene"
+    assert document["structure"]["atomicNumbers"] == atomic_numbers(mc)
+    assert document["orbitals"]["sets"][0]["spaces"].count("active") == 3
+    assert "gradient" not in document["states"][0]
+    expected = [("load_results", (document,), {"clear_first": True})]
     if indices is not None:
         expected.append(("show_orbitals", (indices,), {}))
     assert viewer.calls == expected

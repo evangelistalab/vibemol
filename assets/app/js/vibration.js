@@ -412,10 +412,21 @@
         event.currentTarget.checked = false;
         return;
       }
-      if (event.currentTarget.checked) info.vib.showArrows = true;
+      setDisplacementArrows(info, event.currentTarget.checked);
+      markSessionChanged();
+    }
+
+    function setDisplacementArrows(info, shown) {
+      if (shown) info.vib.showArrows = true;
       else delete info.vib.showArrows;
       refreshDisplacementArrows(info);
-      markSessionChanged();
+    }
+
+    function revealMode(mode) {
+      if (!shouldHideVibrationMode(mode)) return;
+      setHideSmallFrequencies(false);
+      const filter = document.getElementById('vibrationHideLowFreq');
+      if (filter) filter.checked = false;
     }
 
     function syncVibrationControls() {
@@ -623,6 +634,8 @@
       restoreActiveVibrationEquilibrium,
       applyActiveVibrationPhase,
       displacementVectors,
+      setDisplacementArrows,
+      revealMode,
       updateVibrationPlayback,
       getPlaybackState,
       setPlaybackState,

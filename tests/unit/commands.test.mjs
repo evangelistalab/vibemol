@@ -226,3 +226,28 @@ test('vector visibility commands use private dispatch and validate the optional 
   }
   assert.equal(calls.length, 2);
 });
+
+test('results and vibration commands preserve readbacks and distinguish refused requests', async () => {
+  const readback = { enabled: true, modeIndex: 1, playing: false, showArrows: true };
+  const set = { mode: 1, arrows: true };
+  const summary = { orbitalCount: 0, modeCount: 3 };
+  const unavailable = { code: 'not-available', path: 'vibrations', message: 'No vibrational modes' };
+  const { commands, calls } = fixture({
+    'VibeMolResults.describe': () => success(summary),
+    'VibeMolResults.listVibrations': () => ({ ok: false, error: unavailable }),
+    'VibeMolResults.setVibration': () => success(readback),
+  });
+  assert.deepEqual(plain(await commands.run('results.describe')), success(summary));
+  assert.deepEqual(plain(await commands.run('vibrations.list')), {
+    ok: false, error: { code: 'not-available', message: 'No vibrational modes', details: unavailable },
+  });
+  assert.deepEqual(plain(await commands.run('vibrations.set', set)), success(readback));
+  for (const input of [{ mode: -1 }, { amplitude: 9 }, { speed: 0 }, { playing: 1 }, { arrows: 'true' }, { unknown: 1 }]) {
+    assert.equal((await commands.run('vibrations.set', input)).error.code, 'invalid-params', JSON.stringify(input));
+  }
+  assert.deepEqual(plain(calls), [
+    ['VibeMolResults.describe', [{}]],
+    ['VibeMolResults.listVibrations', [{}]],
+    ['VibeMolResults.setVibration', [set]],
+  ]);
+});

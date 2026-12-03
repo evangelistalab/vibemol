@@ -1107,6 +1107,10 @@
   "assets/app/js/qa-characterize.js": [
     "tests/e2e/premerge.py"
   ],
+  "assets/app/js/results-format.js": [
+    "tests/e2e/premerge.py",
+    "tests/e2e/sessions.py"
+  ],
   "assets/app/js/rendering.js": [
     "tests/e2e/premerge.py"
   ],
