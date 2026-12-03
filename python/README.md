@@ -65,3 +65,44 @@ With vibemol-widget 0.3.0 and VibeMol 0.10.19 or later, use
 to change visibility. Omit the names to apply the command to all vector sets
 and free arrows on the active structure. Both methods return a command future
 with the same readback as `vectors.list`. Visibility is saved with the session.
+
+## Forte2
+
+vibemol-widget 0.4.0 adds `vibemol.forte2` for visualizing results from Forte2
+calculations. Install Forte2 in the same environment as the notebook kernel.
+
+```bash
+conda install -c conda-forge forte2
+```
+
+For orbital export, use a build from Forte2's `molden` branch until a release
+ships the Molden writer from [Forte2 #227](https://github.com/evangelistalab/forte2/pull/227).
+
+Given an executed two-state CASSCF calculation `mc` with
+`do_transition_dipole=True`, display its second active orbital. Use a common
+scale for both state dipoles. Clear the arrows between views if you want to
+inspect each quantity separately.
+
+```python
+from vibemol import Viewer
+from vibemol.forte2 import (
+    show_dipole,
+    show_forces,
+    show_orbitals,
+    show_transition_dipole,
+)
+
+viewer = Viewer()
+display(viewer)
+second_active = int(mc.mo_space.active_indices[1]) + 1
+show_orbitals(viewer, mc, indices=[second_active], title="Cyclopropene")
+show_forces(viewer, mc, root=1, max_length=1.0)  # longest arrow is 1 Å
+s1 = show_dipole(viewer, mc, root=1, name="S1 dipole")
+show_dipole(viewer, mc, root=0, scale=s1.scale, name="S0 dipole")
+show_transition_dipole(viewer, mc, 0, 1)
+```
+
+Open [the cyclopropene tutorial](examples/forte2_cyclopropene.ipynb) in
+JupyterLab and choose **Run → Run All Cells**. It includes the calculation,
+four snapshots and the oscillator strength. The default notebook smoke tests
+exclude this tutorial because it needs Forte2.
