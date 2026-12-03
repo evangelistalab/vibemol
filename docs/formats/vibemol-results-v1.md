@@ -87,3 +87,9 @@ The JavaScript and Python validators return `{warnings}` on success and
 raise a `ResultsError` with a `code`, `path` and message on invalid input.
 The [shared fixtures](../../tests/fixtures/results/) exercise both
 implementations.
+
+VibeMol uses CODATA 2018 constants to convert harmonic frequencies to
+cm⁻¹. PySCF 2.15.1 uses older CODATA constants, so its wavenumbers for the
+same Hessian and masses differ by about 1.0e-9 relative, or 4e-6 cm⁻¹ near
+4000 cm⁻¹. The water conformance test uses PySCF's factor when comparing
+against its raw wavenumbers.

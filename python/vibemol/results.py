@@ -1,6 +1,9 @@
 """Validate VibeMol results documents without loading a scientific backend."""
 
+import json
 import math
+from pathlib import Path
+import warnings
 
 
 _UNITS = {
@@ -253,3 +256,22 @@ def validate(doc):
     if "vibrations" in doc:
         _validate_vibrations(doc["vibrations"], atom_count, indices, warnings)
     return {"warnings": warnings}
+
+
+
+def dumps(doc):
+    """Validate and serialize a results document with round-trippable floats."""
+    validate(doc)
+    text = json.dumps(doc, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
+    if len(text.encode("utf-8")) > 25_000_000:
+        warnings.warn("VibeMol results exceed the 25 MB interactive-use guideline.", stacklevel=2)
+    return text
+
+
+def save(doc, path):
+    """Write a results document and return the path of the saved file."""
+    path = Path(path)
+    if not path.name.endswith(".vibemol.json"):
+        path = path.with_name(path.name + ".vibemol.json")
+    path.write_text(dumps(doc) + "\n", encoding="utf-8")
+    return path
