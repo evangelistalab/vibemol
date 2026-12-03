@@ -379,6 +379,45 @@ def check_vector_history_path(page, states):
             }, {'hint': f'{action}: {label}', 'state': expected})
 
 
+def drawn_atom_arrows(page, kind):
+    # Use the same renderer observation as the Step 3b free-arrow probe.
+    return page.evaluate("""kind => {
+      let renderedScene;
+      const original = THREE.Mesh.prototype.onBeforeRender;
+      THREE.Mesh.prototype.onBeforeRender = function(renderer, scene, ...args) {
+        if (renderer.domElement.id === 'canvas' && this.userData.type === 'atom') renderedScene = scene;
+        return original.call(this, renderer, scene, ...args);
+      };
+      try {
+        const snap = VibeMolOrbitals.snapshot({width:64, height:64});
+        if (!snap.ok || !renderedScene) return {snapshot: snap.ok, scene: Boolean(renderedScene)};
+        const arrows = [];
+        renderedScene.traverse(node => {
+          if (node.userData.type !== kind || node.parent?.userData.type !== 'atom') return;
+          const origin = node.getWorldPosition(new THREE.Vector3());
+          const atom = node.parent.getWorldPosition(new THREE.Vector3());
+          const head = node.children.find(mesh => mesh.geometry.type === 'ConeGeometry');
+          const tip = node.localToWorld(new THREE.Vector3(0, head.position.y + head.scale.y / 2, 0));
+          arrows.push({index:node.parent.userData.index, origin:origin.toArray(),
+            atom:atom.toArray(), vector:tip.sub(origin).toArray()});
+        });
+        return arrows;
+      } finally {
+        THREE.Mesh.prototype.onBeforeRender = original;
+      }
+    }""", kind)
+
+
+def check_atom_arrow_vectors(label, arrows, expected):
+    print('[rendered-atom-arrows] ' + json.dumps(dict(label=label, actual=arrows, expected=expected)), flush=True)
+    assert isinstance(arrows, list), (label, arrows, expected)
+    check(label + ' atom indices', [row['index'] for row in arrows], list(expected))
+    for row in arrows:
+        check(label + ' origin follows atom', row['origin'], row['atom'])
+        check(label + ' vector in Å', [numbers_close(a, b) for a, b in zip(row['vector'], expected[row['index']])],
+              [True, True, True])
+
+
 def vector_visibility_cases(page):
     load_vector_water(page)
     rows = page.locator('#sceneOutlinerBody .vm-outliner-row--vector')
@@ -475,8 +514,86 @@ def vector_visibility_cases(page):
           vector_history_command(page, 'show')['sets'][0]['values'],
           [rotated['vectors']['xyzVectors']['byAtomId'][atom['id']][0] for atom in rotated['atoms']])
     check('all-visible session omits vectorDisplay', 'vectorDisplay' in vector_session_volume(page), False)
+    force_vector = rotated['vectors']['xyzVectors']['byAtomId'][rotated['atoms'][0]['id']][0]
+    # Translation can move the atoms outside the old camera frustum.
+    value(page, 'setView', {'fit': True})
+    check_atom_arrow_vectors('show renders rotated hidden set', drawn_atom_arrows(page, 'xyzVectorArrow'),
+                             {0: force_vector})
     vector_history_command(page, 'clear')
     check('removing the last set removes the Vectors group', rows.count(), 0)
+
+
+def vibration_displacement_cases(page):
+    check('enter View for vibration playback', value(page, 'setMode', {'mode': 'view'}),
+          {'mode': 'view', 'surfacesSuppressed': False})
+    xyz = '3\nDisplacement arrow fixture\nO 0 0 0\nH 0.96 0 0\nH -0.24 0.93 0\n'
+    modes = [
+        {'frequencyCm1': 245, 'displacements': [0.5, 0.125, 0, 0, 0, 0, 0, 0, 1e-5]},
+        {'frequencyCm1': 430, 'displacements': [0, 0, 0, 0, 0.25, 0.5, -0.25, 0, 0]},
+    ]
+    sidecar = {'kind': 'vibemol.vibrations', 'version': 1, 'units': 'angstrom',
+               'atomCount': 3, 'atomSymbols': ['O', 'H', 'H'], 'modes': modes}
+    files = [{'name': 'displace.xyz', 'text': xyz},
+             {'name': 'displace.vib.json', 'text': json.dumps(sidecar)}]
+    loaded = page.evaluate('files => VibeMolEmbed.loadFiles(files, {clearFirst:true})', files)
+    check('load displacement fixture', loaded, {'ok': True, 'loadedCount': 2,
+                                                'loadedNames': ['displace.xyz', 'displace.vib.json']})
+    page.evaluate("() => VibeMolWorkbench.open('vibrationPanel')")
+    toggle = page.get_by_role('checkbox', name='Show displacement arrows', exact=True)
+    arrows = lambda: drawn_atom_arrows(page, 'vibrationDisplacementArrow')
+    check('no displacement arrows by default', [toggle.is_checked(), arrows()], [False, []])
+    toggle.check()
+    rest = arrows()
+    check_atom_arrow_vectors('mode 1, default amplitude', rest, {0: [0.25, 0.0625, 0]})
+    check('displacement arrows are separate from vector commands and rows',
+          [vector_history_command(page, 'list')['sets'], page.locator('.vm-outliner-row--vector').count()], [[], 0])
+
+    amplitude = page.locator('#vibrationAmplitude')
+    amplitude.fill('2')
+    amplitude.press('Tab')
+    check_atom_arrow_vectors('mode 1, amplitude 2', arrows(), {0: [1, 0.25, 0]})
+    page.locator('#vibrationModeTableBody tr[data-mode-index="1"]').click()
+    play = page.locator('#vibrationPlayBtn .material-symbols-rounded')
+    check('mode selection starts the existing playback', play.text_content(), 'pause')
+    moved = page.wait_for_function("""() => {
+      const {vibration} = VibeMolStructure.exportActive().volume;
+      return Math.abs(Math.sin(vibration.phase)) > 0.1;
+    }""")
+    check('sampled a nonzero playback displacement', moved.json_value(), True)
+    active = arrows()
+    check_atom_arrow_vectors('mode 2, amplitude 2 during playback', active, {1: [0, 0.5, 1], 2: [-0.5, 0, 0]})
+    toggle.uncheck()
+    check('turning arrows off leaves playback running', [arrows(), play.text_content()], [[], 'pause'])
+    toggle.check()
+    check('turning arrows on leaves playback running', play.text_content(), 'pause')
+    page.locator('#vibrationPlayBtn').click()
+    check('camera snapshot has selected mode arrows', len(arrows()), 2)
+
+    data_set = {'name': 'forces', 'color': '#AA2277', 'values': [[0, 0, 1], [0, 0, 0], [0, 0, 0]], 'scale': 1}
+    vector_history_command(page, 'setAtoms', data_set)
+    vector_history_command(page, 'hide')
+    check('hiding every vector set retains displacement arrows', len(arrows()), 2)
+    saved = page.evaluate('() => VibeMolSession.exportText()')
+    check('sessions save enabled displacement arrows',
+          vector_session_volume(page)['vibration'].get('showArrows'), True)
+    toggle.uncheck()
+    check('off removes arrows and the session field',
+          [arrows(), 'showArrows' in vector_session_volume(page)['vibration']], [[], False])
+    restored = page.evaluate('text => VibeMolSession.importText(text)', saved)
+    check('displacement session imports', restored.get('ok'), True)
+    page.evaluate("() => VibeMolWorkbench.open('vibrationPanel')")
+    check('session returns the saved arrow visibility and hidden vector names',
+          [toggle.is_checked(), len(arrows()), vector_session_volume(page).get('vectorDisplay')],
+          [True, 2, {'hidden': ['forces']}])
+
+    vector_history_command(page, 'setAtoms', {**data_set, 'name': 'undo-probe'})
+    toggle.uncheck()
+    check('enter Edit to check displacement toggle history', page.evaluate('() => VibeMolEdit.enter()')['ok'], True)
+    page.locator('#canvas').focus()
+    page.keyboard.press('ControlOrMeta+z')
+    check('Undo removes the prior vector set and leaves displacement arrows off',
+          [[row['name'] for row in vector_history_command(page, 'list')['sets']], arrows()], [['forces'], []])
+    return saved
 
 
 def vector_history_cases(page):
@@ -799,6 +916,7 @@ def step3b_command_cases(page):
     refusal('view.snapshot', {'width':32,'height':32}, 'failed', 'snapshot', encode_failure=True)
     vector_history_cases(page)
     vector_visibility_cases(page)
+    vibration_displacement_cases(page)
 
     page.goto(urljoin(page.url, '?workspaceLab=0'), wait_until='domcontentloaded')
     page.wait_for_function('() => !!window.VibeMolCommands')

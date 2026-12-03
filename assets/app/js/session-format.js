@@ -105,6 +105,8 @@
       requireValue(vol.vibration || (integer(vib.atomCount, 1) && integer(vibrationCoordinates)),
         `${label}: invalid disabled vibration atom count.`);
       requireValue(Array.isArray(vib.modes) && vib.modes.length > 0, `${label}: missing vibrational modes.`);
+      requireValue(vib.showArrows === undefined || typeof vib.showArrows === 'boolean',
+        `${label}: invalid vibration displacement arrow setting.`);
       numericArray(vib.equilibrium, vibrationCoordinates, 'vibrational equilibrium');
       for (const mode of vib.modes) {
         requireValue(object(mode) && finite(mode.frequencyCm1), `${label}: invalid vibration frequency.`);

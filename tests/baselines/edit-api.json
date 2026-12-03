@@ -882,6 +882,16 @@
     "currentPart": "Risk-first batch1 after additive PR87",
     "riskBatchChangedTestingMembers": 3
   },
+  "legacyStatementMoves": [
+    {
+      "statement": {
+        "before": "e793911b4d8cdd3583d773b8996defccfdaff15f32eda0de9cd98ebc664425c4",
+        "after": "6c7d97a542b6ef4079a8f4ef95942745d89b7a4ca81a8f7d7268ee8dc8592b3a"
+      },
+      "before": "1da47c88ae2c9fa6735d26180d351346e7d03eb61e5ea9fb9c7137d6615285c1",
+      "reason": "Construction moved before exposure: the adaptive-menu callback handed out at the former line 2287 can reach getActiveVibrationInfo → vibrationRuntimeController. createVibrationController has an inert-factory proof (construction-order audit, 0.10.19 stage)."
+    }
+  ],
   "legacyStatementRemovals": {
     "bind('down', MODES.MEASURE, 'v', () => { toggleExclusiveDisplayWindow(NON_EDIT_WINDOW_ID.VIEW_PANEL); });": "7ce2fe4f6c301e57eacd393428c90e5f315efabe8cc9607ed316f9e5d7ad6f09",
     "let __lastBondUpdate = 0;": "99a621dc8311923bb0eca8cf7b95758dc9af1bca653f9769f2f3964a44bbc5fb",
@@ -1419,8 +1429,8 @@
     },
     "buildXyzVectorArrows": {
       "before": null,
-      "after": "bf1fb3f7fcaddc6d9a1defb60ed4ed151236013b7b90b53156d809bd07739104",
-      "reason": "Represent vector visibility separately from vector data, and apply it through the shared command and rendering paths (0.10.19).",
+      "after": "9130265a7cb76fc80deadd32cc29e6468ae38a0901aa5c48350aa2738fd4647d",
+      "reason": "Construct the vibration controller before the adaptive-menu callback can use it, and use a hoisted vector visibility handler (0.10.19).",
       "units": [
         {
           "file": "app.js",
@@ -1434,8 +1444,8 @@
     },
     "buildAtoms": {
       "before": "c745f98cb0213344c92caefb02d46c9c3ac911601ae48816413fedfd00767ae8",
-      "after": "60522503404576042ea5ddca6bd95cda40fa8415fd6c826a39a3af13e28f2f1b",
-      "reason": "Represent vector visibility separately from vector data, and apply it through the shared command and rendering paths (0.10.19).",
+      "after": "2465de6300be7b86edfed18cd3e9f852c1dab4b538af2718933007be5eddac2f",
+      "reason": "Construct the vibration controller before the adaptive-menu callback can use it, and use a hoisted vector visibility handler (0.10.19).",
       "units": []
     },
     "buildBonds": {
@@ -3320,17 +3330,62 @@
         }
       ]
     },
-    "statement:setProductVectorVisibility": {
-      "before": null,
-      "after": "8485c89eb131d0bc31a1fa405c1902598853a637c00c3c7d89cc57bdfa6749ef",
-      "reason": "Represent vector visibility separately from vector data, and apply it through the shared command and rendering paths (0.10.19).",
-      "units": []
-    },
     "getSceneOutliner": {
       "before": "62a1db30138e3c9899d5fcc472ef899919b4da21133ef442f6e53c5502989e9a",
       "after": "324c02a90bf1376321dc1574555bb1549b63d0b7b04d46c0a652d1bd1fdf3a49",
       "reason": "Project vector rows in the outliner and use the shared product actions for visibility and removal (0.10.19).",
       "units": []
+    },
+    "statement:vibrationRuntimeController": {
+      "before": "e793911b4d8cdd3583d773b8996defccfdaff15f32eda0de9cd98ebc664425c4",
+      "after": "6c7d97a542b6ef4079a8f4ef95942745d89b7a4ca81a8f7d7268ee8dc8592b3a",
+      "reason": "Construct the vibration controller before the adaptive-menu callback can use it, and use a hoisted vector visibility handler (0.10.19).",
+      "units": []
+    },
+    "cloneVibrationState": {
+      "before": "062a44c7c3db9c0b49b6a4349003faca67d272269184131158b1b78e217d40fe",
+      "after": "39b6c04772edc2805c6b12ec74cfa32098bcd224f77f6fee4648342112f69ea2",
+      "reason": "Construct the vibration controller before the adaptive-menu callback can use it, and use a hoisted vector visibility handler (0.10.19).",
+      "units": []
+    },
+    "setProductVectorVisibility": {
+      "before": null,
+      "after": "b5f45f15b436721e4746351e1ec2be7236b87258d2132bd1b7c4504c175674bf",
+      "reason": "Construct the vibration controller before the adaptive-menu callback can use it, and use a hoisted vector visibility handler (0.10.19).",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "setProductVectorVisibility",
+          "count": 5,
+          "inputs": [
+            "editApiCall",
+            "refreshProductVectorDisplay",
+            "step3bRequest",
+            "validateVectorProductPlan",
+            "vectorProductTarget"
+          ]
+        }
+      ]
+    },
+    "createVectorProductApi": {
+      "before": null,
+      "after": "284a8ac51e114e637e09c6f43f72a3e9e1d48d979ac94a5d2749284c9854c556",
+      "reason": "Construct the vibration controller before the adaptive-menu callback can use it, and use a hoisted vector visibility handler (0.10.19).",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "createVectorProductApi",
+          "count": 6,
+          "inputs": [
+            "clearProductVectors",
+            "listProductVectors",
+            "removeProductVectors",
+            "setProductAtomVectors",
+            "setProductFreeArrow",
+            "setProductVectorVisibility"
+          ]
+        }
+      ]
     }
   },
   "placementChanges": {

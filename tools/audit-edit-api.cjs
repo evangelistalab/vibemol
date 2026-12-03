@@ -100,10 +100,43 @@ const privateProductChanges = [
       'buildFreeArrowDisplay','vectorProductTarget','readVectorProductTarget','listProductVectors',
       'applyVectorProductState','changeProductVectors','validateVectorProductPlan','setProductAtomVectors',
       'setProductFreeArrow','removeProductVectors','clearProductVectors',
-      'refreshProductVectorDisplay','statement:setProductVectorVisibility',
+      'refreshProductVectorDisplay','setProductVectorVisibility','createVectorProductApi',
 ];
 
-function additiveApp(source, baseline, testingChanges={}, productChanges={}, legacyStatementRemovals={}) {
+function applyLegacyStatementMoves(legacy, current, moves, productChanges, hash) {
+ // Independently pin the one approved move and both versions of its statement.
+ assert.deepEqual(moves,[{
+  statement:{
+   before:'e793911b4d8cdd3583d773b8996defccfdaff15f32eda0de9cd98ebc664425c4',
+   after:'6c7d97a542b6ef4079a8f4ef95942745d89b7a4ca81a8f7d7268ee8dc8592b3a',
+  },
+  before:'1da47c88ae2c9fa6735d26180d351346e7d03eb61e5ea9fb9c7137d6615285c1',
+  reason:'Construction moved before exposure: the adaptive-menu callback handed out at the former line 2287 can reach getActiveVibrationInfo → vibrationRuntimeController. createVibrationController has an inert-factory proof (construction-order audit, 0.10.19 stage).',
+ }],'Exactly one authorized legacy statement move');
+ const [move]=moves;
+ const change=productChanges['statement:vibrationRuntimeController'];
+ assert.equal(change?.before,move.statement.before,'Moved statement original product fingerprint');
+ assert.equal(change?.after,move.statement.after,'Moved statement needs its declared product edit');
+
+ function uniqueIndex(statements, fingerprint, label) {
+  const indexes=statements.flatMap((statement,index)=>hash(statement)===fingerprint?[index]:[]);
+  assert.equal(indexes.length,1,label+' must match exactly once');
+  return indexes[0];
+ }
+
+ const from=uniqueIndex(legacy,move.statement.before,'Original moved statement');
+ const destination=uniqueIndex(legacy,move.before,'Original move anchor');
+ assert.equal(from,destination+1,'The approved statements are adjacent at baseCommit');
+ const moved=uniqueIndex(current,move.statement.after,'Current moved statement');
+ const anchor=uniqueIndex(current,move.before,'Current move anchor');
+ assert.equal(moved+1,anchor,'Moved statement must immediately precede its declared anchor');
+
+ const expected=legacy.slice();
+ expected.splice(destination,2,legacy[from],legacy[destination]);
+ return expected;
+}
+
+function additiveApp(source, baseline, testingChanges={}, productChanges={}, legacyStatementRemovals={}, legacyStatementMoves=[]) {
  const api=surface(source),old=surface(baseline,{requireProduct:false});
  const hash=s=>require('node:crypto').createHash('sha256').update(s).digest('hex');
  assert.deepEqual(api.testing,old.testing,'Testing members changed');
@@ -215,9 +248,11 @@ function additiveApp(source, baseline, testingChanges={}, productChanges={}, leg
  assert.equal(vectorDeclarations,1,'Exactly one vector product API declaration');
  assert.equal(vectorExposures,1,'Exactly one VibeMolVectors exposure');
  assert.deepEqual([...appliedProductChanges].sort(),Object.keys(productChanges).sort(),'Every declared product change must be checked');
- assert.deepEqual(preserved,legacy.filter(statement=>!deletedStatements.has(statement)),'Existing app statements changed beyond the opt-in hydrogen extensions');
+ const legacyOrder=applyLegacyStatementMoves(legacy.filter(statement=>!deletedStatements.has(statement)),
+  appStatements(currentAst).map(n=>source.slice(n.start,n.end)),legacyStatementMoves,productChanges,hash);
+ assert.deepEqual(preserved,legacyOrder,'Existing app statements changed beyond the opt-in hydrogen extensions');
  assert.equal(preserved.length,previousStatements.length-removed.length-deletedStatements.size,'Legacy statement count must decrease by exactly the authorized removals');
- return {legacyStatements:preserved.length,legacyStatementsBeforeRemovals:previousStatements.length,legacyStatementRemovals:removed,
+ return {legacyStatements:preserved.length,legacyStatementsBeforeRemovals:previousStatements.length,legacyStatementRemovals:removed,legacyStatementMoves,
   testingMembers:old.testing.length,wrappers:api.wrappers.length,retirements:0,testingChanges:Object.keys(testingChanges),...(appliedProductChanges.size?{productChanges:[...appliedProductChanges].sort()}: {})};
 }
 function semantic(source) {
@@ -327,7 +362,7 @@ function audit(root=path.resolve(__dirname,'..'),candidate) {
  const productUnits=Object.values(productChanges).flatMap(change=>change.units);
  assert.deepEqual(kernelInventory(root,productUnits),productUnits,'Product helper dependencies changed');
  assert(productUnits.every(r=>r.count<15),'Product helpers must remain below15 inputs');
- const additive=additiveApp(source,readBase('assets/app/js/app.js'),contract.testing.changes,productChanges,contract.legacyStatementRemovals),helperExtensions=additiveHelpers(root,readBase,contract.placementChanges,contract.haloChanges);
+ const additive=additiveApp(source,readBase('assets/app/js/app.js'),contract.testing.changes,productChanges,contract.legacyStatementRemovals,contract.legacyStatementMoves),helperExtensions=additiveHelpers(root,readBase,contract.placementChanges,contract.haloChanges);
  return {status:'passed',methods:api.methods.length,units:rows.length,maxInputs:Math.max(...rows.map(r=>r.count),...contract.kernelInputs.map(r=>r.count)),...additive,helperExtensions,retainedNativeDrag:true};
 }
 function recordProductChanges(root, source, contract, pinned, names, reason, {units={}, deletions=[]}={}) {

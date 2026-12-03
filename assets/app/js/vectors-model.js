@@ -12,12 +12,19 @@ const vmVectorDisplay = (function () {
     return vol.vectorDisplay?.hidden || [];
   }
 
-  function saveHidden(vol, next) {
+  function plannedDisplay(vol, hiddenNames) {
     const before = hidden(vol);
-    const ordered = names(vol).filter(name => next.has(name));
-    if (ordered.length === before.length && ordered.every((name, index) => name === before[index])) return false;
-    if (ordered.length) vol.vectorDisplay = { hidden: ordered };
-    else delete vol.vectorDisplay;
+    const ordered = names(vol).filter(name => hiddenNames.has(name));
+    if (ordered.length === before.length && ordered.every((name, index) => name === before[index])) {
+      return vol.vectorDisplay;
+    }
+    return ordered.length ? { hidden: ordered } : undefined;
+  }
+
+  function applyDisplay(vol, display) {
+    if (display === vol.vectorDisplay) return false;
+    if (display === undefined) delete vol.vectorDisplay;
+    else vol.vectorDisplay = display;
     return true;
   }
 
@@ -29,7 +36,7 @@ const vmVectorDisplay = (function () {
       ...(vol.arrows?.items || []).map(describeRow('arrow'))];
   }
 
-  function setVisible(vol, requested, visible) {
+  function planVisibility(vol, requested, visible) {
     const all = names(vol);
     if (requested !== undefined && (!Array.isArray(requested) || !requested.length
         || ![...requested].every(name => all.includes(name)))) {
@@ -42,11 +49,15 @@ const vmVectorDisplay = (function () {
       if (visible) next.delete(name);
       else next.add(name);
     }
-    return saveHidden(vol, next);
+    return plannedDisplay(vol, next);
+  }
+
+  function setVisible(vol, requested, visible) {
+    return applyDisplay(vol, planVisibility(vol, requested, visible));
   }
 
   function prune(vol) {
-    if (vol.vectorDisplay) saveHidden(vol, new Set(hidden(vol)));
+    if (vol.vectorDisplay) applyDisplay(vol, plannedDisplay(vol, new Set(hidden(vol))));
   }
 
   // Bind the app's product handler for the command registry without expanding

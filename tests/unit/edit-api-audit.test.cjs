@@ -3,8 +3,8 @@ const {additiveApp}=require('../../tools/audit-edit-api.cjs');
 const root=path.resolve(__dirname,'../..'),source=fs.readFileSync(path.join(root,'assets/app/js/app.js'),'utf8');
 const baseline=cp.execFileSync('git',['show','c37bb07e30c711025da325a14bbbb4a8345d06d7:assets/app/js/app.js'],{cwd:root,encoding:'utf8',maxBuffer:8*1024*1024});
 const contract=JSON.parse(fs.readFileSync(path.join(root,'tests/baselines/edit-api.json')));
-const audit=(s,productChanges=contract.productChanges||{},removals=contract.legacyStatementRemovals)=>
- additiveApp(s,baseline,contract.testing.changes,productChanges,removals);
+const audit=(s,productChanges=contract.productChanges||{},removals=contract.legacyStatementRemovals,
+ moves=contract.legacyStatementMoves)=>additiveApp(s,baseline,contract.testing.changes,productChanges,removals,moves);
 test('risk batch preserves app statements except separately fingerprinted product repairs',()=>{
  const result=audit(source);assert.equal(result.wrappers,2);assert.equal(result.retirements,0);assert.equal(result.testingChanges.length,4);assert(result.testingMembers>40&&result.legacyStatements>1000);
  const actual={before:result.legacyStatementsBeforeRemovals,after:result.legacyStatements,removed:result.legacyStatementRemovals};
@@ -220,4 +220,41 @@ test('recorded deletions require the entire binding and every reference to be go
   assert.throws(()=>audit(without.replace(anchor,anchor+'\n  '+declaration),changes),/still exists/);
   assert.throws(()=>audit(without.replace(anchor,anchor+'\n  void '+binding+';'),changes),/still referenced/);
  }
+});
+
+test('the declared adjacent vibration controller move passes',()=>{
+ assert.deepEqual(audit(source).legacyStatementMoves,contract.legacyStatementMoves);
+});
+
+test('an undeclared legacy statement move is rejected',()=>{
+ const first='const BOHR_TO_ANG = 0.529177210903;';
+ const second='const getElementSymbol = z => window.VibeMolElementUtils.getElementSymbol(z, ATOM_Z_TO_DATA);';
+ const pair=first+'\n  '+second;
+ assert(source.includes(pair));
+ const changed=source.replace(pair,second+'\n  '+first);
+ assert.throws(()=>audit(changed),/Existing app statements changed/);
+ assert.throws(()=>audit(source,undefined,undefined,[]),/Exactly one authorized legacy statement move/);
+});
+
+test('the declared moved statement must land immediately before its anchor',()=>{
+ const parser=require(path.join(process.env.VIBEMOL_BABEL_ROOT,'parser'));
+ const statements=parser.parse(source).program.body[0].expression.callee.body.body;
+ const binding=name=>statements.find(n=>n.declarations?.some(d=>d.id.name===name));
+ const moved=binding('vibrationRuntimeController'),anchor=binding('symmetryPanelController');
+ assert(moved && anchor && moved.end<anchor.start);
+ const changed=source.slice(0,moved.start)+source.slice(moved.end,anchor.end)
+  +'\n  '+source.slice(moved.start,moved.end)+source.slice(anchor.end);
+ assert.throws(()=>audit(changed),/Moved statement must immediately precede its declared anchor/);
+});
+
+test('the declared move cannot cover an undeclared edit',()=>{
+ const changed=source.replace('    rebuildAppearanceMolecules,\n  });',
+  '    rebuildAppearanceMolecules: () => {},\n  });');
+ assert.notEqual(changed,source);
+ assert.throws(()=>audit(changed),/Every declared product change must be checked/);
+});
+
+test('the move allowlist rejects a second declaration',()=>{
+ const moves=[...contract.legacyStatementMoves,{...contract.legacyStatementMoves[0],reason:'Extra move.'}];
+ assert.throws(()=>audit(source,undefined,undefined,moves),/Exactly one authorized legacy statement move/);
 });

@@ -9,6 +9,7 @@
   const VIBRATION_IR_DEFAULT_SIGMA_CM1 = 28;
   const CM_INV_TEXT = 'cm⁻¹';
   const CM_INV_HTML = 'cm<sup>−1</sup>';
+  const displacementDisplay = new WeakMap();
 
   // Continuous phase advancement deliberately retains its original 0.2s cap.
   // Parsing, attachment, panel shell and shared exporter construction stay host-owned.
@@ -27,6 +28,7 @@
       setMotionPanelButtonGlyph,
       setVibrationPanelOpen,
       updateDisplayWindowAdaptiveMenuUi,
+      rebuildAppearanceMolecules,
     } = deps;
     let vibrationPlaying = false;
     let vibrationLastStepMs = 0;
@@ -372,8 +374,57 @@
       return { visibleIndices, visibleCount, modeCount };
     }
 
+    function displacementVectors(vol, unitScale) {
+      const vib = vol.vibration;
+      if (vib?.showArrows !== true) return null;
+      const displacement = vib.modes[vib.modeIndex]?.displacements;
+      if (!displacement || displacement.length !== vol.atoms.length * 3) return null;
+      const components = displacement.slice();
+      const scale = vib.amplitude * unitScale;
+      const byAtomId = {};
+      for (let index = 0; index < vol.atoms.length; index++) {
+        const offset = index * 3;
+        const vector = [components[offset] * scale, components[offset + 1] * scale, components[offset + 2] * scale];
+        if (Math.hypot(...vector) >= 1e-4) byAtomId[vol.atoms[index].id] = [vector];
+      }
+      return {
+        sets: [{ name: 'Displacement', color: UI_PALETTE.irSelectedLine, scale: 1 }],
+        byAtomId,
+      };
+    }
+
+    function refreshDisplacementArrows(info) {
+      if (!info.vol) return;
+      const shown = info.enabled && info.vib.showArrows === true;
+      const previous = displacementDisplay.get(info.vol);
+      if (shown) {
+        const mode = info.vib.modes[info.vib.modeIndex];
+        const amplitude = info.vib.amplitude;
+        if (previous?.mode === mode && previous.amplitude === amplitude) return;
+        displacementDisplay.set(info.vol, { mode, amplitude });
+      } else if (!displacementDisplay.delete(info.vol)) return;
+      rebuildAppearanceMolecules();
+    }
+
+    function onDisplacementToggle(event) {
+      const info = getActiveVibrationInfo();
+      if (!info.enabled) {
+        event.currentTarget.checked = false;
+        return;
+      }
+      if (event.currentTarget.checked) info.vib.showArrows = true;
+      else delete info.vib.showArrows;
+      refreshDisplacementArrows(info);
+      markSessionChanged();
+    }
+
     function syncVibrationControls() {
       const info = getActiveVibrationInfo();
+      const displacementToggle = document.getElementById('vibrationShowArrows');
+      if (displacementToggle) {
+        displacementToggle.checked = info.enabled && info.vib.showArrows === true;
+        displacementToggle.onchange = onDisplacementToggle;
+      }
       if (
         getVideoController()
         && getVideoController().isActive()
@@ -392,6 +443,7 @@
       if (els.vibrationRow2) els.vibrationRow2.style.display = info.enabled ? 'grid' : 'none';
       if (els.vibrationSpectrumWrap) els.vibrationSpectrumWrap.style.display = info.enabled ? 'block' : 'none';
       if (!info.enabled) {
+        refreshDisplacementArrows(info);
         renderVibrationModeTable(info);
         renderVibrationSpectrum(info);
         setVibrationPanelOpen(false, {
@@ -417,6 +469,7 @@
         activeModeChanged = true;
       }
 
+      refreshDisplacementArrows(info);
       const tableState = renderVibrationModeTable(info);
       if (tableState.visibleCount <= 0) {
         vibrationPlaying = false;
@@ -569,6 +622,7 @@
       scheduleVibrationPanelLayoutSync,
       restoreActiveVibrationEquilibrium,
       applyActiveVibrationPhase,
+      displacementVectors,
       updateVibrationPlayback,
       getPlaybackState,
       setPlaybackState,

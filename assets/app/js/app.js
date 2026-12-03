@@ -2272,21 +2272,6 @@
     editBuildFragmentsHostEl: null,
     editBuildMoleculesHostEl: null,
   };
-  // Capture presentation inputs before callbacks can read the holder. The
-  // existing analysis child is initialized at its original later point.
-  const symmetryPanelController = createSymmetryPanelController({
-    els,
-    Symmetry: window.VibeMolSymmetry,
-    resolveEditSymmetryTarget,
-    resolveVolumeAtomId,
-    workspaceEnabled,
-    isEditMode: () => currentMode === MODES.EDIT,
-    clearSymmetryElementGuide,
-    renderSymmetryElementGuide,
-    positionSymmetryPopover,
-    updateEditAdaptiveMenuUi,
-    setHintMessage,
-  });
   // Runtime state is private; construction only captures inputs. DOM fields
   // are assigned at their original query sites, before any panel operation.
   const vibrationRuntimeController = createVibrationController({
@@ -2303,6 +2288,22 @@
     setMotionPanelButtonGlyph,
     setVibrationPanelOpen,
     updateDisplayWindowAdaptiveMenuUi,
+    rebuildAppearanceMolecules,
+  });
+  // Capture presentation inputs before callbacks can read the holder. The
+  // existing analysis child is initialized at its original later point.
+  const symmetryPanelController = createSymmetryPanelController({
+    els,
+    Symmetry: window.VibeMolSymmetry,
+    resolveEditSymmetryTarget,
+    resolveVolumeAtomId,
+    workspaceEnabled,
+    isEditMode: () => currentMode === MODES.EDIT,
+    clearSymmetryElementGuide,
+    renderSymmetryElementGuide,
+    positionSymmetryPopover,
+    updateEditAdaptiveMenuUi,
+    setHintMessage,
   });
   // Inert construction precedes startup callbacks. Live getters defer reading
   // scene, selection, mode and export owners until their original call sites.
@@ -4908,7 +4909,7 @@
   }
 
   // Share the shaft, head and outline resources across each arrow group.
-  function buildXyzVectorArrows(vectors, freeItems = [], hidden = []) {
+  function buildXyzVectorArrows(vectors, freeItems = [], hidden = [], atomArrowType = 'xyzVectorArrow') {
     const sets = vectors?.sets || [];
     if (!sets.some(set => !hidden.includes(set.name)) && !freeItems.length) return null;
     const shaft = new THREE.CylinderGeometry(1, 1, 1, 12);
@@ -4933,7 +4934,7 @@
       if (!(length > 1e-8)) return;
       const arrow = new THREE.Group();
       arrow.name = descriptor.name;
-      arrow.userData.type = origin ? 'freeVectorArrow' : 'xyzVectorArrow';
+      arrow.userData.type = origin ? 'freeVectorArrow' : atomArrowType;
       arrow.scale.setScalar(1 / atomScale);
       if (origin) arrow.position.fromArray(origin);
       arrow.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...components.map(value => value / magnitude)));
@@ -4996,6 +4997,8 @@
   function buildAtoms(vol, display = getMoleculeDisplay()) {
     const group = new THREE.Group();
     const vectors = buildXyzVectorArrows(vol.xyzVectors, [], vmVectorDisplay.hidden(vol));
+    const displacement = vibrationRuntimeController.displacementVectors(vol, vol.units === 'angstrom' ? 1 : BOHR_TO_ANG);
+    const displacementArrows = buildXyzVectorArrows(displacement, [], [], 'vibrationDisplacementArrow');
     const profile = getMoleculeStyleProfile();
     const hasRelativeOutline = appearanceState.effects.atomOutlineFraction > 0;
     const usesOutline = hasRelativeOutline || appearanceState.effects.outlineWidth > 0;
@@ -5089,9 +5092,11 @@
         displayRadius: 0.5 * atomScale,
       };
       vectors?.addToAtom(mesh, a.id, atomScale);
+      displacementArrows?.addToAtom(mesh, a.id, atomScale);
       group.add(mesh);
     }
     vectors?.disposeUnused();
+    displacementArrows?.disposeUnused();
     return group;
   }
 
@@ -29794,6 +29799,7 @@
       amplitude: Number.isFinite(Number(vib.amplitude)) ? Number(vib.amplitude) : VIBRATION_DEFAULT_AMPLITUDE,
       speed: Number.isFinite(Number(vib.speed)) ? Number(vib.speed) : VIBRATION_DEFAULT_SPEED,
       phase: Number.isFinite(Number(vib.phase)) ? Number(vib.phase) : 0,
+      ...(vib.showArrows === true ? { showArrows: true } : {}),
       equilibrium: vib.equilibrium ? new Float32Array(vib.equilibrium) : null,
       frameBuffer: vib.frameBuffer ? new Float32Array(vib.frameBuffer) : null,
     };
@@ -34332,21 +34338,26 @@
     return changeProductVectors(input, [], () => ({}));
   }
 
-  const setProductVectorVisibility = vmVectorDisplay.connect(function setProductVectorVisibility(input, visible, record) {
+  function setProductVectorVisibility(input, visible, record) {
     return editApiCall(() => {
       step3bRequest(input, ['names']);
-      const target = vectorProductTarget(record);
-      const changed = validateVectorProductPlan((vol, request) => vmVectorDisplay.setVisible(vol, request.names, visible),
-        target.record.vol, input);
+      const { record: { vol }, structure } = vectorProductTarget(record);
+      const changed = validateVectorProductPlan(
+        (value, request) => vmVectorDisplay.setVisible(value, request.names, visible), vol, input);
       refreshProductVectorDisplay(changed);
-      return { value: readVectorProductTarget(target) };
+      return { value: { structure, ...window.VibeMolVectorsModel.describe(vol) } };
     });
-  });
+  }
 
-  const vectorProductApi = Object.freeze({
-    list: listProductVectors, setAtoms: setProductAtomVectors, setArrow: setProductFreeArrow,
-    remove: removeProductVectors, clear: clearProductVectors,
-  });
+  function createVectorProductApi() {
+    vmVectorDisplay.connect(setProductVectorVisibility);
+    return Object.freeze({
+      list: listProductVectors, setAtoms: setProductAtomVectors, setArrow: setProductFreeArrow,
+      remove: removeProductVectors, clear: clearProductVectors,
+    });
+  }
+
+  const vectorProductApi = createVectorProductApi();
   window.VibeMolVectors=Object.freeze({list:vectorProductApi.list,setAtoms:vectorProductApi.setAtoms,setArrow:vectorProductApi.setArrow,remove:vectorProductApi.remove,clear:vectorProductApi.clear});
 
   function readForte2MinaoSnapshot(context, planeResolutions) {
