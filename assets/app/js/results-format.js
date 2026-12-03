@@ -8,6 +8,11 @@
   const CONVENTIONS = Object.freeze({
     sphericalOrder: 'cca', cartesianOrder: 'cca', primitives: 'normalized',
   });
+  const CARTESIAN_ORDERS = Object.freeze([
+    [0], [0, 1, 2], [0, 3, 5, 1, 2, 4],
+    [0, 6, 9, 3, 1, 2, 5, 8, 7, 4],
+    [0, 10, 14, 1, 2, 6, 11, 9, 13, 3, 5, 12, 4, 7, 8],
+  ]);
   const SPINS = Object.freeze(['restricted', 'alpha', 'beta']);
   const SPACES = Object.freeze(['frozen_core', 'core', 'active', 'virtual', 'frozen_virtual']);
 
@@ -215,5 +220,110 @@
     return { warnings };
   }
 
-  global.VibeMolResultsFormat = Object.freeze({ validate });
+  // Each list gives the CCA indices in the order used by the Molden evaluator.
+  function shellOrder(l, pure) {
+    if (!pure) return CARTESIAN_ORDERS[l];
+    if (l === 1) return [2, 0, 1]; // +1, -1, 0 → x, y, z
+    const order = [l];
+    for (let m = 1; m <= l; m++) order.push(l + m, l - m);
+    return order;
+  }
+
+  function shellLayout(shells) {
+    const angularFlags = { d: 'cartesian', f: 'cartesian', g: 'cartesian' };
+    const seen = new Map();
+    for (const { l, pure } of shells) {
+      if (l < 2 || seen.has(l)) continue;
+      seen.set(l, pure);
+      angularFlags['spdfg'[l]] = pure ? 'spherical' : 'cartesian';
+    }
+    // The Molden reader's [5D] tag also presets f when no f shell is written.
+    if (angularFlags.d === 'spherical' && !seen.has(3)) angularFlags.f = 'spherical';
+    const grouped = new Map();
+    let offset = 0;
+    for (const { atom, l, pure, exponents, coefficients } of shells) {
+      const label = 'spdfg'[l];
+      const representation = pure ? 'spherical' : 'cartesian';
+      const indices = shellOrder(l, pure).map(i => i + offset);
+      offset += indices.length;
+      const shell = {
+        label,
+        primitiveCount: exponents.length,
+        primitives: exponents.map((exponent, i) => ({ exponent, coefficients: [coefficients[i]] })),
+      };
+      if (l >= 2 && representation !== angularFlags[label]) shell.angularRepresentation = representation;
+      if (!grouped.has(atom)) grouped.set(atom, []);
+      grouped.get(atom).push({ shell, indices });
+    }
+    return {
+      angularFlags, aoCount: offset,
+      atomBlocks: Array.from(grouped, ([atomIndex, entries]) => ({ atomIndex, shells: entries.map(item => item.shell) })),
+      order: Array.from(grouped.values()).flatMap(entries => entries.flatMap(item => item.indices)),
+    };
+  }
+
+  function makeOrbitalRecord(basis, orbitals) {
+    const { angularFlags, aoCount, atomBlocks, order } = shellLayout(basis.shells);
+    const mos = orbitals.sets.flatMap((set, setIndex) => set.coefficients.map((coefficients, index) => {
+      const values = Float32Array.from(order, i => coefficients[i]);
+      requireValue(values.every(Number.isFinite), 'out-of-range',
+        `$.orbitals.sets[${setIndex}].coefficients[${index}]`, 'Coefficient exceeds the app orbital storage range.');
+      return {
+        symmetry: set.symmetries?.[index] ?? '',
+        energy: set.energies[index], occupation: set.occupations[index],
+        spin: set.spin === 'beta' ? 'Beta' : 'Alpha', coefficients: values,
+      };
+    }));
+    return { atomUnit: 'AU', angularFlags, basis: { atomBlocks, aoCount }, basisCount: aoCount, moCount: mos.length, mos };
+  }
+
+  function vibrationInput(section, atomCount) {
+    if (!section) return null;
+    return {
+      kind: 'vibemol.vibrations', version: 1, units: 'bohr', atomCount,
+      frequencies: section.frequencies.slice(),
+      modes: section.modes.map(mode => mode.map(vector => vector.slice())),
+      ...(section.irIntensities ? { irIntensities: section.irIntensities.slice() } : {}),
+    };
+  }
+
+  function knownFields(object, keys) {
+    return Object.fromEntries(keys.filter(key => own(object, key)).map(key => [key, object[key]]));
+  }
+
+  function resultsMetadata(doc) {
+    const metadata = {
+      ...knownFields(doc, ['schema', 'version', 'title']),
+      source: knownFields(doc.source, ['program', 'programVersion', 'method', 'producer', 'created']),
+      units: { ...UNITS },
+      structure: knownFields(doc.structure, ['atomicNumbers', 'coordinates', 'charge', 'multiplicity']),
+    };
+    if (doc.states) metadata.states = doc.states.map(state =>
+      knownFields(state, ['index', 'label', 'energy', 'multiplicity', 'gradient', 'dipole']));
+    if (doc.transitions) metadata.transitions = doc.transitions.map(transition =>
+      knownFields(transition, ['from', 'to', 'dipole', 'oscillatorStrength']));
+    if (doc.orbitals?.sets.some(set => set.spaces)) {
+      metadata.orbitalSpaces = doc.orbitals.sets.map(set => set.spaces ?? null);
+    }
+    if (doc.vibrations) {
+      metadata.vibrationInfo = knownFields(doc.vibrations, ['state', 'method', 'reducedMasses']);
+    }
+    return structuredClone(metadata);
+  }
+
+  function toRecords(doc) {
+    const { warnings } = validate(doc);
+    const { structure, orbitals } = doc;
+    const atoms = structure.coordinates.map(([x, y, z], i) => ({ Z: structure.atomicNumbers[i], x, y, z, formalCharge: 0 }));
+    const volume = {
+      title: doc.title, comment: 'VibeMol results', natoms: atoms.length, atoms,
+      origin: [0, 0, 0], nxyz: [0, 0, 0], axes: [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
+      data: new Float32Array(0), idx: () => 0, units: 'bohr',
+      kind: orbitals ? 'molden' : 'xyz', results: resultsMetadata(doc),
+    };
+    if (orbitals) volume.molden = makeOrbitalRecord(doc.basis, orbitals);
+    return { volume, vibrationPayload: vibrationInput(doc.vibrations, atoms.length), warnings };
+  }
+
+  global.VibeMolResultsFormat = Object.freeze({ validate, toRecords });
 })(typeof window !== 'undefined' ? window : globalThis);

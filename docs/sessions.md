@@ -39,7 +39,11 @@ Portable sessions allow up to 256 MiB of numeric data; browser recovery allows 6
 
 ## Version 1 contract
 
-The file is JSON with `kind: "vibemol.session"` and `sessionVersion: 1`. It contains:
+The file is JSON with `kind: "vibemol.session"`. Sessions that contain
+structures imported from [VibeMol results](formats/vibemol-results-v1.md)
+use `sessionVersion: 2` and retain the results metadata. Opening one in
+0.10.19 produces an unsupported-version error and preserves the current
+workspace. Other sessions use `sessionVersion: 1`. Each session contains:
 
 | Field | Contents |
 | --- | --- |

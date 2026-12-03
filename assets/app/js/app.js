@@ -11363,12 +11363,15 @@
         const zAxis = buildMoldenAxisTables(nz, grid.origin[2], grid.stepBohr, center.z);
         const shells = Array.isArray(atomBlock && atomBlock.shells) ? atomBlock.shells : [];
         for (const shell of shells) {
-          const count = countMoldenShellFunctionCount(shell && shell.label, angularFlags);
+          const flags = shell?.angularRepresentation
+            ? { ...angularFlags, [shell.label]: shell.angularRepresentation }
+            : angularFlags;
+          const count = countMoldenShellFunctionCount(shell && shell.label, flags);
           if (aoOffset + count > mo.coefficients.length) {
             throw new Error(`Molden MO rendering failed: MO ${moIndex + 1} is missing coefficients for shell "${shell && shell.label}" on atom ${atomIndex + 1}.`);
           }
           const coeffs = mo.coefficients.subarray(aoOffset, aoOffset + count);
-          accumulateMoldenShellContribution(data, grid.nxyz, xAxis, yAxis, zAxis, shell, coeffs, angularFlags);
+          accumulateMoldenShellContribution(data, grid.nxyz, xAxis, yAxis, zAxis, shell, coeffs, flags);
           aoOffset += count;
         }
       }
@@ -29793,7 +29796,9 @@
         label: mode && mode.label ? String(mode.label) : `Mode ${idx + 1}`,
         frequencyCm1: Number.isFinite(Number(mode && mode.frequencyCm1)) ? Number(mode.frequencyCm1) : NaN,
         irIntensityKmMol: Number.isFinite(Number(mode && mode.irIntensityKmMol)) ? Number(mode.irIntensityKmMol) : NaN,
-        displacements: new Float32Array(mode && mode.displacements ? mode.displacements : []),
+        displacements: mode?.displacements instanceof Float64Array
+          ? new Float64Array(mode.displacements)
+          : new Float32Array(mode?.displacements || []),
       })),
       modeIndex: Number.isFinite(Number(vib.modeIndex)) ? Number(vib.modeIndex) | 0 : 0,
       amplitude: Number.isFinite(Number(vib.amplitude)) ? Number(vib.amplitude) : VIBRATION_DEFAULT_AMPLITUDE,
@@ -31065,7 +31070,7 @@
    * @param {number} modeNumber
    * @returns {{atomCount:number, values:Float32Array}}
    */
-  function parseVibrationDisplacements(raw, expectedAtomCount, modeNumber) {
+  function parseVibrationDisplacements(raw, expectedAtomCount, modeNumber, ArrayType = Float32Array) {
     const modeLabel = `mode ${modeNumber}`;
     if (!Array.isArray(raw) || raw.length === 0) {
       throw new Error(`Malformed vibration payload: ${modeLabel} is missing displacement vectors.`);
@@ -31075,7 +31080,7 @@
       if (expectedAtomCount != null && atomCount !== expectedAtomCount) {
         throw new Error(`Malformed vibration payload: ${modeLabel} atom count ${atomCount} does not match ${expectedAtomCount}.`);
       }
-      const out = new Float32Array(atomCount * 3);
+      const out = new ArrayType(atomCount * 3);
       for (let i = 0; i < atomCount; i++) {
         const vec = raw[i];
         if (!Array.isArray(vec) || vec.length < 3) {
@@ -31100,7 +31105,7 @@
     if (expectedAtomCount != null && atomCount !== expectedAtomCount) {
       throw new Error(`Malformed vibration payload: ${modeLabel} atom count ${atomCount} does not match ${expectedAtomCount}.`);
     }
-    const out = new Float32Array(atomCount * 3);
+    const out = new ArrayType(atomCount * 3);
     for (let i = 0; i < out.length; i++) {
       const n = Number(raw[i]);
       if (!Number.isFinite(n)) {
@@ -31117,7 +31122,7 @@
    * @param {string} sourceName
    * @returns {{kind:string,version:number,units:'angstrom'|'bohr',atomCount:number,atomSymbols:(string[]|null),modes:Array<{label:string,frequencyCm1:number,displacements:Float32Array}>}}
    */
-  function parseVibrationPayload(text, sourceName) {
+  function parseVibrationPayload(text, sourceName, ArrayType = Float32Array) {
     let parsed;
     try {
       parsed = JSON.parse(text);
@@ -31172,7 +31177,7 @@
         irIntensityKmMol = Number(irIntensities[i]);
       }
       if (irIntensityKmMol < 0) throw new Error(`Mode ${i + 1} has a negative IR intensity. Use a nonnegative value in km/mol.`);
-      const parsedDisp = parseVibrationDisplacements(displacementRaw, atomCount, i + 1);
+      const parsedDisp = parseVibrationDisplacements(displacementRaw, atomCount, i + 1, ArrayType);
       atomCount = parsedDisp.atomCount;
       modes.push({
         label,
@@ -31349,7 +31354,7 @@
         : 1;
     const convertedModes = payload.modes.map((mode, idx) => {
       const src = mode.displacements;
-      const out = new Float32Array(src.length);
+      const out = src instanceof Float64Array ? new Float64Array(src.length) : new Float32Array(src.length);
       for (let i = 0; i < src.length; i++) out[i] = src[i] * convertFactor;
       return {
         label: mode.label || `Mode ${idx + 1}`,

@@ -98,6 +98,30 @@
     return { vol, payload: { atomCount, units: 'angstrom', modes } };
   }
 
+  function sniffStructuredInput(text, fileKind) {
+    if (fileKind === 'json') return JSON.parse(text);
+    if (!text.trimStart().startsWith('{')) return null;
+    // The results marker takes precedence over any filename suffix. Retain
+    // the existing suffix-based routing for other JSON formats.
+    try {
+      const json = JSON.parse(text);
+      return json?.schema === 'vibemol.results' ? json : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function parseResultsInput(doc, name, parseVibrationPayload) {
+    const { volume, vibrationPayload, warnings } = global.VibeMolResultsFormat.toRecords(doc);
+    return {
+      fileKind: 'results',
+      vol: volume,
+      vibrationPayload: vibrationPayload && parseVibrationPayload(JSON.stringify(vibrationPayload), name, Float64Array),
+      warnings: warnings.map(warning => ({ ...warning, filename: name })),
+      forceNewScene: true,
+    };
+  }
+
   function createFileLoader(deps) {
     const fetchImpl = deps.fetchImpl || (typeof fetch === 'function' ? fetch.bind(global) : null);
     function isCubeDebugLoggingEnabled() {
@@ -141,7 +165,7 @@
       if (kind === 'molden') return deps.parseMolden(text);
       if (kind === 'two_component_cube') return deps.parseTwoComponentCube(text);
       if (kind === 'cube') return deps.parseCube(text);
-      throw new Error('Unsupported file format. Use XYZ, Cube (.cube, .cub, .2ccube), Molden, VibeMol session or preset, vibration JSON (.vib.json, .vmodes.json, .modes.json), ORCA .hess with its matching XYZ, Psi4 vibrational output (.dat, .out, .output), or CFOUR .freq.');
+      throw new Error('Unsupported file format. Use XYZ, Cube (.cube, .cub, .2ccube), Molden, VibeMol session or preset, vibration JSON (.vib.json, .vmodes.json, .modes.json), ORCA .hess with its matching XYZ, Psi4 vibrational output (.dat, .out, .output), CFOUR .freq, or VibeMol results JSON.');
     }
 
     async function resolveXyzUnits(item) {
@@ -240,8 +264,10 @@
           const text = await file.text();
           const fileKind = deps.detectInputFileKind(inputName, text);
           const item = { name: inputName, inputName, fileKind, sourceStem: normalizeFileStem(inputName) };
-          const json = fileKind === 'json' ? JSON.parse(text) : null;
-          if (fileKind === 'session' || (json && json.kind === 'vibemol.session')) {
+          const json = sniffStructuredInput(text, fileKind);
+          if (json?.schema === 'vibemol.results') {
+            Object.assign(item, parseResultsInput(json, inputName, deps.parseVibrationPayload));
+          } else if (fileKind === 'session' || (json && json.kind === 'vibemol.session')) {
             plan.sessions.push(Object.assign(item, { text }));
             continue;
           } else if (fileKind === 'cfour_freq') {
@@ -359,7 +385,7 @@
           const result = deps.attachVibrationPayloadToBestVolume(item.name, item.payload || item.vibrationPayload, {
             preferredIndex: item.recordIndex,
             // CFOUR includes its own geometry; an older same-name scene must not take its modes.
-            sourceStem: item.fileKind === 'cfour_freq' ? undefined : item.sourceStem,
+            sourceStem: item.fileKind === 'cfour_freq' || item.fileKind === 'results' ? undefined : item.sourceStem,
           });
           if (!result.ok) throw new Error(result.error || 'Could not attach vibration payload.');
           attached++;
@@ -375,10 +401,12 @@
       if (failures.length) {
         deps.setHintMessage(failures[0]);
       }
+      const warnings = Array.from(successful).flatMap(item => item.warnings || []);
       return {
         ok: loadedNames.length > 0 && !failures.length,
         loadedCount: loadedNames.length,
         loadedNames,
+        ...(warnings.length ? { warnings } : {}),
         ...(failures.length ? { error: failures.join('\n'), failures: failures.slice() } : {}),
       };
     }

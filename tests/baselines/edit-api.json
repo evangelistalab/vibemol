@@ -2131,8 +2131,8 @@
     },
     "parseVibrationPayload": {
       "before": "94e88d5c68959ee604ee96a7838a34b4ecfe423b77efd5903b8430a64bcd6788",
-      "after": "c4cf958aedf40e6687353689c2d685d82e10cc71382d7a38c3217c31e0da791b",
-      "reason": "Reject negative JSON IR intensities with the mode number.",
+      "after": "420d0e3c46211fd852e6a7d3122045411351abfe183290ee9f55dda6846972f9",
+      "reason": "Load results orbitals and high-precision vibrations through the existing evaluator and vibration normalization (0.10.20).",
       "units": []
     },
     "findMatchingVolumesForVibrationPayload": {
@@ -2143,8 +2143,8 @@
     },
     "attachVibrationPayloadToBestVolume": {
       "before": "a3e440992341e5942a4e6ebda02661a6359f9f8206ee6582886bfe209bef34c4",
-      "after": "50e4839070ca15fa0e5fabd3dcefdd63a5b3a8352b124ec7abc3086767c4563b",
-      "reason": "Reject mismatched atom order with a user-visible explanation. Restore disabled playback only for a sidecar with verified atom order.",
+      "after": "a2c7b5273a478d4d6ef12d3a54a1d2cbee02bbdca137fe8f14f121f84e148854",
+      "reason": "Load results orbitals and high-precision vibrations through the existing evaluator and vibration normalization (0.10.20).",
       "units": []
     },
     "ensureEditableVolumeRecord": {
@@ -3344,8 +3344,8 @@
     },
     "cloneVibrationState": {
       "before": "062a44c7c3db9c0b49b6a4349003faca67d272269184131158b1b78e217d40fe",
-      "after": "39b6c04772edc2805c6b12ec74cfa32098bcd224f77f6fee4648342112f69ea2",
-      "reason": "Construct the vibration controller before the adaptive-menu callback can use it, and use a hoisted vector visibility handler (0.10.19).",
+      "after": "8dcd3dd6d20a0148fbbd4f938d877d201fa0cd1df1c0697a93bb1e1391dc747b",
+      "reason": "Load results orbitals and high-precision vibrations through the existing evaluator and vibration normalization (0.10.20).",
       "units": []
     },
     "setProductVectorVisibility": {
@@ -3386,6 +3386,18 @@
           ]
         }
       ]
+    },
+    "evaluateMoldenGrid": {
+      "before": "d9a2529e69db1410772a6faf37f8a9ae193642e07231bfe43599191f899f9731",
+      "after": "9d3a9cd81e1080ac3e096671ea7594fb690ef6aea468980d9cdcb6c13f7b7f2f",
+      "reason": "Load results orbitals and high-precision vibrations through the existing evaluator and vibration normalization (0.10.20).",
+      "units": []
+    },
+    "parseVibrationDisplacements": {
+      "before": "09ea6499e4ff1b272522ef1db15baeb7c26516e28ada3bf64c17e1cd6b517633",
+      "after": "e6bb9412048a8af3db5bf0bc2766fd1e56fd7f048b8cb39979b911f7275775ce",
+      "reason": "Load results orbitals and high-precision vibrations through the existing evaluator and vibration normalization (0.10.20).",
+      "units": []
     }
   },
   "placementChanges": {

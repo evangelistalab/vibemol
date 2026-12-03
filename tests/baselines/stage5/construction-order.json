@@ -379,6 +379,21 @@
         "vibrationRuntimeController"
       ],
       "expectedStatus": "passed"
+    },
+    {
+      "label": "0.10.20 results import",
+      "before": "a103730122a748a55dc791fe85f92e9c52dc0f44",
+      "worktree": ".",
+      "modules": [
+        "assets/app/js/results-format.js"
+      ],
+      "consumers": [
+        "assets/app/js/file-loader.js",
+        "assets/app/js/session-format.js",
+        "assets/app/js/session.js"
+      ],
+      "recheck": [],
+      "expectedStatus": "passed"
     }
   ]
 }

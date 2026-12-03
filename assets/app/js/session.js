@@ -3,7 +3,7 @@
 
   const FORMAT = global.VibeMolSessionFormat;
   const VOLUME_FIELDS = ['title', 'comment', 'natoms', 'units', 'kind', 'origin', 'axes', 'nxyz', 'atoms',
-    'bonds', 'annotations', 'fragmentOps', 'xyzVectors', 'arrows', 'vectorDisplay', 'isoHint', 'data', 'isTwoComponent', 'alphaRe', 'alphaIm', 'betaRe', 'betaIm'];
+    'bonds', 'annotations', 'results', 'fragmentOps', 'xyzVectors', 'arrows', 'vectorDisplay', 'isoHint', 'data', 'isTwoComponent', 'alphaRe', 'alphaIm', 'betaRe', 'betaIm'];
   const RECORD_FIELDS = ['moldenMoIndex', 'moldenGridStepAng', 'moldenGridPaddingAng',
     'calculations', 'measurements', 'measurementLabelOffsets', 'pubchemMeta', '_sceneGraphHasOrbitalsGroup', '_sceneGraphLayerState', '_moldenSceneGraphLayerStateByMo'];
   const SCENE_FIELDS = ['id', 'name', 'visible', 'expanded', 'sceneKey', 'sourceFile', 'kind', 'meta',
@@ -116,7 +116,8 @@
     const context = activeContext(graph);
     activeRecord = context.record || activeRecord;
     const captured = {
-      kind: FORMAT.KIND, sessionVersion: FORMAT.VERSION, appVersion,
+      kind: FORMAT.KIND,
+      sessionVersion: entries.some(entry => entry.volume.results !== undefined) ? FORMAT.RESULTS_VERSION : FORMAT.VERSION, appVersion,
       name: sessionName(graph), savedAt: new Date().toISOString(),
       sources: entries, records: Array.from(recordsToSave, record => ids.get(record)), activeSourceId: ids.get(activeRecord) || null,
       graph: Object.assign(pick(state, ['activeSceneId', 'activeLayerId', 'focusedSceneId', 'selectedLayerIds']), {

@@ -1,11 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { loadGlobalModules, evaluateInContext } from './load-global-module.mjs';
 
 function setup() {
   const ctx = loadGlobalModules(['assets/app/js/appearance-model.js', 'assets/app/js/appearance-looks.js',
     'assets/app/js/scene-graph.js', 'assets/app/js/scene-sources.js',
-    'assets/app/js/structure.js', 'assets/app/js/session-format.js', 'assets/app/js/measurements.js', 'assets/app/js/forte2-format.js','assets/app/js/calculations-model.js', 'assets/app/js/session.js'], { globals: { btoa, atob } });
+    'assets/app/js/structure.js', 'assets/app/js/results-format.js', 'assets/app/js/session-format.js', 'assets/app/js/measurements.js', 'assets/app/js/forte2-format.js','assets/app/js/calculations-model.js', 'assets/app/js/session.js'], { globals: { btoa, atob, structuredClone } });
   const fixture = evaluateInContext(ctx, `(() => {
     const graph = VibeMolSceneGraph.createSceneGraphController();
     const sources = VibeMolSceneSources.createSceneSources({ graph, hasGrid: v => !!v.data.length,
@@ -277,4 +278,21 @@ test('CAS session pair round-trips while malformed pairs and unrelated arrays fa
  const options=decoded.sources[0].recordState.calculations.options;
  for(const value of [[8], [8,6,2], ['8',6], [Infinity,6], null]){options.cas=value;assert.throws(()=>format.validate(decoded),/calculation parameter/);}
  options.cas=[8,6];options.other=[8,6];assert.throws(()=>format.validate(decoded),/calculation parameter/);
+});
+
+
+test('results metadata survives capture and restore in a version 2 session', async () => {
+  const { ctx, fixture, capture, format } = setup();
+  assert.equal(capture().sessionVersion, 1);
+  const document = JSON.parse(readFileSync(new URL('../fixtures/results/valid/complete.json', import.meta.url), 'utf8'));
+  const { volume } = ctx.VibeMolResultsFormat.toRecords(document);
+  fixture.records[0].vol.results = volume.results;
+  const snapshot = capture();
+  assert.equal(snapshot.sessionVersion, 2);
+  const encoded = await format.encode(snapshot);
+  const decoded = await format.decode(encoded);
+  const restored = ctx.VibeMolSessionModule.hydrate(decoded);
+  assert.deepEqual(JSON.parse(JSON.stringify(restored.records[0].vol.results)), JSON.parse(JSON.stringify(volume.results)));
+  const downgraded = await format.encode({ ...snapshot, sessionVersion: 1 });
+  await assert.rejects(format.decode(downgraded), /results require session version 2/);
 });
