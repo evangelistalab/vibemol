@@ -30,7 +30,8 @@ jobs:
             -c conda-forge
       - name: Install the widget and test dependencies
         shell: micromamba-shell {0}
-        run: python -m pip install ./python pytest numpy
+        # Pytest imports the browser test modules before filtering by marker.
+        run: python -m pip install -r api/requirements-ci.lock ./python pytest numpy
       - name: Test with the published Forte2 build
         shell: micromamba-shell {0}
         run: |
