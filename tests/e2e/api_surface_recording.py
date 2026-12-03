@@ -11,12 +11,23 @@ import subprocess
 
 GOLDEN = 'tests/baselines/characterize.json.gz'
 
+VIBRATION_RELEASE_DELTA = [
+    {'operation': 'replace-session-app-version', 'before': '0.10.18', 'after': '0.10.19'},
+    {'operation': 'add-vibration-checkbox', 'id': 'vibrationShowArrows', 'after': '#vibrationHideLowFreq',
+     'control': {'path': '#vibrationShowArrows', 'role': None, 'ariaChecked': None, 'ariaSelected': None,
+                 'checked': False, 'disabled': False}},
+]
+
 
 def declaration(value):
     assert set(value) == {'schemaVersion', 'baseCommit', 'baselineGzipSha256', 'captures', 'delta', 'authority'}, value
-    assert type(value['schemaVersion']) is int and value['schemaVersion'] in (1, 2) and type(value['captures']) is int and value['captures'] == 102, value
+    assert type(value['schemaVersion']) is int and value['schemaVersion'] in (1, 2, 3) and type(value['captures']) is int and value['captures'] == 102, value
     assert re.fullmatch(r'[0-9a-f]{40}', value['baseCommit']), value
     assert re.fullmatch(r'[0-9a-f]{64}', value['baselineGzipSha256']), value
+    assert isinstance(value['authority'], str) and value['authority'].strip(), value
+    if value['schemaVersion'] == 3:
+        assert exact_difference(VIBRATION_RELEASE_DELTA, value['delta']) is None, value
+        return value
     deltas = [value['delta']] if value['schemaVersion'] == 1 else value['delta']
     assert isinstance(deltas,list) and deltas, value
     identities=set()
@@ -38,7 +49,6 @@ def declaration(value):
         assert identity not in identities,('Repeated delta',identity)
         assert not any(ns==identity[0] and (member is None or identity[1] is None) for ns,member in identities),('Conflicting namespace deltas',identity)
         identities.add(identity)
-    assert isinstance(value['authority'], str) and value['authority'].strip(), value
     return value
 
 
@@ -67,11 +77,38 @@ def exact_difference(expected, actual, path=()):
     return None
 
 
+def apply_vibration_release_delta(capture, name, spec):
+    version, checkbox = spec['delta']
+    changes = []
+    for path, session in [(['session'], capture['session']), (['session', 'preset'], capture['session']['preset'])]:
+        assert session['appVersion'] == version['before'], (name, path, session['appVersion'], version['before'])
+        session['appVersion'] = version['after']
+        changes.append(dict(capture=name, path=[*path, 'appVersion'],
+                            before=version['before'], after=version['after']))
+
+    ids, controls = capture['dom']['ids'], capture['dom']['controls']
+    assert ids == sorted(ids) and checkbox['id'] not in ids, (name, ids)
+    ids.append(checkbox['id'])
+    ids.sort()
+    paths = [control['path'] for control in controls]
+    assert paths.count(checkbox['after']) == 1 and checkbox['control']['path'] not in paths, (name, paths)
+    index = paths.index(checkbox['after']) + 1
+    controls.insert(index, copy.deepcopy(checkbox['control']))
+    changes.append(dict(capture=name, path=['dom', 'ids'], addedId=checkbox['id']))
+    changes.append(dict(capture=name, path=['dom', 'controls', index], addedControl=checkbox['control']))
+    return changes
+
+
 def expected_removal(previous, spec):
-    """Legacy function name retained; schema2 is an exact declared API delta."""
+    """Build the exact comparison target without writing any baseline files."""
     spec=declaration(spec)
     assert type(previous) is dict and len(previous)==spec['captures'],(len(previous),spec['captures'])
     expected,changes=copy.deepcopy(previous),[]
+    if spec['schemaVersion'] == 3:
+        for name, capture in expected.items():
+            changes.extend(apply_vibration_release_delta(capture, name, spec))
+        assert len(changes) == 408
+        return expected, changes
     deltas=[spec['delta']] if spec['schemaVersion']==1 else spec['delta']
     for name,capture in expected.items():
         for delta in deltas:
@@ -104,6 +141,11 @@ def verify_captures(previous, actual, spec):
     report=dict(delta=spec['delta'],expectedRemovals=removal_count,actualRemovals=sum('removedMember' in c for c in changes),
                 expectedMemberAdditions=member_additions,actualMemberAdditions=sum('addedMember' in c for c in changes),expectedNamespaceAdditions=namespace_count,actualNamespaceAdditions=sum('addedMembers' in c for c in changes),
                 changes=changes,residualDifference=diff,zeroOtherChanges=diff is None)
+    if spec['schemaVersion'] == 3:
+        report.update(versionChanges=sum('before' in change for change in changes),
+                      domIdAdditions=sum('addedId' in change for change in changes),
+                      domControlAdditions=sum('addedControl' in change for change in changes))
+        assert (report['versionChanges'], report['domIdAdditions'], report['domControlAdditions']) == (204, 102, 102)
     print('[declared-api-delta] '+json.dumps(report,sort_keys=True),flush=True)
     assert diff is None,('Undeclared capture change; refuse baseline recording',diff)
     return report
@@ -183,6 +225,9 @@ def compare(folder, root, declaration_path, commit):
     assert len(set(digests))==1, 'The four raw serializations must repeat exactly'
     report=dict(status='passed',sourceCommit=commit,declaration=spec,independentCiJobs=2,runsPerJob=2,
         capturesPerRun=102,memberRemovalsPerRun=result['actualRemovals'],namespaceAdditionsPerRun=result['actualNamespaceAdditions'],residualDifferences=0,fourSerializationsExactlyIdentical=True,records=jobs)
+    if spec['schemaVersion'] == 3:
+        for key in ('versionChanges', 'domIdAdditions', 'domControlAdditions'):
+            report[key] = result[key]
     (Path(folder)/'ci-comparison.json').write_text(json.dumps(report,indent=2)+'\n')
     return report
 
