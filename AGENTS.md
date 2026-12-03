@@ -1,5 +1,39 @@
 # AGENTS.md
 
+## 0.10.20 release — 2026-12-03
+
+- **VibeMol 0.10.20** and **vibemol-widget 0.5.0** shipped in
+  [PR #127](https://github.com/evangelistalab/vibemol/pull/127).
+  Merge `489fe7e7dc12acb71aeb3df20ba9d2eaf78172a6` equals tested head
+  `1682894c807ab35334653f34fcd06a29a13d80e5` in tree
+  `76611377342b43d5834dcfdeacc21bce9b3f9ca7`. Annotated tag object
+  `d7d9e5bc19364265daf401fa9ada81d7a1698b6e` points to the merge.
+- [Recording 47176758503](https://github.com/evangelistalab/vibemol/actions/runs/47176758503)
+  produced four identical raw serializations of 102 captures with six
+  declared additions and zero other differences. The release projection
+  changed 204 version leaves and preserved capture provenance. The
+  CI-only recording branch was deleted.
+- [PR CI 47186112293](https://github.com/evangelistalab/vibemol/actions/runs/47186112293)
+  passed on attempt 1 at 39/0/39 with an empty accepted set, 68 Forte2 cases,
+  115/26 Edit API records, both exporters and the embed and Step 3b records.
+  It passed 102 captures twice with an exact repeat, eight identity contexts,
+  all 31 construction stages, units, WebKit and 83 widget tests. Published
+  Forte2 2026.12.3 passed 26 tests and skipped the optional Molden writer.
+- [Pages 47192360976](https://github.com/evangelistalab/vibemol/actions/runs/47192360976)
+  deployed the merge. Live index, asset bootstrap and results reader matched
+  it byte-for-byte. Embed ready and app.info reported 0.10.20 and command
+  version 1. The dropped cyclopropene file matched all 62 Molden orbital
+  rows to within 7.14e-12 Eh and 8.66e-14 electrons, with exact discrete
+  fields. The water frequencies matched the fixture exactly.
+  [Automatic main CI 47192363323](https://github.com/evangelistalab/vibemol/actions/runs/47192363323)
+  is monitored separately.
+- JupyterLab Run All on vibemol.org produced six non-blank 640 × 460 images
+  at widget 0.5.0 and Forte2 2026.12.3. It reported oscillator strength
+  0.278215 and a C=C stretch at 1779.66 cm⁻¹. VibeMol 0.10.19 refused
+  session version 2 and preserved the open scene and buffers.
+  [Tutorial](python/examples/forte2_cyclopropene.ipynb) ·
+  [Release notes](docs/releases/v0.10.20.md)
+
 ## 0.10.17 release — 2026-11-25
 
 - **0.10.17** is live at merge `eddee08d9e045223a0323171e25b978506a47f6d` from
