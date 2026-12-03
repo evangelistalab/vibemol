@@ -9,6 +9,7 @@ import pytest
 
 from api.vibemol_client import vibemol
 from vibemol import CommandError, CommandFuture, PendingResult, Viewer, __version__
+from vibemol.results import ResultsError
 
 
 @pytest.fixture
@@ -74,6 +75,23 @@ def test_load_matches_the_html_embed_normalizer(viewer, tmp_path):
     assert sent[-1]["params"]["options"] == {"clearFirst": False}
     with pytest.raises(ValueError):
         model.load()
+
+
+def test_load_results_validates_before_sending_and_uses_the_title(viewer):
+    model, sent = viewer
+    with pytest.raises(ResultsError):
+        model.load_results({"title": "invalid"})
+    assert sent == []
+    path = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "results" / "valid" / "complete.json"
+    document = json.loads(path.read_text())
+    future = model.load_results(document, clear_first=False)
+    request, = sent
+    assert request["command"] == "files.load"
+    assert request["params"]["options"] == {"clearFirst": False}
+    record, = request["params"]["files"]
+    assert record["name"] == f"{document['title']}.vibemol.json"
+    assert json.loads(record["text"]) == document
+    assert not future.done()
 
 
 def test_requests_resolve_by_id_and_notify_callbacks(viewer):
@@ -254,6 +272,9 @@ def test_widget_version_matches_project_metadata():
 
 @pytest.mark.parametrize(("method", "args", "kwargs", "command", "expected"), [
     ("orbitals", (), {}, "orbitals.list", {}),
+    ("list_vibrations", (), {}, "vibrations.list", {}),
+    ("set_vibration", (), {"mode": 0, "amplitude": 0, "playing": False, "arrows": False}, "vibrations.set",
+     {"mode": 0, "amplitude": 0, "playing": False, "arrows": False}),
     ("show_orbitals", ((10, 11),), {}, "orbitals.show", {"indices": [10, 11], "exclusive": True}),
     ("hide_orbitals", (), {}, "orbitals.hide", {}),
     ("hide_orbitals", ((11,),), {}, "orbitals.hide", {"indices": [11]}),

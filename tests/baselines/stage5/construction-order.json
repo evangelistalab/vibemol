@@ -394,6 +394,16 @@
       ],
       "recheck": [],
       "expectedStatus": "passed"
+    },
+    {
+      "label": "0.10.20 results and vibration commands",
+      "before": "967947b40508a8681fd2f75397703aaf0be8c21f",
+      "worktree": ".",
+      "modules": [
+        "assets/app/js/vibration.js"
+      ],
+      "recheck": [],
+      "expectedStatus": "passed"
     }
   ]
 }

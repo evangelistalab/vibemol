@@ -122,7 +122,17 @@
     command('vectors.hide', 'Hide selected or all vector sets and free arrows', object({ names: nonemptyStrings }),
       true, 'vmVectorDisplay.request', { ...envelope, args: input => [input, false] }),
   ];
-  const step3bIds = new Set(step3bDefinitions.map(definition => definition.id));
+  const resultsDefinitions = [
+    command('vibrations.list', 'List the active vibrational modes and playback settings', object(),
+      false, 'VibeMolResults.listVibrations', envelope),
+    command('vibrations.set', 'Set the active vibrational mode and playback settings', object({
+      mode: index, amplitude: { ...nonnegative, maximum: 8 }, speed: { type: 'number', minimum: 0.1, maximum: 30 },
+      playing: boolean, arrows: boolean,
+    }), true, 'VibeMolResults.setVibration', envelope),
+    command('results.describe', 'Describe the active VibeMol results file', object(),
+      false, 'VibeMolResults.describe', envelope),
+  ];
+  const productEnvelopeIds = new Set([...step3bDefinitions, ...resultsDefinitions].map(definition => definition.id));
 
   const definitions = [
     {
@@ -195,6 +205,7 @@
       }),
     }), false, 'VibeMolForte2.export', envelope),
     ...step3bDefinitions,
+    ...resultsDefinitions,
   ];
 
   const { list, describe, run: runCommand } = global.VibeMolCommandRegistry.createCommandRegistry(definitions, {
@@ -202,7 +213,7 @@
   });
   async function run(id, params) {
     const result = await runCommand(id, params);
-    if (result.ok || result.error.code !== 'rejected' || !step3bIds.has(id)) return result;
+    if (result.ok || result.error.code !== 'rejected' || !productEnvelopeIds.has(id)) return result;
     // These reviewed product envelopes distinguish validation, availability,
     // and execution failures. The older commands keep their rejection shapes.
     const productError = result.error.details;

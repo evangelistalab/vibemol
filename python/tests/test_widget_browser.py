@@ -1,16 +1,20 @@
 from base64 import b64decode
 import json
+from math import hypot
 from pathlib import Path
 import re
 from urllib.parse import urlsplit
 
 from playwright.sync_api import expect
+import pytest
 
 from helpers import read_app_version
-from vibemol import Viewer
+from step3b_product_apis import check_atom_arrow_vectors, drawn_atom_arrows
+from vibemol import CommandError, Viewer
 
 VIEWER_PATH = re.compile(r"/\?from=notebook&embed=commands$")
 MOLDEN = Path(__file__).parent / "data" / "cyclopropene_cas43.molden"
+RESULTS = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "results"
 
 
 def send(page, id_, command, **params):
@@ -302,3 +306,92 @@ def test_incompatible_viewer_never_gets_a_queued_request(page, app_url):
     assert response(page, "refused")["error"]["code"] == "incompatible"
     assert page.evaluate("harness.model.get('ready')") is False
     assert page.locator("iframe").element_handle().content_frame().evaluate("incoming") == []
+
+
+def test_python_results_and_vibration_commands_in_the_embed(page, app_url, monkeypatch):
+    page.goto(app_url + "python/tests/harness.html", wait_until="domcontentloaded")
+    page.wait_for_function("() => window.harness?.model.get('ready')")
+    frame = page.locator("#first iframe").element_handle().content_frame()
+    cyclopropene = json.loads((RESULTS / "cyclopropene_sa2cas43.vibemol.json").read_text())
+    water = json.loads((RESULTS / "water_rhf_ccpvdz.vibemol.json").read_text())
+    model = Viewer(url=app_url)
+    requests = []
+
+    def check(label, actual, expected):
+        print("[widget-results] " + json.dumps(
+            {"label": label, "actual": actual, "expected": expected}, sort_keys=True), flush=True)
+        assert actual == expected, (label, actual, expected)
+
+    def bridge(request):
+        requests.append(request)
+        send(page, request["id"], request["command"], **request["params"])
+
+    def complete(future):
+        request = requests[-1]
+        result = response(page, request["id"])
+        print("[widget-results-command] " + json.dumps(
+            {"command": request["command"], "params": request["params"] if request["command"] != "files.load" else {},
+             "response": result if request["command"] != "session.export" else {"ok": result["ok"]}},
+            sort_keys=True), flush=True)
+        model._handle_custom_msg({"kind": "response", "id": request["id"], "result": result}, [])
+        return future.result()
+
+    def check_description(document):
+        expected = {
+            "source": document["source"], "units": document["units"],
+            "structure": {"atomicNumbers": document["structure"]["atomicNumbers"]},
+            "orbitalCount": sum(len(s["energies"]) for s in document.get("orbitals", {}).get("sets", [])),
+            "modeCount": len(document.get("vibrations", {}).get("frequencies", [])),
+            "states": [{key: value for key, value in state.items() if key != "gradient"}
+                       for state in document.get("states", [])],
+            "transitions": document.get("transitions", []),
+        }
+        check("result description", complete(model.run("results.describe")), expected)
+
+    try:
+        monkeypatch.setattr(model, "send", bridge)
+        with pytest.raises(CommandError) as unavailable:
+            complete(model.run("results.describe"))
+        check("no active results", unavailable.value.code, "not-available")
+        complete(model.load_results(cyclopropene))
+        check_description(cyclopropene)
+        with pytest.raises(CommandError) as unavailable:
+            complete(model.list_vibrations())
+        check("cyclopropene without modes", unavailable.value.code, "not-available")
+
+        complete(model.load_results(water))
+        check_description(water)
+        initial = complete(model.list_vibrations())
+        check("reported frequencies", [mode["frequencyCm1"] for mode in initial["modes"]],
+              water["vibrations"]["frequencies"])
+        mode, amplitude, speed = 1, 0.75, 1.25
+        expected = dict(initial, modeIndex=mode, amplitude=amplitude, speed=speed, playing=False, showArrows=True)
+        check("set normal mode controls", complete(model.set_vibration(
+            mode=mode, amplitude=amplitude, speed=speed, playing=False, arrows=True)), expected)
+        check("list matches set readback", complete(model.list_vibrations()), expected)
+        panel = page.frame_locator("#first iframe")
+        frame.evaluate("() => VibeMolWorkbench.open('vibrationPanel')")
+        check("native arrow checkbox", panel.locator("#vibrationShowArrows").is_checked(), True)
+        check("native amplitude and speed controls",
+              [panel.locator("#vibrationAmplitude").input_value(), panel.locator("#vibrationSpeed").input_value()],
+              ["0.75", "1.25"])
+        bohr_to_angstrom = 0.529177210903
+        vectors = [[value * amplitude * bohr_to_angstrom for value in vector]
+                   for vector in water["vibrations"]["modes"][mode]]
+        expected_arrows = {index: vector for index, vector in enumerate(vectors) if hypot(*vector) >= 1e-4}
+        check_atom_arrow_vectors("results water displacement in Å",
+                                 drawn_atom_arrows(frame, "vibrationDisplacementArrow"), expected_arrows)
+
+        before = json.loads(complete(model.run("session.export")))["sources"]
+        with pytest.raises(CommandError) as refused:
+            complete(model.set_vibration(mode=len(initial["modes"]), amplitude=2, speed=4, playing=True, arrows=False))
+        check("out-of-range mode", refused.value.code, "invalid-params")
+        check("invalid patch preserves vibration controls", complete(model.list_vibrations()), expected)
+        after = json.loads(complete(model.run("session.export")))["sources"]
+        check("invalid patch preserves source state", after == before, True)
+
+        panel.locator("#vibrationShowArrows").uncheck()
+        check("native visibility shares the command state", complete(model.list_vibrations()), dict(expected, showArrows=False))
+        check("hidden arrows", drawn_atom_arrows(frame, "vibrationDisplacementArrow"), [])
+    finally:
+        model.close()

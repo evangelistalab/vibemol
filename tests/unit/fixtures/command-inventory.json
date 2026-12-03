@@ -630,6 +630,18 @@
     "target": "VibeMolPreset.import"
   },
   {
+    "id": "results.describe",
+    "title": "Describe the active VibeMol results file",
+    "params": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "mutates": false,
+    "target": "VibeMolResults.describe"
+  },
+  {
     "id": "session.export",
     "title": "Export the workspace session as text",
     "params": {
@@ -870,6 +882,52 @@
     },
     "mutates": true,
     "target": "vmVectorDisplay.request"
+  },
+  {
+    "id": "vibrations.list",
+    "title": "List the active vibrational modes and playback settings",
+    "params": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "mutates": false,
+    "target": "VibeMolResults.listVibrations"
+  },
+  {
+    "id": "vibrations.set",
+    "title": "Set the active vibrational mode and playback settings",
+    "params": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "amplitude": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 8
+        },
+        "speed": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 30
+        },
+        "playing": {
+          "type": "boolean"
+        },
+        "arrows": {
+          "type": "boolean"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "mutates": true,
+    "target": "VibeMolResults.setVibration"
   },
   {
     "id": "view.set",
