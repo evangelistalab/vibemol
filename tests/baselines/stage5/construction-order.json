@@ -347,6 +347,38 @@
       ],
       "recheck": [],
       "expectedStatus": "passed"
+    },
+    {
+      "label": "0.10.19 private vector visibility routing",
+      "before": "69e68475e48b06fa12be87cd2ae77df8e8a4b7be",
+      "worktree": ".",
+      "modules": [
+        "assets/app/js/vectors-model.js"
+      ],
+      "consumers": [
+        "assets/app/js/scene-outliner.js",
+        "assets/app/js/session-format.js",
+        "assets/app/js/session.js",
+        "assets/app/js/command-registry.js",
+        "assets/app/js/commands.js"
+      ],
+      "recheck": [
+        "refreshProductVectorDisplay",
+        "setProductVectorVisibility"
+      ],
+      "expectedStatus": "passed"
+    },
+    {
+      "label": "0.10.19 vibration displacement arrows",
+      "before": "69e68475e48b06fa12be87cd2ae77df8e8a4b7be",
+      "worktree": ".",
+      "modules": [
+        "assets/app/js/vibration.js"
+      ],
+      "recheck": [
+        "vibrationRuntimeController"
+      ],
+      "expectedStatus": "passed"
     }
   ]
 }

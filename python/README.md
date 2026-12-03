@@ -58,3 +58,10 @@ Open the notebook with widget support enabled. anywidget supports JupyterLab, Ju
 ### Demo
 
 Open [viewer_demo.ipynb](examples/viewer_demo.ipynb) with the local server running. The fixture is a cyclopropene CASSCF(4,3)/STO-3G calculation exported with `forte2.write_molden`, retaining the three active orbitals. The demo reads a two-carbon selection, then uses all three carbons and their whole 2p shells to prepare the forte2 π-plane AVAS arguments.
+
+
+With vibemol-widget 0.3.0 and VibeMol 0.10.19 or later, use
+`viewer.show_vectors(["forces"])` and `viewer.hide_vectors(["forces"])`
+to change visibility. Omit the names to apply the command to all vector sets
+and free arrows on the active structure. Both methods return a command future
+with the same readback as `vectors.list`. Visibility is saved with the session.

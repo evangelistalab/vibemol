@@ -3,7 +3,7 @@
 
   const FORMAT = global.VibeMolSessionFormat;
   const VOLUME_FIELDS = ['title', 'comment', 'natoms', 'units', 'kind', 'origin', 'axes', 'nxyz', 'atoms',
-    'bonds', 'annotations', 'fragmentOps', 'xyzVectors', 'arrows', 'isoHint', 'data', 'isTwoComponent', 'alphaRe', 'alphaIm', 'betaRe', 'betaIm'];
+    'bonds', 'annotations', 'fragmentOps', 'xyzVectors', 'arrows', 'vectorDisplay', 'isoHint', 'data', 'isTwoComponent', 'alphaRe', 'alphaIm', 'betaRe', 'betaIm'];
   const RECORD_FIELDS = ['moldenMoIndex', 'moldenGridStepAng', 'moldenGridPaddingAng',
     'calculations', 'measurements', 'measurementLabelOffsets', 'pubchemMeta', '_sceneGraphHasOrbitalsGroup', '_sceneGraphLayerState', '_moldenSceneGraphLayerStateByMo'];
   const SCENE_FIELDS = ['id', 'name', 'visible', 'expanded', 'sceneKey', 'sourceFile', 'kind', 'meta',
@@ -11,7 +11,7 @@
   const LAYER_FIELDS = ['id', 'sceneId', 'parentId', 'kind', 'name', 'visible', 'expanded', 'labelId',
     'moldenMoIndex', 'isSceneGraphDuplicate', 'atomCount', 'operation', 'inputs', 'nameUserEdited', 'cubeDataValid', 'moleculeDisplay'];
   const VIBRATION_FIELDS = ['kind', 'sourceName', 'units', 'atomCount', 'atomSymbols', 'modes',
-    'modeIndex', 'amplitude', 'speed', 'phase', 'equilibrium'];
+    'modeIndex', 'amplitude', 'speed', 'phase', 'equilibrium', 'showArrows'];
   const disabledVibrations = new WeakMap();
 
   function pick(value, keys) {
@@ -33,6 +33,12 @@
     return out;
   }
 
+  function captureVibration(vibration) {
+    const captured = pick(vibration, VIBRATION_FIELDS);
+    if (captured.showArrows !== true) delete captured.showArrows;
+    return captured;
+  }
+
   function captureVolume(vol, copies = new WeakMap()) {
     const out = pick(vol, VOLUME_FIELDS);
     out.natoms = vol.atoms.length;
@@ -46,7 +52,7 @@
         playing: false,
       });
     }
-    if (vol.vibration) out.vibration = pick(vol.vibration, VIBRATION_FIELDS);
+    if (vol.vibration) out.vibration = captureVibration(vol.vibration);
     else if (disabledVibrations.has(vol)) out.disabledVibration = disabledVibrations.get(vol);
     if (vol.kind === 'molden') {
       out.molden = pick(vol.molden, ['atomUnit', 'angularFlags', 'basis', 'basisCount', 'moCount', 'mos']);
@@ -157,7 +163,7 @@
     if (affected) {
       // Keep the saved modes out of the live volume and its playback paths.
       const savedModes = disabledVibration || { ...vibration, atomCount: vol.atoms.length };
-      const retained = global.VibeMolStructureCore.cloneStructuredData(pick(savedModes, VIBRATION_FIELDS));
+      const retained = global.VibeMolStructureCore.cloneStructuredData(captureVibration(savedModes));
       disabledVibrations.set(prepared, retained);
     }
     return prepared;

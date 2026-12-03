@@ -1,4 +1,4 @@
-"""A declared recording can remove only the one named API member, in all102 captures."""
+"""A declared recording admits only its enumerated changes across 102 captures."""
 import contextlib
 import copy
 import io
@@ -189,5 +189,65 @@ class DeclaredApiDeltaV2(unittest.TestCase):
     def test_namespace_must_be_absent_in_every_previous_capture(self):
         self.old['0']['api']['VibeMolEdit']=[]
         with self.assertRaises(AssertionError):expected_removal(self.old,self.spec)
+
+class VibrationReleaseDelta(unittest.TestCase):
+    def setUp(self):
+        self.spec = dict(schemaVersion=3, baseCommit='a' * 40, baselineGzipSha256='b' * 64, captures=102,
+                         authority='Test of the approved 0.10.19 release changes', delta=[
+                             {'operation': 'replace-session-app-version', 'before': '0.10.18', 'after': '0.10.19'},
+                             {'operation': 'add-vibration-checkbox', 'id': 'vibrationShowArrows',
+                              'after': '#vibrationHideLowFreq',
+                              'control': {'path': '#vibrationShowArrows', 'role': None, 'ariaChecked': None,
+                                          'ariaSelected': None, 'checked': False, 'disabled': False}},
+                         ])
+        self.before = {
+            str(index): {'api': {'VibeMolVectors': ['clear', 'list']},
+                         'session': {'appVersion': '0.10.18', 'preset': {'appVersion': '0.10.18'}},
+                         'dom': {'ids': ['vibrationHideLowFreq'],
+                                 'controls': [{'path': '#vibrationHideLowFreq'}, {'path': '#later'}]}}
+            for index in range(102)
+        }
+        self.after, self.changes = expected_removal(self.before, self.spec)
+
+    def verify(self, actual):
+        with contextlib.redirect_stdout(io.StringIO()):
+            return verify_captures(self.before, actual, self.spec)
+
+    def test_requires_two_exact_version_leaves_and_two_dom_additions_in_every_capture(self):
+        report = self.verify(self.after)
+        self.assertEqual((report['versionChanges'], report['domIdAdditions'], report['domControlAdditions']),
+                         (204, 102, 102))
+        self.assertEqual(len(self.changes), 408)
+
+    def test_rejects_missing_wrong_order_extra_or_undeclared_changes(self):
+        for mutation in ('old-version', 'wrong-id', 'wrong-order', 'checked', 'disabled', 'extra-dom', 'extra-api'):
+            actual = copy.deepcopy(self.after)
+            capture = actual['0']
+            if mutation == 'old-version':
+                capture['session']['preset']['appVersion'] = '0.10.18'
+            elif mutation == 'wrong-id':
+                capture['dom']['ids'][1] = 'otherId'
+            elif mutation == 'wrong-order':
+                capture['dom']['controls'].reverse()
+            elif mutation in ('checked', 'disabled'):
+                capture['dom']['controls'][1][mutation] = True
+            elif mutation == 'extra-dom':
+                capture['dom']['ids'].append('anotherId')
+            else:
+                capture['api']['VibeMolVectors'].append('show')
+            with self.subTest(mutation=mutation), self.assertRaises(AssertionError):
+                self.verify(actual)
+
+    def test_cannot_declare_other_versions_or_checkbox_fields(self):
+        for field, value in [('checked', True), ('disabled', 0), ('path', '#other')]:
+            spec = copy.deepcopy(self.spec)
+            spec['delta'][1]['control'][field] = value
+            with self.subTest(field=field), self.assertRaises(AssertionError):
+                declaration(spec)
+        spec = copy.deepcopy(self.spec)
+        spec['delta'][0]['after'] = '0.10.20'
+        with self.assertRaises(AssertionError):
+            declaration(spec)
+
 
 if __name__=='__main__':unittest.main()

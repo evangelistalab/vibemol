@@ -1,3 +1,4 @@
+/* global vmVectorDisplay */
 (function () {
   // Pure private storage precedes even function-reference guards below.
   const scientificBufferOwner = createScientificBufferOwner();
@@ -2271,21 +2272,6 @@
     editBuildFragmentsHostEl: null,
     editBuildMoleculesHostEl: null,
   };
-  // Capture presentation inputs before callbacks can read the holder. The
-  // existing analysis child is initialized at its original later point.
-  const symmetryPanelController = createSymmetryPanelController({
-    els,
-    Symmetry: window.VibeMolSymmetry,
-    resolveEditSymmetryTarget,
-    resolveVolumeAtomId,
-    workspaceEnabled,
-    isEditMode: () => currentMode === MODES.EDIT,
-    clearSymmetryElementGuide,
-    renderSymmetryElementGuide,
-    positionSymmetryPopover,
-    updateEditAdaptiveMenuUi,
-    setHintMessage,
-  });
   // Runtime state is private; construction only captures inputs. DOM fields
   // are assigned at their original query sites, before any panel operation.
   const vibrationRuntimeController = createVibrationController({
@@ -2302,6 +2288,22 @@
     setMotionPanelButtonGlyph,
     setVibrationPanelOpen,
     updateDisplayWindowAdaptiveMenuUi,
+    rebuildAppearanceMolecules,
+  });
+  // Capture presentation inputs before callbacks can read the holder. The
+  // existing analysis child is initialized at its original later point.
+  const symmetryPanelController = createSymmetryPanelController({
+    els,
+    Symmetry: window.VibeMolSymmetry,
+    resolveEditSymmetryTarget,
+    resolveVolumeAtomId,
+    workspaceEnabled,
+    isEditMode: () => currentMode === MODES.EDIT,
+    clearSymmetryElementGuide,
+    renderSymmetryElementGuide,
+    positionSymmetryPopover,
+    updateEditAdaptiveMenuUi,
+    setHintMessage,
   });
   // Inert construction precedes startup callbacks. Live getters defer reading
   // scene, selection, mode and export owners until their original call sites.
@@ -2723,6 +2725,9 @@
       syncTrajectoryControls,
       toggleCubeLayerSelection,
       updateSidePanel,
+      vectorRows: record => vmVectorDisplay.rows(record?.vol),
+      setVectorVisibility: (record, input, visible) => setProductVectorVisibility(input, visible, record),
+      removeVector: (record, name) => removeProductVectors({ name }, record),
       validateArithmeticInputGrids,
       validateCrossSceneLayerMove,
       getCurrentMode: () => currentMode,
@@ -4904,9 +4909,9 @@
   }
 
   // Share the shaft, head and outline resources across each arrow group.
-  function buildXyzVectorArrows(vectors, freeItems = []) {
+  function buildXyzVectorArrows(vectors, freeItems = [], hidden = [], atomArrowType = 'xyzVectorArrow') {
     const sets = vectors?.sets || [];
-    if (!sets.length && !freeItems.length) return null;
+    if (!sets.some(set => !hidden.includes(set.name)) && !freeItems.length) return null;
     const shaft = new THREE.CylinderGeometry(1, 1, 1, 12);
     const head = new THREE.ConeGeometry(1, 1, 12);
     const outline = new THREE.MeshBasicMaterial({ color: 0x292d32, side: THREE.BackSide });
@@ -4929,7 +4934,7 @@
       if (!(length > 1e-8)) return;
       const arrow = new THREE.Group();
       arrow.name = descriptor.name;
-      arrow.userData.type = origin ? 'freeVectorArrow' : 'xyzVectorArrow';
+      arrow.userData.type = origin ? 'freeVectorArrow' : atomArrowType;
       arrow.scale.setScalar(1 / atomScale);
       if (origin) arrow.position.fromArray(origin);
       arrow.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...components.map(value => value / magnitude)));
@@ -4951,8 +4956,9 @@
     return {
       addToAtom(mesh, atomId, atomScale) {
         if (!Object.hasOwn(vectors.byAtomId, atomId)) return;
-        vectors.byAtomId[atomId].forEach((components, index) =>
-          appendArrow(mesh, components, sets[index], materials[index], atomScale));
+        vectors.byAtomId[atomId].forEach((components, index) => {
+          if (!hidden.includes(sets[index].name)) appendArrow(mesh, components, sets[index], materials[index], atomScale);
+        });
       },
       addToStructure(group, center) {
         freeItems.forEach((arrow, index) => appendArrow(group, arrow.vector, arrow,
@@ -4966,7 +4972,7 @@
   }
 
   function buildFreeArrowDisplay(vol) {
-    const items = vol?.arrows?.items;
+    const items = vol.arrows?.items.filter(arrow => !vmVectorDisplay.hidden(vol).includes(arrow.name));
     if (!items?.length) return;
     const center = computeMassProperties(vol);
     const units = vol.units === 'angstrom' ? 1 : BOHR_TO_ANG;
@@ -4990,7 +4996,9 @@
    */
   function buildAtoms(vol, display = getMoleculeDisplay()) {
     const group = new THREE.Group();
-    const vectors = buildXyzVectorArrows(vol.xyzVectors);
+    const vectors = buildXyzVectorArrows(vol.xyzVectors, [], vmVectorDisplay.hidden(vol));
+    const displacement = vibrationRuntimeController.displacementVectors(vol, vol.units === 'angstrom' ? 1 : BOHR_TO_ANG);
+    const displacementArrows = buildXyzVectorArrows(displacement, [], [], 'vibrationDisplacementArrow');
     const profile = getMoleculeStyleProfile();
     const hasRelativeOutline = appearanceState.effects.atomOutlineFraction > 0;
     const usesOutline = hasRelativeOutline || appearanceState.effects.outlineWidth > 0;
@@ -5084,9 +5092,11 @@
         displayRadius: 0.5 * atomScale,
       };
       vectors?.addToAtom(mesh, a.id, atomScale);
+      displacementArrows?.addToAtom(mesh, a.id, atomScale);
       group.add(mesh);
     }
     vectors?.disposeUnused();
+    displacementArrows?.disposeUnused();
     return group;
   }
 
@@ -29789,6 +29799,7 @@
       amplitude: Number.isFinite(Number(vib.amplitude)) ? Number(vib.amplitude) : VIBRATION_DEFAULT_AMPLITUDE,
       speed: Number.isFinite(Number(vib.speed)) ? Number(vib.speed) : VIBRATION_DEFAULT_SPEED,
       phase: Number.isFinite(Number(vib.phase)) ? Number(vib.phase) : 0,
+      ...(vib.showArrows === true ? { showArrows: true } : {}),
       equilibrium: vib.equilibrium ? new Float32Array(vib.equilibrium) : null,
       frameBuffer: vib.frameBuffer ? new Float32Array(vib.frameBuffer) : null,
     };
@@ -34233,8 +34244,7 @@
   window.VibeMolOrbitals=Object.freeze({list:orbitalProductApi.list,show:orbitalProductApi.show,hide:orbitalProductApi.hide,configure:orbitalProductApi.configure,setView:orbitalProductApi.setView,setMode:orbitalProductApi.setMode,snapshot:orbitalProductApi.snapshot});
 
 
-  function vectorProductTarget() {
-    const record = getFocusedScene()?.moleculeRecord;
+  function vectorProductTarget(record = getFocusedScene()?.moleculeRecord) {
     const source = sceneSources.getSources().find(item => item.record === record);
     if (!record?.vol?.atoms?.length || !source) {
       editApiFault('not-available', 'structure', null, 'structure with atoms', 'There is no active structure with atoms.');
@@ -34253,8 +34263,9 @@
     });
   }
 
-  function applyVectorProductState(record, afterVectors, beforeVectors) {
+  function applyVectorProductState(record, afterVectors, beforeVectors, reveal) {
     window.VibeMolVectorsModel.restore(record.vol, afterVectors);
+    if (reveal !== undefined) vmVectorDisplay.setVisible(record.vol, [reveal], true);
     if (beforeVectors !== undefined && volumes.includes(record)) {
       const atoms = cloneAtomsSnapshot(record.vol);
       // Vector-only history leaves coordinates, including live trajectory frames, untouched.
@@ -34265,25 +34276,36 @@
         redo() { return applyVectorProductState(record, afterVectors); },
       });
     }
-    rebuildAppearanceMolecules();
-    markSessionChanged();
+    refreshProductVectorDisplay();
     return true;
   }
 
-  function changeProductVectors(input, fields, plan) {
+  function refreshProductVectorDisplay(changed = true) {
+    if (!changed) {
+      markSessionChanged();
+      return;
+    }
+    rebuildAppearanceMolecules();
+    renderSceneOutliner();
+  }
+
+  function changeProductVectors(input, fields, plan, reveal = false, record) {
     return editApiCall(() => {
       step3bRequest(input, fields);
-      const target = vectorProductTarget();
+      const target = vectorProductTarget(record);
       step3bRequireIdle();
       const vol = target.record.vol;
       const requested = validateVectorProductPlan(plan, vol, input);
       const before = cloneVectorState(vol) ?? {};
       const after = cloneVectorState(requested) ?? {};
+      const name = reveal ? input.name.trim() : undefined;
       if (!vectorStatesEqual(before, after)) {
         if (addAtomOperatorSession || Object.values(editApiPointerInterlocks()).some(Boolean)) {
           editApiFault('not-available', 'interactions', 'busy', 'idle', 'Finish the current edit before changing vectors.');
         }
-        applyVectorProductState(target.record, after, before);
+        applyVectorProductState(target.record, after, before, name);
+      } else if (name !== undefined && vmVectorDisplay.setVisible(vol, [name], true)) {
+        refreshProductVectorDisplay();
       }
       return { value: readVectorProductTarget(target) };
     });
@@ -34300,26 +34322,42 @@
 
   function setProductAtomVectors(input = {}) {
     return changeProductVectors(input, ['name', 'color', 'values', 'scale', 'maxLength', 'atomicNumbers'],
-      (vol, request) => window.VibeMolVectorsModel.atomSetPlan(vol, request));
+      (vol, request) => window.VibeMolVectorsModel.atomSetPlan(vol, request), true);
   }
 
   function setProductFreeArrow(input = {}) {
     return changeProductVectors(input, ['name', 'color', 'vector', 'scale', 'length', 'anchor', 'origin', 'heads'],
-      (vol, request) => window.VibeMolVectorsModel.arrowPlan(vol, request));
+      (vol, request) => window.VibeMolVectorsModel.arrowPlan(vol, request), true);
   }
 
-  function removeProductVectors(input = {}) {
-    return changeProductVectors(input, ['name'], (vol, request) => window.VibeMolVectorsModel.remove(vol, request));
+  function removeProductVectors(input = {}, record) {
+    return changeProductVectors(input, ['name'], (vol, request) => window.VibeMolVectorsModel.remove(vol, request), false, record);
   }
 
   function clearProductVectors(input = {}) {
     return changeProductVectors(input, [], () => ({}));
   }
 
-  const vectorProductApi = Object.freeze({
-    list: listProductVectors, setAtoms: setProductAtomVectors, setArrow: setProductFreeArrow,
-    remove: removeProductVectors, clear: clearProductVectors,
-  });
+  function setProductVectorVisibility(input, visible, record) {
+    return editApiCall(() => {
+      step3bRequest(input, ['names']);
+      const { record: { vol }, structure } = vectorProductTarget(record);
+      const changed = validateVectorProductPlan(
+        (value, request) => vmVectorDisplay.setVisible(value, request.names, visible), vol, input);
+      refreshProductVectorDisplay(changed);
+      return { value: { structure, ...window.VibeMolVectorsModel.describe(vol) } };
+    });
+  }
+
+  function createVectorProductApi() {
+    vmVectorDisplay.connect(setProductVectorVisibility);
+    return Object.freeze({
+      list: listProductVectors, setAtoms: setProductAtomVectors, setArrow: setProductFreeArrow,
+      remove: removeProductVectors, clear: clearProductVectors,
+    });
+  }
+
+  const vectorProductApi = createVectorProductApi();
   window.VibeMolVectors=Object.freeze({list:vectorProductApi.list,setAtoms:vectorProductApi.setAtoms,setArrow:vectorProductApi.setArrow,remove:vectorProductApi.remove,clear:vectorProductApi.clear});
 
   function readForte2MinaoSnapshot(context, planeResolutions) {

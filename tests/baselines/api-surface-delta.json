@@ -1,46 +1,27 @@
 {
-  "schemaVersion": 2,
-  "baseCommit": "7f3c0c92dda1d8cda6d8e175ed01fb5d2b89db86",
-  "baselineGzipSha256": "03102b5d239555509accb7ff12059d386134edf4d81506102dac02ecdc9f21cc",
+  "schemaVersion": 3,
+  "baseCommit": "69e68475e48b06fa12be87cd2ae77df8e8a4b7be",
+  "baselineGzipSha256": "bd7e4c7d5ce067126e348b3f17bd0327375f9a2e157a913ed8d421929cbf9737",
   "captures": 102,
   "delta": [
     {
-      "operation": "add-api-namespace",
-      "namespace": "VibeMolOrbitals",
-      "members": [
-        "configure",
-        "hide",
-        "list",
-        "setMode",
-        "setView",
-        "show",
-        "snapshot"
-      ]
+      "operation": "replace-session-app-version",
+      "before": "0.10.18",
+      "after": "0.10.19"
     },
     {
-      "operation": "add-api-namespace",
-      "namespace": "VibeMolVectors",
-      "members": [
-        "clear",
-        "list",
-        "remove",
-        "setArrow",
-        "setAtoms"
-      ]
-    },
-    {
-      "operation": "add-api-namespace",
-      "namespace": "VibeMolVectorsModel",
-      "members": [
-        "arrowPlan",
-        "atomSetPlan",
-        "describe",
-        "remove",
-        "restore",
-        "transform",
-        "validateArrows"
-      ]
+      "operation": "add-vibration-checkbox",
+      "id": "vibrationShowArrows",
+      "after": "#vibrationHideLowFreq",
+      "control": {
+        "path": "#vibrationShowArrows",
+        "role": null,
+        "ariaChecked": null,
+        "ariaSelected": null,
+        "checked": false,
+        "disabled": false
+      }
     }
   ],
-  "authority": "Francesco authorized reproducing the exact 19-member Step 3b API delta for PR #115 on VibeMol 0.10.15."
+  "authority": "Francesco approved only the 0.10.19 version fields and the vibrationShowArrows checkbox in all 102 captures."
 }

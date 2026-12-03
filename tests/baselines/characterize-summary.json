@@ -1,8 +1,8 @@
 {
   "baseline": {
-    "commit": "4639887457fd2d89bf15dab2582ddf2581725053",
-    "tag": "v0.10.18",
-    "appSha256": "43f47ec7cd530dbeed4292e48eace0ff14b31160cc6d8949488d84ba8a80f2e2",
+    "commit": "f74eb8ebef06da057c50c45166c7fb7ee33aa956",
+    "tag": "declared-api-delta",
+    "appSha256": "f042ff7a9e4a21b0ee604f03e7c49297fcf40a97fa84780859a97b577bb38e55",
     "viewport": {
       "width": 1512,
       "height": 1000
@@ -18,25 +18,24 @@
       0
     ],
     "metrics": {
-      "lines": 34405,
-      "functionDeclarations": 1299,
-      "letDeclarations": 249,
+      "lines": 34413,
+      "functionDeclarations": 1301,
+      "letDeclarations": 248,
       "constDeclarations": 597
     },
     "captureProvenance": {
       "os": "Linux",
-      "osRelease": "7.0.0-1014-aws",
+      "osRelease": "7.0.0-1018-aws",
       "architecture": "x86_64",
       "browserName": "chromium",
       "browserVersion": "156.0.8078.4",
       "ci": {
         "provider": "GitHub Actions",
-        "runUrl": "https://github.com/evangelistalab/vibemol/actions/runs/45469321152",
+        "runUrl": "https://github.com/evangelistalab/vibemol/actions/runs/47006001705",
         "runAttempt": "1",
         "runnerImage": "ubuntu24"
       }
-    },
-    "recordingMode": "version-projection"
+    }
   },
   "captures": 102,
   "comparison": {
@@ -61,8 +60,8 @@
     "identical": true,
     "exact": true,
     "captureSha256PerRun": [
-      "4c33a9769345f7f94bc1ebd117cc1fd372b055fbab6adb517b2bdee77d035db9",
-      "4c33a9769345f7f94bc1ebd117cc1fd372b055fbab6adb517b2bdee77d035db9"
+      "b4ef12d66632a3fc8bac3999c582fded78e01b8a03c28788a08f2f3528598746",
+      "b4ef12d66632a3fc8bac3999c582fded78e01b8a03c28788a08f2f3528598746"
     ]
   },
   "api": {
@@ -878,7 +877,7 @@
       "resolveId"
     ]
   },
-  "goldenSha256": "757d65387f4f2ba021423543c6dc613a685d3b40af32d8ea692862cf797741f4",
+  "goldenSha256": "459365814b51ed51d8826b6092633c93e3968e5cab714e11ea90ddb4e605ca61",
   "pixelDiagnostic": {
     "hashesPerRun": 64,
     "changedSnapshots": []

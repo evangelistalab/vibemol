@@ -249,7 +249,7 @@ def test_widget_version_matches_project_metadata():
     project = pyproject.read_text().split("[project]", 1)[1].split("\n[", 1)[0]
     version = re.search(r'^version\s*=\s*"([^"]+)"$', project, re.MULTILINE)
     assert version is not None
-    assert __version__ == version[1] == "0.2.0"
+    assert __version__ == version[1] == "0.3.0"
 
 
 @pytest.mark.parametrize(("method", "args", "kwargs", "command", "expected"), [
@@ -368,3 +368,22 @@ def test_future_display_logs_update_errors_as_callback_errors(viewer, monkeypatc
     assert future.result() == 1
     assert "VibeMol command callback failed" in caplog.text
     assert "RuntimeError: cannot update the display" in caplog.text
+
+
+
+def test_vector_visibility_methods_send_names_and_omit_them_for_all(viewer):
+    model, sent = viewer
+    shown = model.show_vectors(("forces", "dipole"))
+    hidden = model.hide_vectors()
+    assert not shown.done()
+    assert not hidden.done()
+    assert sent[-1]["command"] == "vectors.show"
+    assert sent[-1]["params"] == {"names": ["forces", "dipole"]}
+    visible = {"sets": [{"name": "forces", "visible": True}]}
+    deliver(model, kind="response", id=sent[-1]["id"], result={"ok": True, "value": visible})
+    assert shown.result() == visible
+    assert sent[-1]["command"] == "vectors.hide"
+    assert sent[-1]["params"] == {}
+    invisible = {"sets": [{"name": "forces", "visible": False}]}
+    deliver(model, kind="response", id=sent[-1]["id"], result={"ok": True, "value": invisible})
+    assert hidden.result() == invisible

@@ -139,22 +139,13 @@
 
   class Unavailable extends Error {}
 
-  function targetMember(path) {
+  function targetMember(path, privateTargets) {
     const [namespace, member] = path.split('.');
-    const owner = global[namespace];
+    const owner = Object.hasOwn(privateTargets, namespace) ? privateTargets[namespace] : global[namespace];
     const value = owner?.[member];
     if (value == null) throw new Unavailable(`${path} is unavailable`);
     return { owner, value };
   }
-
-  const api = Object.freeze({
-    read: path => targetMember(path).value,
-    call(path, ...args) {
-      const { owner, value } = targetMember(path);
-      if (typeof value !== 'function') throw new Unavailable(`${path} is unavailable`);
-      return Reflect.apply(value, owner, args);
-    },
-  });
 
   function failure(code, message, details) {
     return { ok: false, error: { code, message, ...(details === undefined ? {} : { details }) } };
@@ -184,8 +175,16 @@
     }
   }
 
-  function createCommandRegistry(definitions) {
+  function createCommandRegistry(definitions, privateTargets = {}) {
     if (!Array.isArray(definitions)) throw new TypeError('Expected a list of command definitions');
+    const api = Object.freeze({
+      read: path => targetMember(path, privateTargets).value,
+      call(path, ...args) {
+        const { owner, value } = targetMember(path, privateTargets);
+        if (typeof value !== 'function') throw new Unavailable(`${path} is unavailable`);
+        return Reflect.apply(value, owner, args);
+      },
+    });
     const commands = new Map();
     for (const definition of definitions) {
       if (!isObject(definition)) throw new TypeError('Expected a command definition object');
@@ -215,7 +214,7 @@
         }
         const validation = validateValue(command.descriptor.params, owned);
         if (!validation.ok) return failure('invalid-params', 'Invalid command parameters', validation.errors);
-        targetMember(command.descriptor.target);
+        targetMember(command.descriptor.target, privateTargets);
         const result = commandResult(await command.run(owned, api), command.outcome);
         try {
           return structuredClone(result);

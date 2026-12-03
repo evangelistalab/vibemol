@@ -110,6 +110,13 @@ structure. Undo and Redo restore the complete vector state. Unchanged commands
 preserve history, including Redo. The [vector guide](../xyz-vectors.md) covers
 atom order, shared scales and free-arrow anchors.
 
+`vectors.list` reports `visible` for each set or free arrow. Use
+`vectors.show({ names })` and `vectors.hide({ names })` with a nonempty list of
+names. Omit `names` to show or hide all sets on the active structure. Both
+return the same readback as `vectors.list`. An unknown name rejects the whole
+request with `invalid-params`. Visibility is saved with the session and does
+not create an Undo step. Setting a vector set or arrow makes it visible.
+
 The 0.10.16 release records 19 named members across `VibeMolOrbitals`,
 `VibeMolVectors` and `VibeMolVectorsModel`. Edit history uses the model's
 `restore` method.

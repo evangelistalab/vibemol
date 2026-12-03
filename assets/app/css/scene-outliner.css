@@ -173,6 +173,28 @@
   color: color-mix(in srgb, currentColor 72%, transparent);
 }
 
+#toolbar .vm-outliner-row--vector button.vm-outliner-row__eye,
+#toolbar .vm-outliner-row__vector-remove {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  min-width: 0;
+}
+
+#toolbar .vm-outliner-row__vector-remove {
+  font-size: 15px;
+  cursor: pointer;
+}
+
+#toolbar .vm-outliner-row__vector-swatch {
+  display: inline-block;
+  width: 0.65em;
+  height: 0.65em;
+  margin-inline-end: 0.4em;
+  border-radius: 2px;
+}
+
 #toolbar .vm-outliner-row__cube-dot {
   width: 10px;
   height: 10px;

@@ -77,3 +77,13 @@ The example uses illustrative vectors. The reference screenshot alone
 cannot supply the original 3D coordinates, vectors, or scale factors.
 Use the Figure composer or a page layout tool for panel headings, reported
 norms and the shared color legend.
+
+
+## Visibility and removal
+
+The **Vectors** group in each scene lists its atom vector sets and free arrows.
+Click a row's eye to show or hide that set. The group eye hides all sets if any
+are visible and shows them all if all are hidden. Click a row's remove button
+to remove its data in one **Vectors** Undo step. A set restored by Undo starts
+visible. Hidden sets still move with the molecule and are omitted from image,
+figure and video exports.

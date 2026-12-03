@@ -379,6 +379,223 @@ def check_vector_history_path(page, states):
             }, {'hint': f'{action}: {label}', 'state': expected})
 
 
+def drawn_atom_arrows(page, kind):
+    # Use the same renderer observation as the Step 3b free-arrow probe.
+    return page.evaluate("""kind => {
+      let renderedScene;
+      const original = THREE.Mesh.prototype.onBeforeRender;
+      THREE.Mesh.prototype.onBeforeRender = function(renderer, scene, ...args) {
+        if (renderer.domElement.id === 'canvas' && this.userData.type === 'atom') renderedScene = scene;
+        return original.call(this, renderer, scene, ...args);
+      };
+      try {
+        const snap = VibeMolOrbitals.snapshot({width:64, height:64});
+        if (!snap.ok || !renderedScene) return {snapshot: snap.ok, scene: Boolean(renderedScene)};
+        const arrows = [];
+        renderedScene.traverse(node => {
+          if (node.userData.type !== kind || node.parent?.userData.type !== 'atom') return;
+          const origin = node.getWorldPosition(new THREE.Vector3());
+          const atom = node.parent.getWorldPosition(new THREE.Vector3());
+          const head = node.children.find(mesh => mesh.geometry.type === 'ConeGeometry');
+          const tip = node.localToWorld(new THREE.Vector3(0, head.position.y + head.scale.y / 2, 0));
+          arrows.push({index:node.parent.userData.index, origin:origin.toArray(),
+            atom:atom.toArray(), vector:tip.sub(origin).toArray()});
+        });
+        return arrows;
+      } finally {
+        THREE.Mesh.prototype.onBeforeRender = original;
+      }
+    }""", kind)
+
+
+def check_atom_arrow_vectors(label, arrows, expected):
+    print('[rendered-atom-arrows] ' + json.dumps(dict(label=label, actual=arrows, expected=expected)), flush=True)
+    assert isinstance(arrows, list), (label, arrows, expected)
+    check(label + ' atom indices', [row['index'] for row in arrows], list(expected))
+    for row in arrows:
+        check(label + ' origin follows atom', row['origin'], row['atom'])
+        check(label + ' vector in Å', [numbers_close(a, b) for a, b in zip(row['vector'], expected[row['index']])],
+              [True, True, True])
+
+
+def vector_visibility_cases(page):
+    load_vector_water(page)
+    rows = page.locator('#sceneOutlinerBody .vm-outliner-row--vector')
+    check('no Vectors group without sets', rows.count(), 0)
+    atom_set = {'name': 'forces', 'color': '#AB2288', 'values': [[1, 0, 2], [0, 0, 0], [0, 0, 0]], 'scale': 1}
+    arrow = {'name': 'dipole', 'color': '#228844', 'vector': [0, 1, 0], 'scale': 1}
+    vector_history_command(page, 'setAtoms', atom_set)
+    visible = vector_history_command(page, 'setArrow', arrow)['sets']
+    check('Vectors rows follow command order', rows.locator('.vm-outliner-row__label').all_text_contents(),
+          ['Vectors', *[set_['name'] for set_ in visible]])
+    check('outliner kinds and swatches', rows.evaluate_all("""rows => rows.map(row => [
+        row.dataset.vectorKind, row.querySelector('.vm-outliner-row__vector-swatch')?.style.backgroundColor || null
+      ])"""), [['group', None], ['atoms', 'rgb(171, 34, 136)'], ['arrow', 'rgb(34, 136, 68)']])
+
+    def camera():
+        return page.evaluate('() => VibeMolTesting.getCameraSnapshot()')
+
+    def png():
+        return sha256(b64decode(value(page, 'snapshot', {'width': 320, 'height': 230})['dataBase64'])).hexdigest()
+
+    def list_visibility():
+        return [set_['visible'] for set_ in vector_history_command(page, 'list')['sets']]
+
+    value(page, 'setView', {'axis': '+y'})
+    initial_camera = camera()
+
+    def check_camera(action):
+        actual = camera()
+        compared = dict(actual=actual, expected=initial_camera)
+        print('[vector-camera] ' + json.dumps(compared), flush=True)
+        for key in ('mode', 'controlsEnabled'):
+            check(action + ' ' + key, actual[key], initial_camera[key])
+        for key in ('camera', 'target', 'up'):
+            check(action + ' ' + key, [numbers_close(actual[key][axis], initial_camera[key][axis])
+                                       for axis in 'xyz'], [True] * 3)
+
+    initial_png = png()
+    rows.get_by_role('button', name='Hide forces', exact=True).click()
+    check('native eye updates list and leaves group visible',
+          [list_visibility(), rows.get_by_role('button', name='Hide Vectors', exact=True).count()], [[False, True], 1])
+    hidden_png = png()
+    rows.get_by_text('forces', exact=True).click()
+    check('clicking a vector label leaves display alone', list_visibility(), [False, True])
+    check_camera('hide and row click preserve the camera')
+
+    vector_history_command(page, 'hide')
+    check('all hidden from command updates group eye',
+          [list_visibility(), rows.get_by_role('button', name='Show Vectors', exact=True).count()], [[False, False], 1])
+    rows.get_by_role('button', name='Show Vectors', exact=True).click()
+    check('group eye shows both sets', list_visibility(), [True, True])
+    rows.get_by_role('button', name='Hide Vectors', exact=True).click()
+    check('group eye hides both sets', list_visibility(), [False, False])
+    vector_history_command(page, 'show')
+    check('showing all reproduces the original PNG', png(), initial_png)
+
+    vector_history_command(page, 'hide', {'names': ['forces']})
+    check('same data set again becomes visible', vector_history_command(page, 'setAtoms', atom_set)['sets'], visible)
+    rows.get_by_role('button', name='Remove forces', exact=True).click()
+    check('hiding a set renders exactly like removing it', png(), hidden_png)
+    check('removing an atom set leaves the remaining arrow unchanged',
+          vector_history_command(page, 'list')['sets'], visible[1:])
+    check_camera('show, hide, and removal preserve the camera')
+
+    check('enter Edit for vector display history', page.evaluate('() => VibeMolEdit.enter()')['ok'], True)
+    page.locator('#canvas').focus()
+    page.keyboard.press('ControlOrMeta+z')
+    check('row removal is one Undo step and restores visibility',
+          [page.locator('#hint .vm-edit-tool-status').text_content(), list_visibility()],
+          ['Undo: Vectors', [True, True]])
+    vector_history_command(page, 'hide', {'names': ['forces']})
+    page.keyboard.press('ControlOrMeta+z')
+    check('Undo after hide removes the previous data change', vector_history_command(page, 'list')['sets'],
+          [{**visible[0], 'visible': False}])
+
+    before = vector_history_snapshot(page)
+    translated = page.evaluate("""() => {
+      const selector = VibeMolEdit.resolveSelection({kind:'all'});
+      return selector.ok ? VibeMolEdit.translate(selector.value, [1, 2, 3]) : selector;
+    }""")
+    check('translate while hidden succeeds', translated.get('ok'), True)
+    after = vector_history_snapshot(page)
+    check('hidden atom vectors retain components through translation', after['vectors'], before['vectors'])
+    check('translation moved atoms while their vectors were hidden', after['atoms'] != before['atoms'], True)
+    page.keyboard.press('p')
+    rotated = vector_history_snapshot(page)
+    check('hidden atom vectors rotate with their atoms',
+          [rotated['atoms'] != after['atoms'], rotated['vectors'] != after['vectors'], list_visibility()],
+          [True, True, [False]])
+    hidden = page.evaluate('() => VibeMolSession.exportText()')
+    imported = page.evaluate('text => VibeMolSession.importText(text)', hidden)
+    check('saved hidden vector session restores successfully', imported.get('ok'), True)
+    check('hidden names survive session import', vector_session_volume(page).get('vectorDisplay'), {'hidden': ['forces']})
+    check('show returns the transformed components',
+          vector_history_command(page, 'show')['sets'][0]['values'],
+          [rotated['vectors']['xyzVectors']['byAtomId'][atom['id']][0] for atom in rotated['atoms']])
+    check('all-visible session omits vectorDisplay', 'vectorDisplay' in vector_session_volume(page), False)
+    force_vector = rotated['vectors']['xyzVectors']['byAtomId'][rotated['atoms'][0]['id']][0]
+    # Translation can move the atoms outside the old camera frustum.
+    value(page, 'setView', {'fit': True})
+    check_atom_arrow_vectors('show renders rotated hidden set', drawn_atom_arrows(page, 'xyzVectorArrow'),
+                             {0: force_vector})
+    vector_history_command(page, 'clear')
+    check('removing the last set removes the Vectors group', rows.count(), 0)
+
+
+def vibration_displacement_cases(page):
+    check('enter View for vibration playback', value(page, 'setMode', {'mode': 'view'}),
+          {'mode': 'view', 'surfacesSuppressed': False})
+    xyz = '3\nDisplacement arrow fixture\nO 0 0 0\nH 0.96 0 0\nH -0.24 0.93 0\n'
+    modes = [
+        {'frequencyCm1': 245, 'displacements': [0.5, 0.125, 0, 0, 0, 0, 0, 0, 1e-5]},
+        {'frequencyCm1': 430, 'displacements': [0, 0, 0, 0, 0.25, 0.5, -0.25, 0, 0]},
+    ]
+    sidecar = {'kind': 'vibemol.vibrations', 'version': 1, 'units': 'angstrom',
+               'atomCount': 3, 'atomSymbols': ['O', 'H', 'H'], 'modes': modes}
+    files = [{'name': 'displace.xyz', 'text': xyz},
+             {'name': 'displace.vib.json', 'text': json.dumps(sidecar)}]
+    loaded = page.evaluate('files => VibeMolEmbed.loadFiles(files, {clearFirst:true})', files)
+    check('load displacement fixture', loaded, {'ok': True, 'loadedCount': 2,
+                                                'loadedNames': ['displace.xyz', 'displace.vib.json']})
+    page.evaluate("() => VibeMolWorkbench.open('vibrationPanel')")
+    toggle = page.get_by_role('checkbox', name='Show displacement arrows', exact=True)
+    arrows = lambda: drawn_atom_arrows(page, 'vibrationDisplacementArrow')
+    check('no displacement arrows by default', [toggle.is_checked(), arrows()], [False, []])
+    toggle.check()
+    rest = arrows()
+    check_atom_arrow_vectors('mode 1, default amplitude', rest, {0: [0.25, 0.0625, 0]})
+    check('displacement arrows are separate from vector commands and rows',
+          [vector_history_command(page, 'list')['sets'], page.locator('.vm-outliner-row--vector').count()], [[], 0])
+
+    amplitude = page.locator('#vibrationAmplitude')
+    amplitude.fill('2')
+    amplitude.press('Tab')
+    check_atom_arrow_vectors('mode 1, amplitude 2', arrows(), {0: [1, 0.25, 0]})
+    page.locator('#vibrationModeTableBody tr[data-mode-index="1"]').click()
+    play = page.locator('#vibrationPlayBtn .material-symbols-rounded')
+    check('mode selection starts the existing playback', play.text_content(), 'pause')
+    moved = page.wait_for_function("""() => {
+      const {vibration} = VibeMolStructure.exportActive().volume;
+      return Math.abs(Math.sin(vibration.phase)) > 0.1;
+    }""")
+    check('sampled a nonzero playback displacement', moved.json_value(), True)
+    active = arrows()
+    check_atom_arrow_vectors('mode 2, amplitude 2 during playback', active, {1: [0, 0.5, 1], 2: [-0.5, 0, 0]})
+    toggle.uncheck()
+    check('turning arrows off leaves playback running', [arrows(), play.text_content()], [[], 'pause'])
+    toggle.check()
+    check('turning arrows on leaves playback running', play.text_content(), 'pause')
+    page.locator('#vibrationPlayBtn').click()
+    check('camera snapshot has selected mode arrows', len(arrows()), 2)
+
+    data_set = {'name': 'forces', 'color': '#AA2277', 'values': [[0, 0, 1], [0, 0, 0], [0, 0, 0]], 'scale': 1}
+    vector_history_command(page, 'setAtoms', data_set)
+    vector_history_command(page, 'hide')
+    check('hiding every vector set retains displacement arrows', len(arrows()), 2)
+    saved = page.evaluate('() => VibeMolSession.exportText()')
+    check('sessions save enabled displacement arrows',
+          vector_session_volume(page)['vibration'].get('showArrows'), True)
+    toggle.uncheck()
+    check('off removes arrows and the session field',
+          [arrows(), 'showArrows' in vector_session_volume(page)['vibration']], [[], False])
+    restored = page.evaluate('text => VibeMolSession.importText(text)', saved)
+    check('displacement session imports', restored.get('ok'), True)
+    page.evaluate("() => VibeMolWorkbench.open('vibrationPanel')")
+    check('session returns the saved arrow visibility and hidden vector names',
+          [toggle.is_checked(), len(arrows()), vector_session_volume(page).get('vectorDisplay')],
+          [True, 2, {'hidden': ['forces']}])
+
+    vector_history_command(page, 'setAtoms', {**data_set, 'name': 'undo-probe'})
+    toggle.uncheck()
+    check('enter Edit to check displacement toggle history', page.evaluate('() => VibeMolEdit.enter()')['ok'], True)
+    page.locator('#canvas').focus()
+    page.keyboard.press('ControlOrMeta+z')
+    check('Undo removes the prior vector set and leaves displacement arrows off',
+          [[row['name'] for row in vector_history_command(page, 'list')['sets']], arrows()], [['forces'], []])
+    return saved
+
+
 def vector_history_cases(page):
     load_vector_water(page)
     check('enter Edit for vector history', page.evaluate('() => VibeMolEdit.enter()')['ok'], True)
@@ -630,6 +847,18 @@ def step3b_command_cases(page):
     check('vectors.setAtoms applied scale', accepted('vectors.setAtoms', atoms)['sets'][0]['scale'], 0.5)
     check('vectors.setArrow applied scale', accepted('vectors.setArrow', arrow)['sets'][1]['scale'], 2)
     before = accepted('vectors.list')
+    check('new sets are visible', [row['visible'] for row in before['sets']], [True, True])
+    subset = {'names': ['forces']}
+    hidden = {**before, 'sets': [{**before['sets'][0], 'visible': False}, before['sets'][1]]}
+    check('hide subset readback', accepted('vectors.hide', subset), hidden)
+    check('hide subset is idempotent', accepted('vectors.hide', subset), hidden)
+    refusal('vectors.show', {'names': ['forces', 'missing']}, 'invalid-params', 'names')
+    refusal('vectors.hide', {'names': []}, 'invalid-params', '$.names')
+    check('visibility refusals are atomic', accepted('vectors.list'), hidden)
+    check('show subset readback', accepted('vectors.show', subset), before)
+    check('hide all readback', accepted('vectors.hide'),
+          {**before, 'sets': [{**row, 'visible': False} for row in before['sets']]})
+    check('show all readback', accepted('vectors.show'), before)
     for command, request, field in (
         ('vectors.setAtoms', {**atoms, 'scale':1}, 'scale'),
         ('vectors.setAtoms', {**atoms, 'atomicNumbers':[1,8,1]}, 'atomicNumbers'),
@@ -686,6 +915,8 @@ def step3b_command_cases(page):
           ['89504e470d0a1a0a',240,200])
     refusal('view.snapshot', {'width':32,'height':32}, 'failed', 'snapshot', encode_failure=True)
     vector_history_cases(page)
+    vector_visibility_cases(page)
+    vibration_displacement_cases(page)
 
     page.goto(urljoin(page.url, '?workspaceLab=0'), wait_until='domcontentloaded')
     page.wait_for_function('() => !!window.VibeMolCommands')

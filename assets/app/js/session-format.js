@@ -59,6 +59,13 @@
         throw new Error(`${label}: ${error.message}`);
       }
     }
+    if (vol.vectorDisplay !== undefined) {
+      const display = vol.vectorDisplay;
+      const names = new Set([...(vol.xyzVectors?.sets || []), ...(vol.arrows?.items || [])].map(item => item.name));
+      requireValue(object(display) && Object.keys(display).length === 1 && Array.isArray(display.hidden)
+        && display.hidden.length > 0 && new Set(display.hidden).size === display.hidden.length
+        && display.hidden.every(name => names.has(name)), `${label}: invalid vector visibility.`);
+    }
     for (const atom of vol.atoms) {
       // Same bundled identity domain as file/structure import, including X/Dummy.
       requireValue(integer(atom.Z, 0) && atom.Z <= 100 && [atom.x, atom.y, atom.z].every(finite), `${label}: invalid atom identity or coordinates.`);
@@ -98,6 +105,8 @@
       requireValue(vol.vibration || (integer(vib.atomCount, 1) && integer(vibrationCoordinates)),
         `${label}: invalid disabled vibration atom count.`);
       requireValue(Array.isArray(vib.modes) && vib.modes.length > 0, `${label}: missing vibrational modes.`);
+      requireValue(vib.showArrows === undefined || typeof vib.showArrows === 'boolean',
+        `${label}: invalid vibration displacement arrow setting.`);
       numericArray(vib.equilibrium, vibrationCoordinates, 'vibrational equilibrium');
       for (const mode of vib.modes) {
         requireValue(object(mode) && finite(mode.frequencyCm1), `${label}: invalid vibration frequency.`);

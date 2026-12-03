@@ -1,3 +1,4 @@
+/* global vmVectorDisplay */
 (function (global) {
   'use strict';
 
@@ -116,6 +117,10 @@
       true, 'VibeMolVectors.remove', envelope),
     command('vectors.clear', 'Clear all atom vector sets and free arrows', object(),
       true, 'VibeMolVectors.clear', envelope),
+    command('vectors.show', 'Show selected or all vector sets and free arrows', object({ names: nonemptyStrings }),
+      true, 'vmVectorDisplay.request', { ...envelope, args: input => [input, true] }),
+    command('vectors.hide', 'Hide selected or all vector sets and free arrows', object({ names: nonemptyStrings }),
+      true, 'vmVectorDisplay.request', { ...envelope, args: input => [input, false] }),
   ];
   const step3bIds = new Set(step3bDefinitions.map(definition => definition.id));
 
@@ -192,7 +197,9 @@
     ...step3bDefinitions,
   ];
 
-  const { list, describe, run: runCommand } = global.VibeMolCommandRegistry.createCommandRegistry(definitions);
+  const { list, describe, run: runCommand } = global.VibeMolCommandRegistry.createCommandRegistry(definitions, {
+    vmVectorDisplay,
+  });
   async function run(id, params) {
     const result = await runCommand(id, params);
     if (result.ok || result.error.code !== 'rejected' || !step3bIds.has(id)) return result;
