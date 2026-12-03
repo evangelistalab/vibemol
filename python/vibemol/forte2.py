@@ -6,6 +6,9 @@ ported from evangelistalab/forte2#322 at 4f1670d7
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime, timezone
+from math import isfinite, pi, prod
+from operator import index
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -79,7 +82,6 @@ def forces(method, root=None) -> np.ndarray:
         real, and shaped like the System coordinates.
     """
     _require_forte2()
-    import numpy as np
     from forte2.mcopt import MCOptimizer
     from forte2.scf import GHF, RHF, UHF
 
@@ -92,15 +94,21 @@ def forces(method, root=None) -> np.ndarray:
     else:
         raise TypeError("Forces require MCOptimizer, RHF, UHF, or GHF.")
 
+    return -_gradient_array(gradient, len(method.system.atoms))
+
+
+def _gradient_array(gradient, atom_count):
+    import numpy as np
+
     gradient = np.asarray(gradient)
     if np.iscomplexobj(gradient) or not np.all(np.isfinite(gradient)):
         raise ValueError("The gradient must be real and finite.")
-    shape = (len(method.system.atoms), 3)
+    shape = (atom_count, 3)
     if gradient.shape != shape:
         raise ValueError(
             f"Expected a gradient with shape {shape}, got {gradient.shape}."
         )
-    return -gradient
+    return gradient
 
 
 def _transition_solver(method):
@@ -139,12 +147,8 @@ def state_dipole(method, root) -> np.ndarray:
     """
     solver = _transition_solver(method)
     import numpy as np
-    from forte2.scf.scf_base import SCFBase
 
-    reference = method
-    while reference is not None and not isinstance(reference, SCFBase):
-        reference = getattr(reference, "parent_method", None)
-    charge = getattr(reference, "charge", None)
+    charge = getattr(_scf_parent(method), "charge", None)
     if charge is None:
         raise ValueError("Cannot determine the SCF reference charge.")
     if charge != 0:
@@ -194,6 +198,263 @@ def transition_dipole(method, i, j) -> tuple[np.ndarray, float]:
     raise ValueError(
         f"No transition for {(i, j)}. Available pairs: {sorted(available)}."
     )
+
+
+def _scf_parent(method):
+    from forte2.scf.scf_base import SCFBase
+
+    while method is not None and not isinstance(method, SCFBase):
+        method = getattr(method, "parent_method", None)
+    return method
+
+
+def _basis_shells(system):
+    import numpy as np
+
+    basis = system.basis
+    serialized = basis.serialize()
+    if serialized.get("schema_version") != 1:
+        raise ValueError(f"Unsupported Forte2 basis schema {serialized.get('schema_version')!r}. Expected version 1.")
+    raw_shells = serialized["shells"]
+    atoms_by_shell = {
+        shell: atom
+        for atom, (first, last) in enumerate(basis.center_first_and_last_shell)
+        for shell in range(first, last)
+    }
+    if len(raw_shells) != serialized["nshells"] or len(raw_shells) != len(atoms_by_shell):
+        raise ValueError("The Forte2 basis shells do not match their atom indices.")
+
+    shells = []
+    for index, raw in enumerate(raw_shells):
+        atom = atoms_by_shell[index]
+        if np.linalg.norm(raw["center"] - system.atomic_positions[atom]) > 1e-6:
+            raise ValueError("The results format requires atom-centered basis shells.")
+        l = raw["l"]
+        exponents = np.asarray(raw["exponents"], dtype=float)
+        if len(exponents) != raw["nprim"]:
+            raise ValueError("The Forte2 basis shell has an inconsistent primitive count.")
+        # Forte2 includes the axial primitive normalization in the shell data.
+        double_factorial = prod(range(2 * l - 1, 0, -2))
+        normalization = np.sqrt(
+            2.0**l * (2 * exponents)**(l + 1.5) / (pi**1.5 * double_factorial)
+        )
+        shells.append({
+            "atom": atom, "l": l, "pure": raw["is_pure"], "exponents": exponents.tolist(),
+            "coefficients": (np.asarray(raw["coefficients"]) / normalization).tolist(),
+        })
+    return shells
+
+
+def _fock_diagonal(coefficients, fock):
+    import numpy as np
+
+    return np.einsum("mi,mn,ni->i", coefficients, fock, coefficients)
+
+
+def _active_space_orbitals(method, coefficients):
+    import numpy as np
+
+    space = method.mo_space
+    density = method.make_average_rdm(1)
+    if density.shape != (space.nactv, space.nactv):
+        raise ValueError("The state-averaged 1-RDM does not match the active orbital space.")
+    occupations = np.zeros(coefficients.shape[1])
+    occupations[space.docc_indices] = 2
+    occupations[space.active_indices] = np.clip(np.diag(density), 0, 2)
+    hcore = getattr(method, "Hcore", None)
+    if hcore is None:
+        solver = getattr(method, "ci_solver", method)
+        hcore = getattr(solver, "ao_hcore", None)
+    fock = method.system.fock_builder.build_generalized_fock(
+        C_core=coefficients[:, space.docc_indices], C_act=coefficients[:, space.active_indices],
+        g1=density, hcore=hcore,
+    )
+    return _fock_diagonal(coefficients, fock), occupations
+
+
+def _scf_orbitals(reference, blocks):
+    import numpy as np
+    from forte2.integrals import overlap
+
+    metric = overlap(reference.system)
+    energies = [
+        eps if np.array_equal(block, original) else _fock_diagonal(block, fock)
+        for block, original, eps, fock in zip(blocks, reference.C, reference.eps, reference.F, strict=True)
+    ]
+    alpha, beta = reference.D if len(reference.D) == 2 else (reference.D[0], reference.D[0])
+
+    def project(coefficients, density):
+        weighted = metric @ coefficients
+        occupation = _fock_diagonal(weighted, density).real
+        occupation[np.abs(occupation) < 1e-10] = 0
+        return occupation
+
+    if len(blocks) == 1:
+        block, = blocks
+        occupations = [np.clip(project(block, alpha) + project(block, beta), 0, 2)]
+    else:
+        occupations = [project(blocks[0], alpha), project(blocks[1], beta)]
+    return energies, occupations
+
+
+def _orbital_spaces(space, orbital_count):
+    labels = ["virtual"] * orbital_count
+    for name in ("core", "active", "frozen_core", "frozen_virtual"):
+        for orbital in getattr(space, f"{name}_indices"):
+            labels[orbital] = name
+    return labels
+
+
+def _results_orbitals(method, reference, correlated):
+    import numpy as np
+
+    blocks = tuple(np.asarray(block) for block in method.mos.C)
+    if method.two_component or getattr(method.mos, "spinorbital", False) or any(np.iscomplexobj(c) for c in blocks):
+        raise NotImplementedError("Two-component or complex orbitals cannot be written in VibeMol results.")
+    if len(blocks) not in (1, 2) or any(c.ndim != 2 or c.shape[0] != method.system.nbf for c in blocks):
+        raise ValueError("The molecular orbital coefficients do not match the basis.")
+    if correlated:
+        if len(blocks) != 1:
+            raise NotImplementedError("Active-space results require a restricted orbital basis.")
+        e, n = _active_space_orbitals(method, blocks[0])
+        energies, occupations = [e], [n]
+    else:
+        energies, occupations = _scf_orbitals(reference, blocks)
+
+    labels = method.mos.irrep_labels
+    spins = ("restricted",) if len(blocks) == 1 else ("alpha", "beta")
+    space = getattr(method, "mo_space", None)
+    sets = []
+    for c, e, n, spin, symmetry in zip(blocks, energies, occupations, spins, labels, strict=True):
+        entry = {
+            "spin": spin, "coefficients": c.T.tolist(), "energies": e.tolist(),
+            "occupations": n.tolist(), "symmetries": list(symmetry),
+        }
+        if space is not None:
+            entry["spaces"] = _orbital_spaces(space, c.shape[1])
+        sets.append(entry)
+    return {"sets": sets}
+
+
+def _results_states(method, reference, correlated, roots, gradients, dipoles):
+    import numpy as np
+
+    if correlated:
+        energies = np.atleast_1d(method.E_ci if hasattr(method, "E_ci") else method.E)
+    else:
+        energies = [reference.E]
+    selections = list(range(len(energies))) if roots is None else [index(root) for root in roots]
+    if len(set(selections)) != len(selections) or any(not 0 <= root < len(energies) for root in selections):
+        raise ValueError(f"Expected distinct roots in the range 0–{len(energies) - 1}.")
+    states = []
+    for root in selections:
+        state = {"index": root, "label": f"Root {root}", "energy": float(energies[root])}
+        if gradients:
+            state["gradient"] = (-forces(method, root=root) if correlated else -forces(reference)).tolist()
+        if dipoles:
+            state["dipole"] = state_dipole(method, root).tolist()
+        states.append(state)
+    return states
+
+
+def _results_transitions(method, states):
+    solver = _transition_solver(method)
+    indices = {state["index"] for state in states}
+    return [
+        {"from": i, "to": j, "dipole": vector.tolist(), "oscillatorStrength": float(solver.oscillator_strengths[i, j])}
+        for (i, j), vector in sorted(solver.transition_dipoles.items())
+        if i in indices and j in indices
+    ]
+
+
+def results(method, *, roots=None, gradients=True, dipoles=True, vibrations=None, title=None) -> dict:
+    """Export an executed SCF, AVAS or active-space method as VibeMol results v1.
+
+    Roots are absolute zero-based indices. By default all states and stored
+    transitions between those states are included. Set `dipoles=False` when
+    the method did not compute transition dipoles, such as an SCF reference.
+    """
+    _require_forte2()
+    from forte2 import __version__ as forte_version
+    from forte2.base_classes import ActiveSpaceDriver, ActiveSpaceSolver
+    from forte2.orbitals import AVAS
+    from forte2.scf.scf_base import SCFBase
+
+    from . import __version__
+    from .results import _CONVENTIONS, _UNITS, validate
+
+    name = type(method).__name__
+    correlated = isinstance(method, (ActiveSpaceDriver, ActiveSpaceSolver))
+    if not correlated and not isinstance(method, (SCFBase, AVAS)):
+        raise TypeError("Results require a Forte2 SCF, AVAS, or active-space method.")
+    if not method.executed:
+        raise ValueError(f"{name} has not run.")
+    reference = _scf_parent(method)
+    if not correlated and reference is None:
+        raise ValueError("The calculation does not have an SCF reference.")
+
+    system = method.system
+    orbitals = _results_orbitals(method, reference, correlated)
+    structure = {"atomicNumbers": atomic_numbers(method), "coordinates": system.atomic_positions.tolist()}
+    if reference is not None:
+        structure["charge"] = int(reference.charge)
+    doc = {
+        "schema": "vibemol.results", "version": 1, "title": title or name,
+        "source": {
+            "program": "Forte2", "programVersion": forte_version, "method": name,
+            "producer": f"vibemol-widget {__version__}", "created": datetime.now(timezone.utc).isoformat(),
+        },
+        "units": dict(_UNITS), "structure": structure,
+        "basis": {"conventions": dict(_CONVENTIONS), "shells": _basis_shells(system)},
+        "orbitals": orbitals,
+    }
+    doc["states"] = _results_states(method, reference, correlated, roots, gradients, dipoles)
+    if dipoles:
+        doc["transitions"] = _results_transitions(method, doc["states"])
+    if vibrations is not None:
+        doc["vibrations"] = vibrations
+    validate(doc)
+    return doc
+
+
+def hessian(build, system, *, root=None, step=0.005):
+    """Central-difference analytic gradients in hartree/bohr².
+
+    The builder runs and returns a converged calculation at each displaced
+    system. The second return value is the Frobenius norm of the difference
+    between the raw Hessian and its transpose, before symmetrization.
+    """
+    import numpy as np
+
+    if not isfinite(step) or step <= 0:
+        raise ValueError("Hessian step must be positive and finite.")
+    coordinates = np.asarray(system.atomic_positions, dtype=float)
+    atom_count = len(coordinates)
+    raw = np.empty((coordinates.size, coordinates.size))
+
+    def gradient(displaced):
+        method = build(system.with_geometry(displaced, unit="bohr"))
+        if not method.converged:
+            raise ValueError("The Hessian builder returned an unconverged calculation.")
+        values = method.gradient() if root is None else method.gradient(root=root)
+        return _gradient_array(values, atom_count).ravel()
+
+    for column in range(coordinates.size):
+        offset = np.zeros_like(coordinates)
+        offset.flat[column] = step
+        raw[:, column] = (gradient(coordinates + offset) - gradient(coordinates - offset)) / (2 * step)
+    return (raw + raw.T) * 0.5, float(np.linalg.norm(raw - raw.T))
+
+
+def vibrations(system, hessian, *, state=None, method="finite-difference Hessian of analytic gradients"):
+    """Build a results vibrations section with the masses on the Forte2 System."""
+    from .vibrations import harmonic_analysis
+
+    frequencies, modes = harmonic_analysis(system.atomic_positions, system.atomic_masses, hessian)
+    section = {"method": method, "frequencies": frequencies.tolist(), "modes": modes.tolist()}
+    if state is not None:
+        section["state"] = index(state)
+    return section
 
 
 @dataclass(frozen=True)

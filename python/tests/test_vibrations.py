@@ -85,3 +85,43 @@ def test_rigid_body_contamination_is_projected_out(water):
     contamination = 2 * np.outer(rigid, rigid) + np.outer(rigid, other) + np.outer(other, rigid)
     frequencies, _ = harmonic_analysis(coords, masses, hessian + contamination)
     np.testing.assert_allclose(frequencies, original, rtol=1e-8, atol=0)
+
+
+def test_finite_difference_hessian_for_a_pair_potential():
+    from vibemol.forte2 import hessian
+
+    class Pair:
+        def __init__(self, positions):
+            self.atomic_positions = np.asarray(positions)
+
+        def with_geometry(self, coordinates, *, unit):
+            assert unit == "bohr"
+            return Pair(coordinates)
+
+    class Calculation:
+        converged = True
+
+        def __init__(self, pair):
+            self.pair = pair
+
+        def gradient(self, *, root):
+            assert root == 1
+            vector = np.diff(self.pair.atomic_positions, axis=0)[0]
+            radius = np.linalg.norm(vector)
+            displacement = radius - 1.3
+            force = (0.5 * displacement + 0.8 * displacement**3) * vector / radius
+            return np.stack((-force, force))
+
+    pair = Pair([[0, 0, 0], [0, 0, 1.8]])
+    radial_derivative = 0.5 * (1.8 - 1.3) + 0.8 * (1.8 - 1.3)**3
+    radial_curvature = 0.5 + 2.4 * (1.8 - 1.3)**2
+    block = np.diag([radial_derivative / 1.8, radial_derivative / 1.8, radial_curvature])
+    expected = np.block([[block, -block], [-block, block]])
+    errors = []
+    for step in (0.02, 0.01, 0.005):
+        actual, asymmetry = hessian(Calculation, pair, root=1, step=step)
+        assert asymmetry >= 0
+        np.testing.assert_array_equal(actual, actual.T)
+        errors.append(np.linalg.norm(actual - expected))
+    ratios = np.asarray(errors[:-1]) / errors[1:]
+    np.testing.assert_allclose(ratios, [4, 4], rtol=0.02, atol=0)
