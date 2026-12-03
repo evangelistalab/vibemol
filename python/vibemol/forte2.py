@@ -11,6 +11,8 @@ from math import isfinite, pi, prod
 from operator import index
 from typing import TYPE_CHECKING
 
+from .results import save as save
+
 if TYPE_CHECKING:
     import numpy as np
 
@@ -52,9 +54,24 @@ def orbitals_molden(method, *, title=None) -> tuple[str, str]:
 
 
 def atomic_numbers(method) -> list[int]:
-    """Return the atomic numbers in the method's System atom order."""
+    """Return the atomic numbers in the calculation's atom order."""
+    if isinstance(method, dict):
+        return list(method["structure"]["atomicNumbers"])
     _require_forte2()
     return [int(number) for number, _ in method.system.atoms]
+
+
+def _document_state(document, root, field):
+    states = document.get("states", [])
+    if root is None:
+        if len(states) != 1:
+            raise ValueError("An absolute root must be specified for a document with multiple states.")
+        root = states[0]["index"]
+    for state in states:
+        if state["index"] == root and field in state:
+            return state[field]
+    available = sorted(state["index"] for state in states if field in state)
+    raise ValueError(f"No state {field} for root {root}. Available roots: {available}.")
 
 
 def forces(method, root=None) -> np.ndarray:
@@ -62,8 +79,8 @@ def forces(method, root=None) -> np.ndarray:
 
     Parameters
     ----------
-    method : MCOptimizer, RHF, UHF or GHF
-        Method supplying the analytic nuclear gradient.
+    method : MCOptimizer, RHF, UHF, GHF or dict
+        Method or results document supplying the analytic nuclear gradient.
     root : int, optional
         Zero-based absolute root index. Required for a multiroot MCOptimizer.
         Use None for SCF.
@@ -81,6 +98,9 @@ def forces(method, root=None) -> np.ndarray:
         If the root is invalid for the method or the gradient is not finite,
         real, and shaped like the System coordinates.
     """
+    if isinstance(method, dict):
+        return -_gradient_array(_document_state(method, root, "gradient"), len(atomic_numbers(method)))
+
     _require_forte2()
     from forte2.mcopt import MCOptimizer
     from forte2.scf import GHF, RHF, UHF
@@ -128,9 +148,8 @@ def state_dipole(method, root) -> np.ndarray:
 
     Parameters
     ----------
-    method : ActiveSpaceDriver
-        Executed driver with ``do_transition_dipole=True`` and a neutral SCF
-        reference.
+    method : ActiveSpaceDriver or dict
+        Results from a neutral reference, with ``do_transition_dipole=True``.
     root : int
         Zero-based absolute root index.
 
@@ -145,6 +164,16 @@ def state_dipole(method, root) -> np.ndarray:
         If the dipole is unavailable, the system is charged, or the reference
         charge cannot be determined.
     """
+    if isinstance(method, dict):
+        import numpy as np
+
+        charge = method["structure"].get("charge")
+        if charge is None:
+            raise ValueError("Cannot determine the SCF reference charge.")
+        if charge != 0:
+            raise ValueError("The state dipole of a charged system depends on the origin.")
+        return np.asarray(_document_state(method, root, "dipole"), dtype=float)
+
     solver = _transition_solver(method)
     import numpy as np
 
@@ -169,8 +198,8 @@ def transition_dipole(method, i, j) -> tuple[np.ndarray, float]:
 
     Parameters
     ----------
-    method : ActiveSpaceDriver
-        Executed driver with ``do_transition_dipole=True``.
+    method : ActiveSpaceDriver or dict
+        Executed driver with ``do_transition_dipole=True`` or a results document.
     i, j : int
         Zero-based absolute root indices, in either order.
 
@@ -186,6 +215,16 @@ def transition_dipole(method, i, j) -> tuple[np.ndarray, float]:
         If the driver did not compute transition properties or the pair is
         unavailable.
     """
+    if isinstance(method, dict):
+        import numpy as np
+
+        transitions = {(row["from"], row["to"]): row for row in method.get("transitions", [])}
+        for pair in ((i, j), (j, i)):
+            if pair in transitions:
+                row = transitions[pair]
+                return np.asarray(row["dipole"], dtype=float), float(row["oscillatorStrength"])
+        raise ValueError(f"No transition for {(i, j)}. Available pairs: {sorted(transitions)}.")
+
     solver = _transition_solver(method)
     import numpy as np
 
@@ -481,26 +520,29 @@ def _scale_for_length(magnitude, length, quantity):
 
 
 def show_orbitals(viewer, method, *, indices=None, title=None) -> Shown:
-    """Load a method's Molden document and optionally show selected orbitals.
+    """Load a results document and optionally show selected orbitals.
 
     Parameters
     ----------
     viewer : object
         Notebook viewer supporting sequential commands.
-    method : Method
-        Executed method supported by the Molden writer.
+    method : Method or dict
+        Executed Forte2 method or a VibeMol results document.
     indices : iterable of int, optional
-        One-based Molden indices to show in the current viewer mode.
+        One-based orbital indices to show in the current viewer mode.
     title : str, optional
-        Molden title and filename stem.
+        Results title and filename stem.
 
     Returns
     -------
     Shown
         Future for loading, or for showing the selected orbitals if given.
     """
-    document = orbitals_molden(method, title=title)
-    future = viewer.load(document, clear_first=True)
+    if isinstance(method, dict):
+        document = {**method, "title": title} if title else method
+    else:
+        document = results(method, gradients=False, dipoles=False, title=title)
+    future = viewer.load_results(document, clear_first=True)
     if indices is not None:
         future = viewer.show_orbitals(indices)
     return Shown(future)
@@ -522,8 +564,8 @@ def show_forces(
     ----------
     viewer : object
         Notebook viewer supporting sequential commands.
-    method : MCOptimizer, RHF, UHF or GHF
-        Method supplying forces in the active structure's System atom order.
+    method : MCOptimizer, RHF, UHF, GHF or dict
+        Method or results document with forces in the active structure's atom order.
     root : int, optional
         Zero-based root for MCOptimizer. Use None for SCF.
     scale : float, optional
@@ -561,8 +603,8 @@ def show_dipole(
     ----------
     viewer : object
         Notebook viewer supporting sequential commands.
-    method : ActiveSpaceDriver
-        Executed driver with ``do_transition_dipole=True``.
+    method : ActiveSpaceDriver or dict
+        Executed driver with ``do_transition_dipole=True`` or a results document.
     root : int
         Zero-based absolute root index.
     scale : float, optional
@@ -601,8 +643,8 @@ def show_transition_dipole(
     ----------
     viewer : object
         Notebook viewer supporting sequential commands.
-    method : ActiveSpaceDriver
-        Executed driver with ``do_transition_dipole=True``.
+    method : ActiveSpaceDriver or dict
+        Executed driver with ``do_transition_dipole=True`` or a results document.
     i, j : int
         Zero-based absolute root indices, in either order.
     length : float, optional
@@ -618,3 +660,11 @@ def show_transition_dipole(
     vector, _ = transition_dipole(method, i, j)
     future = viewer.set_arrow(name, vector.tolist(), color, length=length, heads="both")
     return Shown(future)
+
+
+def show_vibration(viewer, mode, *, arrows=True, amplitude=None) -> Shown:
+    """Select a zero-based normal mode on a viewer with a loaded vibration file."""
+    settings = {"mode": index(mode), "arrows": arrows}
+    if amplitude is not None:
+        settings["amplitude"] = amplitude
+    return Shown(viewer.set_vibration(**settings))

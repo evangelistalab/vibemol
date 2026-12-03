@@ -80,11 +80,10 @@
   CI run as the gate. Tier 1 is still required.
 - **Tier 3 — acceptance.** Require the complete CI conjunction on the
   candidate's first run. Only Tier 3 supplies acceptance evidence.
-- **Forte2 compatibility.** `forte2-compat` checks the published conda-forge
-  package nightly, on dispatch and on relevant pull requests. The check is
-  advisory. Consider requiring it once a conda-forge Forte2 release includes
-  `molden_string`. The default widget job tests command sequencing without
-  Forte2.
+- **Forte2 compatibility.** The PR gate requires `forte2-compat` for changes
+  to the adapter, the results and vibration modules, or their tests. It runs
+  against the published conda-forge package and also runs nightly and on dispatch.
+  The optional Molden exporter tests skip with a reason when the writer is absent.
 - **Merge rule.** If the merge tree equals the tested PR tree, use the PR run
   as acceptance evidence and monitor the automatic main run while release
   verification proceeds. If the trees differ, require a new CI run.

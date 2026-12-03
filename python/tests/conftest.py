@@ -54,8 +54,11 @@ class RecordingViewer:
         self.futures.append(future)
         return future
 
-    def load(self, *args, **kwargs):
-        return self._record("load", *args, **kwargs)
+    def load_results(self, *args, **kwargs):
+        return self._record("load_results", *args, **kwargs)
+
+    def set_vibration(self, *args, **kwargs):
+        return self._record("set_vibration", *args, **kwargs)
 
     def show_orbitals(self, *args, **kwargs):
         return self._record("show_orbitals", *args, **kwargs)

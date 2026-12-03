@@ -120,10 +120,14 @@ jobs:
           path: out/test-artifacts/
           if-no-files-found: error
 
+  forte2-compat:
+    if: github.event_name == 'pull_request'
+    uses: ./.github/workflows/forte2-compat.yml
+
   browser-gate:
     name: Aggregate browser gate (39/0/39)
     runs-on: ubuntu-24.04
-    needs: [e2e]
+    needs: [e2e, forte2-compat]
     if: ${{ always() && !cancelled() }}
     steps:
       - uses: actions/checkout@v4
@@ -138,6 +142,13 @@ jobs:
         run: python tests/e2e/join_browser_shards.py --input out/ci/browser-shards
       - name: Require applicable Stage 5 exporter-defect policy
         run: python tools/check-refactor-run.py --policy tests/baselines/stage5/run-policy.json --browser-result out/test-artifacts/browser-suite/browser-results.json
+      - name: Require the published Forte2 compatibility check for pull requests
+        if: ${{ always() && github.event_name == 'pull_request' }}
+        env:
+          FORTE2_COMPAT_RESULT: ${{ needs.forte2-compat.result }}
+        run: |
+          echo "Forte2 compatibility: $FORTE2_COMPAT_RESULT"
+          test "$FORTE2_COMPAT_RESULT" = success
       - name: Upload aggregate browser result
         if: always()
         uses: actions/upload-artifact@v4

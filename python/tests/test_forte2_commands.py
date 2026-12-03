@@ -53,16 +53,17 @@ def test_missing_molden_writer_is_reported_at_call(monkeypatch):
 @pytest.mark.parametrize("indices", [None, [11]])
 def test_orbitals_command_stream(monkeypatch, recording_viewer, indices):
     method = object()
-    document = ("Cyclopropene.molden", "[Molden Format]\n")
+    document = {"schema": "vibemol.results", "title": "Cyclopropene"}
 
-    def molden(actual, *, title):
+    def results(actual, *, gradients, dipoles, title):
         assert actual is method
+        assert gradients is dipoles is False
         assert title == "Cyclopropene"
         return document
 
-    monkeypatch.setattr(forte2, "orbitals_molden", molden)
+    monkeypatch.setattr(forte2, "results", results)
     shown = forte2.show_orbitals(recording_viewer, method, title="Cyclopropene", indices=indices)
-    calls = [("load", (document,), {"clear_first": True})]
+    calls = [("load_results", (document,), {"clear_first": True})]
     if indices is not None:
         calls.append(("show_orbitals", (indices,), {}))
     assert recording_viewer.calls == calls
@@ -121,3 +122,36 @@ def test_dipole_command_stream(monkeypatch, recording_viewer, reference):
     ]
     first, second, third = recording_viewer.futures
     assert (s1, s0, transition) == (forte2.Shown(first, scale), forte2.Shown(second, scale), forte2.Shown(third))
+
+
+def test_presentation_reuses_a_document_without_requiring_forte2(recording_viewer, reference, monkeypatch):
+    def require_forte2():
+        pytest.fail("A results document should supply all presentation data.")
+
+    monkeypatch.setattr(forte2, "_require_forte2", require_forte2)
+    gradient = reference["gradientEhPerBohr"]["S1"]
+    dipole = reference["dipoleAu"]["S1"]
+    transition = reference["transitionDipoleAu"]["S0-S1"]
+    document = {
+        "title": "Cyclopropene",
+        "structure": {"atomicNumbers": reference["atomicNumbers"], "charge": 0},
+        "states": [{"index": 1, "gradient": gradient, "dipole": dipole}],
+        "transitions": [{"from": 0, "to": 1, "dipole": transition,
+                         "oscillatorStrength": reference["oscillatorStrength"]["S0-S1"]}],
+    }
+    viewer = recording_viewer
+    forte2.show_orbitals(viewer, document, indices=[11])
+    forte2.show_forces(viewer, document, root=1, scale=1)
+    forte2.show_dipole(viewer, document, root=1, scale=2)
+    forte2.show_transition_dipole(viewer, document, 1, 0)
+    shown = forte2.show_vibration(viewer, mode=np.int64(2), arrows=False, amplitude=0)
+    assert viewer.calls == [
+        ("load_results", (document,), {"clear_first": True}),
+        ("show_orbitals", ([11],), {}),
+        ("set_atom_vectors", ("forces", (-np.asarray(gradient)).tolist(), "#B22D73"),
+         {"scale": 1, "atomic_numbers": reference["atomicNumbers"]}),
+        ("set_arrow", ("dipole", dipole, "#2365C6"), {"scale": 2}),
+        ("set_arrow", ("transition dipole", transition, "#208375"), {"length": 2.4, "heads": "both"}),
+        ("set_vibration", (), {"mode": 2, "arrows": False, "amplitude": 0}),
+    ]
+    assert shown == forte2.Shown(viewer.futures[-1])
