@@ -249,7 +249,7 @@ def test_widget_version_matches_project_metadata():
     project = pyproject.read_text().split("[project]", 1)[1].split("\n[", 1)[0]
     version = re.search(r'^version\s*=\s*"([^"]+)"$', project, re.MULTILINE)
     assert version is not None
-    assert __version__ == version[1] == "0.3.0"
+    assert __version__ == version[1] == "0.4.0"
 
 
 @pytest.mark.parametrize(("method", "args", "kwargs", "command", "expected"), [

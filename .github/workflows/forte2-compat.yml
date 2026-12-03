@@ -1,0 +1,39 @@
+name: Forte2 compatibility (advisory)
+
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - python/vibemol/forte2.py
+      - python/tests/test_forte2_*.py
+      - .github/workflows/forte2-compat.yml
+
+permissions:
+  contents: read
+
+jobs:
+  forte2-compat:
+    name: Published Forte2 compatibility
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: mamba-org/setup-micromamba@f457c30a868e4760d3a6fcea5f25dc655b8edf39 # v3
+        with:
+          environment-name: forte2-compat
+          create-args: >-
+            python=3.12
+            forte2
+            pip
+            --override-channels
+            -c conda-forge
+      - name: Install the widget and test dependencies
+        shell: micromamba-shell {0}
+        # Pytest imports the browser test modules before filtering by marker.
+        run: python -m pip install -r api/requirements-ci.lock ./python pytest numpy
+      - name: Test with the published Forte2 build
+        shell: micromamba-shell {0}
+        run: |
+          micromamba list forte2
+          python -m pytest python/tests -m forte2 -rs
