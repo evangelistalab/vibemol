@@ -16,4 +16,7 @@ test = ["pytest", "playwright==1.64.1", "jupyterlab>=4,<5", "ipykernel", "numpy"
 packages = ["vibemol"]
 
 [tool.pytest.ini_options]
-markers = ["slow: starts JupyterLab and runs the demo in a browser"]
+markers = [
+  "slow: starts JupyterLab and runs the demo in a browser",
+  "forte2: requires an installed Forte2 package",
+]

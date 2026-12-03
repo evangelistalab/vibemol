@@ -1,3 +1,4 @@
+import json
 import pathlib
 import sys
 
@@ -34,3 +35,39 @@ def page(browser):
         yield context.new_page()
     finally:
         context.close()
+
+
+@pytest.fixture(scope="module")
+def reference():
+    path = pathlib.Path(__file__).parent / "data" / "cyclopropene_sa2cas43_properties.json"
+    return json.loads(path.read_text())
+
+
+class RecordingViewer:
+    def __init__(self):
+        self.calls = []
+        self.futures = []
+
+    def _record(self, method, *args, **kwargs):
+        future = object()
+        self.calls.append((method, args, kwargs))
+        self.futures.append(future)
+        return future
+
+    def load(self, *args, **kwargs):
+        return self._record("load", *args, **kwargs)
+
+    def show_orbitals(self, *args, **kwargs):
+        return self._record("show_orbitals", *args, **kwargs)
+
+    def set_atom_vectors(self, *args, **kwargs):
+        return self._record("set_atom_vectors", *args, **kwargs)
+
+    def set_arrow(self, *args, **kwargs):
+        return self._record("set_arrow", *args, **kwargs)
+
+
+
+@pytest.fixture
+def recording_viewer():
+    return RecordingViewer()
