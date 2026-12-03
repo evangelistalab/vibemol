@@ -260,7 +260,9 @@ jobs:
           python -m playwright install --with-deps chromium
       - name: Test the widget and run the JupyterLab notebook
         run: |
-          python -m pytest -q python/tests/test_viewer.py python/tests/test_widget_browser.py python/tests/test_notebook_smoke.py
+          python -m pytest -q \
+            python/tests/test_viewer.py python/tests/test_widget_browser.py \
+            python/tests/test_notebook_smoke.py python/tests/test_forte2_commands.py
       - name: Upload the JupyterLab screenshot
         uses: actions/upload-artifact@v4
         with:
