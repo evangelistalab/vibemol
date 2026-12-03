@@ -1,0 +1,423 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "VibeMol results v1",
+  "description": "See vibemol-results-v1.md for dimensions and relationships the runtime validators check.",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "vibemol.results"
+    },
+    "version": {
+      "const": 1
+    },
+    "title": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "source": {
+      "type": "object",
+      "properties": {
+        "program": {
+          "type": "string"
+        },
+        "programVersion": {
+          "type": "string"
+        },
+        "method": {
+          "type": "string"
+        },
+        "producer": {
+          "type": "string"
+        },
+        "created": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "program",
+        "programVersion",
+        "method",
+        "producer",
+        "created"
+      ]
+    },
+    "units": {
+      "type": "object",
+      "properties": {
+        "length": {
+          "const": "bohr"
+        },
+        "energy": {
+          "const": "hartree"
+        },
+        "gradient": {
+          "const": "hartree/bohr"
+        },
+        "dipole": {
+          "const": "e*bohr"
+        },
+        "frequency": {
+          "const": "cm^-1"
+        },
+        "mass": {
+          "const": "amu"
+        }
+      },
+      "required": [
+        "length",
+        "energy",
+        "gradient",
+        "dipole",
+        "frequency",
+        "mass"
+      ]
+    },
+    "structure": {
+      "$ref": "#/$defs/structure"
+    },
+    "basis": {
+      "$ref": "#/$defs/basis"
+    },
+    "orbitals": {
+      "$ref": "#/$defs/orbitals"
+    },
+    "states": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/state"
+      }
+    },
+    "transitions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/transition"
+      }
+    },
+    "vibrations": {
+      "$ref": "#/$defs/vibrations"
+    }
+  },
+  "required": [
+    "schema",
+    "version",
+    "title",
+    "source",
+    "units",
+    "structure"
+  ],
+  "dependentRequired": {
+    "orbitals": [
+      "basis"
+    ]
+  },
+  "$defs": {
+    "vector": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "structure": {
+      "type": "object",
+      "properties": {
+        "atomicNumbers": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "minItems": 1
+        },
+        "coordinates": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/vector"
+          },
+          "minItems": 1
+        },
+        "charge": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "multiplicity": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "atomicNumbers",
+        "coordinates"
+      ]
+    },
+    "basis": {
+      "type": "object",
+      "properties": {
+        "conventions": {
+          "type": "object",
+          "properties": {
+            "sphericalOrder": {
+              "const": "cca"
+            },
+            "cartesianOrder": {
+              "const": "cca"
+            },
+            "primitives": {
+              "const": "normalized"
+            }
+          },
+          "required": [
+            "sphericalOrder",
+            "cartesianOrder",
+            "primitives"
+          ]
+        },
+        "shells": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/shell"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "conventions",
+        "shells"
+      ]
+    },
+    "shell": {
+      "type": "object",
+      "properties": {
+        "atom": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "l": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4
+        },
+        "pure": {
+          "type": "boolean"
+        },
+        "exponents": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "minItems": 1
+        },
+        "coefficients": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "atom",
+        "l",
+        "pure",
+        "exponents",
+        "coefficients"
+      ]
+    },
+    "orbitals": {
+      "type": "object",
+      "properties": {
+        "sets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/orbitalSet"
+          },
+          "minItems": 1,
+          "maxItems": 2
+        }
+      },
+      "required": [
+        "sets"
+      ]
+    },
+    "orbitalSet": {
+      "type": "object",
+      "properties": {
+        "spin": {
+          "enum": [
+            "restricted",
+            "alpha",
+            "beta"
+          ]
+        },
+        "coefficients": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 1
+          },
+          "minItems": 1
+        },
+        "energies": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 1
+        },
+        "occupations": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 1
+        },
+        "symmetries": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        },
+        "spaces": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "frozen_core",
+              "core",
+              "active",
+              "virtual",
+              "frozen_virtual"
+            ]
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "spin",
+        "coefficients",
+        "energies",
+        "occupations"
+      ]
+    },
+    "state": {
+      "type": "object",
+      "properties": {
+        "index": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "label": {
+          "type": "string"
+        },
+        "energy": {
+          "type": "number"
+        },
+        "multiplicity": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "gradient": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/vector"
+          },
+          "minItems": 1
+        },
+        "dipole": {
+          "$ref": "#/$defs/vector"
+        }
+      },
+      "required": [
+        "index",
+        "label",
+        "energy"
+      ]
+    },
+    "transition": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "to": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "dipole": {
+          "$ref": "#/$defs/vector"
+        },
+        "oscillatorStrength": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "from",
+        "to",
+        "dipole",
+        "oscillatorStrength"
+      ]
+    },
+    "vibrations": {
+      "type": "object",
+      "properties": {
+        "method": {
+          "type": "string"
+        },
+        "frequencies": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 1
+        },
+        "modes": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/vector"
+            },
+            "minItems": 1
+          },
+          "minItems": 1
+        },
+        "state": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "reducedMasses": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "irIntensities": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        }
+      },
+      "required": [
+        "method",
+        "frequencies",
+        "modes"
+      ]
+    }
+  }
+}

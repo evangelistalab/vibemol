@@ -1,0 +1,183 @@
+{
+  "expected": {
+    "code": "invalid-shape",
+    "path": "$.orbitals.sets[0].coefficients[0]"
+  },
+  "document": {
+    "schema": "vibemol.results",
+    "version": 1,
+    "title": "Hydrogen model",
+    "source": {
+      "program": "Fixture",
+      "programVersion": "1",
+      "method": "Two-state model",
+      "producer": "VibeMol",
+      "created": "2026-12-03T00:00:00Z"
+    },
+    "units": {
+      "length": "bohr",
+      "energy": "hartree",
+      "gradient": "hartree/bohr",
+      "dipole": "e*bohr",
+      "frequency": "cm^-1",
+      "mass": "amu"
+    },
+    "structure": {
+      "atomicNumbers": [
+        1,
+        1
+      ],
+      "coordinates": [
+        [
+          0,
+          0,
+          -0.7
+        ],
+        [
+          0,
+          0,
+          0.7
+        ]
+      ],
+      "charge": 0,
+      "multiplicity": 1
+    },
+    "basis": {
+      "conventions": {
+        "sphericalOrder": "cca",
+        "cartesianOrder": "cca",
+        "primitives": "normalized"
+      },
+      "shells": [
+        {
+          "atom": 0,
+          "l": 0,
+          "pure": true,
+          "exponents": [
+            1.2
+          ],
+          "coefficients": [
+            1.0
+          ]
+        },
+        {
+          "atom": 1,
+          "l": 0,
+          "pure": true,
+          "exponents": [
+            1.2
+          ],
+          "coefficients": [
+            1.0
+          ]
+        }
+      ]
+    },
+    "orbitals": {
+      "sets": [
+        {
+          "spin": "restricted",
+          "coefficients": [
+            [
+              0.5
+            ],
+            [
+              0.5,
+              -0.5
+            ]
+          ],
+          "energies": [
+            -0.6,
+            0.2
+          ],
+          "occupations": [
+            2,
+            0
+          ],
+          "symmetries": [
+            "a",
+            "b"
+          ],
+          "spaces": [
+            "core",
+            "virtual"
+          ]
+        }
+      ]
+    },
+    "states": [
+      {
+        "index": 0,
+        "label": "S0",
+        "energy": -1.0,
+        "multiplicity": 1,
+        "gradient": [
+          [
+            0,
+            0,
+            -0.1
+          ],
+          [
+            0,
+            0,
+            0.1
+          ]
+        ],
+        "dipole": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 1,
+        "label": "S1",
+        "energy": -0.8,
+        "dipole": [
+          0,
+          0,
+          0.1
+        ]
+      }
+    ],
+    "transitions": [
+      {
+        "from": 0,
+        "to": 1,
+        "dipole": [
+          0,
+          0,
+          0.5
+        ],
+        "oscillatorStrength": 0.03
+      }
+    ],
+    "vibrations": {
+      "state": 0,
+      "method": "Model Hessian",
+      "frequencies": [
+        -35.0
+      ],
+      "modes": [
+        [
+          [
+            0,
+            0,
+            0.6
+          ],
+          [
+            0,
+            0,
+            -0.8
+          ]
+        ]
+      ],
+      "reducedMasses": [
+        0.5
+      ],
+      "irIntensities": [
+        2.0
+      ]
+    }
+  }
+}
