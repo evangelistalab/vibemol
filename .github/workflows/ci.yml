@@ -124,10 +124,14 @@ jobs:
     if: github.event_name == 'pull_request'
     uses: ./.github/workflows/forte2-compat.yml
 
+  psi4-compat:
+    if: github.event_name == 'pull_request'
+    uses: ./.github/workflows/psi4-compat.yml
+
   browser-gate:
     name: Aggregate browser gate (39/0/39)
     runs-on: ubuntu-24.04
-    needs: [e2e, forte2-compat]
+    needs: [e2e, forte2-compat, psi4-compat]
     if: ${{ always() && !cancelled() }}
     steps:
       - uses: actions/checkout@v4
@@ -149,6 +153,13 @@ jobs:
         run: |
           echo "Forte2 compatibility: $FORTE2_COMPAT_RESULT"
           test "$FORTE2_COMPAT_RESULT" = success
+      - name: Require the published Psi4 compatibility check for pull requests
+        if: ${{ always() && github.event_name == 'pull_request' }}
+        env:
+          PSI4_COMPAT_RESULT: ${{ needs.psi4-compat.result }}
+        run: |
+          echo "Psi4 compatibility: $PSI4_COMPAT_RESULT"
+          test "$PSI4_COMPAT_RESULT" = success
       - name: Upload aggregate browser result
         if: always()
         uses: actions/upload-artifact@v4
@@ -274,7 +285,8 @@ jobs:
           python -m pytest -q \
             python/tests/test_viewer.py python/tests/test_widget_browser.py \
             python/tests/test_notebook_smoke.py python/tests/test_forte2_commands.py \
-            python/tests/test_results.py python/tests/test_vibrations.py python/tests/test_results_panel.py
+            python/tests/test_results.py python/tests/test_vibrations.py python/tests/test_results_panel.py \
+            python/tests/test_psi4_basis.py
       - name: Upload the JupyterLab screenshot
         uses: actions/upload-artifact@v4
         with:

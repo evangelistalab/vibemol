@@ -118,6 +118,11 @@
   to the adapter, the results and vibration modules, or their tests. It runs
   against the published conda-forge package and also runs nightly and on dispatch.
   The optional Molden exporter tests skip with a reason when the writer is absent.
+- **Psi4 compatibility.** `psi4-compat` tests the published conda-forge
+  Psi4 package nightly, on dispatch, and on pull requests that touch the
+  adapter, results or vibration code, or Psi4 test files. The aggregate PR
+  gate requires it to pass. The default widget job exercises the basis
+  conversion and lazy import with no Psi4 dependency.
 - **Merge rule.** If the merge tree equals the tested PR tree, use the PR run
   as acceptance evidence and monitor the automatic main run while release
   verification proceeds. If the trees differ, require a new CI run.

@@ -19,4 +19,5 @@ packages = ["vibemol"]
 markers = [
   "slow: starts JupyterLab and runs the demo in a browser",
   "forte2: requires an installed Forte2 package",
+  "psi4: requires an installed Psi4 package",
 ]
