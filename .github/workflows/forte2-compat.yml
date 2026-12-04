@@ -38,10 +38,16 @@ jobs:
               echo "This pull request does not affect Forte2 compatibility."
             fi
           fi
+      - name: Date the compatibility cache
+        if: steps.scope.outputs.run == 'true' && github.event_name != 'schedule'
+        id: cache-date
+        run: echo "date=$(date -u +%F)" >> "$GITHUB_OUTPUT"
       - if: steps.scope.outputs.run == 'true'
         uses: mamba-org/setup-micromamba@f457c30a868e4760d3a6fcea5f25dc655b8edf39 # v3
         with:
           environment-name: forte2-compat
+          cache-environment: ${{ github.event_name != 'schedule' }}
+          cache-environment-key: ${{ steps.cache-date.outputs.date && format('compat-{0}', steps.cache-date.outputs.date) || '' }}
           create-args: >-
             python=3.12
             forte2
