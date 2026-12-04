@@ -1,0 +1,162 @@
+# CI acceptance timing
+
+Measured the first successful attempt for the three most recent merged PRs targeting main. The timing checkout starts at `48b7bef6`.
+
+| PR / CI run | Tested head | Push acknowledged (ET) | CI created (ET) | Last required check (ET) | Push to gate | Critical browser shard |
+| --- | --- | --- | --- | --- | --- | --- |
+| #127 / [47186112293](https://github.com/evangelistalab/vibemol/actions/runs/47186112293) | `1682894c` | Dec 3 14:31:59 | Dec 3 14:32:23 | Dec 3 15:05:22 | 33:23 | balanced-7 |
+| #128 / [47258134070](https://github.com/evangelistalab/vibemol/actions/runs/47258134070) | `c4bcef60` | Dec 3 22:17:25 | Dec 3 22:18:05 | Dec 3 22:51:14 | 33:49 | balanced-7 |
+| #129 / [47269526726](https://github.com/evangelistalab/vibemol/actions/runs/47269526726) | `6efce6de` | Dec 3 23:50:09 | Dec 3 23:50:48 | Dec 4 00:14:15 | 24:06 | balanced-2 |
+
+Median push-to-gate time was **33:23**. The range was 24:06–33:49. Push acknowledgment comes from the local remote-tracking reflog and matches the exact head SHA. The measurement includes the time between pushing the branch and opening the PR. The remaining timestamps come from GitHub Actions.
+
+## Per-job timings
+
+Each cell lists queue / setup / tests / total job / push to job completion, in seconds. Queue is job creation to job start. Dependency waits appear in the push-to-completion column. Setup includes checkout, runtimes, dependency installs, caches, and artifact downloads. Tests include checkpoint verification. Artifact uploads, finalization, and rounding account for the remaining job time. The lint step combines dependency installation with checks, so the timing uses the first make-check output as the boundary.
+
+| Job | #127 | #128 | #129 |
+| --- | --- | --- | --- |
+| checks-and-unit | 3 / 33 / 257 / 294 / 322 | 3 / 25 / 289 / 322 / 366 | 3 / 22 / 296 / 322 / 365 |
+| Browser suites (smoke) | 4 / 57 / 720 / 783 / 812 | 3 / 69 / 693 / 768 / 812 | 3 / 40 / 932 / 976 / 1019 |
+| Browser suites (balanced-1) | 3 / 65 / 715 / 788 / 816 | 3 / 56 / 695 / 758 / 802 | 3 / 49 / 678 / 732 / 775 |
+| Browser suites (balanced-2) | 3 / 51 / 813 / 867 / 895 | 3 / 58 / 830 / 895 / 939 | 3 / 52 / 1312 / 1371 / 1414 |
+| Browser suites (balanced-3) | 2 / 39 / 725 / 769 / 796 | 3 / 57 / 480 / 540 / 584 | 3 / 40 / 545 / 591 / 634 |
+| Browser suites (balanced-4) | 3 / 54 / 522 / 583 / 611 | 3 / 70 / 530 / 606 / 650 | 3 / 42 / 801 / 849 / 892 |
+| Browser suites (balanced-5) | 4 / 74 / 902 / 984 / 1013 | 3 / 49 / 1352 / 1407 / 1451 | 3 / 48 / 1259 / 1313 / 1356 |
+| Browser suites (balanced-6) | 2 / 41 / 1413 / 1459 / 1486 | 3 / 45 / 1345 / 1396 / 1440 | 3 / 44 / 1062 / 1113 / 1156 |
+| Browser suites (balanced-7) | 3 / 52 / 1890 / 1948 / 1976 | 3 / 43 / 1914 / 1962 / 2006 | 3 / 39 / 1147 / 1189 / 1232 |
+| Browser suites (balanced-8) | 3 / 44 / 867 / 917 / 945 | 3 / 49 / 1132 / 1188 / 1232 | 4 / 53 / 1107 / 1167 / 1211 |
+| Browser suites (balanced-9) | 3 / 49 / 1273 / 1331 / 1359 | 3 / 57 / 679 / 739 / 783 | 3 / 50 / 678 / 731 / 774 |
+| Browser suites (balanced-10) | 3 / 56 / 21 / 81 / 109 | 3 / 61 / 23 / 91 / 135 | 3 / 56 / 22 / 82 / 125 |
+| forte2-compat / Published Forte2 compatibility | 4 / 32 / 9 / 46 / 75 | 2 / 27 / 10 / 40 / 83 | 3 / 28 / 16 / 48 / 91 |
+| psi4-compat / Published Psi4 compatibility | — | — | 3 / 37 / 5 / 44 / 87 |
+| Aggregate browser gate (39/0/39) | 3 / 16 / 0 / 23 / 2003 | 3 / 14 / 2 / 20 / 2029 | 4 / 21 / 1 / 28 / 1446 |
+| Characterization (1) | 3 / 58 / 525 / 586 / 614 | 2 / 40 / 430 / 475 / 518 | 3 / 54 / 539 / 599 / 642 |
+| Characterization (2) | 2 / 54 / 649 / 708 / 735 | 3 / 53 / 843 / 903 / 947 | 3 / 49 / 781 / 834 / 877 |
+| Exact characterization repeat and goldens | 3 / 21 / 2 / 31 / 770 | 3 / 19 / 1 / 26 / 976 | 3 / 16 / 3 / 23 / 903 |
+| WebKit Properties interactions | 3 / 81 / 23 / 110 / 138 | 4 / 97 / 24 / 125 / 170 | 3 / 60 / 27 / 91 / 134 |
+| Python notebook widget | 3 / 63 / 92 / 161 / 189 | 2 / 93 / 177 / 274 / 317 | 3 / 69 / 169 / 241 / 284 |
+
+### Dependency setup breakdown
+
+Each cell lists checkout / pip / Playwright with apt / micromamba, in seconds. Browser and apt packages install in the same workflow step, so their exact durations are combined. The setup totals above include other preparation for the job.
+
+| Job | #127 | #128 | #129 |
+| --- | --- | --- | --- |
+| checks-and-unit | 10 / 3 / 0 / 0 | 8 / 3 / 0 / 0 | 6 / 2 / 0 / 0 |
+| Browser suites (smoke) | 7 / 4 / 32 / 0 | 7 / 3 / 43 / 0 | 4 / 2 / 22 / 0 |
+| Browser suites (balanced-1) | 7 / 4 / 38 / 0 | 7 / 5 / 29 / 0 | 6 / 4 / 29 / 0 |
+| Browser suites (balanced-2) | 6 / 4 / 29 / 0 | 8 / 4 / 31 / 0 | 5 / 4 / 29 / 0 |
+| Browser suites (balanced-3) | 4 / 2 / 21 / 0 | 7 / 4 / 34 / 0 | 4 / 2 / 22 / 0 |
+| Browser suites (balanced-4) | 7 / 3 / 30 / 0 | 7 / 5 / 35 / 0 | 4 / 3 / 23 / 0 |
+| Browser suites (balanced-5) | 8 / 4 / 44 / 0 | 4 / 3 / 29 / 0 | 4 / 4 / 24 / 0 |
+| Browser suites (balanced-6) | 4 / 2 / 23 / 0 | 4 / 2 / 25 / 0 | 4 / 3 / 26 / 0 |
+| Browser suites (balanced-7) | 4 / 3 / 33 / 0 | 4 / 3 / 24 / 0 | 4 / 2 / 22 / 0 |
+| Browser suites (balanced-8) | 5 / 3 / 23 / 0 | 4 / 2 / 28 / 0 | 7 / 4 / 27 / 0 |
+| Browser suites (balanced-9) | 7 / 3 / 24 / 0 | 7 / 4 / 33 / 0 | 7 / 4 / 28 / 0 |
+| Browser suites (balanced-10) | 8 / 4 / 33 / 0 | 8 / 4 / 33 / 0 | 6 / 4 / 35 / 0 |
+| forte2-compat / Published Forte2 compatibility | 12 / 7 / 0 / 10 | 5 / 10 / 0 / 11 | 6 / 9 / 0 / 12 |
+| psi4-compat / Published Psi4 compatibility | — | — | 5 / 10 / 0 / 21 |
+| Aggregate browser gate (39/0/39) | 5 / 0 / 0 / 0 | 5 / 0 / 0 / 0 | 9 / 0 / 0 / 0 |
+| Characterization (1) | 11 / 4 / 32 / 0 | 5 / 3 / 22 / 0 | 7 / 4 / 30 / 0 |
+| Characterization (2) | 7 / 6 / 31 / 0 | 7 / 5 / 28 / 0 | 6 / 3 / 27 / 0 |
+| Exact characterization repeat and goldens | 9 / 3 / 0 / 0 | 6 / 3 / 0 / 0 | 5 / 3 / 0 / 0 |
+| WebKit Properties interactions | 5 / 2 / 62 / 0 | 6 / 4 / 74 / 0 | 7 / 3 / 40 / 0 |
+| Python notebook widget | 5 / 18 / 32 / 0 | 4 / 24 / 57 / 0 | 4 / 25 / 32 / 0 |
+
+## Browser suite subprocess time
+
+The shard artifacts record monotonic wall time for each suite subprocess. All three joins reported 39/0/39 with an empty accepted set, the 115/26 Edit API matrix, and 68 Forte2 cases.
+
+| Suite | #127 (s) | #128 (s) | #129 (s) | Median (s) |
+| --- | --- | --- | --- | --- |
+| `premerge.py` | 1523.39 | 1537.93 | 901.67 | 1523.39 |
+| `looks_presets.py` | 664.01 | 1018.96 | 937.59 | 937.59 |
+| `edit_tool.py` | 850.85 | 805.31 | 636.05 | 805.31 |
+| `smoke.py` | 712.45 | 684.56 | 926.33 | 712.45 |
+| `calculations.py` | 682.59 | 694.44 | 1120.29 | 694.44 |
+| `look_references.py` | 714.04 | 694.11 | 678.33 | 694.11 |
+| `sessions.py` | 413.50 | 395.38 | 308.46 | 395.38 |
+| `edit_picking.py` | 307.91 | 404.54 | 382.55 | 382.55 |
+| `look_tiles.py` | 250.70 | 354.24 | 352.48 | 352.48 |
+| `looks_materials.py` | 322.68 | 330.16 | 489.85 | 330.16 |
+| `looks_surfaces.py` | 396.93 | 268.44 | 304.57 | 304.57 |
+| `figure.py` | 194.13 | 274.08 | 262.34 | 262.34 |
+| `floating_panels.py` | 327.22 | 211.65 | 239.96 | 239.96 |
+| `ux_review.py` | 205.78 | 206.01 | 126.12 | 205.78 |
+| `camera_depth.py` | 199.71 | 199.03 | 311.51 | 199.71 |
+| `workbench.py` | 137.49 | 161.51 | 161.90 | 161.51 |
+| `workbench_bar.py` | 160.75 | 169.96 | 118.01 | 160.75 |
+| `style_studio.py` | 115.79 | 146.67 | 145.35 | 145.35 |
+| `accessibility.py` | 148.43 | 144.01 | 116.32 | 144.01 |
+| `appearance_scopes.py` | 118.35 | 123.57 | 178.54 | 123.57 |
+| `axis_gizmo.py` | 160.19 | 82.77 | 84.00 | 84.00 |
+| `appearance_controls.py` | 140.77 | 76.07 | 74.97 | 76.07 |
+| `properties_inspector.py` | 140.83 | 74.18 | 74.57 | 74.57 |
+| `workbench_release.py` | 123.35 | 68.79 | 66.14 | 68.79 |
+| `periodic_table.py` | 54.48 | 64.09 | 64.02 | 64.02 |
+| `surface_shadows.py` | 43.78 | 58.35 | 58.56 | 58.35 |
+| `mode_consistency.py` | 98.82 | 57.39 | 57.16 | 57.39 |
+| `transform_selection.py` | 79.05 | 44.21 | 46.30 | 46.30 |
+| `measurements.py` | 89.80 | 43.82 | 45.63 | 45.63 |
+| `build_panel.py` | 88.05 | 45.60 | 43.94 | 45.60 |
+| `workbench_consistency.py` | 76.41 | 37.81 | 37.09 | 37.81 |
+| `build_bonds.py` | 57.08 | 31.72 | 31.00 | 31.72 |
+| `build_orbit.py` | 54.91 | 30.63 | 28.24 | 30.63 |
+| `surface_schemes.py` | 57.32 | 30.05 | 30.30 | 30.30 |
+| `symmetry_panel.py` | 46.14 | 23.57 | 25.46 | 25.46 |
+| `style_lab.py` | 20.94 | 22.19 | 21.85 | 21.85 |
+| `asset_cache.py` | 31.01 | 16.33 | 16.97 | 16.97 |
+| `hydrogen_contacts.py` | 28.86 | 15.80 | 16.33 | 16.33 |
+| `properties_disclosures.py` | 10.87 | 11.71 | 13.10 | 11.71 |
+
+## Characterization
+
+Each worker takes all 102 captures on its own runner. Seconds per capture is an average over the entire command, including the four identity contexts and the session camera check. Captured JSON carries no per-capture timestamps.
+
+| PR | Worker | Job (s) | Capture step (s) | Worker artifact (s) | Captures | Mean s/capture |
+| --- | --- | --- | --- | --- | --- | --- |
+| #127 | [1](https://github.com/evangelistalab/vibemol/actions/runs/47186112293/job/144538406092) | 586 | 525 | 523.91 | 102 | 5.14 |
+| #127 | [2](https://github.com/evangelistalab/vibemol/actions/runs/47186112293/job/144538405622) | 708 | 649 | 648.82 | 102 | 6.36 |
+| #128 | [1](https://github.com/evangelistalab/vibemol/actions/runs/47258134070/job/144790554581) | 475 | 430 | 429.41 | 102 | 4.21 |
+| #128 | [2](https://github.com/evangelistalab/vibemol/actions/runs/47258134070/job/144790554860) | 903 | 843 | 841.77 | 102 | 8.25 |
+| #129 | [1](https://github.com/evangelistalab/vibemol/actions/runs/47269526726/job/144828427503) | 599 | 539 | 537.43 | 102 | 5.27 |
+| #129 | [2](https://github.com/evangelistalab/vibemol/actions/runs/47269526726/job/144828427536) | 834 | 781 | 779.37 | 102 | 7.64 |
+
+For each recipe and theme, the table estimates seconds per capture from the interval between adjacent completion lines, divided by the number of captures in the later group. The first group starts at the last identity completion line and includes the transition to capture setup.
+
+| Recipe / theme | Captures per worker | #127 W1 / W2 | #128 W1 / W2 | #129 W1 / W2 |
+| --- | --- | --- | --- | --- |
+| sample/light | 4 | 8.22 / 10.44 | 6.70 / 12.48 | 8.59 / 11.78 |
+| sample/dark | 4 | 4.79 / 5.77 | 3.70 / 7.36 | 4.86 / 7.05 |
+| methane/light | 12 | 2.74 / 3.43 | 2.36 / 3.96 | 2.75 / 3.82 |
+| methane/dark | 12 | 2.87 / 3.53 | 2.36 / 4.19 | 3.01 / 4.04 |
+| two-component/light | 13 | 4.15 / 5.33 | 3.71 / 6.24 | 4.45 / 5.81 |
+| two-component/dark | 13 | 4.22 / 5.01 | 3.62 / 6.12 | 4.15 / 5.58 |
+| pubchem/light | 4 | 3.43 / 4.11 | 2.73 / 5.35 | 3.57 / 5.31 |
+| pubchem/dark | 4 | 2.92 / 3.59 | 2.27 / 4.72 | 2.96 / 4.50 |
+| session/light | 4 | 2.03 / 2.37 | 1.63 / 3.08 | 2.17 / 3.31 |
+| session/dark | 4 | 2.05 / 2.39 | 1.58 / 3.22 | 2.14 / 3.24 |
+| look/light | 4 | 4.11 / 5.34 | 3.48 / 6.81 | 4.29 / 6.62 |
+| look/dark | 4 | 4.49 / 5.24 | 3.55 / 7.05 | 4.69 / 6.65 |
+| trajectory/light | 5 | 1.60 / 2.02 | 1.42 / 2.50 | 1.81 / 2.57 |
+| trajectory/dark | 5 | 1.72 / 2.09 | 1.38 / 2.64 | 1.87 / 2.76 |
+| vibration/light | 5 | 1.70 / 2.09 | 1.42 / 2.72 | 1.87 / 2.74 |
+| vibration/dark | 5 | 1.85 / 2.18 | 1.42 / 2.80 | 1.98 / 2.92 |
+
+## Smoke stopping condition
+
+| PR | Dedicated Smoke job (s) | Shared assertion probe (s) | Suite collection step (s) | Smoke subprocess (s) | Push to Smoke completion |
+| --- | --- | --- | --- | --- | --- |
+| [#127](https://github.com/evangelistalab/vibemol/actions/runs/47186112293/job/144538406406) | 783 | 7 | 712 | 712.45 | 13:32 |
+| [#128](https://github.com/evangelistalab/vibemol/actions/runs/47258134070/job/144790554819) | 768 | 8 | 685 | 684.56 | 13:32 |
+| [#129](https://github.com/evangelistalab/vibemol/actions/runs/47269526726/job/144828427725) | 976 | 5 | 927 | 926.33 | 16:59 |
+| Median | 783 | 7 | 712 | 712.45 | 13:32 |
+
+**Stop at the dedicated Smoke job.** Its 783 s median exceeds the 780 s per-job limit. The median collection step fits the 720 s step limit. In the latest run alone, the `smoke.py` subprocess took 926.33 s (15:26.33). That observation exceeds the full 15-minute target before setup, queueing, or the aggregate gate. Redistributing other suites and sharding characterization cannot shorten the Smoke subprocess. The brief keeps Smoke indivisible.
+
+Subtracting the independently timed shared assertion probe gives a hypothetical Smoke job median of 776 s. This arithmetic shows how close the current job is to the median limit. The latest subprocess observation remains 926.33 s.
+
+The current [timings file](../../tests/baselines/browser-suite-timings.json) identifies October run [38763532071](https://github.com/evangelistalab/vibemol/actions/runs/38763532071). Refreshing the shard assignments alone would still leave Premerge with a 1523.39 s median. Looks Presets and Edit Tool also exceed the 720 s step budget on median suite time. The slower characterization worker took 649 s, 843 s, and 781 s across the three workflows. The measured Smoke setup was 40–69 s, below the brief's 90 s threshold for considering extra setup caches.
+
+This branch records measurements only. No workflow changes, acceptance run, timing dispatch, or merge followed the stop.
