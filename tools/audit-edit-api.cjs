@@ -109,6 +109,7 @@ const privateProductChanges = [
       'validateVibrationCommand','setProductVibration','describeProductResults',
       'requireProductResultsRecord','readProductResults','resolveResultVector',
       'changeProductResult','showProductResult','hideProductResult',
+      'syncResultsPanel','openResultsFrequencies','setResultsPanelOpen',
 ];
 
 function applyLegacyStatementMoves(legacy, current, moves, productChanges, hash) {

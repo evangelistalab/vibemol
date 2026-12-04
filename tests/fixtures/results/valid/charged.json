@@ -1,0 +1,71 @@
+{
+  "schema": "vibemol.results",
+  "version": 1,
+  "title": "Hydrogen molecular ion",
+  "source": {
+    "program": "Fixture",
+    "programVersion": "1",
+    "method": "Two-state model",
+    "producer": "VibeMol",
+    "created": "2026-12-03T00:00:00Z"
+  },
+  "units": {
+    "length": "bohr",
+    "energy": "hartree",
+    "gradient": "hartree/bohr",
+    "dipole": "e*bohr",
+    "frequency": "cm^-1",
+    "mass": "amu"
+  },
+  "structure": {
+    "atomicNumbers": [
+      1,
+      1
+    ],
+    "coordinates": [
+      [
+        0,
+        0,
+        -0.7
+      ],
+      [
+        0,
+        0,
+        0.7
+      ]
+    ],
+    "charge": 1,
+    "multiplicity": 2
+  },
+  "states": [
+    {
+      "index": 0,
+      "label": "D0",
+      "energy": -0.6,
+      "multiplicity": 2,
+      "dipole": [
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "index": 1,
+      "label": "D1",
+      "energy": -0.2,
+      "multiplicity": 2
+    }
+  ],
+  "transitions": [
+    {
+      "from": 0,
+      "to": 1,
+      "dipole": [
+        1,
+        0,
+        0
+      ],
+      "oscillatorStrength": 0.2
+    }
+  ]
+}

@@ -606,6 +606,66 @@
       overflow: hidden;
     }
 
+    #resultsPanel {
+      width: min(680px, calc(100vw - 24px));
+      overflow: auto;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .vm-workbench #resultsPanel {
+      z-index: 65;
+    }
+
+    #resultsPanel .motionPanelBody {
+      padding: 12px;
+    }
+
+    .resultsTable {
+      overflow-x: auto;
+      margin: 12px 0;
+    }
+
+    .resultsTable table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: right;
+    }
+
+    .resultsTable caption,
+    .resultsTable th[scope="row"] {
+      text-align: left;
+    }
+
+    .resultsTable caption {
+      font-weight: 600;
+      padding-bottom: 6px;
+    }
+
+    .resultsTable th,
+    .resultsTable td {
+      padding: 5px 8px;
+      border-bottom: 1px solid var(--vm-color-border);
+      white-space: nowrap;
+    }
+
+    .resultsSwitch {
+      display: inline-flex;
+      padding: 2px 5px;
+    }
+
+    .resultsSource,
+    .resultsScales {
+      color: var(--vm-color-text-secondary);
+    }
+
+    .resultsScales {
+      padding-inline-start: 20px;
+    }
+
+    .resultsMessage:empty {
+      margin: 0;
+    }
+
     #trajectoryPanel {
       width: min(520px, calc(100vw - 24px));
     }
@@ -2984,6 +3044,15 @@
         <span class="adaptiveShortcutKey">F</span>
       </span>
     </button>
+    <button id="resultsPanelBtn" class="adaptiveEditItem" type="button" data-tooltip="Results" hidden>
+      <span class="adaptiveEditItemBody">
+        <span class="adaptiveEditItemTitleRow">
+          <span class="material-symbols-rounded adaptiveEditItemIcon" aria-hidden="true">analytics</span>
+          <span class="adaptiveEditItemLabel">Results</span>
+        </span>
+        <span class="adaptiveEditItemMeta"></span>
+      </span>
+    </button>
     <button id="editAdaptiveAddAtomBtn" class="adaptiveEditItem" type="button" data-tooltip="Build palette (/)" aria-keyshortcuts="/">
       <span class="adaptiveEditItemBody">
         <span class="adaptiveEditItemTitleRow">
@@ -3634,6 +3703,16 @@
     </div>
   </div>
 
+  <section id="resultsPanel" class="motionPanel" aria-label="Results" aria-hidden="true">
+    <div class="motionPanelHeader">
+      <div class="title">Results</div>
+      <button id="resultsPanelClose" class="motionPanelClose" type="button" aria-label="Close Results">
+        <span class="material-symbols-rounded motionPanelIconGlyph" aria-hidden="true">close</span>
+      </button>
+    </div>
+    <div class="motionPanelBody"></div>
+  </section>
+
   <div id="vibrationPanel" class="motionPanel" aria-hidden="true">
     <div class="motionPanelHeader">
       <div class="title">Vibrational Frequencies</div>
@@ -3923,6 +4002,7 @@
   <!-- portable sessions and browser recovery -->
   <script src="./assets/app/js/results-format.js?v=0.10.20"></script>
   <script src="./assets/app/js/results-model.js?v=0.10.20"></script>
+  <script src="./assets/app/js/results-panel.js?v=0.10.20"></script>
   <script src="./assets/app/js/session-format.js?v=0.10.20"></script>
   <script src="./assets/app/js/session.js?v=0.10.20"></script>
   <script src="./assets/app/js/session-recovery.js?v=0.10.20"></script>

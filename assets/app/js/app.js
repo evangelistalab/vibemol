@@ -1,4 +1,4 @@
-/* global vmVectorDisplay */
+/* global vmVectorDisplay, vmResultsPanel */
 (function () {
   // Pure private storage precedes even function-reference guards below.
   const scientificBufferOwner = createScientificBufferOwner();
@@ -2746,6 +2746,7 @@
   }
   function renderSceneOutliner(...args) {
     const result = getSceneOutliner().renderSceneOutliner(...args);
+    syncResultsPanel();
     if (looksUi) looksUi.scheduleSync();
     propertiesInspector?.scheduleSync();
     markSessionChanged();
@@ -11961,12 +11962,22 @@
         visible: showVibration,
         presentation: { icon: 'graphic_eq', label: 'Frequencies', meta: '', key: 'F', title: 'Frequencies (F)', static: false },
       },
+      {
+        windowId: 'resultsPanel',
+        buttonEl: document.getElementById('resultsPanelBtn'),
+        entry: {
+          isOpen: () => isFloatingPanelCurrentlyOpen(document.getElementById('resultsPanel')),
+          setOpen: setResultsPanelOpen,
+        },
+        visible: currentMode === MODES.DISPLAY && !!vol?.results,
+        presentation: { icon: 'analytics', label: 'Results', meta: '', key: '', title: 'Results', static: false },
+      },
     ];
     const visibleItems = [];
     const activeItems = [];
     for (const itemDef of itemDefs) {
       setAdaptiveItemPresentation(itemDef.buttonEl, itemDef.presentation);
-      const entry = displayWindowsController ? displayWindowsController.getEntry(itemDef.windowId) : null;
+      const entry = itemDef.entry || displayWindowsController?.getEntry(itemDef.windowId);
       if (!itemDef.visible && !(workspaceEnabled && itemDef.windowId === 'measurementsPanel') && entry && typeof entry.isOpen === 'function' && entry.isOpen() && typeof entry.setOpen === 'function') {
         entry.setOpen(false);
       }
@@ -12005,6 +12016,7 @@
       spinorInfoBtn,
       trajectoryPanelBtn,
       vibrationPanelBtn,
+      document.getElementById('resultsPanelBtn'),
     ];
     for (const chipDef of EDIT_ADAPTIVE_CHIP_DEFS) {
       const buttonEl = chipDef.getButtonEl();
@@ -12066,6 +12078,7 @@
    */
   function updateDisplayWindowAdaptiveMenuUi() {
     updateCanvasAdaptiveMenuUi();
+    syncResultsPanel();
   }
 
   function getHelpFocusableElements() {
@@ -12301,6 +12314,31 @@
     if (shouldOpen) scheduleVibrationPanelLayoutSync(2);
     if (options.syncUi !== false) syncVibrationControls();
     updateDisplayWindowAdaptiveMenuUi();
+  }
+
+  function syncResultsPanel() {
+    const panel = document.getElementById('resultsPanel');
+    vmResultsPanel.connect(panel, setResultsPanelOpen);
+    if (!isFloatingPanelCurrentlyOpen(panel)) return;
+    const vol = volumes[currentIndex]?.vol;
+    if (currentMode !== MODES.DISPLAY || !vol?.results) {
+      setFloatingPanelOpen(panel, false);
+      return;
+    }
+    vmResultsPanel.sync(panel, vol, readProductResults(vol), changeProductResult, openResultsFrequencies);
+  }
+
+  function openResultsFrequencies() {
+    setResultsPanelOpen(false);
+    setVibrationPanelOpen(true);
+  }
+
+  function setResultsPanelOpen(open) {
+    const panel = document.getElementById('resultsPanel');
+    if (open) closeExclusiveDisplayWindows();
+    setFloatingPanelOpen(panel, open);
+    updateDisplayWindowAdaptiveMenuUi();
+    if (open) document.getElementById('resultsPanelClose').focus({ preventScroll: true });
   }
 
   if (trajectoryPanelBtn) {

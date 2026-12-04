@@ -405,10 +405,33 @@
     persist();
   }
 
-  function panelRows() { return entries.map(item => item.menuRow).filter(row => !row.hidden); }
+  function panelRows() {
+    return [...panelsMenu.querySelectorAll('button[role^="menuitem"]')].filter(row => !row.hidden);
+  }
   function focusPanelRow(row) {
-    for (const item of entries) item.menuRow.tabIndex = item.menuRow === row ? 0 : -1;
+    for (const option of panelRows()) option.tabIndex = option === row ? 0 : -1;
     row?.focus({ preventScroll: true }); row?.scrollIntoView({ block: 'nearest' });
+  }
+  function syncResultsMenuItem() {
+    const resultsSource = document.getElementById('resultsPanelBtn');
+    const existing = panelsMenu.querySelector('[data-window="resultsPanel"]');
+    if (!resultsSource || resultsSource.hidden || panelMenuDock) {
+      existing?.remove();
+      return false;
+    }
+    const open = document.getElementById('resultsPanel').classList.contains('open');
+    const row = existing || button('Results', 'check', () => {
+      closePanelsMenu(true);
+      resultsSource.click();
+    }, 'wb-panel-option');
+    if (!existing) {
+      row.dataset.window = 'resultsPanel'; row.tabIndex = -1;
+      row.setAttribute('role', 'menuitemcheckbox');
+      label(row, 'Results');
+      noPanels.before(row);
+    }
+    row.setAttribute('aria-checked', String(open));
+    return open;
   }
   function syncPanelsMenu() {
     let count = 0;
@@ -422,6 +445,7 @@
         : isParked(item.id) ? '· Minimized' : '';
       if (visible && value.open) count++;
     }
+    if (syncResultsMenuItem()) count++;
     panelsCount.textContent = count; panelsCount.hidden = !count;
     panelsCount.setAttribute('aria-label', count + (count === 1 ? ' panel open' : ' panels open'));
     noPanels.hidden = !panelMenuDock || !!panelRows().length;
@@ -638,6 +662,8 @@
   });
   const sidebarObserver = new MutationObserver(schedule); sidebarObserver.observe(body, { attributes: true, attributeFilter: ['class'] });
   const modeObserver = new MutationObserver(schedule); modeObserver.observe(document.getElementById('displayWindowAdaptiveMenu'), { attributes: true, attributeFilter: ['data-mode'] });
+  modeObserver.observe(document.getElementById('resultsPanelBtn'), { attributes: true, attributeFilter: ['hidden'] });
+  modeObserver.observe(document.getElementById('resultsPanel'), { attributes: true, attributeFilter: ['class'] });
   modeObserver.observe(quickActionsSource, { attributes: true, attributeFilter: ['hidden'] });
   // Width changes may move commands between the bar and its overflow menu.
   let barResizeFrame = 0;
