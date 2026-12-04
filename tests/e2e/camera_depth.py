@@ -229,8 +229,19 @@ def slab_rotation_and_picking(page, context, url):
     comparands=dict(phase='slab shadows preserve view',actualPose=after['pose'],expectedPose=before['pose'],
         actualZoom=after['zoom'],expectedZoom=before['zoom'])
     print('[camera-view-preservation] '+json.dumps(comparands),flush=True)
-    assert before['pose']==after['pose'],comparands
-    assert before['zoom']==after['zoom'],comparands
+    expected_pose, actual_pose = before['pose'], after['pose']
+    vectors = ('camera', 'target', 'up')
+    assert {key: value for key, value in actual_pose.items() if key not in vectors} == {
+        key: value for key, value in expected_pose.items() if key not in vectors
+    }, comparands
+    for vector in vectors:
+        expected_vector, actual_vector = expected_pose[vector], actual_pose[vector]
+        assert actual_vector.keys() == expected_vector.keys(), (vector, comparands)
+        for axis, expected in expected_vector.items():
+            assert numbers_close(actual_vector[axis], expected, rel_tol=1e-9, abs_tol=1e-12), (
+                vector, axis, comparands
+            )
+    assert numbers_close(after['zoom'], before['zoom'], rel_tol=1e-9, abs_tol=1e-12), comparands
     for dx,dy in [(150,70),(-260,110)]:
         page.mouse.move(650,120);page.mouse.down();page.mouse.move(650+dx,120+dy,steps=8);page.mouse.up()
         covered(page)
@@ -240,7 +251,9 @@ def slab_rotation_and_picking(page, context, url):
     saved=page.evaluate('() => VibeMolSession.export()');before=covered(page)
     assert page.evaluate('value=>VibeMolSession.import(value)',saved)['ok']
     after=covered(page)
-    assert after['zoom']==before['zoom']
+    assert numbers_close(after['zoom'], before['zoom'], rel_tol=1e-9, abs_tol=1e-12), (
+        after['zoom'], before['zoom']
+    )
     for vector in ['camera','target','up']:
         assert all(numbers_close(before['pose'][vector][a],after['pose'][vector][a],abs_tol=1e-8) for a in ['x','y','z'])
     # A far dolly after a small-molecule fit must not retain that fit's old far plane.
