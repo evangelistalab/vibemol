@@ -250,4 +250,62 @@ class VibrationReleaseDelta(unittest.TestCase):
             declaration(spec)
 
 
+class ResultsPanelReleaseDelta(unittest.TestCase):
+    def setUp(self):
+        self.spec = dict(schemaVersion=4, baseCommit='a' * 40, baselineGzipSha256='b' * 64, captures=102,
+                         authority='Test of the approved 0.10.21 release changes', delta=[
+            {'operation': 'replace-session-app-version', 'before': '0.10.20', 'after': '0.10.21'},
+            {'operation': 'add-dom-id', 'id': 'resultsPanel'},
+            {'operation': 'add-dom-id', 'id': 'resultsPanelBtn'},
+            {'operation': 'add-dom-id', 'id': 'resultsPanelClose'},
+            {'operation': 'add-api-member', 'namespace': 'VibeMolResults', 'member': 'hide'},
+            {'operation': 'add-api-member', 'namespace': 'VibeMolResults', 'member': 'show'},
+            {'operation': 'add-api-namespace', 'namespace': 'VibeMolResultsModel',
+             'members': ['chargedDipole', 'describe', 'hartreeEv', 'label', 'matches', 'resolve']},
+        ])
+        self.before = {
+            str(index): {'api': {'VibeMolResults': ['describe', 'listVibrations', 'setVibration']},
+                         'session': {'appVersion': '0.10.20', 'preset': {'appVersion': '0.10.20'}},
+                         'dom': {'ids': ['canvas', 'vibrationPanelBtn'],
+                                 'controls': [{'path': '#vibrationHideLowFreq'}]}}
+            for index in range(102)
+        }
+        self.after, self.changes = expected_removal(self.before, self.spec)
+
+    def verify(self, actual):
+        with contextlib.redirect_stdout(io.StringIO()):
+            return verify_captures(self.before, actual, self.spec)
+
+    def test_exact_results_panel_recording(self):
+        result = self.verify(self.after)
+        fields = ('versionChanges', 'domIdAdditions', 'domControlAdditions',
+                  'actualMemberAdditions', 'actualNamespaceAdditions')
+        self.assertEqual(tuple(result[field] for field in fields), (204, 306, 0, 204, 102))
+        self.assertEqual(len(self.changes), 816)
+
+    def test_recording_rejects_undeclared_changes_and_partial_deltas(self):
+        for fault in ('version', 'id', 'control', 'member', 'namespace', 'session'):
+            actual = copy.deepcopy(self.after)
+            capture = actual['0']
+            if fault == 'version':
+                capture['session']['preset']['appVersion'] = '0.10.20'
+            elif fault == 'id':
+                capture['dom']['ids'].remove('resultsPanelClose')
+            elif fault == 'control':
+                capture['dom']['controls'].append({'path': '#resultsPanelBtn'})
+            elif fault == 'member':
+                capture['api']['VibeMolResults'].remove('hide')
+            elif fault == 'namespace':
+                capture['api']['VibeMolResultsModel'].append('undeclared')
+            else:
+                capture['session']['extra'] = True
+            with self.subTest(fault=fault), self.assertRaises(AssertionError):
+                self.verify(actual)
+
+    def test_rejects_an_extra_declared_namespace_member(self):
+        self.spec['delta'][-1]['members'].append('undeclared')
+        with self.assertRaises(AssertionError):
+            declaration(self.spec)
+
+
 if __name__=='__main__':unittest.main()

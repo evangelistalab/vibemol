@@ -1,8 +1,8 @@
 {
   "baseline": {
-    "commit": "eae09e6fac9212bb9335466560884e85eb93a760",
-    "tag": "v0.10.20",
-    "appSha256": "00d72ca57df0b6108a2de0a66cf334f903dbbe828d3b1a6c61fd4146b101b26f",
+    "commit": "4357316b1c6b21c4525fc90678289ed16e2d8c53",
+    "tag": "declared-api-delta",
+    "appSha256": "949b9a347a3ddb1c6754337f1f5c7ea95b74f4bd7035dbfba0c17e339359c268",
     "viewport": {
       "width": 1512,
       "height": 1000
@@ -18,25 +18,24 @@
       0
     ],
     "metrics": {
-      "lines": 34486,
-      "functionDeclarations": 1307,
+      "lines": 34570,
+      "functionDeclarations": 1316,
       "letDeclarations": 248,
       "constDeclarations": 597
     },
     "captureProvenance": {
       "os": "Linux",
-      "osRelease": "7.0.0-1020-azure",
+      "osRelease": "7.0.0-1018-aws",
       "architecture": "x86_64",
       "browserName": "chromium",
       "browserVersion": "156.0.8078.4",
       "ci": {
         "provider": "GitHub Actions",
-        "runUrl": "https://github.com/evangelistalab/vibemol/actions/runs/47176758503",
+        "runUrl": "https://github.com/evangelistalab/vibemol/actions/runs/47254965012",
         "runAttempt": "1",
         "runnerImage": "ubuntu24"
       }
-    },
-    "recordingMode": "version-projection"
+    }
   },
   "captures": 102,
   "comparison": {
@@ -61,8 +60,8 @@
     "identical": true,
     "exact": true,
     "captureSha256PerRun": [
-      "323f16c5b0a75da188ebc80dc755db3419ed8321372d3830041340e0b3ade3a3",
-      "323f16c5b0a75da188ebc80dc755db3419ed8321372d3830041340e0b3ade3a3"
+      "a4488f92c6383d89f93f8fff13001411ede4355fdbb20e2e18d4b0f2a5439cd4",
+      "a4488f92c6383d89f93f8fff13001411ede4355fdbb20e2e18d4b0f2a5439cd4"
     ]
   },
   "api": {
@@ -550,12 +549,22 @@
     ],
     "VibeMolResults": [
       "describe",
+      "hide",
       "listVibrations",
-      "setVibration"
+      "setVibration",
+      "show"
     ],
     "VibeMolResultsFormat": [
       "toRecords",
       "validate"
+    ],
+    "VibeMolResultsModel": [
+      "chargedDipole",
+      "describe",
+      "hartreeEv",
+      "label",
+      "matches",
+      "resolve"
     ],
     "VibeMolSceneExport": [
       "activateTarget",
@@ -888,7 +897,7 @@
       "resolveId"
     ]
   },
-  "goldenSha256": "b20bb50f97aadf08a5fdfb061bb655c3fa2137b4949b24efba06d8cd0869c21d",
+  "goldenSha256": "38392b1ee1484b58804e28699f9f63b57a4cd2e49bc0292fbbbb189667431c4f",
   "pixelDiagnostic": {
     "hashesPerRun": 64,
     "changedSnapshots": []

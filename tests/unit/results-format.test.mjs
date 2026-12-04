@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
 import { loadGlobalModule } from './load-global-module.mjs';
 
-const { validate } = loadGlobalModule('assets/app/js/results-format.js').VibeMolResultsFormat;
+const { validate, toRecords } = loadGlobalModule('assets/app/js/results-format.js', { globals: { structuredClone } }).VibeMolResultsFormat;
 const fixtures = new URL('../fixtures/results/', import.meta.url);
 const warnings = [
   { code: 'unknown-key', path: '$.futureSection' },
@@ -29,3 +29,16 @@ for (const kind of ['valid', 'invalid']) {
     });
   }
 }
+
+test('Widget 0.5.0 diagonal transitions warn and are omitted from scene metadata', () => {
+  const fixture = JSON.parse(readFileSync(new URL('cyclopropene_sa2cas43.vibemol.json', fixtures), 'utf8'));
+  const before = structuredClone(fixture);
+  const warnings = [{ code: 'ignored-self-transition', path: '$.transitions[0]' },
+    { code: 'ignored-self-transition', path: '$.transitions[2]' }];
+  assert.deepEqual(structuredClone(validate(fixture).warnings), warnings);
+  const result = toRecords(fixture);
+  assert.deepEqual(structuredClone(result.warnings), warnings);
+  assert.deepEqual(result.volume.results.transitions, [before.transitions[1]]);
+  assert.deepEqual(result.volume.results.states.map(row => row.dipole), before.states.map(row => row.dipole));
+  assert.deepEqual(fixture, before);
+});

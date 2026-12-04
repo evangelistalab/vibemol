@@ -66,7 +66,10 @@ The `units` object has these values.
   dipole has three components and includes both nuclei and electrons.
 - A transition has `from` and `to` state indices, a three-component
   `dipole`, and a dimensionless `oscillatorStrength`. Its ordered pair of
-  indices is unique.
+  indices is unique and contains two different states. Older widget exports
+  can contain diagonal entries copied from the state dipoles. The app warns
+  with `ignored-self-transition` and skips those entries. State dipoles
+  remain available on their states.
 - Vibrations have a `method` and one row in `modes` per value in
   `frequencies`. Each row contains a Cartesian displacement for every atom
   in structure order. Flattened displacements have unit Euclidean norm.

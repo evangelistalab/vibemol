@@ -199,6 +199,24 @@ class Viewer(anywidget.AnyWidget):
         text = dumps(doc)
         return self.load((f"{doc['title']}.vibemol.json", text), clear_first=clear_first)
 
+    def describe_results(self) -> CommandFuture:
+        """Read states, transitions, and vector visibility for the active results file."""
+        return self.run("results.describe")
+
+    def _result_vector(self, command, quantity, state, transition) -> CommandFuture:
+        params = {"state": state}
+        if transition is not None:
+            params["from"], params["to"] = transition
+        return self.run(command, quantity=quantity, **_provided(params))
+
+    def show_result(self, quantity, *, state=None, transition=None) -> CommandFuture:
+        """Show forces or a dipole for a state, or a dipole for a (from, to) transition."""
+        return self._result_vector("results.show", quantity, state, transition)
+
+    def hide_result(self, quantity, *, state=None, transition=None) -> CommandFuture:
+        """Hide a results vector set and keep it available in the outliner."""
+        return self._result_vector("results.hide", quantity, state, transition)
+
     def list_vibrations(self) -> CommandFuture:
         """List the active structure's normal modes and playback settings."""
         return self.run("vibrations.list")

@@ -344,9 +344,18 @@ def test_python_results_and_vibration_commands_in_the_embed(page, app_url, monke
             "modeCount": len(document.get("vibrations", {}).get("frequencies", [])),
             "states": [{key: value for key, value in state.items() if key != "gradient"}
                        for state in document.get("states", [])],
-            "transitions": document.get("transitions", []),
+            "transitions": [row for row in document.get("transitions", []) if row["from"] != row["to"]],
         }
-        check("result description", complete(model.run("results.describe")), expected)
+        actual = complete(model.run("results.describe"))
+        scales = actual.pop("scales")
+        check("results scale fields", sorted(scales), ["dipole", "forces", "transitionDipole"])
+        for state in actual["states"]:
+            state.pop("vectors")
+        for transition in actual["transitions"]:
+            for field in ("vectors", "excitationEnergyEv", "wavelengthNm"):
+                transition.pop(field)
+        # The authored Results fields are checked in test_results_panel.py.
+        check("original result description fields", actual, expected)
 
     try:
         monkeypatch.setattr(model, "send", bridge)

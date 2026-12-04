@@ -1111,6 +1111,14 @@
     "tests/e2e/premerge.py",
     "tests/e2e/sessions.py"
   ],
+  "assets/app/js/results-model.js": [
+    "tests/e2e/premerge.py",
+    "tests/e2e/sessions.py"
+  ],
+  "assets/app/js/results-panel.js": [
+    "tests/e2e/workbench.py",
+    "tests/e2e/workbench_consistency.py"
+  ],
   "assets/app/js/rendering.js": [
     "tests/e2e/premerge.py"
   ],

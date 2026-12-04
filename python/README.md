@@ -68,7 +68,7 @@ with the same readback as `vectors.list`. Visibility is saved with the session.
 
 ## Forte2
 
-vibemol-widget 0.5.0 reads results directly from Forte2 2026.12.3 or later.
+vibemol-widget 0.6.0 reads results directly from Forte2 2026.12.3 or later.
 Install Forte2 in the same environment as the notebook kernel.
 
 ```bash
@@ -97,14 +97,18 @@ vmf.show_dipole(viewer, document, root=0, scale=s1.scale, name="S0 dipole")
 vmf.show_transition_dipole(viewer, document, 0, 1)
 ```
 
-Use `Viewer.load_results(document)` to load a document directly, and
-`Viewer.list_vibrations()` or `Viewer.set_vibration(mode=0, arrows=True)`
-to inspect its normal modes. `vmf.show_vibration(viewer, mode=0)` selects
+Use `Viewer.load_results(document)` to load a document directly.
+`viewer.show_result("forces", state=1)` and
+`viewer.show_result("transitionDipole", transition=(0, 1))` use the same
+scales and actions as the Results panel. Inspect the available quantities
+with `viewer.describe_results()` and hide a set with `viewer.hide_result(...)`.
+These methods return command futures. Use `Viewer.list_vibrations()` or
+`Viewer.set_vibration(mode=0, arrows=True)` to inspect normal modes. `vmf.show_vibration(viewer, mode=0)` selects
 the mode and shows displacement arrows. `vmf.orbitals_molden` is an optional
 export helper for builds with the [Molden writer](https://github.com/evangelistalab/forte2/pull/227).
 
 Open [the cyclopropene tutorial](examples/forte2_cyclopropene.ipynb) in
 JupyterLab and choose **Run → Run All Cells**. It shows the orbitals, forces,
-state and transition dipoles, a saved results file, and the ground-state C=C
-stretch. The default notebook smoke tests use the demo notebooks. The
+state and transition dipoles, and the ground-state C=C stretch. It saves a
+complete Results file with orbitals, states, transitions, and vibrations. The default notebook smoke tests use the demo notebooks. The
 tutorial runs a live Forte2 calculation.

@@ -642,6 +642,82 @@
     "target": "VibeMolResults.describe"
   },
   {
+    "id": "results.hide",
+    "title": "Hide a force, dipole or transition dipole from the active results",
+    "params": {
+      "type": "object",
+      "properties": {
+        "quantity": {
+          "type": "string",
+          "enum": [
+            "forces",
+            "dipole",
+            "transitionDipole"
+          ]
+        },
+        "state": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "from": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "to": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "quantity"
+      ],
+      "additionalProperties": false
+    },
+    "mutates": true,
+    "target": "VibeMolResults.hide"
+  },
+  {
+    "id": "results.show",
+    "title": "Show a force, dipole or transition dipole from the active results",
+    "params": {
+      "type": "object",
+      "properties": {
+        "quantity": {
+          "type": "string",
+          "enum": [
+            "forces",
+            "dipole",
+            "transitionDipole"
+          ]
+        },
+        "state": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "from": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "to": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "quantity"
+      ],
+      "additionalProperties": false
+    },
+    "mutates": true,
+    "target": "VibeMolResults.show"
+  },
+  {
     "id": "session.export",
     "title": "Export the workspace session as text",
     "params": {

@@ -173,6 +173,10 @@
       fields(transition, path, ['from', 'to', 'dipole', 'oscillatorStrength'], [], warnings);
       stateReference(indices, transition.from, `${path}.from`);
       stateReference(indices, transition.to, `${path}.to`);
+      if (transition.from === transition.to) {
+        warnings.push({ code: 'ignored-self-transition', path });
+        return;
+      }
       noDuplicate(pairs, `${transition.from}:${transition.to}`, path);
       array(transition.dipole, `${path}.dipole`, number, 3);
       number(transition.oscillatorStrength, `${path}.oscillatorStrength`);
@@ -300,8 +304,10 @@
     };
     if (doc.states) metadata.states = doc.states.map(state =>
       knownFields(state, ['index', 'label', 'energy', 'multiplicity', 'gradient', 'dipole']));
-    if (doc.transitions) metadata.transitions = doc.transitions.map(transition =>
-      knownFields(transition, ['from', 'to', 'dipole', 'oscillatorStrength']));
+    if (doc.transitions) {
+      metadata.transitions = doc.transitions.filter(({ from, to }) => from !== to).map(transition =>
+        knownFields(transition, ['from', 'to', 'dipole', 'oscillatorStrength']));
+    }
     if (doc.orbitals?.sets.some(set => set.spaces)) {
       metadata.orbitalSpaces = doc.orbitals.sets.map(set => set.spaces ?? null);
     }

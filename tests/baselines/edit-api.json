@@ -936,8 +936,8 @@
     },
     "buildDisplayAdaptiveMenuModel": {
       "before": "93ad71d12763b413032eaf879d361b81974f567880c230ece1d9b6515267fbc6",
-      "after": "78894e58da374f64ded969e1b9460429a583d6752cdd7b7f193aeb2d24ae50e4",
-      "reason": "Remove the V shortcut label from the legacy View panel launcher now that V enters View mode.",
+      "after": "544fac6408d9c7df024232d5f2b079b03d9027779e1fcea1016e3ae6757eacee",
+      "reason": "Connect the Results panel to the active file, shared vector actions, and existing Frequencies panel (0.10.21).",
       "units": []
     },
     "statement:bindViewMode": {
@@ -1007,8 +1007,8 @@
     },
     "handleSceneDropRecords": {
       "before": "272f746499dc2c113c991612cf6a94cba34a75592e295494b6e6481a9a3f52df",
-      "after": "0b5855253000d8d45bab5b011ccac989276ddc5cd561d32673566e7c6adf88a7",
-      "reason": "Fit after the imported scene is made visible and preserve the pose for same-scene additions. Group every field from one multi-dataset cube into one scene, including atomless cubes.",
+      "after": "e76ec7c34142ee779f450445f9f89e01e615579653fc0dd78fe69d9eb6f32998",
+      "reason": "Start a new Edit Undo history when an external scene load installs its records (0.10.21).",
       "units": []
     },
     "statement:viewState": {
@@ -3110,8 +3110,8 @@
     },
     "setProductAtomVectors": {
       "before": null,
-      "after": "7647994597b325bfeb8e45cba13d68a10ec7fd43151aaebfc9d629991ef07d66",
-      "reason": "Represent vector visibility separately from vector data, and apply it through the shared command and rendering paths (0.10.19).",
+      "after": "0be37a37e6d8dceb3cc98c253e5d9537d45025d97db6d5cf207ff3743a77376b",
+      "reason": "Expose Results file vectors, whole-file scales and transition observables through shared vector commands (0.10.21).",
       "units": [
         {
           "file": "app.js",
@@ -3125,8 +3125,8 @@
     },
     "setProductFreeArrow": {
       "before": null,
-      "after": "8be41876c95d5ea9ed9f0e433a23aaf5ea7d361e32f0367803bca99f731bbbe8",
-      "reason": "Represent vector visibility separately from vector data, and apply it through the shared command and rendering paths (0.10.19).",
+      "after": "84f677eb3d0e7c0ecee01edc5ef5c7d0c34273e8080b3211fb878ceffc1d3874",
+      "reason": "Expose Results file vectors, whole-file scales and transition observables through shared vector commands (0.10.21).",
       "units": [
         {
           "file": "app.js",
@@ -3494,19 +3494,18 @@
     },
     "describeProductResults": {
       "before": null,
-      "after": "b21a077d1684756be76635fcc1622245534f743529b66c6cb79555f197db6830",
-      "reason": "Share the Vibrations panel actions with the playback commands and expose the loaded results metadata (0.10.20).",
+      "after": "b3db2982d9d8092989e77032d21ac4bbb61e13a75c93447d247d17a9c05b0cc7",
+      "reason": "Expose Results file vectors, whole-file scales and transition observables through shared vector commands (0.10.21).",
       "units": [
         {
           "file": "app.js",
           "name": "describeProductResults",
-          "count": 5,
+          "count": 4,
           "inputs": [
-            "currentIndex",
             "editApiCall",
-            "editApiFault",
-            "step3bRequest",
-            "volumes"
+            "readProductResults",
+            "requireProductResultsRecord",
+            "step3bRequest"
           ]
         }
       ]
@@ -3533,6 +3532,179 @@
       "before": "9a29da3f99757413ea38a6afa14b6d61ab7e03657c4d7e86dee671191fbeae61",
       "after": "d20b309665ae81aa321138bbb05e5f64be49c5f761a9dd5b2c23a99bbb32d587",
       "reason": "Share the Vibrations panel actions with the playback commands and expose the loaded results metadata (0.10.20).",
+      "units": []
+    },
+    "requireProductResultsRecord": {
+      "before": null,
+      "after": "bf3309b92acd74b2f95532cd89676000b51f2ee0a5e5668362ac2024c7702edd",
+      "reason": "Expose Results file vectors, whole-file scales and transition observables through shared vector commands (0.10.21).",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "requireProductResultsRecord",
+          "count": 3,
+          "inputs": [
+            "currentIndex",
+            "editApiFault",
+            "volumes"
+          ]
+        }
+      ]
+    },
+    "readProductResults": {
+      "before": null,
+      "after": "fd3afe8880ac7514c86090c8caa24497ba12b986e68fd74b51105851e12acdc5",
+      "reason": "Expose Results file vectors, whole-file scales and transition observables through shared vector commands (0.10.21).",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "readProductResults",
+          "count": 0,
+          "inputs": []
+        }
+      ]
+    },
+    "resolveResultVector": {
+      "before": null,
+      "after": "97c391e41971f711c6eed4c35fc1040b7ab2cf262c5d209d6eb3b95a8e15e138",
+      "reason": "Expose Results file vectors, whole-file scales and transition observables through shared vector commands (0.10.21).",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "resolveResultVector",
+          "count": 1,
+          "inputs": [
+            "editApiFault"
+          ]
+        }
+      ]
+    },
+    "changeProductResult": {
+      "before": null,
+      "after": "3ad9a660e23bbbfb8b429788bfaf9a7c4e39489dd4fbf2905830442680ea9331",
+      "reason": "Expose Results file vectors, whole-file scales and transition observables through shared vector commands (0.10.21).",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "changeProductResult",
+          "count": 9,
+          "inputs": [
+            "editApiCall",
+            "editApiFault",
+            "readProductResults",
+            "requireProductResultsRecord",
+            "resolveResultVector",
+            "setProductAtomVectors",
+            "setProductFreeArrow",
+            "setProductVectorVisibility",
+            "step3bRequest"
+          ]
+        }
+      ]
+    },
+    "showProductResult": {
+      "before": null,
+      "after": "c78f22e0599a41eb4beac6b931eb366b5e0fd44ccd3ac0ea2579f7f85154f14f",
+      "reason": "Expose Results file vectors, whole-file scales and transition observables through shared vector commands (0.10.21).",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "showProductResult",
+          "count": 1,
+          "inputs": [
+            "changeProductResult"
+          ]
+        }
+      ]
+    },
+    "hideProductResult": {
+      "before": null,
+      "after": "02efc57e5bd31d8f9a832e6bf0f4cf6ce7301fb922fcc4954badfbd93e61fffb",
+      "reason": "Expose Results file vectors, whole-file scales and transition observables through shared vector commands (0.10.21).",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "hideProductResult",
+          "count": 1,
+          "inputs": [
+            "changeProductResult"
+          ]
+        }
+      ]
+    },
+    "syncResultsPanel": {
+      "before": null,
+      "after": "103fc91f1ddf525c70bd0fe0a020245c322702e4bb1897e18a618d1b8d59c763",
+      "reason": "Connect the Results panel to the active file, shared vector actions, and existing Frequencies panel (0.10.21).",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "syncResultsPanel",
+          "count": 10,
+          "inputs": [
+            "MODES",
+            "changeProductResult",
+            "currentIndex",
+            "currentMode",
+            "isFloatingPanelCurrentlyOpen",
+            "openResultsFrequencies",
+            "readProductResults",
+            "setFloatingPanelOpen",
+            "setResultsPanelOpen",
+            "volumes"
+          ]
+        }
+      ]
+    },
+    "openResultsFrequencies": {
+      "before": null,
+      "after": "b29c4a4328c83da9fdbe453d3999b0040ce065687734290d0b20f04481d18ae0",
+      "reason": "Connect the Results panel to the active file, shared vector actions, and existing Frequencies panel (0.10.21).",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "openResultsFrequencies",
+          "count": 2,
+          "inputs": [
+            "setResultsPanelOpen",
+            "setVibrationPanelOpen"
+          ]
+        }
+      ]
+    },
+    "setResultsPanelOpen": {
+      "before": null,
+      "after": "1cfb42ee72c1782f40989ce6806090719d9d3c136ebf68ed2f94f84faa9474d1",
+      "reason": "Connect the Results panel to the active file, shared vector actions, and existing Frequencies panel (0.10.21).",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "setResultsPanelOpen",
+          "count": 3,
+          "inputs": [
+            "closeExclusiveDisplayWindows",
+            "setFloatingPanelOpen",
+            "updateDisplayWindowAdaptiveMenuUi"
+          ]
+        }
+      ]
+    },
+    "buildEditAdaptiveMenuModel": {
+      "before": "a9a3ee5012867ba47abd05258822889c5fed348475117602dadb59df72ea3e27",
+      "after": "29e4561f29cc3f951cb6bcd443a94c9540f8be2eee4fd77a15ddbcdf589d4db5",
+      "reason": "Connect the Results panel to the active file, shared vector actions, and existing Frequencies panel (0.10.21).",
+      "units": []
+    },
+    "updateDisplayWindowAdaptiveMenuUi": {
+      "before": "f1334bc86eb4973599de700910931e74d4b21be169692f3a13496eb1fb8c7eae",
+      "after": "7e0e38ebde6bd20bcf08fda37924d7256207e75f069b94af361c53b4588798f8",
+      "reason": "Connect the Results panel to the active file, shared vector actions, and existing Frequencies panel (0.10.21).",
+      "units": []
+    },
+    "renderSceneOutliner": {
+      "before": "f2cfdca06fa9452f119635f80864ac5d71d014260c4537e1f0a7f8ec9ee66395",
+      "after": "ca397f66cf45b9ba1f555412a81fb2c65e58fffa57cb2ee5560ef70410469916",
+      "reason": "Connect the Results panel to the active file, shared vector actions, and existing Frequencies panel (0.10.21).",
       "units": []
     }
   },

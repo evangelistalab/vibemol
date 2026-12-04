@@ -122,6 +122,9 @@
     command('vectors.hide', 'Hide selected or all vector sets and free arrows', object({ names: nonemptyStrings }),
       true, 'vmVectorDisplay.request', { ...envelope, args: input => [input, false] }),
   ];
+  const resultVector = object({
+    quantity: choice('forces', 'dipole', 'transitionDipole'), state: index, from: index, to: index,
+  }, ['quantity']);
   const resultsDefinitions = [
     command('vibrations.list', 'List the active vibrational modes and playback settings', object(),
       false, 'VibeMolResults.listVibrations', envelope),
@@ -131,6 +134,10 @@
     }), true, 'VibeMolResults.setVibration', envelope),
     command('results.describe', 'Describe the active VibeMol results file', object(),
       false, 'VibeMolResults.describe', envelope),
+    command('results.show', 'Show a force, dipole or transition dipole from the active results', resultVector,
+      true, 'VibeMolResults.show', envelope),
+    command('results.hide', 'Hide a force, dipole or transition dipole from the active results', resultVector,
+      true, 'VibeMolResults.hide', envelope),
   ];
   const productEnvelopeIds = new Set([...step3bDefinitions, ...resultsDefinitions].map(definition => definition.id));
 

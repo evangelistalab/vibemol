@@ -2,6 +2,7 @@
 
 import json
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -24,12 +25,17 @@ def test_cyclopropene_document(cyclopropene, mc_gradient, mc_transition_properti
     assert orbitals["spin"] == "restricted"
     np.testing.assert_array_equal(orbitals["coefficients"], mc.mos.C[0].T)
     assert orbitals["symmetries"] == mc.mos.irrep_labels[0]
+    identities = [(state["label"], state["multiplicity"]) for state in doc["states"]]
+    assert identities == [("S0", 1), ("S1", 1)], identities
     for i, state in enumerate(doc["states"]):
         assert state["index"] == i
         assert state["energy"] == mc.E_ci[i]
         np.testing.assert_allclose(state["gradient"], reference["gradientEhPerBohr"][f"S{i}"], rtol=0, atol=1e-6)
         np.testing.assert_allclose(state["dipole"], reference["dipoleAu"][f"S{i}"], rtol=0, atol=1e-5)
-    assert len(doc["transitions"]) == len(mc.ci_solver.transition_dipoles)
+    actual_pairs = [(row["from"], row["to"]) for row in doc["transitions"]]
+    assert actual_pairs == [(0, 1)], {
+        "actual": actual_pairs, "Forte2": list(mc.ci_solver.transition_dipoles),
+    }
     for transition in doc["transitions"]:
         pair = (transition["from"], transition["to"])
         assert transition["oscillatorStrength"] == mc.ci_solver.oscillator_strengths[pair]
@@ -43,8 +49,10 @@ def test_results_selects_absolute_roots(cyclopropene, mc_transition_properties):
     mc, _ = cyclopropene
     doc = vmf.results(mc, roots=[1], gradients=False)
     assert [state["index"] for state in doc["states"]] == [1]
-    assert "gradient" not in doc["states"][0]
-    assert [(record["from"], record["to"]) for record in doc["transitions"]] == [(1, 1)]
+    state, = doc["states"]
+    assert (state["label"], state["multiplicity"]) == ("S1", 1), state
+    assert "gradient" not in state
+    assert doc["transitions"] == [], doc["transitions"]
     with pytest.raises(ValueError, match="distinct roots"):
         vmf.results(mc, roots=[0, 0], gradients=False, dipoles=False)
 
@@ -54,9 +62,35 @@ def test_results_requires_transition_properties(cyclopropene_rhf):
     with pytest.raises(ValueError, match="do_transition_dipole=True"):
         vmf.results(rhf, gradients=False)
     result = vmf.results(rhf, gradients=False, dipoles=False)
-    assert "dipole" not in result["states"][0]
+    state, = result["states"]
+    assert (state["label"], state["multiplicity"]) == ("S0", 1), state
+    assert "dipole" not in state
     assert "transitions" not in result
     assert result["orbitals"]["sets"][0]["energies"] == rhf.eps[0].tolist()
+
+
+def test_result_labels_count_roots_within_each_multiplicity(forte2_package):
+    # Two distinct singlet State objects share a label counter.
+    states = [
+        forte2_package.State(nel=2, multiplicity=1, ms=0),
+        forte2_package.State(nel=2, multiplicity=3, ms=0),
+        forte2_package.State(nel=2, multiplicity=1, ms=0),
+    ]
+    solver = forte2_package.CISolver(states, nroots=[2, 1, 1])
+    driver = SimpleNamespace(E_ci=[-1, 0, 1, 2], ci_solver=solver)
+    rows = vmf._results_states(driver, None, True, [3, 2, 0, 1], False, False)
+    actual = [(row["index"], row["label"], row["multiplicity"]) for row in rows]
+    assert actual == [(3, "S2", 1), (2, "T0", 3), (0, "S0", 1), (1, "S1", 1)], actual
+
+
+def test_scf_results_use_the_reference_spin_population(forte2_package):
+    system = forte2_package.System(
+        xyz="H 0 0 0", basis_set="sto-3g", auxiliary_basis_set="def2-universal-jkfit",
+    )
+    reference = forte2_package.UHF(charge=0, ms=-0.5)(system).run()
+    doc = vmf.results(reference, gradients=False, dipoles=False)
+    state, = doc["states"]
+    assert (state["label"], state["multiplicity"]) == ("D0", 2), state
 
 
 def test_results_refuses_charged_state_dipoles(light_ci):
