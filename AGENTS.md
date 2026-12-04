@@ -1,5 +1,40 @@
 # AGENTS.md
 
+## 0.10.22 release — 2026-12-04
+
+- **VibeMol 0.10.22** and **vibemol-widget 0.7.0** shipped in
+  [PR #129](https://github.com/evangelistalab/vibemol/pull/129). The merge
+  `634bd10cc53f234b0eada700cb2cf4c1dd35d796` and the tested head
+  `6efce6de8c8793f42a9450ee306a16176d67b088` both have tree
+  `4237f039202ef5d74b4d32a3316d6e96af8e28fe`.
+- [First PR run 47269526726](https://github.com/evangelistalab/vibemol/actions/runs/47269526726)
+  passed 39/0/39 with an empty accepted set, the 115/26 Edit API matrix,
+  both exporters, the embed and Step 3b completion records, and 68 Forte2
+  cases. It passed 102 captures twice with an exact repeat, eight identity
+  contexts with all minima, all 33 construction stages, units, WebKit, and
+  118 widget tests. [Published Psi4 compatibility](https://github.com/evangelistalab/vibemol/actions/runs/47269526726/job/144828427646)
+  passed all eight tests with conda-forge Psi4 1.11.
+- [Pages run 47272465852](https://github.com/evangelistalab/vibemol/actions/runs/47272465852)
+  deployed the merge. Annotated tag object `0b6247a38f2008a3f7786382e076092f6b40a385` points to it.
+  The post-merge [main run 47272467294](https://github.com/evangelistalab/vibemol/actions/runs/47272467294)
+  is monitored separately. The tested PR tree supplies release acceptance.
+- The live index, bootstrap, application, and both readers matched the
+  merge byte-for-byte. The embed returned 0.10.22 and command version 1
+  for ready and app.info. Native drops of the two Psi4 water files
+  agreed within 2.14e-11 across 24 orbitals and 200 sample points per
+  orbital. Their 640 × 460 PNGs were identical and non-blank.
+- The version projection changed exactly 204 leaves in 102 captures.
+  Molden and results readers now normalize contractions, preserving the
+  exact coefficients of already-normalized fixtures. The capture inputs
+  contain no Molden basis.
+  [Molden conformance](docs/maintenance/psi4-molden-conformance.md) ·
+  [Release notes](docs/releases/v0.10.22.md)
+- JupyterLab Run All produced three non-blank 640 × 460 gallery images
+  with Psi4 1.11, widget 0.7.0 and live VibeMol 0.10.21. The strongest
+  transition was S0→S6 at 0.42492083 Eh with oscillator strength
+  0.48671278. The C=O stretch was mode 4 at 1832.68 cm⁻¹.
+  [Formaldehyde tutorial](python/examples/psi4_formaldehyde.ipynb)
+
 ## 0.10.20 release — 2026-12-03
 
 - **VibeMol 0.10.20** and **vibemol-widget 0.5.0** shipped in
