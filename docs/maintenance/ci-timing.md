@@ -177,8 +177,18 @@ room for the eight jobs that can overlap the matrix. These are checks and
 unit tests, the shared assertion probe, two compatibility checks, two
 characterization workers, WebKit and the Python widget. The plan resolver
 finishes before the browser matrix starts. Each gate starts after its
-workers finish. Concurrent runs elsewhere in the organization share this
-limit. [GitHub Actions limits](https://docs.github.com/en/actions/reference/limits#job-concurrency-limits-for-github-hosted-runners)
+workers finish. The refreshed 11-shard plan peaks at **19 of 20** concurrent
+jobs. A second overlapping job from elsewhere in the organization can start
+queueing work. Measure that delay as part of the 15-minute target.
+[GitHub Actions limits](https://docs.github.com/en/actions/reference/limits#job-concurrency-limits-for-github-hosted-runners)
+
+
+CI groups PR runs by pull request number and cancels superseded in-progress
+PR runs. Pushes to main and timing dispatches use the ref as their group and
+keep in-progress runs. GitHub's default group queue can replace an older
+pending run, including on main. Dispatch the measurements one at a time
+to avoid competing for runners or replacing a pending timing run.
+[GitHub Actions concurrency](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency)
 
 ## Candidate layout
 
