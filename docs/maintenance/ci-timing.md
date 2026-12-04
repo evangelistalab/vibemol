@@ -337,3 +337,35 @@ artifacts. The queue and run columns refer to each containing shard.
 | orbitals-and-scenes | balanced-5 | 0:03 | 15:19 | 594.83 s |
 | commands-and-embed | balanced-7 | 0:03 | 12:04 | 185.49 s |
 | edit-matrices | balanced-9 | 0:02 | 13:50 | 56.34 s |
+
+## Accepted candidate and timing target
+
+All three runs on `0979cfac` passed the full conjunction on attempt 1
+against tree `ce25d748198889582b1d60ed8ea2b99641e8bbd5`.
+
+| Run | Trigger to last required check | Smoke collection |
+| --- | ---: | ---: |
+| [Acceptance 47370414128](https://github.com/evangelistalab/vibemol/actions/runs/47370414128) | 30:09 | 11:44 |
+| [Timing 1 47376066403](https://github.com/evangelistalab/vibemol/actions/runs/47376066403) | 29:32 | 11:27 |
+| [Timing 2 47381590503](https://github.com/evangelistalab/vibemol/actions/runs/47381590503) | 19:53 | 12:40 |
+| Median | 29:32 | 11:44 |
+
+The end-to-end median improved by **3:51** from 33:23. The **15-minute
+target remains open**. The Smoke median met its 12:00 target. Francesco
+approved merging #130 with the tested tree while the timing target
+remains open.
+
+The acceptance run's critical shard was
+[Browser suites (balanced-3)](https://github.com/evangelistalab/vibemol/actions/runs/47370414128/job/145171715251).
+It queued for 0:03 and ran for 25:18, with a 24:23 collection step.
+Calculations took 1,136.61 s and Floating Panels took 325.59 s.
+Calculations ran its five browser sections and the Forte2 export matrix
+with 68 cases. The artifact records the suite duration as one subtotal.
+The aggregate gate then queued for 3:36.
+
+Timing 1's `balanced-4` was queued from 11:28:42 to 11:38:47 ET. The
+[Forte2 conda-nightly run 47373568748](https://github.com/evangelistalab/forte2/actions/runs/47373568748)
+overlapped the entire interval, with 13 jobs active for at least part
+of it. The two workflows reached a combined peak of 20 running jobs
+during the queue window. The overlap was verified from Actions job
+timestamps across 67 visible organization repositories.
