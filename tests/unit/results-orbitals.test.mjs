@@ -98,29 +98,43 @@ function compareNative(points, samples, reference, moIndex) {
   return { ...worst, maxError };
 }
 
+function readReference(stem, document) {
+  const reference = JSON.parse(readFileSync(new URL(`results/${stem}.amplitudes.json`, fixtures)));
+  assert.equal(createHash('sha256').update(document).digest('hex'), reference.resultsSha256);
+  return reference;
+}
+
 test('Cyclopropene results and Molden agree at 200 points for every orbital', () => {
-  const doc = JSON.parse(source('cyclopropene_sa2cas43'));
+  const stem = 'cyclopropene_sa2cas43';
+  const input = source(stem);
+  const doc = JSON.parse(input);
   const actual = results(doc);
   const expected = parseMolden(readFileSync(new URL('../../python/tests/data/cyclopropene_sa2cas43.molden', import.meta.url), 'utf8'));
   assert.equal(actual.molden.basisCount, expected.molden.basisCount);
   assert.equal(actual.molden.moCount, expected.molden.moCount);
   const points = fixedPoints();
+  const native = readReference(stem, input);
+  assert.deepEqual(native.pointsBohr, points);
+  assert.equal(native.valuesByOrbital.length, actual.molden.moCount);
   const tolerance = 1e-7;
   const metadataTolerance = 1e-9;
   // Molden stores occupations rather than explicit orbital spaces. The
   // Orbitals table supplies the Core/Active/Virtual classification for this fixture.
   const expectedSpaces = Array.from(orbitalRows({ vol: expected }), row => row.orbitalClass);
   assert.deepEqual(doc.orbitals.sets.flatMap(set => set.spaces), expectedSpaces);
-  const maxima = { energy: 0, occupation: 0, amplitude: 0 };
+  const maxima = { energy: 0, occupation: 0, amplitude: 0, nativeRatio: 0, nativeError: 0 };
   const failures = [];
   for (let moIndex = 0; moIndex < actual.molden.moCount; moIndex++) {
     const samples = points.map(point => evaluate(actual, point, moIndex));
     const reference = points.map(point => evaluate(expected, point, moIndex));
     const sign = samples.reduce((sum, value, i) => sum + value * reference[i], 0) < 0 ? -1 : 1;
     const receipt = comparison(points, samples, reference, { moIndex, tolerance, sign });
+    receipt.native = compareNative(points, samples, native, moIndex);
     const actualMo = actual.molden.mos[moIndex];
     const expectedMo = expected.molden.mos[moIndex];
     maxima.amplitude = Math.max(maxima.amplitude, receipt.maxError);
+    maxima.nativeRatio = Math.max(maxima.nativeRatio, receipt.native.ratio);
+    maxima.nativeError = Math.max(maxima.nativeError, receipt.native.maxError);
     for (const key of ['energy', 'occupation']) {
       const difference = Math.abs(actualMo[key] - expectedMo[key]);
       maxima[key] = Math.max(maxima[key], difference);
@@ -132,53 +146,49 @@ test('Cyclopropene results and Molden agree at 200 points for every orbital', ()
       (receipt.metadataDifferences ||= {}).symmetry = { actual: actualMo.symmetry, expected: expectedMo.symmetry };
     }
     console.log('[results-cyclopropene-mo] ' + JSON.stringify(receipt));
-    if (receipt.maxError > tolerance || receipt.metadataDifferences) failures.push(receipt);
+    if (receipt.maxError > tolerance || receipt.native.ratio > 1 || receipt.metadataDifferences) failures.push(receipt);
   }
   console.log('[results-cyclopropene-maxima] ' + JSON.stringify(maxima));
   assert.deepEqual(failures, []);
 });
 
-function compareNeon(volume, points, indices, values, representation) {
-  assert.equal(points.length, 64);
-  assert.equal(indices.length, values.length);
+function compareNeon(volume, reference, label) {
+  const points = reference.pointsBohr;
+  assert.deepEqual(points, neonReference.points_bohr);
+  assert.equal(volume.molden.moCount, reference.valuesByOrbital.length);
+  assert.equal(reference.valuesByOrbital.length, reference.absoluteTermsByOrbital.length);
   const failures = [];
   let worst;
-  for (const [row, moIndex] of indices.entries()) {
-    const expected = values[row];
-    assert.equal(expected.length, points.length);
+  let maxError = 0;
+  for (let moIndex = 0; moIndex < volume.molden.moCount; moIndex++) {
     const actual = points.map(point => evaluate(volume, point, moIndex));
-    const tolerance = 2e-6 * Math.max(...expected.map(Math.abs));
-    const receipt = comparison(points, actual, expected, { moIndex, tolerance, sign: 1 });
-    if (!worst || receipt.maxError > worst.maxError) worst = receipt;
-    console.log('[results-neon-mo] ' + JSON.stringify({ representation, ...receipt }));
-    if (!(receipt.maxError <= tolerance)) failures.push(receipt);
+    const receipt = compareNative(points, actual, reference, moIndex);
+    if (!worst || receipt.ratio > worst.ratio) worst = receipt;
+    maxError = Math.max(maxError, receipt.maxError);
+    console.log('[results-neon-mo] ' + JSON.stringify({ label, ...receipt }));
+    if (receipt.ratio > 1) failures.push(receipt);
   }
-  console.log('[results-neon-worst] ' + JSON.stringify({ representation, orbitals: indices.length, ...worst }));
+  console.log('[results-neon-worst] ' + JSON.stringify({ label, orbitals: volume.molden.moCount, ...worst, maxError }));
   assert.deepEqual(failures, []);
 }
 
-test('Spherical neon results match the Forte2 evaluator at 64 points for every orbital', () => {
-  const known = JSON.parse(readFileSync(new URL('results/ne_sph_qz_forte2.amplitudes.json', fixtures), 'utf8'));
-  const input = source('ne_sph_qz_forte2');
-  assert.equal(createHash('sha256').update(input).digest('hex'), known.resultsSha256);
-  assert.deepEqual(known.pointsBohr, neonReference.points_bohr);
-  const volume = results(JSON.parse(input));
-  const indices = Array.from({ length: volume.molden.moCount }, (_, index) => index);
-  compareNeon(volume, known.pointsBohr, indices, known.valuesByOrbital, 'spherical');
-});
-
-test('Cartesian neon results match the 64-point g reference', () => {
-  const { mos, values } = neonReference.cartesian;
-  const volume = results(JSON.parse(source('ne_cart_qz')));
-  compareNeon(volume, neonReference.points_bohr, mos, values, 'cartesian');
-});
+for (const [stem, label] of [
+  ['ne_sph_qz_forte2', 'Forte2 spherical'],
+  ['ne_cart_qz', 'PySCF Cartesian'],
+  ['ne_sph_qz_psi4', 'Psi4 spherical'],
+  ['ne_cart_qz_psi4', 'Psi4 Cartesian'],
+]) {
+  test(`${label} neon results match its native evaluator at 64 points for every orbital`, () => {
+    const document = source(stem);
+    compareNeon(results(JSON.parse(document)), readReference(stem, document), label);
+  });
+}
 
 test('Psi4 water Molden and results match the same wavefunction', () => {
   const stem = 'water_rhf_ccpvdz_psi4';
   const document = source(stem);
   const molden = readFileSync(new URL(`results/${stem}.molden`, fixtures));
-  const reference = JSON.parse(readFileSync(new URL(`results/${stem}.amplitudes.json`, fixtures)));
-  assert.equal(createHash('sha256').update(document).digest('hex'), reference.resultsSha256);
+  const reference = readReference(stem, document);
   assert.equal(createHash('sha256').update(molden).digest('hex'), reference.moldenSha256);
   const points = reference.pointsBohr;
   assert.deepEqual(points, fixedPoints());

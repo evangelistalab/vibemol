@@ -1,0 +1,11 @@
+{
+  "factor": 5140.487143921527,
+  "units": "cm^-1",
+  "provenance": {
+    "program": "Psi4",
+    "version": "1.11",
+    "implementation": "psi4.driver.qcdb.vib.harmonic_analysis",
+    "constants": "CODATA2014",
+    "qcelementalVersion": "0.51.4"
+  }
+}
