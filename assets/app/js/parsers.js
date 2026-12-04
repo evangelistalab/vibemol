@@ -1,3 +1,27 @@
+// Shared by the Molden and results readers. A classic-script lexical binding
+// keeps this implementation internal while preserving the ordered script load.
+const normalizeGaussianContraction = (primitives, angularMomentum, component = 0) => {
+  const valid = primitives.filter(primitive => primitive.exponent > 0);
+  const scale = valid.reduce((maximum, primitive) => Math.max(maximum, Math.abs(primitive.coefficients[component])), 0);
+  if (scale === 0) return;
+  const coefficients = valid.map(primitive => primitive.coefficients[component] / scale);
+  let normSquared = 0;
+  for (const [i, a] of valid.entries()) {
+    const coefficient = coefficients[i];
+    normSquared += coefficient * coefficient;
+    for (let j = 0; j < i; j++) {
+      const b = valid[j];
+      const ratio = Math.min(a.exponent, b.exponent) / Math.max(a.exponent, b.exponent);
+      const overlap = (2 * Math.sqrt(ratio) / (1 + ratio)) ** (angularMomentum + 1.5);
+      normSquared += 2 * coefficient * coefficients[j] * overlap;
+    }
+  }
+  const scaledNorm = Math.sqrt(normSquared);
+  if (scaledNorm > 0 && Math.abs(scale * scaledNorm - 1) > 1e-10) {
+    for (const [i, primitive] of valid.entries()) primitive.coefficients[component] = coefficients[i] / scaledNorm;
+  }
+};
+
 (function (global) {
 // Format-boundary validation deliberately needs no DOM or metadata loading.
 // Keep the catalog-domain census in atomic-identity.test.mjs in step with this
@@ -615,6 +639,12 @@ function parseMoldenGtoSection(section, angularFlags) {
         }
         primitives.push({ exponent, coefficients: [coeff] });
       }
+    }
+    if (shellLabel === 'sp') {
+      normalizeGaussianContraction(primitives, 0);
+      normalizeGaussianContraction(primitives, 1, 1);
+    } else {
+      normalizeGaussianContraction(primitives, 'spdfg'.indexOf(shellLabel));
     }
     currentBlock.shells.push({
       label: shellLabel,

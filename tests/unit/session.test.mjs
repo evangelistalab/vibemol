@@ -6,7 +6,7 @@ import { loadGlobalModules, evaluateInContext } from './load-global-module.mjs';
 function setup() {
   const ctx = loadGlobalModules(['assets/app/js/appearance-model.js', 'assets/app/js/appearance-looks.js',
     'assets/app/js/scene-graph.js', 'assets/app/js/scene-sources.js',
-    'assets/app/js/structure.js', 'assets/app/js/results-format.js', 'assets/app/js/session-format.js', 'assets/app/js/measurements.js', 'assets/app/js/forte2-format.js','assets/app/js/calculations-model.js', 'assets/app/js/session.js'], { globals: { btoa, atob, structuredClone } });
+    'assets/app/js/structure.js', 'assets/app/js/parsers.js', 'assets/app/js/results-format.js', 'assets/app/js/session-format.js', 'assets/app/js/measurements.js', 'assets/app/js/forte2-format.js','assets/app/js/calculations-model.js', 'assets/app/js/session.js'], { globals: { btoa, atob, structuredClone } });
   const fixture = evaluateInContext(ctx, `(() => {
     const graph = VibeMolSceneGraph.createSceneGraphController();
     const sources = VibeMolSceneSources.createSceneSources({ graph, hasGrid: v => !!v.data.length,

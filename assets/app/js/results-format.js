@@ -255,6 +255,7 @@
         primitiveCount: exponents.length,
         primitives: exponents.map((exponent, i) => ({ exponent, coefficients: [coefficients[i]] })),
       };
+      normalizeGaussianContraction(shell.primitives, l);
       if (l >= 2 && representation !== angularFlags[label]) shell.angularRepresentation = representation;
       if (!grouped.has(atom)) grouped.set(atom, []);
       grouped.get(atom).push({ shell, indices });

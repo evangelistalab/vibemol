@@ -3,14 +3,14 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
-import { loadGlobalModule } from './load-global-module.mjs';
+import { loadGlobalModule, loadGlobalModules } from './load-global-module.mjs';
 
 const fixtures = new URL('../fixtures/', import.meta.url);
 const app = readFileSync(new URL('../../assets/app/js/app.js', import.meta.url), 'utf8');
-const { parseMolden } = loadGlobalModule('assets/app/js/parsers.js', {
-  globals: { ATOM_SYMBOL_TO_Z: { H: 1, C: 6, NE: 10 } },
-}).VibeMolParsers;
-const { toRecords } = loadGlobalModule('assets/app/js/results-format.js', { globals: { structuredClone } }).VibeMolResultsFormat;
+const { VibeMolParsers: { parseMolden }, VibeMolResultsFormat: { toRecords } } = loadGlobalModules(
+  ['assets/app/js/parsers.js', 'assets/app/js/results-format.js'],
+  { globals: { structuredClone, ATOM_SYMBOL_TO_Z: { H: 1, C: 6, O: 8, NE: 10 } } },
+);
 
 const { formatOrbitalSpinGlyph } = loadGlobalModule('src/components/VmListPopover.js').VibeMolListPopover;
 
@@ -37,7 +37,9 @@ function results(doc) {
 }
 
 function evaluate(volume, point, index) {
-  const data = new Float32Array(1);
+  // Keep the readers' float32 MO coefficients. Accumulate the sample in float64
+  // to isolate their storage error from the separate rounding of rendered grids.
+  const data = new Float64Array(1);
   const { molden } = volume;
   const coefficients = molden.mos[index].coefficients;
   let offset = 0;
@@ -73,6 +75,27 @@ function comparison(points, actual, expected, { moIndex, tolerance, sign }) {
     moIndex, sign, tolerance, maxError: errors[worst],
     point: points[worst], actual: actual[worst], expected: expected[worst],
   };
+}
+
+function compareNative(points, samples, reference, moIndex) {
+  const expected = reference.valuesByOrbital[moIndex];
+  const absoluteTerms = reference.absoluteTermsByOrbital[moIndex];
+  assert.equal(samples.length, expected.length);
+  assert.equal(samples.length, absoluteTerms.length);
+  let worst = { ratio: -1 }, maxError = 0;
+  for (const [index, actual] of samples.entries()) {
+    const sumAbs = absoluteTerms[index];
+    assert.ok(Number.isFinite(sumAbs) && sumAbs >= 0, { moIndex, index, sumAbs });
+    const bound = 2**-23 * sumAbs + 1e-12;
+    const error = Math.abs(actual - expected[index]);
+    const ratio = error / bound;
+    assert.ok(Number.isFinite(ratio), { moIndex, index, actual, expected: expected[index], bound });
+    if (ratio > worst.ratio) {
+      worst = { moIndex, point: points[index], actual, expected: expected[index], sumAbs, error, bound, ratio };
+    }
+    maxError = Math.max(maxError, error);
+  }
+  return { ...worst, maxError };
 }
 
 test('Cyclopropene results and Molden agree at 200 points for every orbital', () => {
@@ -148,4 +171,45 @@ test('Cartesian neon results match the 64-point g reference', () => {
   const { mos, values } = neonReference.cartesian;
   const volume = results(JSON.parse(source('ne_cart_qz')));
   compareNeon(volume, neonReference.points_bohr, mos, values, 'cartesian');
+});
+
+test('Psi4 water Molden and results match the same wavefunction', () => {
+  const stem = 'water_rhf_ccpvdz_psi4';
+  const document = source(stem);
+  const molden = readFileSync(new URL(`results/${stem}.molden`, fixtures));
+  const reference = JSON.parse(readFileSync(new URL(`results/${stem}.amplitudes.json`, fixtures)));
+  assert.equal(createHash('sha256').update(document).digest('hex'), reference.resultsSha256);
+  assert.equal(createHash('sha256').update(molden).digest('hex'), reference.moldenSha256);
+  const points = reference.pointsBohr;
+  assert.deepEqual(points, fixedPoints());
+  const jsonVolume = results(JSON.parse(document));
+  const moldenVolume = parseMolden(molden.toString('utf8'));
+  assert.equal(jsonVolume.molden.basisCount, moldenVolume.molden.basisCount);
+  assert.equal(jsonVolume.molden.moCount, moldenVolume.molden.moCount);
+  assert.equal(jsonVolume.molden.moCount, reference.valuesByOrbital.length);
+  const maxima = { resultsRatio: 0, moldenRatio: 0, amplitude: 0, energy: 0, occupation: 0 };
+  const failures = [];
+  for (const [index, left] of jsonVolume.molden.mos.entries()) {
+    const right = moldenVolume.molden.mos[index];
+    const exactSamples = points.map(point => evaluate(jsonVolume, point, index));
+    const legacySamples = points.map(point => evaluate(moldenVolume, point, index));
+    const resultsReceipt = compareNative(points, exactSamples, reference, index);
+    const moldenReceipt = compareNative(points, legacySamples, reference, index);
+    const sign = exactSamples.reduce((sum, value, i) => sum + value * legacySamples[i], 0) < 0 ? -1 : 1;
+    const agreement = comparison(points, exactSamples, legacySamples, { moIndex: index, sign, tolerance: 1e-7 });
+    maxima.resultsRatio = Math.max(maxima.resultsRatio, resultsReceipt.ratio);
+    maxima.moldenRatio = Math.max(maxima.moldenRatio, moldenReceipt.ratio);
+    maxima.amplitude = Math.max(maxima.amplitude, agreement.maxError);
+    const energy = Math.abs(left.energy - right.energy);
+    const occupation = Math.abs(left.occupation - right.occupation);
+    maxima.energy = Math.max(maxima.energy, energy);
+    maxima.occupation = Math.max(maxima.occupation, occupation);
+    const symmetry = [left.symmetry, right.symmetry];
+    const receipt = { resultsReceipt, moldenReceipt, agreement, energy, occupation, symmetry };
+    console.log('[results-psi4-water] ' + JSON.stringify(receipt));
+    if (resultsReceipt.ratio > 1 || moldenReceipt.ratio > 1 || agreement.maxError > 1e-7 ||
+        energy > 1e-9 || occupation > 1e-9 || symmetry[0] !== symmetry[1]) failures.push(receipt);
+  }
+  console.log('[results-psi4-water-maxima] ' + JSON.stringify(maxima));
+  assert.deepEqual(failures, []);
 });

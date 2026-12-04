@@ -49,6 +49,11 @@ The `units` object has these values.
   A contraction uses the same shell coefficients for its normalized
   components. This is the convention of the app's Cartesian Molden d, f
   and g evaluator.
+- The results and Molden readers normalize each contracted function by
+  dividing its primitive coefficients by the contraction norm $N$, where
+  $N^2=\sum_{ij} c_i c_j (2\sqrt{\alpha_i\alpha_j}/(\alpha_i+\alpha_j))^{l+3/2}$.
+  The Molden reader treats the s and p parts of an sp shell separately.
+  Readers leave coefficients unchanged when $|N-1|\le 10^{-10}$.
 - `orbitals.sets` contains a restricted set or spin-separated `alpha` and
   `beta` sets. Each spin label occurs at most once. Each set has one
   coefficient row per molecular orbital, with one entry per basis function.
