@@ -272,6 +272,13 @@ def test_widget_version_matches_project_metadata():
 
 @pytest.mark.parametrize(("method", "args", "kwargs", "command", "expected"), [
     ("orbitals", (), {}, "orbitals.list", {}),
+    ("describe_results", (), {}, "results.describe", {}),
+    ("show_result", ("forces",), {"state": 0}, "results.show", {"quantity": "forces", "state": 0}),
+    ("show_result", ("transitionDipole",), {"transition": (0, 1)}, "results.show",
+     {"quantity": "transitionDipole", "from": 0, "to": 1}),
+    ("hide_result", ("dipole",), {"state": 0}, "results.hide", {"quantity": "dipole", "state": 0}),
+    ("hide_result", ("transitionDipole",), {"transition": (0, 1)}, "results.hide",
+     {"quantity": "transitionDipole", "from": 0, "to": 1}),
     ("list_vibrations", (), {}, "vibrations.list", {}),
     ("set_vibration", (), {"mode": 0, "amplitude": 0, "playing": False, "arrows": False}, "vibrations.set",
      {"mode": 0, "amplitude": 0, "playing": False, "arrows": False}),

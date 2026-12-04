@@ -375,19 +375,36 @@ def _results_orbitals(method, reference, correlated):
     return {"sets": sets}
 
 
+def _result_state_labels(multiplicities):
+    counters = {}
+    prefixes = {1: "S", 2: "D", 3: "T", 4: "Q"}
+    labels = []
+    for multiplicity in multiplicities:
+        ordinal = counters.get(multiplicity, 0)
+        counters[multiplicity] = ordinal + 1
+        labels.append(f"{prefixes.get(multiplicity, f'M{multiplicity}-')}{ordinal}")
+    return labels
+
+
 def _results_states(method, reference, correlated, roots, gradients, dipoles):
     import numpy as np
 
     if correlated:
         energies = np.atleast_1d(method.E_ci if hasattr(method, "E_ci") else method.E)
+        info = getattr(method, "ci_solver", method).sa_info
+        multiplicities = [int(info.states[state_index].multiplicity) for state_index, _ in info.absolute_root_map]
     else:
         energies = [reference.E]
+        # The collinear SCF reference specifies its spin through alpha and beta occupations.
+        multiplicities = [abs(int(reference.na) - int(reference.nb)) + 1]
+    labels = _result_state_labels(multiplicities)
     selections = list(range(len(energies))) if roots is None else [index(root) for root in roots]
     if len(set(selections)) != len(selections) or any(not 0 <= root < len(energies) for root in selections):
         raise ValueError(f"Expected distinct roots in the range 0–{len(energies) - 1}.")
     states = []
     for root in selections:
-        state = {"index": root, "label": f"Root {root}", "energy": float(energies[root])}
+        state = {"index": root, "label": labels[root], "energy": float(energies[root]),
+                 "multiplicity": multiplicities[root]}
         if gradients:
             state["gradient"] = (-forces(method, root=root) if correlated else -forces(reference)).tolist()
         if dipoles:
@@ -402,7 +419,7 @@ def _results_transitions(method, states):
     return [
         {"from": i, "to": j, "dipole": vector.tolist(), "oscillatorStrength": float(solver.oscillator_strengths[i, j])}
         for (i, j), vector in sorted(solver.transition_dipoles.items())
-        if i in indices and j in indices
+        if i != j and i in indices and j in indices
     ]
 
 
