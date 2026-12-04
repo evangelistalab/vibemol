@@ -144,7 +144,7 @@ For each recipe and theme, the table estimates seconds per capture from the inte
 | vibration/light | 5 | 1.70 / 2.09 | 1.42 / 2.72 | 1.87 / 2.74 |
 | vibration/dark | 5 | 1.85 / 2.18 | 1.42 / 2.80 | 1.98 / 2.92 |
 
-## Smoke stopping condition
+## Baseline Smoke timing
 
 | PR | Dedicated Smoke job (s) | Shared assertion probe (s) | Suite collection step (s) | Smoke subprocess (s) | Push to Smoke completion |
 | --- | --- | --- | --- | --- | --- |
@@ -153,10 +153,120 @@ For each recipe and theme, the table estimates seconds per capture from the inte
 | [#129](https://github.com/evangelistalab/vibemol/actions/runs/47269526726/job/144828427725) | 976 | 5 | 927 | 926.33 | 16:59 |
 | Median | 783 | 7 | 712 | 712.45 | 13:32 |
 
-**Stop at the dedicated Smoke job.** Its 783 s median exceeds the 780 s per-job limit. The median collection step fits the 720 s step limit. In the latest run alone, the `smoke.py` subprocess took 926.33 s (15:26.33). That observation exceeds the full 15-minute target before setup, queueing, or the aggregate gate. Redistributing other suites and sharding characterization cannot shorten the Smoke subprocess. The brief keeps Smoke indivisible.
+The baseline median collection step was **11:52**. Moving the separately
+timed probe to its own required job leaves the Smoke subprocess unchanged.
+The median standalone Smoke collection step across the three candidate runs
+must be at most **12:00**.
 
-Subtracting the independently timed shared assertion probe gives a hypothetical Smoke job median of 776 s. This arithmetic shows how close the current job is to the median limit. The latest subprocess observation remains 926.33 s.
+## Queueing and runner capacity
 
-The current [timings file](../../tests/baselines/browser-suite-timings.json) identifies October run [38763532071](https://github.com/evangelistalab/vibemol/actions/runs/38763532071). Refreshing the shard assignments alone would still leave Premerge with a 1523.39 s median. Looks Presets and Edit Tool also exceed the 720 s step budget on median suite time. The slower characterization worker took 649 s, 843 s, and 781 s across the three workflows. The measured Smoke setup was 40–69 s, below the brief's 90 s threshold for considering extra setup caches.
+| PR | Push to critical shard creation | Critical shard queue | Critical shard run | Handoff to gate creation | Gate queue | Gate run | Push to gate |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| #127 | 0:25 | 0:03 | 32:28 | 0:01 | 0:03 | 0:23 | 33:23 |
+| #128 | 0:41 | 0:03 | 32:42 | 0:00 | 0:03 | 0:20 | 33:49 |
+| #129 | 0:40 | 0:03 | 22:51 | 0:00 | 0:04 | 0:28 | 24:06 |
 
-This branch records measurements only. No workflow changes, acceptance run, timing dispatch, or merge followed the stop.
+The first interval includes the push-to-PR delay and matrix creation. All
+intervals are included in the 15-minute target. Job creation/start/finish
+times show that runner execution dominated all three baselines.
+
+The organization uses GitHub Free. Its published limit is 20 simultaneous
+standard hosted jobs across the organization. CI resolves its browser
+matrix from the checked-in plan and caps it at 12 browser shards to leave
+room for the eight jobs that can overlap the matrix. These are checks and
+unit tests, the shared assertion probe, two compatibility checks, two
+characterization workers, WebKit and the Python widget. The plan resolver
+finishes before the browser matrix starts. Each gate starts after its
+workers finish. Concurrent runs elsewhere in the organization share this
+limit. [GitHub Actions limits](https://docs.github.com/en/actions/reference/limits#job-concurrency-limits-for-github-hosted-runners)
+
+## Candidate layout
+
+The browser join warns if a shard exceeds its plan by more than 25%.
+Refresh with `python tools/ci/refresh_shard_plan.py --runs <green-run-ids>`
+using first-attempt accepted runs. The tool sorts durations largest first
+and breaks ties by entry point. Mixed history can use a local profile
+to estimate new parts from an older whole-suite median until green
+artifacts supply direct part measurements.
+
+Smoke gets its own browser shard. The existing real-browser assertion probe
+runs from the same checkout in a separate job and uploads its own evidence.
+The browser gate requires that job to pass. The probe uses the same script,
+inputs and Playwright configuration as before.
+
+The baseline suite subprocess totals were 164:09, 160:59 and 158:54 of
+browser work. With a 12-shard budget and a 13-minute job budget, 156 minutes
+of browser runner time are available before setup. The refreshed plan
+therefore uses historical durations to guide assignment. They remain
+estimates for the candidate, whose measured time decides acceptance.
+Looks Presets (15:38 median) and Edit Tool (13:25) are the longest remaining
+whole suites after splitting Premerge. The slower characterization
+worker's test step was 10:49, 14:03 and 13:01 across the baselines.
+Characterization keeps its two independent complete workers in this
+candidate. Browser setup in the baseline ranged from 39 to 74 seconds.
+
+## Local Premerge proof
+
+The full initial profile completed all 22 sections. The load guard marked
+that profile contended at 10.27 on 10 logical cores. It suggested four
+groups of fresh-context sections. Each group subsequently passed in its own
+software-rendered browser subprocess, run alone with the stock suite setup.
+That run peaked at 13.56. Its successful outcomes prove isolation and
+checkpoint coverage. The figures below retain the contended profile as
+diagnostic context.
+
+The hardware WebGL profile ran one part at a time on the same machine and
+peaked at 6.26 on 10 logical cores. Its part subprocess times guide
+the initial proportional estimates. CI timings will replace these
+estimates as soon as there are direct part measurements.
+
+| Part | Sections | Software-rendered proof | Hardware profile wall time |
+| --- | ---: | --- | ---: |
+| structure-and-imports | 12 | Passed | 14.39 s |
+| orbitals-and-scenes | 6 | Passed | 18.38 s |
+| commands-and-embed | 2 | Passed | 11.77 s |
+| edit-matrices | 2 | Passed | 6.69 s |
+
+The join reread each raw log and counted the original checkpoints exactly.
+
+| Checkpoint | Count |
+| --- | ---: |
+| `edit-api` | 115 |
+| `edit-api-rejection` | 26 |
+| `edit-api-catalog-site` | 7 |
+| `atomic-identity-rejection` | 24 |
+| `edit-testing-case` | 84 |
+| `commands-completion` | 1 |
+| `step3b-command-completion` | 1 |
+| `embed-bridge-completion` | 1 |
+| `first-molden-surface-camera` | 4 |
+
+All 22 section functions match their source SHA-256 hashes at `48b7bef6`.
+Each part completed from a clean subprocess. No cross-part state was
+required. The command sequence and its contexts stay inside the existing
+command section. The two Edit matrices retain their own browser setup.
+
+| Part | Section | Full profile (contended) | Isolated hardware profile |
+| --- | --- | ---: | ---: |
+| structure-and-imports | `atomic_identity` | 7.65 s | 0.61 s |
+| structure-and-imports | `scene_creation` | 18.13 s | 2.42 s |
+| structure-and-imports | `molecule_styles` | 14.41 s | 1.19 s |
+| structure-and-imports | `orbital_reference_presets` | 15.63 s | 1.24 s |
+| structure-and-imports | `imports` | 5.70 s | 0.54 s |
+| structure-and-imports | `psi4_frequencies` | 3.48 s | 0.65 s |
+| structure-and-imports | `cfour_frequencies` | 3.76 s | 0.60 s |
+| structure-and-imports | `xyz_units` | 10.78 s | 3.06 s |
+| structure-and-imports | `clipboard_roundtrip` | 8.34 s | 1.17 s |
+| structure-and-imports | `clipboard_edit_selection` | 10.88 s | 1.09 s |
+| structure-and-imports | `persistence` | 7.69 s | 0.69 s |
+| structure-and-imports | `batch_export` | 7.67 s | 0.65 s |
+| orbitals-and-scenes | `orbital_group_appearance` | 38.65 s | 2.87 s |
+| orbitals-and-scenes | `molden_group_appearance` | 28.01 s | 2.06 s |
+| orbitals-and-scenes | `molden_browsing` | 145.41 s | 10.15 s |
+| orbitals-and-scenes | `molden_fractional_occupations` | 4.23 s | 0.52 s |
+| orbitals-and-scenes | `arithmetic` | 23.64 s | 1.25 s |
+| orbitals-and-scenes | `synchronized_trajectories` | 4.91 s | 1.03 s |
+| commands-and-embed | `run_commands` | 136.80 s | 9.56 s |
+| commands-and-embed | `run_embed_bridge` | 8.78 s | 1.72 s |
+| edit-matrices | `edit_api_matrix` | 24.70 s | 3.02 s |
+| edit-matrices | `edit_testing_matrix` | 28.69 s | 3.52 s |

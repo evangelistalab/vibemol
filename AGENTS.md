@@ -147,6 +147,7 @@
 - If the load guard holds a local browser run for more than 5 minutes, skip
   the local browser tier, record the load in the PR body, and use the first
   CI run as the gate. Tier 1 is still required.
+- Refresh the browser shard plan with `tools/ci/refresh_shard_plan.py` when the browser join reports a shard more than 25% over its planned time.
 - **Tier 3 — acceptance.** Require the complete CI conjunction on the
   candidate's first run. Only Tier 3 supplies acceptance evidence.
 - **Forte2 compatibility.** The PR gate requires `forte2-compat` for changes

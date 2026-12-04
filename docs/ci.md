@@ -1,18 +1,25 @@
 # CI execution and evidence
 
-Checks/unit, eleven Chromium suite shards, two characterization workers and the WebKit Properties check start independently. Neither matrix cancels siblings when a worker fails. Chromium jobs install only Chromium; the WebKit job installs only WebKit. The binary cache key includes the installed Playwright package version, OS, architecture and browser. Each job still runs `playwright install --with-deps` so Linux system dependencies are present on cache hits, as required by the [Playwright CI guidance](https://playwright.dev/python/docs/ci).
+Checks and units, the shared Chromium assertion probe, two characterization
+workers and WebKit can start independently. The browser matrix starts after a
+short job resolves `tests/baselines/browser-shards.json`. Chromium jobs
+install Chromium and the WebKit job installs WebKit. The binary cache key
+includes the installed Playwright package version, OS, architecture and
+browser. Each job runs `playwright install --with-deps` to install Linux
+system dependencies. [Playwright CI guidance](https://playwright.dev/python/docs/ci)
 
-`browser_suite.py` measures each suite's subprocess wall time with `time.monotonic()`, including browser/server startup. It writes `wallTimeSeconds` per suite and for the batch; `seconds` remains a compatibility alias. The committed scheduling measurements in `tests/baselines/browser-suite-timings.json` came from run [38763532071](https://github.com/evangelistalab/vibemol/actions/runs/38763532071), attempt 1, with exact source and browser provenance. These are scheduling data, not acceptance evidence for a different candidate. That run's aggregate was 33/4/37 because of the separately recorded accessibility finding; the historical restored gate was34/3/37 after#21 was closed as test synchronization; the authorized#11/#45 repair later used35/2/37. Subsequent#52/#53 repairs brought the current gate to37/0/37 with an intentionally empty accepted set; the historical accessibility failure was never accepted.
+`browser_suite.py` measures subprocess wall time from startup to exit,
+including browser setup. A planned part runs in its own subprocess with
+its normal setup. The browser join reads the raw logs to verify each
+Premerge section and checkpoint count, then reports Premerge as one suite.
+The probe has its own artifact and the browser gate requires its success.
+Forte2 and Psi4 compatibility environments can use a same-day cache.
+Scheduled compatibility checks solve a fresh environment.
 
-| Slowest suite | Measured wall time |
-| --- | ---: |
-| looks.py | 1,917.99 s (31.97 min) |
-| calculations.py | 854.45 s (14.24 min) |
-| smoke.py | 734.96 s (12.25 min) |
-| premerge.py | 628.36 s (10.47 min) |
-| look_references.py | 397.01 s (6.62 min) |
-
-The serial workflow took **10,278 s (171.30 min)** including setup, two characterization runs and WebKit. Its browser batch took 8,270 s; serial characterization took 1,880 s. `browser-shards.json` isolates Smoke and Looks. The other 35 suites use longest-processing-time allocation to the least-loaded of three shards (ties by suite/shard name): 1,867.74, 1,874.67 and 1,874.50 seconds. The projected suite critical path is Looks at 31.97 minutes, before setup, artifact transport and joins. Actual before/after workflow wall time and the candidate run are recorded in the PR after CI; estimates are not presented as measurements.
+[CI timing and runner limits](maintenance/ci-timing.md) describes the
+scheduling measurements, the shard refresh tool and the queue-time
+accounting. A shard that runs more than 25% over its planned time produces a
+warning. Smoke remains an intact suite in its own shard.
 
 Workers run each assigned suite once and retain its actual nonzero exit code and raw log. Completing evidence collection does not certify the gate. `join_browser_shards.py` requires every planned shard and all 39 unique suites, verifies test hashes, recomputes each failure classification from raw logs and current workflow source, then checks exactly **39 passing /0 failing /39**. The accepted set is intentionally empty after#11/#45 and#52/#53 were repaired. Both exporter completion/activation records remain required by the policy check, including four fresh Save readbacks per site. Any failure, omission, duplication or different arithmetic blocks; the semantic matcher stays for attribution and negative controls, not as an allowance. [Diagnostic39129507791](https://github.com/evangelistalab/vibemol/actions/runs/39129507791) invalidated Edit320's fixed-sleep expectation: observable compact readiness and a presentation boundary now precede the unchanged overflow comparison and comparand log. #21 is closed as test synchronization; diagnostic results never supply merge acceptance.
 
@@ -22,12 +29,13 @@ Both joins require identical commit/tree, app/QA/golden/manifest hashes and CI r
 
 - `browser-suite-{shard}`: all raw suite artifacts, `browser-suite/browser-results.json` and `browser-suite/{suite}/run.log`.
 - `browser-results`: the independently joined result and raw logs in manifest order.
+- `shared-assertion-probe`: the standalone assertion probe's browser and wait diagnostics.
 - `characterize-{1,2}`: one full capture pass and its four identity contexts under `characterize/`.
 - `characterization-results`: both captures, combined eight-context identities and exact-repeat evidence.
 - `webkit-properties`: the independent WebKit interaction evidence (it may emit no artifact on success).
 - `construction-order`: Stage 5 checks/unit retains the inverse audit report and exact source/run identity. It uses pinned test-only Babel packages and full Git history; it checks app/module construction plus newly introduced parameters/locals inside existing wrappers and callbacks.
 
-For wall-time comparisons, use workflow creation to the latest job completion, and report queue/setup/artifact overhead as part of the observed result. Do not sum parallel job durations. Compare the critical path and cache-hit status separately. If Smoke becomes the measured critical path, propose a themed-file split for review before changing it.
+Report push to the last required check, including queue, setup and artifact overhead. For a timing dispatch use dispatch to the last required check. Compare the critical path and cache hits using the job and step timestamps.
 
 ## Notebook smoke evidence
 
@@ -35,7 +43,7 @@ The widget smoke waits for an idle JupyterLab kernel and a dialog-free notebook 
 
 ## Additional Stage 5 gates
 
-The eleven-job layout and both aggregate joins remain unchanged. The checks/unit job now requires the inverse construction-order audit in `tests/baselines/stage5/construction-order.json`; its separate artifact makes ten core artifacts, plus optional WebKit output. The self-test includes old-wrapper parameters and an early reading closure inside an existing callback. Unresolved early activation is a failed gate.
+The checks/unit job now requires the inverse construction-order audit in `tests/baselines/stage5/construction-order.json`; its separate artifact makes ten core artifacts, plus optional WebKit output. The self-test includes old-wrapper parameters and an early reading closure inside an existing callback. Unresolved early activation is a failed gate.
 
 Historical trajectory5a/vibration5b gates required an unchanged#11 failure signature. Those strict policy fixtures remain tested. The current post-release policy explicitly requires39/0/39, every suite passed, an intentionally empty accepted set, and both complete exporter records. The earlier35/2/37 two-workflow allowance belongs to the historical#11/#45 repair, not the current gate. The join independently recomputes the records from raw logs; `tools/check-refactor-run.py` checks both sites and all activation/fresh-Save fields. Historical strictness never substitutes for the newly authorized composition.
 
