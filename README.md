@@ -75,6 +75,22 @@ Compatibility notes:
 
 The [command registry](docs/api/commands.md) exposes `window.VibeMolCommands` for listing commands, inspecting parameter schemas and calling supported file, session, structure, preset, Edit, Calculations and forte2 operations.
 
+## Forte2 and Psi4 integrations
+
+With VibeMol 0.10.22 and vibemol-widget 0.7.0, both Python adapters turn completed calculations into [VibeMol results files](docs/formats/vibemol-results-v1.md). Load a `.vibemol.json` file in the notebook viewer or drop it into the browser. Both adapters export geometry, basis functions through g, and orbital energies, occupations, symmetries, and spin. The viewer displays orbital surfaces, forces, dipoles, and animated normal modes with displacement arrows when those data are available.
+
+| Capability | Forte2 (`vibemol.forte2`) | Psi4 (`vibemol.psi4`) |
+| --- | --- | --- |
+| Calculation inputs | Executed SCF, AVAS, and active-space calculations such as CASSCF. Supports real restricted and spin-separated orbitals, with active, core, virtual, and frozen spaces when available. | RHF, UHF, ROHF, and their DFT equivalents. For post-SCF calculations, pass the reference SCF wavefunction. Results v1 excludes ghost atoms. |
+| States and forces | State energies, multiplicities, and analytic gradients for supported methods, including individual CASSCF roots. | Ground-state energy and, when available, dipole and gradient. Pass a computed gradient explicitly or read it from the wavefunction. |
+| Excitations and dipoles | Neutral-state dipoles, transition dipoles, and oscillator strengths from active-space calculations run with `do_transition_dipole=True`. | TD-SCF/TDA excitation energies and length-gauge transition dipoles and oscillator strengths. Pass the explicit excitation list for triplet labels. Excited-state gradients and state dipoles are unavailable from TD-SCF. |
+| Vibrations | Builds a finite-difference Hessian from analytic gradients and derives harmonic frequencies and normal modes. | Imports harmonic frequencies, displacement modes, reduced masses, and IR intensities when available. A separate frequency wavefunction must use the same atoms and geometry. |
+| Python entry points | `results()`, `save()`, and helpers for showing orbitals, forces, dipoles, and vibrations. `orbitals_molden()` requires a Forte2 build with the Molden writer. | `results()`, `load()`, and `save()`. Display uses the shared `Viewer` methods. |
+
+The browser also prepares [Forte2 AVAS/CAS input](docs/forte2-interchange.md) in Calculations → Subspace. It opens Psi4-exported Molden orbitals and imports harmonic vibrations from Psi4 `.dat` and `.out` files.
+
+[Forte2 cyclopropene notebook](https://github.com/evangelistalab/vibemol/blob/v0.10.22/python/examples/forte2_cyclopropene.ipynb) · [Psi4 formaldehyde notebook](https://github.com/evangelistalab/vibemol/blob/v0.10.22/python/examples/psi4_formaldehyde.ipynb) · [Notebook widget guide](python/README.md)
+
 ## Python API Prototype
 See `api/README.md` for full usage.
 
