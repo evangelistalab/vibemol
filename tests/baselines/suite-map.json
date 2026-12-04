@@ -330,6 +330,9 @@
   "tests/e2e/browser_lifetime.py": [
     "tests/e2e/floating_panels.py"
   ],
+  "tests/e2e/browser_parts.py": [
+    "*"
+  ],
   "tests/e2e/browser_suite.py": [
     "*"
   ],
