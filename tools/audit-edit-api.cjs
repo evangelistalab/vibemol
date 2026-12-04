@@ -107,6 +107,8 @@ const privateProductChanges = [
       'refreshProductVectorDisplay','setProductVectorVisibility','createVectorProductApi',
       'applyVibrationPanelSettings','readVibrationCommandValue','listProductVibrations',
       'validateVibrationCommand','setProductVibration','describeProductResults',
+      'requireProductResultsRecord','readProductResults','resolveResultVector',
+      'changeProductResult','showProductResult','hideProductResult',
 ];
 
 function applyLegacyStatementMoves(legacy, current, moves, productChanges, hash) {
@@ -229,7 +231,7 @@ function additiveApp(source, baseline, testingChanges={}, productChanges={}, leg
   }
   if(n.type==='ExpressionStatement'&&n.expression.type==='AssignmentExpression'&&n.expression.left.type==='MemberExpression'
     &&n.expression.left.object.name==='window'&&n.expression.left.property.name==='VibeMolResults') {
-   assert.equal(source.slice(n.start,n.end),'window.VibeMolResults=Object.freeze({describe:describeProductResults,listVibrations:listProductVibrations,setVibration:setProductVibration});',
+   assert.equal(source.slice(n.start,n.end),'window.VibeMolResults=Object.freeze({describe:describeProductResults,listVibrations:listProductVibrations,setVibration:setProductVibration,show:showProductResult,hide:hideProductResult});',
     'Exact VibeMolResults exposure');
    resultsExposures++;
    continue;

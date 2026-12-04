@@ -404,6 +404,23 @@
       ],
       "recheck": [],
       "expectedStatus": "passed"
+    },
+    {
+      "label": "0.10.21 Results commands",
+      "before": "173342cb8a6bae08502ba23dc92a160f5dd8ca8b",
+      "worktree": ".",
+      "modules": [
+        "assets/app/js/results-model.js"
+      ],
+      "consumers": [
+        "assets/app/js/commands.js"
+      ],
+      "recheck": [
+        "describeProductResults",
+        "setProductAtomVectors",
+        "setProductFreeArrow"
+      ],
+      "expectedStatus": "passed"
     }
   ]
 }

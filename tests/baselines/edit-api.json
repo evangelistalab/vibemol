@@ -3110,8 +3110,8 @@
     },
     "setProductAtomVectors": {
       "before": null,
-      "after": "7647994597b325bfeb8e45cba13d68a10ec7fd43151aaebfc9d629991ef07d66",
-      "reason": "Represent vector visibility separately from vector data, and apply it through the shared command and rendering paths (0.10.19).",
+      "after": "0be37a37e6d8dceb3cc98c253e5d9537d45025d97db6d5cf207ff3743a77376b",
+      "reason": "Expose Results file vectors, whole-file scales and transition observables through shared vector commands (0.10.21).",
       "units": [
         {
           "file": "app.js",
@@ -3125,8 +3125,8 @@
     },
     "setProductFreeArrow": {
       "before": null,
-      "after": "8be41876c95d5ea9ed9f0e433a23aaf5ea7d361e32f0367803bca99f731bbbe8",
-      "reason": "Represent vector visibility separately from vector data, and apply it through the shared command and rendering paths (0.10.19).",
+      "after": "84f677eb3d0e7c0ecee01edc5ef5c7d0c34273e8080b3211fb878ceffc1d3874",
+      "reason": "Expose Results file vectors, whole-file scales and transition observables through shared vector commands (0.10.21).",
       "units": [
         {
           "file": "app.js",
@@ -3494,19 +3494,18 @@
     },
     "describeProductResults": {
       "before": null,
-      "after": "b21a077d1684756be76635fcc1622245534f743529b66c6cb79555f197db6830",
-      "reason": "Share the Vibrations panel actions with the playback commands and expose the loaded results metadata (0.10.20).",
+      "after": "b3db2982d9d8092989e77032d21ac4bbb61e13a75c93447d247d17a9c05b0cc7",
+      "reason": "Expose Results file vectors, whole-file scales and transition observables through shared vector commands (0.10.21).",
       "units": [
         {
           "file": "app.js",
           "name": "describeProductResults",
-          "count": 5,
+          "count": 4,
           "inputs": [
-            "currentIndex",
             "editApiCall",
-            "editApiFault",
-            "step3bRequest",
-            "volumes"
+            "readProductResults",
+            "requireProductResultsRecord",
+            "step3bRequest"
           ]
         }
       ]
@@ -3534,6 +3533,104 @@
       "after": "d20b309665ae81aa321138bbb05e5f64be49c5f761a9dd5b2c23a99bbb32d587",
       "reason": "Share the Vibrations panel actions with the playback commands and expose the loaded results metadata (0.10.20).",
       "units": []
+    },
+    "requireProductResultsRecord": {
+      "before": null,
+      "after": "bf3309b92acd74b2f95532cd89676000b51f2ee0a5e5668362ac2024c7702edd",
+      "reason": "Expose Results file vectors, whole-file scales and transition observables through shared vector commands (0.10.21).",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "requireProductResultsRecord",
+          "count": 3,
+          "inputs": [
+            "currentIndex",
+            "editApiFault",
+            "volumes"
+          ]
+        }
+      ]
+    },
+    "readProductResults": {
+      "before": null,
+      "after": "fd3afe8880ac7514c86090c8caa24497ba12b986e68fd74b51105851e12acdc5",
+      "reason": "Expose Results file vectors, whole-file scales and transition observables through shared vector commands (0.10.21).",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "readProductResults",
+          "count": 0,
+          "inputs": []
+        }
+      ]
+    },
+    "resolveResultVector": {
+      "before": null,
+      "after": "97c391e41971f711c6eed4c35fc1040b7ab2cf262c5d209d6eb3b95a8e15e138",
+      "reason": "Expose Results file vectors, whole-file scales and transition observables through shared vector commands (0.10.21).",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "resolveResultVector",
+          "count": 1,
+          "inputs": [
+            "editApiFault"
+          ]
+        }
+      ]
+    },
+    "changeProductResult": {
+      "before": null,
+      "after": "3ad9a660e23bbbfb8b429788bfaf9a7c4e39489dd4fbf2905830442680ea9331",
+      "reason": "Expose Results file vectors, whole-file scales and transition observables through shared vector commands (0.10.21).",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "changeProductResult",
+          "count": 9,
+          "inputs": [
+            "editApiCall",
+            "editApiFault",
+            "readProductResults",
+            "requireProductResultsRecord",
+            "resolveResultVector",
+            "setProductAtomVectors",
+            "setProductFreeArrow",
+            "setProductVectorVisibility",
+            "step3bRequest"
+          ]
+        }
+      ]
+    },
+    "showProductResult": {
+      "before": null,
+      "after": "c78f22e0599a41eb4beac6b931eb366b5e0fd44ccd3ac0ea2579f7f85154f14f",
+      "reason": "Expose Results file vectors, whole-file scales and transition observables through shared vector commands (0.10.21).",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "showProductResult",
+          "count": 1,
+          "inputs": [
+            "changeProductResult"
+          ]
+        }
+      ]
+    },
+    "hideProductResult": {
+      "before": null,
+      "after": "02efc57e5bd31d8f9a832e6bf0f4cf6ce7301fb922fcc4954badfbd93e61fffb",
+      "reason": "Expose Results file vectors, whole-file scales and transition observables through shared vector commands (0.10.21).",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "hideProductResult",
+          "count": 1,
+          "inputs": [
+            "changeProductResult"
+          ]
+        }
+      ]
     }
   },
   "placementChanges": {

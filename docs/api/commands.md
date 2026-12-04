@@ -82,6 +82,8 @@ A command’s reply never waits for the page to draw. By the time a command succ
 | `vibrations.list` | `VibeMolResults.listVibrations` | No |
 | `vibrations.set` | `VibeMolResults.setVibration` | Yes |
 | `results.describe` | `VibeMolResults.describe` | No |
+| `results.show` | `VibeMolResults.show` | Yes |
+| `results.hide` | `VibeMolResults.hide` | Yes |
 
 Enter Edit explicitly before changing atom selection. `edit.setSelection` accepts a documented selection predicate and gives the original resolver result to Edit inside the same call. See [Edit selection](edit-build-api.md) and [forte2 export](../forte2-interchange.md).
 
@@ -126,14 +128,37 @@ The 0.10.16 release records 19 named members across `VibeMolOrbitals`,
 `restore` method.
 
 `files.load` recognizes [VibeMol results](../formats/vibemol-results-v1.md) by
-content. If the document has unrecognized fields, the load receipt includes
-`warnings`.
+content. The load receipt includes `warnings` for unrecognized fields and
+ignored self-transitions from older widget exports.
 
 `results.describe` returns `{source, units, structure: {atomicNumbers},
-orbitalCount, modeCount, states, transitions}` for the active results file.
-States include energies and any stored dipoles. State gradients remain in the
-document and session. Counts are totals across spin sets and all vibrational
-modes. Without an active results file the command returns `not-available`.
+orbitalCount, modeCount, states, transitions, scales}` for the active results
+file. States retain their file labels, energies and any stored dipoles.
+Their `vectors` object lists available `forces` and `dipole` sets as
+`{name, exists, visible}`. Each transition includes
+`vectors.transitionDipole`, `excitationEnergyEv` and `wavelengthNm`. A
+zero-energy transition has a null wavelength. Energies and wavelengths use
+CODATA 2018 constants. State gradients remain in the document and session.
+Counts are totals across spin sets and all vibrational modes.
+
+`results.show({quantity, state})` and `results.hide({quantity, state})` accept
+`forces` or `dipole`. For `transitionDipole`, supply `from` and `to` in
+place of `state`. All three commands return the same description.
+They report `not-available` without an active Results file. State dipoles
+also return `not-available` for charged structures because they depend on the
+origin. Invalid quantities, state indices, unavailable data and conflicting
+vector names return `invalid-params` without changes.
+
+Forces use the negative gradient. State and transition dipole arrows are
+anchored at the center of mass. Transition arrows have two heads. Named sets
+use the state label, with default labels such as `Root 1` displayed as `S1`.
+The `scales` values are Å per source unit and use the entire file. The longest
+force, dipole and transition dipole in the file draw at 1, 1.5 and 2.4 Å,
+respectively. A quantity with only zero vectors uses a scale of 1.
+
+Showing a new set adds one **Vectors** Undo step. Showing an existing set or
+hiding one changes visibility without adding an Undo step. Hiding preserves the
+set. Loading a Results file leaves its vectors off until requested.
 
 `vibrations.list` returns `{modes, modeIndex, amplitude, speed, playing,
 showArrows, enabled}`. Each mode has `{index, label, frequencyCm1}`.

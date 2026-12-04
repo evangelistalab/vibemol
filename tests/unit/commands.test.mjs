@@ -231,13 +231,25 @@ test('results and vibration commands preserve readbacks and distinguish refused 
   const readback = { enabled: true, modeIndex: 1, playing: false, showArrows: true };
   const set = { mode: 1, arrows: true };
   const summary = { orbitalCount: 0, modeCount: 3 };
+  const forces = { quantity: 'forces', state: 1 };
+  const transition = { quantity: 'transitionDipole', from: 0, to: 1 };
+  const collision = { code: 'invalid-params', path: 'name', message: 'a different vector set already has this name' };
   const unavailable = { code: 'not-available', path: 'vibrations', message: 'No vibrational modes' };
   const { commands, calls } = fixture({
     'VibeMolResults.describe': () => success(summary),
+    'VibeMolResults.show': () => success(summary),
+    'VibeMolResults.hide': () => ({ ok: false, error: collision }),
     'VibeMolResults.listVibrations': () => ({ ok: false, error: unavailable }),
     'VibeMolResults.setVibration': () => success(readback),
   });
   assert.deepEqual(plain(await commands.run('results.describe')), success(summary));
+  assert.deepEqual(plain(await commands.run('results.show', forces)), success(summary));
+  assert.deepEqual(plain(await commands.run('results.hide', transition)), {
+    ok: false, error: { code: 'invalid-params', message: collision.message, details: collision },
+  });
+  for (const input of [{}, { quantity: 'energy' }, { quantity: 'forces', state: -1 }]) {
+    assert.equal((await commands.run('results.show', input)).error.code, 'invalid-params', JSON.stringify(input));
+  }
   assert.deepEqual(plain(await commands.run('vibrations.list')), {
     ok: false, error: { code: 'not-available', message: 'No vibrational modes', details: unavailable },
   });
@@ -247,6 +259,8 @@ test('results and vibration commands preserve readbacks and distinguish refused 
   }
   assert.deepEqual(plain(calls), [
     ['VibeMolResults.describe', [{}]],
+    ['VibeMolResults.show', [forces]],
+    ['VibeMolResults.hide', [transition]],
     ['VibeMolResults.listVibrations', [{}]],
     ['VibeMolResults.setVibration', [set]],
   ]);

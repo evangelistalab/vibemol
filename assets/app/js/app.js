@@ -34296,27 +34296,72 @@
     });
   }
 
+  function requireProductResultsRecord() {
+    const record = volumes[currentIndex];
+    if (!record?.vol?.results) {
+      editApiFault('not-available', 'results', null, 'VibeMol results', 'The active file does not contain VibeMol results.');
+    }
+    return record;
+  }
+
+  function readProductResults(vol) {
+    const { results } = vol;
+    return {
+      source: results.source,
+      units: results.units,
+      structure: { atomicNumbers: results.structure.atomicNumbers },
+      orbitalCount: vol.molden?.mos?.length ?? 0,
+      modeCount: vol.vibration?.modes?.length ?? 0,
+      ...window.VibeMolResultsModel.describe(results, window.VibeMolVectorsModel.describe(vol)),
+    };
+  }
+
   function describeProductResults(input = {}) {
     return editApiCall(() => {
       step3bRequest(input, []);
-      const vol = volumes[currentIndex]?.vol;
-      const results = vol?.results;
-      if (!results) editApiFault('not-available', 'results', null, 'VibeMol results', 'The active file does not contain VibeMol results.');
-      return { value: {
-        source: results.source,
-        units: results.units,
-        structure: { atomicNumbers: results.structure.atomicNumbers },
-        orbitalCount: vol.molden?.mos?.length ?? 0,
-        modeCount: vol.vibration?.modes?.length ?? 0,
-        states: (results.states ?? []).map(({ index, label, energy, multiplicity, dipole }) => ({
-          index, label, energy, ...(multiplicity === undefined ? {} : { multiplicity }), ...(dipole === undefined ? {} : { dipole }),
-        })),
-        transitions: results.transitions ?? [],
-      } };
+      return { value: readProductResults(requireProductResultsRecord().vol) };
     });
   }
 
-  window.VibeMolResults=Object.freeze({describe:describeProductResults,listVibrations:listProductVibrations,setVibration:setProductVibration});
+  function resolveResultVector(results, input) {
+    try {
+      return window.VibeMolResultsModel.resolve(results, input);
+    } catch (error) {
+      if (!error.field) throw error;
+      editApiFault(error.code, error.field, input[error.field], null, error.message);
+    }
+  }
+
+  function changeProductResult(input, visible) {
+    return editApiCall(() => {
+      step3bRequest(input, ['quantity', 'state', 'from', 'to']);
+      const record = requireProductResultsRecord();
+      const requested = resolveResultVector(record.vol.results, input);
+      const { sets, atomicNumbers } = window.VibeMolVectorsModel.describe(record.vol);
+      const existing = sets.find(set => set.name === requested.name);
+      if (existing && !window.VibeMolResultsModel.matches(requested, existing, atomicNumbers)) {
+        editApiFault('invalid-params', 'name', requested.name, null, 'a different vector set already has this name');
+      }
+      if (existing) {
+        const changed = setProductVectorVisibility({ names: [requested.name] }, visible, record);
+        if (!changed.ok) return changed;
+      } else if (visible) {
+        const created = requested.values ? setProductAtomVectors(requested, record) : setProductFreeArrow(requested, record);
+        if (!created.ok) return created;
+      }
+      return { value: readProductResults(record.vol) };
+    });
+  }
+
+  function showProductResult(input = {}) {
+    return changeProductResult(input, true);
+  }
+
+  function hideProductResult(input = {}) {
+    return changeProductResult(input, false);
+  }
+
+  window.VibeMolResults=Object.freeze({describe:describeProductResults,listVibrations:listProductVibrations,setVibration:setProductVibration,show:showProductResult,hide:hideProductResult});
 
   function vectorProductTarget(record = getFocusedScene()?.moleculeRecord) {
     const source = sceneSources.getSources().find(item => item.record === record);
@@ -34394,14 +34439,14 @@
     }
   }
 
-  function setProductAtomVectors(input = {}) {
+  function setProductAtomVectors(input = {}, record) {
     return changeProductVectors(input, ['name', 'color', 'values', 'scale', 'maxLength', 'atomicNumbers'],
-      (vol, request) => window.VibeMolVectorsModel.atomSetPlan(vol, request), true);
+      (vol, request) => window.VibeMolVectorsModel.atomSetPlan(vol, request), true, record);
   }
 
-  function setProductFreeArrow(input = {}) {
+  function setProductFreeArrow(input = {}, record) {
     return changeProductVectors(input, ['name', 'color', 'vector', 'scale', 'length', 'anchor', 'origin', 'heads'],
-      (vol, request) => window.VibeMolVectorsModel.arrowPlan(vol, request), true);
+      (vol, request) => window.VibeMolVectorsModel.arrowPlan(vol, request), true, record);
   }
 
   function removeProductVectors(input = {}, record) {
