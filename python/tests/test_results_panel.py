@@ -139,6 +139,37 @@ def test_legacy_widget_file_has_one_transition_in_the_panel(page, app_url):
     compare("the panel offers just one transition dipole", transitions.get_by_role("checkbox").count(), 1)
 
 
+@pytest.mark.parametrize("route", ["append", "drop"])
+def test_results_panel_undo_stops_at_load(page, app_url, route):
+    page.goto(app_url + "?appearanceStudy=1", wait_until="commit")
+    page.wait_for_function("() => window.VibeMolCommands && document.querySelector('#canvas')")
+    earlier = seed_history(page)
+    load_results_via(page, CYCLOPROPENE, route)
+    scene = session(page)
+    panel = open_results(page)
+    labels = ["S1 forces", "S0 forces", "S0 → S1 transition dipole"]
+    steps = [[]]
+    for label in labels:
+        control = panel.get_by_role("checkbox", name=label, exact=True)
+        control.check()
+        compare(f"{label} switch on", control.is_checked(), True)
+        steps.append(value(page, "vectors.list")["sets"])
+    compare("three newly created vector sets", [row["name"] for row in steps[-1]],
+            ["S1 forces", "S0 forces", "S0→S1 transition dipole"])
+    for step in reversed(steps[:-1]):
+        compare("undo label", history_key(page), "Undo: Vectors")
+        compare("vectors after undo", value(page, "vectors.list")["sets"], step)
+    compare("undo stops at the file load", history_key(page), "Nothing to undo.")
+    after_undo = session(page)
+    compare("all volumes at the file boundary", digest(after_undo["sources"]), digest(scene["sources"]))
+    compare("scientific data at the file boundary", digest(after_undo["buffers"]), digest(scene["buffers"]))
+    for step in steps[1:]:
+        compare("redo label", history_key(page, redo=True), "Redo: Vectors")
+        compare("vectors after redo", value(page, "vectors.list")["sets"], step)
+    compare("redo stops after the three vector steps", history_key(page, redo=True), "Nothing to redo.")
+    compare("previous scene's vector set after redo", digest(sources(page)[PREVIOUS_FILE]), digest(earlier))
+
+
 def compare_number(case, actual, expected, *, relative=1e-12):
     passed = numbers_close(actual, expected, rel_tol=relative, abs_tol=0)
     print("[results-panel] " + json.dumps({"case": case, "actual": actual, "expected": expected,
