@@ -280,3 +280,60 @@ command section. The two Edit matrices retain their own browser setup.
 | commands-and-embed | `run_embed_bridge` | 8.78 s | 1.72 s |
 | edit-matrices | `edit_api_matrix` | 24.70 s | 3.02 s |
 | edit-matrices | `edit_testing_matrix` | 28.69 s | 3.52 s |
+
+## First scheduling measurement
+
+[PR #130 run 47362180993](https://github.com/evangelistalab/vibemol/actions/runs/47362180993)
+tested head `5edc6143` on attempt 1. The push was acknowledged at 10:11:47 ET
+and the final required check finished at 10:33:39 ET, **21:52** later.
+The planned peak was 19 jobs and the recorded peak was 19.
+The browser gate passed 39/0/39 with an empty accepted set. Both
+characterization workers and the repeat gate passed. Two unit harness
+failures made the run fail acceptance. The completed job and suite timings
+remain a measurement of this scheduling layout.
+
+The final browser shard was `balanced-4`. It queued for 0:02 and ran for
+20:47, including a 20:00 collection step. Its three suite subprocesses
+were Look References (947.12 s), UX Review (206.35 s), and Build Bonds
+(45.90 s). The aggregate gate queued for 0:04 and ran for 0:20.
+Smoke’s collection step was **11:36**.
+
+Queue is job creation to job start. Run is job start to completion. Times
+are minutes and seconds. The push-to-finish column includes dependencies.
+
+| Job | Queue | Run | Push to finish | Result |
+| --- | ---: | ---: | ---: | --- |
+| checks-and-unit | 0:03 | 1:27 | 1:54 | failure |
+| Characterization (2) | 0:03 | 14:43 | 15:10 | success |
+| psi4-compat / Published Psi4 compatibility | 0:03 | 0:50 | 1:17 | success |
+| Characterization (1) | 0:03 | 9:41 | 10:08 | success |
+| WebKit Properties interactions | 0:03 | 1:56 | 2:23 | success |
+| Shared assertion contract | 0:03 | 1:09 | 1:36 | success |
+| Python notebook widget | 0:08 | 3:28 | 4:00 | success |
+| forte2-compat / Published Forte2 compatibility | 0:03 | 0:53 | 1:20 | success |
+| Resolve browser shard plan | 0:03 | 0:11 | 0:38 | success |
+| Browser suites (balanced-4) | 0:02 | 20:47 | 21:28 | success |
+| Browser suites (smoke) | 0:03 | 12:47 | 13:29 | success |
+| Browser suites (balanced-1) | 0:02 | 9:46 | 10:27 | success |
+| Browser suites (balanced-2) | 0:03 | 16:36 | 17:18 | success |
+| Browser suites (balanced-10) | 0:02 | 9:04 | 9:45 | success |
+| Browser suites (balanced-7) | 0:03 | 12:04 | 12:46 | success |
+| Browser suites (balanced-9) | 0:02 | 13:50 | 14:31 | success |
+| Browser suites (balanced-5) | 0:03 | 15:19 | 16:01 | success |
+| Browser suites (balanced-6) | 0:03 | 9:57 | 10:39 | success |
+| Browser suites (balanced-8) | 0:03 | 14:58 | 15:40 | success |
+| Browser suites (balanced-3) | 0:03 | 16:25 | 17:07 | success |
+| Exact characterization repeat and goldens | 0:03 | 0:33 | 15:46 | success |
+| Aggregate browser gate (39/0/39) | 0:04 | 0:20 | 21:52 | success |
+
+The standalone probe step took **0:08** within its
+1:09 job after 0:03 in the queue.
+The four Premerge measurements below come from the successful worker
+artifacts. The queue and run columns refer to each containing shard.
+
+| Premerge part | Shard | Shard queue | Shard run | Part subprocess |
+| --- | --- | ---: | ---: | ---: |
+| structure-and-imports | balanced-6 | 0:03 | 9:57 | 151.64 s |
+| orbitals-and-scenes | balanced-5 | 0:03 | 15:19 | 594.83 s |
+| commands-and-embed | balanced-7 | 0:03 | 12:04 | 185.49 s |
+| edit-matrices | balanced-9 | 0:02 | 13:50 | 56.34 s |
