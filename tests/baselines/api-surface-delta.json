@@ -1,31 +1,48 @@
 {
-  "schemaVersion": 2,
-  "baseCommit": "a103730122a748a55dc791fe85f92e9c52dc0f44",
-  "baselineGzipSha256": "5ca2789e8e02156698f48038eaf618cbd9f6b1f643f0dc5a35aad5ab405ef19e",
+  "schemaVersion": 4,
+  "baseCommit": "ebecd15df9f359f01f657929e4bf1073e24392e4",
+  "baselineGzipSha256": "c99fbf90cb259f22f0b0eacd0df8629d8211eb6f469a7c14a9c10f9756ee3805",
   "captures": 102,
   "delta": [
     {
-      "operation": "add-api-namespace",
-      "namespace": "VibeMolResults",
-      "members": [
-        "describe",
-        "listVibrations",
-        "setVibration"
-      ]
+      "operation": "replace-session-app-version",
+      "before": "0.10.20",
+      "after": "0.10.21"
     },
     {
-      "operation": "add-api-namespace",
-      "namespace": "VibeMolResultsFormat",
-      "members": [
-        "toRecords",
-        "validate"
-      ]
+      "operation": "add-dom-id",
+      "id": "resultsPanel"
+    },
+    {
+      "operation": "add-dom-id",
+      "id": "resultsPanelBtn"
+    },
+    {
+      "operation": "add-dom-id",
+      "id": "resultsPanelClose"
     },
     {
       "operation": "add-api-member",
-      "namespace": "VibeMolSessionFormat",
-      "member": "RESULTS_VERSION"
+      "namespace": "VibeMolResults",
+      "member": "hide"
+    },
+    {
+      "operation": "add-api-member",
+      "namespace": "VibeMolResults",
+      "member": "show"
+    },
+    {
+      "operation": "add-api-namespace",
+      "namespace": "VibeMolResultsModel",
+      "members": [
+        "chargedDipole",
+        "describe",
+        "hartreeEv",
+        "label",
+        "matches",
+        "resolve"
+      ]
     }
   ],
-  "authority": "Francesco authorized recording the API members added by the VibeMol 0.10.20 results format and commands."
+  "authority": "Francesco authorized the Results panel IDs, Results API additions, the frozen Results model namespace and 0.10.21 version changes for exact CI recording."
 }

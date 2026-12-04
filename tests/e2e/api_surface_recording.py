@@ -19,14 +19,29 @@ VIBRATION_RELEASE_DELTA = [
 ]
 
 
+RESULTS_RELEASE_DELTA = [
+    {'operation': 'replace-session-app-version', 'before': '0.10.20', 'after': '0.10.21'},
+    {'operation': 'add-dom-id', 'id': 'resultsPanel'},
+    {'operation': 'add-dom-id', 'id': 'resultsPanelBtn'},
+    {'operation': 'add-dom-id', 'id': 'resultsPanelClose'},
+    {'operation': 'add-api-member', 'namespace': 'VibeMolResults', 'member': 'hide'},
+    {'operation': 'add-api-member', 'namespace': 'VibeMolResults', 'member': 'show'},
+    {'operation': 'add-api-namespace', 'namespace': 'VibeMolResultsModel',
+     'members': ['chargedDipole', 'describe', 'hartreeEv', 'label', 'matches', 'resolve']},
+]
+
+
 def declaration(value):
     assert set(value) == {'schemaVersion', 'baseCommit', 'baselineGzipSha256', 'captures', 'delta', 'authority'}, value
-    assert type(value['schemaVersion']) is int and value['schemaVersion'] in (1, 2, 3) and type(value['captures']) is int and value['captures'] == 102, value
+    assert type(value['schemaVersion']) is int and value['schemaVersion'] in (1, 2, 3, 4) and type(value['captures']) is int and value['captures'] == 102, value
     assert re.fullmatch(r'[0-9a-f]{40}', value['baseCommit']), value
     assert re.fullmatch(r'[0-9a-f]{64}', value['baselineGzipSha256']), value
     assert isinstance(value['authority'], str) and value['authority'].strip(), value
     if value['schemaVersion'] == 3:
         assert exact_difference(VIBRATION_RELEASE_DELTA, value['delta']) is None, value
+        return value
+    if value['schemaVersion'] == 4:
+        assert exact_difference(RESULTS_RELEASE_DELTA, value['delta']) is None, value
         return value
     deltas = [value['delta']] if value['schemaVersion'] == 1 else value['delta']
     assert isinstance(deltas,list) and deltas, value
@@ -77,15 +92,19 @@ def exact_difference(expected, actual, path=()):
     return None
 
 
-def apply_vibration_release_delta(capture, name, spec):
-    version, checkbox = spec['delta']
+def apply_version_delta(capture, name, version):
     changes = []
     for path, session in [(['session'], capture['session']), (['session', 'preset'], capture['session']['preset'])]:
         assert session['appVersion'] == version['before'], (name, path, session['appVersion'], version['before'])
         session['appVersion'] = version['after']
         changes.append(dict(capture=name, path=[*path, 'appVersion'],
                             before=version['before'], after=version['after']))
+    return changes
 
+
+def apply_vibration_release_delta(capture, name, spec):
+    version, checkbox = spec['delta']
+    changes = apply_version_delta(capture, name, version)
     ids, controls = capture['dom']['ids'], capture['dom']['controls']
     assert ids == sorted(ids) and checkbox['id'] not in ids, (name, ids)
     ids.append(checkbox['id'])
@@ -99,6 +118,33 @@ def apply_vibration_release_delta(capture, name, spec):
     return changes
 
 
+def apply_results_release_delta(capture, name, spec):
+    version, *delta = spec['delta']
+    changes = apply_version_delta(capture, name, version)
+    ids = capture['dom']['ids']
+    assert ids == sorted(ids), (name, ids)
+    for change in delta:
+        if change['operation'] == 'add-dom-id':
+            identifier = change['id']
+            assert identifier not in ids, (name, identifier)
+            ids.append(identifier)
+            changes.append(dict(capture=name, path=['dom', 'ids'], addedId=identifier))
+        elif change['operation'] == 'add-api-namespace':
+            namespace = change['namespace']
+            assert namespace not in capture['api'], (name, namespace)
+            capture['api'][namespace] = change['members'].copy()
+            changes.append(dict(capture=name, path=['api', namespace], addedMembers=change['members']))
+        else:
+            namespace, member = change['namespace'], change['member']
+            members = capture['api'][namespace]
+            assert members == sorted(set(members)) and member not in members, (name, namespace, member, members)
+            members.append(member)
+            members.sort()
+            changes.append(dict(capture=name, path=['api', namespace], addedMember=member))
+    ids.sort()
+    return changes
+
+
 def expected_removal(previous, spec):
     """Build the exact comparison target without writing any baseline files."""
     spec=declaration(spec)
@@ -108,6 +154,11 @@ def expected_removal(previous, spec):
         for name, capture in expected.items():
             changes.extend(apply_vibration_release_delta(capture, name, spec))
         assert len(changes) == 408
+        return expected, changes
+    if spec['schemaVersion'] == 4:
+        for name, capture in expected.items():
+            changes.extend(apply_results_release_delta(capture, name, spec))
+        assert len(changes) == 816
         return expected, changes
     deltas=[spec['delta']] if spec['schemaVersion']==1 else spec['delta']
     for name,capture in expected.items():
@@ -141,11 +192,12 @@ def verify_captures(previous, actual, spec):
     report=dict(delta=spec['delta'],expectedRemovals=removal_count,actualRemovals=sum('removedMember' in c for c in changes),
                 expectedMemberAdditions=member_additions,actualMemberAdditions=sum('addedMember' in c for c in changes),expectedNamespaceAdditions=namespace_count,actualNamespaceAdditions=sum('addedMembers' in c for c in changes),
                 changes=changes,residualDifference=diff,zeroOtherChanges=diff is None)
-    if spec['schemaVersion'] == 3:
+    if spec['schemaVersion'] in (3, 4):
         report.update(versionChanges=sum('before' in change for change in changes),
                       domIdAdditions=sum('addedId' in change for change in changes),
                       domControlAdditions=sum('addedControl' in change for change in changes))
-        assert (report['versionChanges'], report['domIdAdditions'], report['domControlAdditions']) == (204, 102, 102)
+        expected_counts = (204, 102, 102) if spec['schemaVersion'] == 3 else (204, 306, 0)
+        assert (report['versionChanges'], report['domIdAdditions'], report['domControlAdditions']) == expected_counts
     print('[declared-api-delta] '+json.dumps(report,sort_keys=True),flush=True)
     assert diff is None,('Undeclared capture change; refuse baseline recording',diff)
     return report
@@ -227,6 +279,9 @@ def compare(folder, root, declaration_path, commit):
         capturesPerRun=102,memberRemovalsPerRun=result['actualRemovals'],namespaceAdditionsPerRun=result['actualNamespaceAdditions'],residualDifferences=0,fourSerializationsExactlyIdentical=True,records=jobs)
     if spec['schemaVersion'] == 3:
         for key in ('versionChanges', 'domIdAdditions', 'domControlAdditions'):
+            report[key] = result[key]
+    if spec['schemaVersion'] == 4:
+        for key in ('versionChanges', 'domIdAdditions', 'domControlAdditions', 'actualMemberAdditions'):
             report[key] = result[key]
     (Path(folder)/'ci-comparison.json').write_text(json.dumps(report,indent=2)+'\n')
     return report

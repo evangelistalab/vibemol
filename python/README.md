@@ -68,7 +68,7 @@ with the same readback as `vectors.list`. Visibility is saved with the session.
 
 ## Forte2
 
-vibemol-widget 0.5.0 reads results directly from Forte2 2026.12.3 or later.
+vibemol-widget 0.6.0 reads results directly from Forte2 2026.12.3 or later.
 Install Forte2 in the same environment as the notebook kernel.
 
 ```bash
