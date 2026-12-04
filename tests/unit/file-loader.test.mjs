@@ -5,7 +5,7 @@ import { loadGlobalModule, loadGlobalModules } from './load-global-module.mjs';
 
 function createController(options = {}) {
   const context = loadGlobalModules(
-    ['assets/app/js/results-format.js', 'assets/app/js/file-loader.js'], {
+    ['assets/app/js/parsers.js', 'assets/app/js/results-format.js', 'assets/app/js/file-loader.js'], {
     globals: {
       atob: (value) => Buffer.from(String(value), 'base64').toString('binary'),
       File, structuredClone,

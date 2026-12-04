@@ -68,3 +68,7 @@ The worst absolute error is 3.185e-8 and the worst ratio to the pointwise
 bound is 0.376988. The largest difference from the results reader was 2.133e-11.
 The 1e-10 near-unit guard preserves the coefficients of the four existing
 file fixtures exactly.
+
+The first full unit run exposed a missing script dependency in the
+file-loader test setup. Its harness now loads `parsers.js` before
+`results-format.js`, in the same order as the app. The assertions are unchanged.
