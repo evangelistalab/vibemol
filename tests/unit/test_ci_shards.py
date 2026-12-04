@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import pathlib
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -11,11 +12,14 @@ from unittest.mock import Mock, patch
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'tests/e2e'))
+sys.path.insert(0, str(ROOT / 'tools/ci'))
+import browser_parts
 import browser_suite
 from workflow_fixtures import marked_log
 import join_browser_shards
 import join_characterize
 from ci_evidence import artifact_identity, digest
+import refresh_shard_plan
 
 
 class BrowserJoinTests(unittest.TestCase):
@@ -27,6 +31,17 @@ class BrowserJoinTests(unittest.TestCase):
         self.identity = artifact_identity()
         self.manifest = json.loads(browser_suite.MANIFEST.read_text())
         self.plan = json.loads(browser_suite.SHARDS.read_text())
+        self.plan.pop('parts', None)
+        seen = set()
+        for shard in self.plan['shards']:
+            whole = []
+            for entry in shard['suites']:
+                suite = browser_parts.suite_path(entry)
+                if suite not in seen:
+                    whole.append(suite)
+                    seen.add(suite)
+            shard['suites'] = whole
+        self.plan['shards'] = [shard for shard in self.plan['shards'] if shard['suites']]
         self.paths = {}
         for shard in self.plan['shards']:
             folder = self.inputs / ('browser-suite-' + shard['name']) / 'browser-suite'
@@ -57,7 +72,13 @@ class BrowserJoinTests(unittest.TestCase):
         return next(shard['name'] for shard in self.plan['shards'] if test in shard['suites'])
 
     def join(self):
-        return join_browser_shards.join_reports(self.inputs, self.output, expected_identity=self.identity)
+        read_text = pathlib.Path.read_text
+        def read(path, *args, **kwargs):
+            if path == browser_suite.SHARDS:
+                return json.dumps(self.plan)
+            return read_text(path, *args, **kwargs)
+        with patch.object(pathlib.Path, 'read_text', read):
+            return join_browser_shards.join_reports(self.inputs, self.output, expected_identity=self.identity)
 
     def change_report(self, shard, mutate):
         path = self.paths[shard]
@@ -214,6 +235,113 @@ class BrowserJoinTests(unittest.TestCase):
             try:
                 with self.subTest(suite=suite), self.assertRaisesRegex(AssertionError,marker):self.join()
             finally:raw.write_text(original)
+
+
+class BrowserPartTests(unittest.TestCase):
+    def setUp(self):
+        self.plan = json.loads(browser_suite.SHARDS.read_text())
+        self.manifest = json.loads(browser_suite.MANIFEST.read_text())
+        self.suite = browser_parts.PREMERGE
+
+    def test_plan_and_independent_section_sources(self):
+        plan = browser_suite.shard_assignments(self.plan, self.manifest)
+        specs = self.plan['parts'][self.suite]
+        sections = [name for spec in specs.values() for name in spec['sections']]
+        self.assertCountEqual(sections, browser_parts.PREMERGE_SECTIONS)
+        self.assertCountEqual([entry for shard in plan.values() for entry in shard],
+                              browser_parts.expected_entry_points(self.plan, self.manifest))
+        before = browser_parts.section_hashes(self.suite, sections, lambda path:
+            subprocess.check_output(['git', 'show', '48b7bef6ac22aee74ba1dfb46a323872686cf0ce:'+path],
+                                    cwd=ROOT, text=True))
+        after = browser_parts.section_hashes(self.suite, sections, lambda path: (ROOT/path).read_text())
+        self.assertEqual(before, after)
+
+    def test_missing_duplicate_and_false_checkpoint_plan_entries_fail(self):
+        for mutation in ('missing', 'duplicate', 'checkpoint'):
+            with self.subTest(mutation=mutation):
+                plan = copy.deepcopy(self.plan)
+                groups = plan['parts'][self.suite]
+                first = next(iter(groups.values()))
+                if mutation == 'missing':
+                    first['sections'].pop()
+                elif mutation == 'duplicate':
+                    first['sections'].append(first['sections'][0])
+                else:
+                    first['checkpointCounts']['commands-completion'] = 2
+                with self.assertRaises(AssertionError):
+                    browser_suite.shard_assignments(plan, self.manifest)
+
+    def test_join_recomputes_part_sections_and_checkpoint_receipts(self):
+        expected = self.manifest['checkpointCounts'][self.suite]
+        plan = browser_suite.shard_assignments(self.plan, self.manifest)
+        selected = browser_parts.select(plan, {self.suite})
+        identity = artifact_identity()
+        with tempfile.TemporaryDirectory() as folder:
+            inputs, joined = pathlib.Path(folder)/'inputs', pathlib.Path(folder)/'joined'
+            first_section_log = None
+            for shard, names in selected.items():
+                d = inputs / f'browser-suite-{shard}' / 'browser-suite'
+                d.mkdir(parents=True)
+                records = []
+                for entry in names:
+                    spec = browser_parts.spec(self.plan, entry)
+                    start = ''.join(
+                        f'[premerge-section-start] {json.dumps(dict(section=section))}\n'
+                        f'[premerge-section-completion] {json.dumps(dict(section=section, wallTimeSeconds=2))}\n'
+                        for section in spec['sections'])
+                    log = start + ''.join(f'[{marker}] {{}}\n' * count
+                                          for marker, count in spec['checkpointCounts'].items())
+                    raw = d / browser_parts.artifact_folder(entry) / 'run.log'
+                    raw.parent.mkdir()
+                    raw.write_text(log)
+                    if first_section_log is None:
+                        first_section_log = raw, log
+                    evidence = browser_suite.checkpoint_evidence(log, self.suite, {self.suite: expected}, spec)
+                    records.append({'test': self.suite, 'entryPoint': entry, 'processExitCode': 0, 'exitCode': 0,
+                                    'checkpointCounts': evidence['actual'], 'checkpointEvidence': evidence,
+                                    'sections': browser_parts.completed_sections(log, spec['sections'], successful=True),
+                                    'wallTimeSeconds': 2.0, 'testSha256': digest(ROOT/self.suite), 'knownDefect': False,
+                                    **browser_suite.failure_details(log, self.suite)})
+                (d/'browser-results.json').write_text(json.dumps({
+                    'artifactIdentity': identity, 'shard': shard, 'shardPlanSha256': digest(browser_suite.SHARDS),
+                    'executionComplete': True, 'wallTimeSeconds': 5.0, 'suites': records,
+                }))
+            def join():
+                return join_browser_shards.join_reports(inputs, joined, expected_identity=identity, selected={self.suite})
+            receipt = join()
+            self.assertEqual(receipt['total'], 1)
+            self.assertEqual(receipt['suites'][0]['checkpointCounts'], expected)
+            self.assertTrue(receipt['matchesAcceptedBaseline'])
+            raw, log = first_section_log
+            raw.write_text(log.replace('[premerge-section-completion] ', '[unused-section] ', 1))
+            with self.assertRaisesRegex(AssertionError, 'section completion|Incomplete successful part'):
+                join()
+
+    def test_refresh_writes_identical_outputs_with_the_same_inputs(self):
+        entries = browser_parts.expected_entry_points(self.plan, self.manifest)
+        evidence = [({'runId': run}, {entry: 100 + run for entry in entries}) for run in range(1, 4)]
+        with tempfile.TemporaryDirectory() as folder:
+            directory = pathlib.Path(folder)
+            for index in (1, 2):
+                values = refresh_shard_plan.refresh(self.plan, self.manifest, evidence, 'test-source', 12)
+                for name, content in zip(('timings', 'plan'), values, strict=True):
+                    refresh_shard_plan.write(directory/f'{name}-{index}.json', content)
+            for name in ('timings', 'plan'):
+                self.assertEqual((directory/f'{name}-1.json').read_bytes(), (directory/f'{name}-2.json').read_bytes())
+
+    def test_probe_is_a_required_independent_job_with_the_existing_command(self):
+        workflow = (ROOT / '.github/workflows/ci.yml').read_text()
+        probe = workflow.split('\n  shared-assertion-probe:\n', 1)[1].split('\n  forte2-compat:', 1)[0]
+        gate = workflow.split('\n  browser-gate:\n', 1)[1].split('\n  characterization:', 1)[0]
+        self.assertIn('needs: [e2e, shared-assertion-probe, forte2-compat, psi4-compat]', gate)
+        self.assertIn('needs.shared-assertion-probe.result', gate)
+        self.assertIn('test "$PROBE_RESULT" = success', gate)
+        self.assertIn('actions/checkout@v4', probe)
+        self.assertIn('run: python tests/e2e/assertion_contract_probe.py', probe)
+        self.assertIn('VIBEMOL_TEST_ARTIFACT_DIR: out/test-artifacts/assertion-contract-probe', probe)
+        self.assertNotRegex(probe, r'(?m)^ {4}(needs|if):')
+        self.assertNotIn('actions/download-artifact', probe)
+        self.assertEqual(workflow.count('python tests/e2e/assertion_contract_probe.py'), 1)
 
 
 class CharacterizationJoinTests(unittest.TestCase):

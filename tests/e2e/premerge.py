@@ -2,7 +2,9 @@
 """Browser regressions for scene ownership, imports, arithmetic, and export."""
 from __future__ import annotations
 
+import argparse
 from base64 import b64decode
+from contextlib import contextmanager
 import hashlib
 import math
 import json
@@ -18,6 +20,7 @@ from urllib.parse import urlsplit
 
 from playwright.sync_api import Error, expect, sync_playwright
 from assertion_contract import numbers_close
+from browser_parts import PREMERGE_BROWSER_SECTIONS, PREMERGE_SECTIONS
 from checkpoint_contract import require_phase_counts
 from helpers import ensure_artifact_dir, read_app_version, run_http_server, write_failure_artifacts
 from step3b_product_apis import step3b_command_cases
@@ -1782,44 +1785,83 @@ def run_embed_bridge(browser, url):
         context.close()
 
 
-def main():
+@contextmanager
+def timed_section(section):
+    started = time.monotonic()
+    print('[premerge-section-start] ' + json.dumps({'section': section}), flush=True)
+    try:
+        yield
+    except BaseException:
+        print('[premerge-section-failed] ' + json.dumps({
+            'section': section, 'wallTimeSeconds': round(time.monotonic() - started, 3),
+        }), flush=True)
+        raise
+    print('[premerge-section-completion] ' + json.dumps({
+        'section': section, 'wallTimeSeconds': round(time.monotonic() - started, 3),
+    }), flush=True)
+
+
+def run_browser_sections(sections):
     from atomic_identity import run as atomic_identity
+    original = {
+        name: atomic_identity if name == 'atomic_identity' else globals()[name]
+        for name in PREMERGE_BROWSER_SECTIONS[:-2]
+    }
     with run_http_server(ROOT) as url, sync_playwright() as playwright:
         browser = playwright.chromium.launch(headless=True)
         try:
-            for run in (atomic_identity, scene_creation, molecule_styles, orbital_reference_presets, imports, psi4_frequencies,
-                        cfour_frequencies, xyz_units, clipboard_roundtrip, clipboard_edit_selection,
-                        persistence, batch_export, orbital_group_appearance, molden_group_appearance,
-                        molden_browsing, molden_fractional_occupations, arithmetic, synchronized_trajectories):
-                context = browser.new_context(viewport={'width': 1440, 'height': 1000})
-                page = context.new_page()
-                errors, console_errors, dialogs = [], [], []
-                page.on('pageerror', lambda error: errors.append(str(error)))
-                page.on('console', lambda message: console_errors.append(message.text) if message.type == 'error' else None)
-                page.on('dialog', lambda dialog: (dialogs.append(dialog.message),
-                    dialog.accept() if dialog.type == 'confirm' and getattr(page, '_accept_xyz_conversion', False)
-                    else dialog.dismiss()))
-                try:
-                    page.goto(url+'?workspaceLab=0', wait_until='domcontentloaded')
-                    page.wait_for_function('() => window.VibeMolEmbed && window.VibeMolTesting')
-                    run(page, dialogs)
-                    assert not errors, errors
-                    print(f'[premerge] {run.__name__}: passed', flush=True)
-                except Exception:
-                    write_failure_artifacts(page, ARTIFACTS, f'premerge-{run.__name__}', errors, console_errors)
-                    raise
-                finally:
-                    context.close()
-            run_commands(browser, url)
-            run_embed_bridge(browser, url)
+            for section in sections:
+                if section == 'run_commands':
+                    with timed_section(section):
+                        run_commands(browser, url)
+                    continue
+                if section == 'run_embed_bridge':
+                    with timed_section(section):
+                        run_embed_bridge(browser, url)
+                    continue
+                run = original[section]
+                with timed_section(section):
+                    context = browser.new_context(viewport={'width': 1440, 'height': 1000})
+                    page = context.new_page()
+                    errors, console_errors, dialogs = [], [], []
+                    page.on('pageerror', lambda error: errors.append(str(error)))
+                    page.on('console', lambda message: console_errors.append(message.text) if message.type == 'error' else None)
+                    page.on('dialog', lambda dialog: (dialogs.append(dialog.message),
+                        dialog.accept() if dialog.type == 'confirm' and getattr(page, '_accept_xyz_conversion', False)
+                        else dialog.dismiss()))
+                    try:
+                        page.goto(url+'?workspaceLab=0', wait_until='domcontentloaded')
+                        page.wait_for_function('() => window.VibeMolEmbed && window.VibeMolTesting')
+                        run(page, dialogs)
+                        assert not errors, errors
+                        print(f'[premerge] {run.__name__}: passed', flush=True)
+                    except Exception:
+                        write_failure_artifacts(page, ARTIFACTS, f'premerge-{run.__name__}', errors, console_errors)
+                        raise
+                    finally:
+                        context.close()
         finally:
             browser.close()
-    from edit_api import run_matrix as edit_api_matrix
-    edit_api_matrix(ARTIFACTS/'validated-edit-api')
-    from edit_testing_adapters import run_matrix as edit_testing_matrix
-    edit_testing_matrix(ARTIFACTS/'edit-testing-adapters')
+
+
+def main(sections=None):
+    selected = PREMERGE_SECTIONS if sections is None else sections
+    assert selected and len(set(selected)) == len(selected) and set(selected) <= set(PREMERGE_SECTIONS), selected
+    browser_sections = [section for section in selected if section in PREMERGE_BROWSER_SECTIONS]
+    if browser_sections:
+        run_browser_sections(browser_sections)
+    if 'edit_api_matrix' in selected:
+        from edit_api import run_matrix as edit_api_matrix
+        with timed_section('edit_api_matrix'):
+            edit_api_matrix(ARTIFACTS/'validated-edit-api')
+    if 'edit_testing_matrix' in selected:
+        from edit_testing_adapters import run_matrix as edit_testing_matrix
+        with timed_section('edit_testing_matrix'):
+            edit_testing_matrix(ARTIFACTS/'edit-testing-adapters')
     return 0
 
 
 if __name__ == '__main__':
-    raise SystemExit(main())
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--sections', nargs='+', choices=PREMERGE_SECTIONS)
+    raise SystemExit(main(parser.parse_args().sections))

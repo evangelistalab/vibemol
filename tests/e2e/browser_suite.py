@@ -12,8 +12,9 @@ import subprocess
 import sys
 import time
 
+import browser_parts as parts
 from ci_evidence import artifact_identity, digest
-from checkpoint_contract import require_checkpoint_counts
+from checkpoint_contract import checkpoint_counts, require_checkpoint_counts, require_counts
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 MANIFEST = ROOT / 'tests/baselines/browser-suite.json'
@@ -115,13 +116,22 @@ def shard_assignments(plan, manifest):
     shards = plan['shards']
     names = [s['name'] for s in shards]
     suites = [test for shard in shards for test in shard['suites']]
+    assert len(manifest['suites']) == len(set(manifest['suites'])) == manifest['expected']['total'], 'Invalid suite manifest'
     assert len(names) == len(set(names)) and names, 'Duplicate or empty shard inventory'
     assert all(shard['suites'] for shard in shards), 'Empty shard'
-    assert len(suites) == len(set(suites)) == manifest['expected']['total'], 'Missing or duplicate suites in shard plan'
-    assert set(suites) == set(manifest['suites']), 'Shard plan differs from full suite manifest'
+    assert len(suites) == len(set(suites)), 'Duplicate entry points in shard plan'
+    assert set(suites) == parts.expected_entry_points(plan, manifest), 'Shard plan differs from full suite manifest'
     smoke = 'tests/e2e/smoke.py'
     assert next(s for s in shards if smoke in s['suites'])['suites'] == [smoke], smoke + ' needs its own shard'
     return {s['name']: s['suites'] for s in shards}
+
+
+def checkpoint_evidence(log, suite, expectations, part=None, *, required=True):
+    if part is None:
+        return require_checkpoint_counts(log, suite, expectations, required=required)
+    counts, errors = checkpoint_counts(log, expectations.get(suite, {}))
+    return require_counts({key: value for key, value in counts.items() if value},
+                          part['checkpointCounts'], suite=suite, errors=errors, required=required)
 
 
 def finish_report(report, manifest, aggregate=True):
@@ -154,16 +164,18 @@ def main():
     args = parser.parse_args()
     manifest = json.loads(MANIFEST.read_text())
     suites, known = manifest['suites'], manifest['knownDefects']
+    plan = json.loads(SHARDS.read_text()) if args.shard else {}
     assert len(suites) == len(set(suites)) == manifest['expected']['total']
     if args.shard:
         assert not args.allow_known_defects, 'A shard records outcomes; only the join accepts the full gate'
-        assignments = shard_assignments(json.loads(SHARDS.read_text()), manifest)
+        assignments = shard_assignments(plan, manifest)
         assert args.shard in assignments, 'Unknown shard: ' + args.shard
         suites = assignments[args.shard]
     if args.select:
         assert args.shard and 'CI' not in os.environ, 'Subset shards are local diagnostics only'
-        assert len(args.select) == len(set(args.select)) and set(args.select) <= set(suites)
-        suites = [suite for suite in suites if suite in args.select]
+        selected = set(args.select)
+        assert len(args.select) == len(selected) and selected <= (set(suites) | {parts.suite_path(e) for e in suites})
+        suites = parts.select({args.shard: suites}, selected)[args.shard]
     out = pathlib.Path(os.environ.get('VIBEMOL_TEST_ARTIFACT_DIR', ROOT / 'out/test-artifacts/browser-suite')).resolve()
     out.mkdir(parents=True, exist_ok=True)
     source_hash = hashlib.sha256((ROOT / 'assets/app/js/app.js').read_bytes()).hexdigest()
@@ -177,17 +189,22 @@ def main():
     if os.environ.get('GITHUB_ACTIONS') == 'true':
         report['ciRunUrl'] = f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}"
     batch_started = time.monotonic()
-    for suite in suites:
-        folder = out / pathlib.Path(suite).stem
+    for entry_point in suites:
+        suite = parts.suite_path(entry_point)
+        part = parts.spec(plan, entry_point)
+        folder = out / parts.artifact_folder(entry_point)
         folder.mkdir(exist_ok=True)
-        print(f'[browser-suite] Starting {suite}', flush=True)
+        print(f'[browser-suite] Starting {entry_point}', flush=True)
         started = time.monotonic()
+        command = [sys.executable, str(ROOT / suite)]
+        if part:
+            command.extend(['--sections', *part['sections']])
         with (folder / 'run.log').open('w') as log_file:
-            result = subprocess.run([sys.executable, str(ROOT / suite)], cwd=ROOT,
+            result = subprocess.run(command, cwd=ROOT,
                 env={**os.environ, 'VIBEMOL_TEST_ARTIFACT_DIR': str(folder), 'PYTHONUNBUFFERED': '1'},
                 stdout=log_file, stderr=subprocess.STDOUT)
         log = (folder / 'run.log').read_text()
-        checkpoint_result = require_checkpoint_counts(log, suite, manifest.get('checkpointCounts', {}), required=False)
+        checkpoint_result = checkpoint_evidence(log, suite, manifest.get('checkpointCounts', {}), part, required=False)
         elapsed = round(time.monotonic() - started, 2)
         entry = {'test': suite, 'exitCode': result.returncode or (0 if checkpoint_result['passed'] else 1),
                  'processExitCode': result.returncode,
@@ -197,6 +214,12 @@ def main():
                  'checkpointCounts': checkpoint_result['actual'],
                  'rawLog': str((folder / 'run.log').relative_to(ROOT)),
                  **failure_details(log, suite, (ROOT / suite).read_text())}
+        if part:
+            entry['entryPoint'] = entry_point
+            try:
+                entry['sections'] = parts.completed_sections(log, part['sections'], successful=result.returncode == 0)
+            except (AssertionError, TypeError, KeyError, ValueError) as error:
+                entry.update(sectionError=str(error), exitCode=entry['exitCode'] or 1)
         entry['knownDefect'] = suite in known and matches_known_defect(entry, known[suite])
         report['suites'].append(entry)
         report.update(passed=sum(e['exitCode'] == 0 for e in report['suites']),

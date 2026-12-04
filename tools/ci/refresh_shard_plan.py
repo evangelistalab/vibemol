@@ -66,7 +66,7 @@ def source_runs(directory, runs, manifest):
 
 def pack(seconds, limit):
     """Increase the target as needed to stay within the workflow's runner budget."""
-    target = max(600, math.ceil(max(seconds.values())))
+    target = max(600, max(seconds.values()))
     ordered = sorted((entry for entry in seconds if entry != SMOKE), key=lambda e: (-seconds[e], e))
     while True:
         bins = []
@@ -130,6 +130,11 @@ def main():
         directory = args.artifacts or Path(scratch)
         if args.artifacts is None:
             for run in args.runs:
+                status = json.loads(subprocess.check_output(
+                    ['gh', 'run', 'view', str(run), '--repo', REPOSITORY, '--json', 'status,conclusion,attempt'],
+                    text=True,
+                ))
+                assert status == {'status': 'completed', 'conclusion': 'success', 'attempt': 1}, (run, status)
                 subprocess.run(['gh', 'run', 'download', str(run), '--repo', REPOSITORY, '--dir', str(directory / str(run)),
                                 '--pattern', 'browser-suite-*', '--name', 'browser-results'], check=True)
         evidence = source_runs(directory, sorted(args.runs), manifest)

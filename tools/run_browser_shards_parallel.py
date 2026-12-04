@@ -17,6 +17,7 @@ import time
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tests/e2e'))
+import browser_parts
 import browser_suite
 from join_browser_shards import join_reports
 
@@ -115,8 +116,7 @@ def main():
     if selected - set(manifest['suites']) or len(selected) != len(args.suites):
         parser.error('Select unique suites from the browser manifest')
     if selected:
-        assignments = {shard: [test for test in tests if test in selected]
-                       for shard, tests in assignments.items() if selected.intersection(tests)}
+        assignments = browser_parts.select(assignments, selected)
     initial_load = os.getloadavg()[0]
     if args.max_load is not None and initial_load > args.max_load:
         parser.error(f'One-minute load {initial_load:.2f} exceeds --max-load {args.max_load:g}')

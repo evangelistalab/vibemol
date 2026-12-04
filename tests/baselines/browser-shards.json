@@ -1,112 +1,193 @@
 {
   "timings": "tests/baselines/browser-suite-timings.json",
-  "timingRunUrl": "https://github.com/evangelistalab/vibemol/actions/runs/45501886299",
-  "allocation": "First-fit decreasing against 900 seconds. Latest measured suite times, with estimated Looks portions of the historical whole. An indivisible suite may occupy its own shard.",
+  "sourceCommit": "739e614bd26e434b1ff4130d4b5943490ca1c857",
+  "sourceRuns": [
+    {
+      "runId": 47186112293,
+      "sourceCommit": "d8e16f9e54845d32ae289fd7dcc6012dedc32648",
+      "sourceTree": "76611377342b43d5834dcfdeacc21bce9b3f9ca7"
+    },
+    {
+      "runId": 47258134070,
+      "sourceCommit": "0ca2595426a1ca0bf2ccee489302736debeabdd4",
+      "sourceTree": "5e7a8823c81849ad9821ba01fc72accedb3d42e5"
+    },
+    {
+      "runId": 47269526726,
+      "sourceCommit": "633336e3726c0cc7c05c90a2bf95c9cf69c54ab5",
+      "sourceTree": "4237f039202ef5d74b4d32a3316d6e96af8e28fe"
+    }
+  ],
+  "allocation": "First-fit decreasing by median suite or part duration; ties use the entry point. Target is at least 600 seconds and at least the longest indivisible entry point. Smoke runs alone.",
+  "maxBrowserShards": 12,
+  "targetSeconds": 937.59,
+  "parts": {
+    "tests/e2e/premerge.py": {
+      "structure-and-imports": {
+        "sections": [
+          "atomic_identity",
+          "scene_creation",
+          "molecule_styles",
+          "orbital_reference_presets",
+          "imports",
+          "psi4_frequencies",
+          "cfour_frequencies",
+          "xyz_units",
+          "clipboard_roundtrip",
+          "clipboard_edit_selection",
+          "persistence",
+          "batch_export"
+        ],
+        "checkpointCounts": {
+          "atomic-identity-rejection": 24
+        }
+      },
+      "orbitals-and-scenes": {
+        "sections": [
+          "orbital_group_appearance",
+          "molden_group_appearance",
+          "molden_browsing",
+          "molden_fractional_occupations",
+          "arithmetic",
+          "synchronized_trajectories"
+        ],
+        "checkpointCounts": {
+          "first-molden-surface-camera": 4
+        }
+      },
+      "commands-and-embed": {
+        "sections": [
+          "run_commands",
+          "run_embed_bridge"
+        ],
+        "checkpointCounts": {
+          "commands-completion": 1,
+          "step3b-command-completion": 1,
+          "embed-bridge-completion": 1
+        }
+      },
+      "edit-matrices": {
+        "sections": [
+          "edit_api_matrix",
+          "edit_testing_matrix"
+        ],
+        "checkpointCounts": {
+          "edit-api": 115,
+          "edit-api-rejection": 26,
+          "edit-api-catalog-site": 7,
+          "edit-testing-case": 84
+        }
+      }
+    }
+  },
   "shards": [
     {
       "name": "smoke",
       "suites": [
         "tests/e2e/smoke.py"
       ],
-      "estimatedWallTimeSeconds": 660.15
+      "estimatedWallTimeSeconds": 712.45
     },
     {
       "name": "balanced-1",
       "suites": [
-        "tests/e2e/look_references.py"
+        "tests/e2e/looks_presets.py"
       ],
-      "estimatedWallTimeSeconds": 932.54
+      "estimatedWallTimeSeconds": 937.59
     },
     {
       "name": "balanced-2",
       "suites": [
-        "tests/e2e/calculations.py",
-        "tests/e2e/appearance_scopes.py",
-        "tests/e2e/properties_disclosures.py"
+        "tests/e2e/edit_tool.py",
+        "tests/e2e/appearance_scopes.py"
       ],
-      "estimatedWallTimeSeconds": 891.11
+      "estimatedWallTimeSeconds": 928.88
     },
     {
       "name": "balanced-3",
       "suites": [
-        "tests/e2e/looks_surfaces.py",
+        "tests/e2e/calculations.py",
         "tests/e2e/floating_panels.py"
       ],
-      "estimatedWallTimeSeconds": 894.85
+      "estimatedWallTimeSeconds": 934.4
     },
     {
       "name": "balanced-4",
       "suites": [
-        "tests/e2e/looks_materials.py",
-        "tests/e2e/camera_depth.py"
+        "tests/e2e/look_references.py",
+        "tests/e2e/ux_review.py",
+        "tests/e2e/build_bonds.py"
       ],
-      "estimatedWallTimeSeconds": 886.56
+      "estimatedWallTimeSeconds": 931.61
     },
     {
       "name": "balanced-5",
       "suites": [
-        "tests/e2e/looks_presets.py",
-        "tests/e2e/figure.py",
-        "tests/e2e/surface_shadows.py"
+        "tests/e2e/premerge.py#orbitals-and-scenes",
+        "tests/e2e/edit_picking.py"
       ],
-      "estimatedWallTimeSeconds": 896.23
+      "estimatedWallTimeSeconds": 929.1
     },
     {
       "name": "balanced-6",
       "suites": [
-        "tests/e2e/edit_tool.py",
+        "tests/e2e/premerge.py#structure-and-imports",
         "tests/e2e/sessions.py",
-        "tests/e2e/accessibility.py"
+        "tests/e2e/axis_gizmo.py",
+        "tests/e2e/surface_schemes.py"
       ],
-      "estimatedWallTimeSeconds": 896.96
+      "estimatedWallTimeSeconds": 937.59
     },
     {
       "name": "balanced-7",
       "suites": [
-        "tests/e2e/premerge.py",
-        "tests/e2e/ux_review.py",
-        "tests/e2e/workbench_bar.py"
+        "tests/e2e/look_tiles.py",
+        "tests/e2e/premerge.py#commands-and-embed",
+        "tests/e2e/camera_depth.py",
+        "tests/e2e/build_orbit.py"
       ],
-      "estimatedWallTimeSeconds": 888.58
+      "estimatedWallTimeSeconds": 932.82
     },
     {
       "name": "balanced-8",
       "suites": [
-        "tests/e2e/edit_picking.py",
-        "tests/e2e/look_tiles.py",
-        "tests/e2e/workbench.py",
-        "tests/e2e/style_studio.py",
-        "tests/e2e/periodic_table.py"
+        "tests/e2e/looks_materials.py",
+        "tests/e2e/looks_surfaces.py",
+        "tests/e2e/figure.py",
+        "tests/e2e/workbench_consistency.py"
       ],
-      "estimatedWallTimeSeconds": 894.83
+      "estimatedWallTimeSeconds": 934.88
     },
     {
       "name": "balanced-9",
       "suites": [
-        "tests/e2e/axis_gizmo.py",
-        "tests/e2e/properties_inspector.py",
-        "tests/e2e/workbench_consistency.py",
+        "tests/e2e/premerge.py#edit-matrices",
+        "tests/e2e/workbench.py",
+        "tests/e2e/workbench_bar.py",
+        "tests/e2e/style_studio.py",
+        "tests/e2e/accessibility.py",
         "tests/e2e/appearance_controls.py",
-        "tests/e2e/workbench_release.py",
-        "tests/e2e/mode_consistency.py",
-        "tests/e2e/measurements.py",
-        "tests/e2e/transform_selection.py",
-        "tests/e2e/build_panel.py",
-        "tests/e2e/symmetry_panel.py",
-        "tests/e2e/surface_schemes.py",
-        "tests/e2e/build_bonds.py",
-        "tests/e2e/build_orbit.py",
-        "tests/e2e/asset_cache.py",
-        "tests/e2e/hydrogen_contacts.py"
+        "tests/e2e/transform_selection.py"
       ],
-      "estimatedWallTimeSeconds": 881.78
+      "estimatedWallTimeSeconds": 932.93
     },
     {
       "name": "balanced-10",
       "suites": [
-        "tests/e2e/style_lab.py"
+        "tests/e2e/properties_inspector.py",
+        "tests/e2e/workbench_release.py",
+        "tests/e2e/periodic_table.py",
+        "tests/e2e/surface_shadows.py",
+        "tests/e2e/mode_consistency.py",
+        "tests/e2e/measurements.py",
+        "tests/e2e/build_panel.py",
+        "tests/e2e/symmetry_panel.py",
+        "tests/e2e/style_lab.py",
+        "tests/e2e/asset_cache.py",
+        "tests/e2e/hydrogen_contacts.py",
+        "tests/e2e/properties_disclosures.py"
       ],
-      "estimatedWallTimeSeconds": 20.29
+      "estimatedWallTimeSeconds": 506.67
     }
   ]
 }

@@ -2,6 +2,7 @@ name: CI
 
 on:
   pull_request:
+  workflow_dispatch:
   push:
     branches:
       - main
@@ -72,17 +73,46 @@ jobs:
           path: out/test-artifacts/construction-order/
           if-no-files-found: error
 
+  browser-plan:
+    name: Resolve browser shard plan
+    runs-on: ubuntu-24.04
+    outputs:
+      shards: ${{ steps.plan.outputs.shards }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Resolve planned shards
+        id: plan
+        run: |
+          python3 - <<'PYTHON'
+          import json
+          import os
+          import sys
+          from pathlib import Path
+
+          sys.path.insert(0, 'tests/e2e')
+          from browser_suite import shard_assignments
+
+          plan = json.loads(Path('tests/baselines/browser-shards.json').read_text())
+          manifest = json.loads(Path('tests/baselines/browser-suite.json').read_text())
+          assignments = shard_assignments(plan, manifest)
+          assert len(assignments) <= 12, '12 browser slots plus eight parallel jobs is the 20-job limit'
+          rows = [{'shard': name, 'node': 'tests/e2e/figure.py' in entries}
+                  for name, entries in assignments.items()]
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              print('shards=' + json.dumps({'include': rows}), file=output)
+          PYTHON
+
   e2e:
     name: Browser suites (${{ matrix.shard }})
+    needs: browser-plan
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
-      matrix:
-        shard: [smoke, balanced-1, balanced-2, balanced-3, balanced-4, balanced-5, balanced-6, balanced-7, balanced-8, balanced-9, balanced-10]
+      matrix: ${{ fromJSON(needs.browser-plan.outputs.shards) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        if: matrix.shard == 'balanced-5'
+        if: matrix.node
         with:
           node-version: '22'
       - uses: actions/setup-python@v5
@@ -102,11 +132,6 @@ jobs:
         run: |
           bash tools/ci/use-ubuntu-archive.sh
           python -m playwright install --with-deps chromium
-      - name: Shared assertion contract with the real browser
-        if: matrix.shard == 'smoke'
-        env:
-          VIBEMOL_TEST_ARTIFACT_DIR: out/test-artifacts/assertion-contract-probe
-        run: python tests/e2e/assertion_contract_probe.py
       - name: Collect assigned browser suites (aggregate gate runs in join)
         run: python tests/e2e/browser_suite.py --shard "${{ matrix.shard }}"
       - name: Raw wait wall-time distributions
@@ -120,18 +145,55 @@ jobs:
           path: out/test-artifacts/
           if-no-files-found: error
 
+  shared-assertion-probe:
+    name: Shared assertion contract
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.15'
+      - name: Install Python dependencies
+        run: python -m pip install --upgrade pip && pip install -r api/requirements-ci.lock
+      - name: Resolve Playwright version
+        id: playwright
+        run: echo "version=$(python -c 'from importlib.metadata import version; print(version("playwright"))')" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ steps.playwright.outputs.version }}-chromium
+      # The install skips cached binaries but still installs Linux dependencies.
+      - name: Install Playwright Chromium
+        run: |
+          bash tools/ci/use-ubuntu-archive.sh
+          python -m playwright install --with-deps chromium
+      - name: Shared assertion contract with the real browser
+        env:
+          VIBEMOL_TEST_ARTIFACT_DIR: out/test-artifacts/assertion-contract-probe
+        run: python tests/e2e/assertion_contract_probe.py
+      - name: Raw wait wall-time distributions
+        if: always()
+        run: python tests/e2e/wall_times.py --root out/test-artifacts --out out/test-artifacts/assertion-wall-times-summary.json
+      - name: Upload shared assertion evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shared-assertion-probe
+          path: out/test-artifacts/
+          if-no-files-found: error
+
   forte2-compat:
-    if: github.event_name == 'pull_request'
+    if: github.event_name != 'push'
     uses: ./.github/workflows/forte2-compat.yml
 
   psi4-compat:
-    if: github.event_name == 'pull_request'
+    if: github.event_name != 'push'
     uses: ./.github/workflows/psi4-compat.yml
 
   browser-gate:
     name: Aggregate browser gate (39/0/39)
     runs-on: ubuntu-24.04
-    needs: [e2e, forte2-compat, psi4-compat]
+    needs: [e2e, shared-assertion-probe, forte2-compat, psi4-compat]
     if: ${{ always() && !cancelled() }}
     steps:
       - uses: actions/checkout@v4
@@ -147,19 +209,26 @@ jobs:
       - name: Require applicable Stage 5 exporter-defect policy
         run: python tools/check-refactor-run.py --policy tests/baselines/stage5/run-policy.json --browser-result out/test-artifacts/browser-suite/browser-results.json
       - name: Require the published Forte2 compatibility check for pull requests
-        if: ${{ always() && github.event_name == 'pull_request' }}
+        if: ${{ always() && github.event_name != 'push' }}
         env:
           FORTE2_COMPAT_RESULT: ${{ needs.forte2-compat.result }}
         run: |
           echo "Forte2 compatibility: $FORTE2_COMPAT_RESULT"
           test "$FORTE2_COMPAT_RESULT" = success
       - name: Require the published Psi4 compatibility check for pull requests
-        if: ${{ always() && github.event_name == 'pull_request' }}
+        if: ${{ always() && github.event_name != 'push' }}
         env:
           PSI4_COMPAT_RESULT: ${{ needs.psi4-compat.result }}
         run: |
           echo "Psi4 compatibility: $PSI4_COMPAT_RESULT"
           test "$PSI4_COMPAT_RESULT" = success
+      - name: Require the shared assertion probe
+        if: always()
+        env:
+          PROBE_RESULT: ${{ needs.shared-assertion-probe.result }}
+        run: |
+          echo "Shared assertion probe: $PROBE_RESULT"
+          test "$PROBE_RESULT" = success
       - name: Upload aggregate browser result
         if: always()
         uses: actions/upload-artifact@v4
