@@ -31536,6 +31536,7 @@
     if (loadedCount > 0) {
       setNavigationHint(loadedCount === 1 ? 'Loaded 1 file into scenes' : `Loaded ${loadedCount} files into scenes`);
     }
+    clearEditHistory();
     return true;
   }
 

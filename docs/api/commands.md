@@ -110,7 +110,8 @@ for an alpha background. Encoded responses over 40 MB return `failed`.
 A change from `vectors.setAtoms`, `vectors.setArrow`, `vectors.remove` or
 `vectors.clear` adds one **Vectors** entry to Edit history for the affected
 structure. Undo and Redo restore the complete vector state. Unchanged commands
-preserve history, including Redo. The [vector guide](../xyz-vectors.md) covers
+preserve history, including Redo. Loading a file starts a new Undo history.
+The [vector guide](../xyz-vectors.md) covers
 atom order, shared scales and free-arrow anchors.
 
 `vectors.list` reports `visible` for each set or free arrow. Use

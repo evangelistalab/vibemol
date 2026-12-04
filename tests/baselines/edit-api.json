@@ -1007,8 +1007,8 @@
     },
     "handleSceneDropRecords": {
       "before": "272f746499dc2c113c991612cf6a94cba34a75592e295494b6e6481a9a3f52df",
-      "after": "0b5855253000d8d45bab5b011ccac989276ddc5cd561d32673566e7c6adf88a7",
-      "reason": "Fit after the imported scene is made visible and preserve the pose for same-scene additions. Group every field from one multi-dataset cube into one scene, including atomless cubes.",
+      "after": "e76ec7c34142ee779f450445f9f89e01e615579653fc0dd78fe69d9eb6f32998",
+      "reason": "Start a new Edit Undo history when an external scene load installs its records (0.10.21).",
       "units": []
     },
     "statement:viewState": {
