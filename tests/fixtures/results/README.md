@@ -28,7 +28,16 @@ at `69ed51cef0ec4a3c4dac3bc70500d681bb25beb3`.
 
 Ne g virtuals are degenerate; separate runs may return different bases within the block. Orbital references must come from the same coefficients as the file under test.
 
-`ne_sph_qz_forte2.amplitudes.json` records every orbital at the 64
-Molden-reference sample points. The Forte2 evaluator uses the same RHF
-coefficient matrix as the results writer. The file records the SHA-256 of
-that results document.
+The amplitude files preserve the results document SHA-256 and give both the
+native evaluator's amplitude and the sum of absolute AO contributions for
+each sampled point and orbital. The results-reader tests allow float32
+coefficient storage error of `2**-23 * sum(abs(C * AO)) + 1e-12`. Forte2's
+neon and cyclopropene references can be regenerated from the committed
+coefficients with [write_forte2_orbital_references.py](../../../tools/fixtures/write_forte2_orbital_references.py).
+
+[make_psi4_results.py](../../../tools/fixtures/make_psi4_results.py) records
+pure and Cartesian neon at the 64 Molden-reference points, and water at 200
+fixed points. It evaluates every orbital using Psi4's `BasisSet.compute_phi`
+and the same wavefunction's coefficients. Both of the water files use that
+wavefunction. `psi4-wavenumber-factor.json` records the factor from the
+QCDB harmonic analysis for comparisons with VibeMol's CODATA 2018 factor.

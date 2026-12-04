@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "vibemol-widget"
-version = "0.6.0"
+version = "0.7.0"
 description = "VibeMol's two-way notebook viewer"
 requires-python = ">=3.10"
 dependencies = ["anywidget>=0.9", "traitlets", "numpy>=1.24"]
@@ -19,4 +19,5 @@ packages = ["vibemol"]
 markers = [
   "slow: starts JupyterLab and runs the demo in a browser",
   "forte2: requires an installed Forte2 package",
+  "psi4: requires an installed Psi4 package",
 ]

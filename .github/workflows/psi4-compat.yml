@@ -1,0 +1,60 @@
+name: Psi4 compatibility
+
+on:
+  schedule:
+    - cron: '37 3 * * *'
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  psi4-compat:
+    name: Published Psi4 compatibility
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check whether this pull request affects Psi4 compatibility
+        id: scope
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" != pull_request ]]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            files="$(git diff --name-only "$PR_BASE...$PR_HEAD" -- \
+                python/vibemol/psi4.py python/vibemol/results.py python/vibemol/vibrations.py \
+                'python/tests/test_psi4*.py' .github/workflows/psi4-compat.yml \
+                'tests/fixtures/results/*psi4*')"
+            if [[ -n "$files" ]]; then
+              echo "run=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "run=false" >> "$GITHUB_OUTPUT"
+              echo "This pull request does not affect Psi4 compatibility."
+            fi
+          fi
+      - if: steps.scope.outputs.run == 'true'
+        uses: mamba-org/setup-micromamba@f457c30a868e4760d3a6fcea5f25dc655b8edf39 # v3
+        with:
+          environment-name: psi4-compat
+          create-args: >-
+            python=3.12
+            psi4=1.11
+            pip
+            --override-channels
+            -c conda-forge
+      - name: Install the widget and test dependencies
+        if: steps.scope.outputs.run == 'true'
+        shell: micromamba-shell {0}
+        # Pytest imports the browser test modules before filtering by marker.
+        run: python -m pip install -r api/requirements-ci.lock ./python pytest numpy
+      - name: Test with the published Psi4 build
+        if: steps.scope.outputs.run == 'true'
+        shell: micromamba-shell {0}
+        run: |
+          micromamba list psi4
+          python -m pytest python/tests -m psi4 -rs

@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
-import { loadGlobalModule } from './load-global-module.mjs';
+import { loadGlobalModules } from './load-global-module.mjs';
 
-const { validate, toRecords } = loadGlobalModule('assets/app/js/results-format.js', { globals: { structuredClone } }).VibeMolResultsFormat;
+const { validate, toRecords } = loadGlobalModules(
+  ['assets/app/js/parsers.js', 'assets/app/js/results-format.js'], { globals: { structuredClone } },
+).VibeMolResultsFormat;
 const fixtures = new URL('../fixtures/results/', import.meta.url);
 const warnings = [
   { code: 'unknown-key', path: '$.futureSection' },
@@ -41,4 +43,16 @@ test('Widget 0.5.0 diagonal transitions warn and are omitted from scene metadata
   assert.deepEqual(result.volume.results.transitions, [before.transitions[1]]);
   assert.deepEqual(result.volume.results.states.map(row => row.dipole), before.states.map(row => row.dipole));
   assert.deepEqual(fixture, before);
+});
+
+test('results normalize contracted shells and preserve near-unit coefficients exactly', () => {
+  const document = JSON.parse(readFileSync(new URL('valid/complete.json', fixtures)));
+  const storedCoefficient = () => toRecords(document).volume.molden.basis.atomBlocks[0].shells[0]
+    .primitives[0].coefficients[0];
+  const coefficients = document.basis.shells[0].coefficients;
+  coefficients[0] = -0.25;
+  assert.equal(storedCoefficient(), -1);
+  assert.equal(coefficients[0], -0.25);
+  coefficients[0] = 1 + 5e-11;
+  assert.equal(storedCoefficient(), coefficients[0]);
 });

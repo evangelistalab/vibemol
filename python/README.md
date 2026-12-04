@@ -112,3 +112,42 @@ JupyterLab and choose **Run → Run All Cells**. It shows the orbitals, forces,
 state and transition dipoles, and the ground-state C=C stretch. It saves a
 complete Results file with orbitals, states, transitions, and vibrations. The default notebook smoke tests use the demo notebooks. The
 tutorial runs a live Forte2 calculation.
+
+## Psi4
+
+vibemol-widget 0.7.0 exports RHF, UHF, ROHF, and their DFT equivalents
+directly from Psi4 wavefunctions. Install Psi4 in the notebook kernel.
+
+```bash
+conda install -c conda-forge psi4
+```
+
+Given a computed Psi4 SCF wavefunction `wfn`, use the viewer and save the
+same [results document](../docs/formats/vibemol-results-v1.md) for drag and
+drop into VibeMol.
+
+```python
+from vibemol import Viewer
+from vibemol import psi4 as vmpsi
+
+viewer = Viewer()
+display(viewer)
+loading = vmpsi.load(viewer, wfn)
+document = vmpsi.results(wfn)
+vmpsi.save(document, "calculation.vibemol.json")
+```
+
+Pass `gradient=` for a computed Cartesian gradient, `frequencies=` for a
+frequency wavefunction at the same geometry, and `excitations=` for the
+list returned by `tdscf_excitations`. The adapter reads stored gradients
+and frequency data when available. TDSCF transition moments and oscillator
+strengths use the length gauge. The adapter also reads globally numbered
+stored TDSCF roots from the wavefunction. Pass the explicit list for triplets
+because Psi4's stored TD variables omit spin labels. Excited-state gradients
+and excited-state dipoles are unavailable from TDSCF. Use the reference
+SCF wavefunction for a post-SCF calculation. Results v1 rejects ghost atoms.
+
+Open the [formaldehyde tutorial](examples/psi4_formaldehyde.ipynb) in
+JupyterLab and choose **Run → Run All Cells**. It optimizes the geometry,
+computes six TDA singlets, and shows the oxygen lone pair and π* orbital, the
+strongest transition dipole, and the C=O stretch with displacement arrows.

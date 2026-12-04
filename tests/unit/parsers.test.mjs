@@ -214,6 +214,22 @@ test('parseMolden handles a compact Molden payload', () => {
   assert.equal(vol.molden.mos[0].coefficients[0], 1.0);
 });
 
+test('parseMolden normalizes the s and p contractions of an sp shell separately', () => {
+  const { parseMolden } = loadParsers();
+  const text = [
+    '[Molden Format]', '[Atoms] AU', 'C 1 6 0 0 0',
+    '[GTO]', '1 0', 'sp 2 1.0', '1 2 -3', '4 2 3',
+    '[MO]', 'Ene= -0.5', 'Spin= Alpha', 'Occup= 2.0', '1 1.0',
+  ].join('\n');
+  const [a, b] = parseMolden(text).molden.basis.atomBlocks[0].shells[0].primitives;
+  const sNorm = Math.sqrt(8 + 8 * 0.8**1.5);
+  const pNorm = Math.sqrt(18 - 18 * 0.8**2.5);
+  for (const [actual, expected] of [
+    [a.coefficients[0], 2 / sNorm], [b.coefficients[0], 2 / sNorm],
+    [a.coefficients[1], -3 / pNorm], [b.coefficients[1], 3 / pNorm],
+  ]) assert.ok(Math.abs(actual - expected) < 1e-12, { actual, expected });
+});
+
 test('Psi4 geometry uses the bohr reference instead of the last finite-difference displacement', () => {
   const text = readFileSync(new URL('../fixtures/psi4-bohr-frequencies.dat', import.meta.url), 'utf8');
   const geometry = loadParsers().parsePsi4Geometry(text.split('\n'), 'output.dat');
