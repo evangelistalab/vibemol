@@ -14,7 +14,8 @@ from checkpoint_contract import require_checkpoint_counts
 def join_reports(inputs, output, root=suite.ROOT, expected_identity=None, *, selected=None):
     manifest = json.loads((root / 'tests/baselines/browser-suite.json').read_text())
     plan_path = root / 'tests/baselines/browser-shards.json'
-    assignments = suite.shard_assignments(json.loads(plan_path.read_text()), manifest)
+    plan = json.loads(plan_path.read_text())
+    assignments = suite.shard_assignments(plan, manifest)
     if selected is not None:
         import os
         assert 'CI' not in os.environ, 'Subset joins are local diagnostics only'
@@ -30,10 +31,16 @@ def join_reports(inputs, output, root=suite.ROOT, expected_identity=None, *, sel
     require_same_artifact(reports, expected_identity or artifact_identity(root))
     assert len(reports) == len(assignments), 'Missing or duplicate shard reports'
     assert {r['shard'] for r in reports} == set(assignments), 'Wrong shard identities'
+    planned_seconds = {shard['name']: shard['estimatedWallTimeSeconds'] for shard in plan['shards']}
     entries = {}
     for path, part in zip(paths, reports):
         assert part['executionComplete'] is True, 'Shard did not finish'
         assert part['shardPlanSha256'] == digest(plan_path), 'Different shard plan'
+        actual_seconds = part['wallTimeSeconds']
+        expected_seconds = planned_seconds[part['shard']]
+        if selected is None and actual_seconds > 1.25 * expected_seconds:
+            print(f"[browser-join] Warning: {part['shard']} ran for {actual_seconds:.2f}s "
+                  f"against {expected_seconds:.2f}s planned (>25% over).")
         assert [e['test'] for e in part['suites']] == assignments[part['shard']], 'Shard coverage/order differs'
         for entry in part['suites']:
             test = entry['test']
