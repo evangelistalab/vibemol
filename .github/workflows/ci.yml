@@ -34,10 +34,12 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/unreachable-lint" --no-save --ignore-scripts eslint@10.14.0
           echo "ESLINT=$RUNNER_TEMP/unreachable-lint/node_modules/.bin/eslint" >> "$GITHUB_ENV"
           make check
-      - name: Unit tests
-        run: make test-unit
       - name: Install pinned construction-audit tooling
         run: npm install --prefix "$RUNNER_TEMP/construction-audit" --no-save --ignore-scripts @babel/parser@7.24.4 @babel/traverse@7.24.1
+      - name: Unit tests
+        env:
+          VIBEMOL_BABEL_ROOT: ${{ runner.temp }}/construction-audit/node_modules/@babel
+        run: make test-unit
       - name: Inverse construction-order gate
         env:
           VIBEMOL_BABEL_ROOT: ${{ runner.temp }}/construction-audit/node_modules/@babel
