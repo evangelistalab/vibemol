@@ -308,14 +308,22 @@ class BrowserPartTests(unittest.TestCase):
                 }))
             def join():
                 return join_browser_shards.join_reports(inputs, joined, expected_identity=identity, selected={self.suite})
-            receipt = join()
-            self.assertEqual(receipt['total'], 1)
-            self.assertEqual(receipt['suites'][0]['checkpointCounts'], expected)
-            self.assertTrue(receipt['matchesAcceptedBaseline'])
-            raw, log = first_section_log
-            raw.write_text(log.replace('[premerge-section-completion] ', '[unused-section] ', 1))
-            with self.assertRaisesRegex(AssertionError, 'section completion|Incomplete successful part'):
-                join()
+
+            with patch.dict(os.environ, {'CI': 'true'}):
+                with self.assertRaisesRegex(AssertionError, 'Subset joins are local diagnostics only'):
+                    join()
+
+            # The synthetic artifacts exercise the local subset join.
+            with patch.dict(os.environ):
+                os.environ.pop('CI', None)
+                receipt = join()
+                self.assertEqual(receipt['total'], 1)
+                self.assertEqual(receipt['suites'][0]['checkpointCounts'], expected)
+                self.assertTrue(receipt['matchesAcceptedBaseline'])
+                raw, log = first_section_log
+                raw.write_text(log.replace('[premerge-section-completion] ', '[unused-section] ', 1))
+                with self.assertRaisesRegex(AssertionError, 'section completion|Incomplete successful part'):
+                    join()
 
     def test_refresh_writes_identical_outputs_with_the_same_inputs(self):
         entries = browser_parts.expected_entry_points(self.plan, self.manifest)
