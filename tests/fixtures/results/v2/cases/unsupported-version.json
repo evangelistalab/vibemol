@@ -1,0 +1,29 @@
+{
+  "description": "An invalid core field reports unsupported-version at its input path.",
+  "base": "documents/minimal.vibemol.json",
+  "patch": [
+    {
+      "op": "replace",
+      "path": "/version",
+      "value": 3
+    }
+  ],
+  "expected": {
+    "kit": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "unsupported-version",
+          "path": "$.version"
+        }
+      ],
+      "rejected": [],
+      "skipped": [],
+      "checks": []
+    },
+    "browser-core": {
+      "sameAs": "kit"
+    }
+  }
+}

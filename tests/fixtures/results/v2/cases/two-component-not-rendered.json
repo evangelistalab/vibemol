@@ -1,0 +1,74 @@
+{
+  "description": "A real two-component set is retained when rendering is unavailable.",
+  "base": "documents/core.vibemol.json",
+  "patch": [
+    {
+      "op": "replace",
+      "path": "/orbitals/sets/0/spin",
+      "value": "general"
+    },
+    {
+      "op": "replace",
+      "path": "/orbitals/sets/0/occupations",
+      "value": [
+        1
+      ]
+    },
+    {
+      "op": "replace",
+      "path": "/orbitals/sets/0/coefficients",
+      "value": [
+        [
+          1,
+          0
+        ]
+      ]
+    },
+    {
+      "op": "replace",
+      "path": "/checks/electronCounts/scf",
+      "value": 1
+    },
+    {
+      "op": "replace",
+      "path": "/checks/probes/values",
+      "value": [
+        [
+          [
+            0.7127054703549902,
+            0
+          ]
+        ]
+      ]
+    },
+    {
+      "op": "replace",
+      "path": "/structure/charge",
+      "value": 1
+    }
+  ],
+  "expected": {
+    "kit": {
+      "conforms": true,
+      "diagnostics": [
+        {
+          "severity": "warning",
+          "code": "two-component-not-rendered",
+          "path": "$.orbitals.sets[0].spin"
+        }
+      ],
+      "rejected": [],
+      "skipped": [],
+      "checks": [
+        {
+          "check": "electron-count-total",
+          "path": "$.orbitals.sets[0].occupations",
+          "status": "verified"
+        }
+      ]
+    },
+    "browser-core": {
+      "sameAs": "kit"
+    }
+  }
+}

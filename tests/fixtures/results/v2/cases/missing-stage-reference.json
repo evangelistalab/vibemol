@@ -1,0 +1,29 @@
+{
+  "description": "A stage annotation must name an existing stage.",
+  "base": "documents/core.vibemol.json",
+  "patch": [
+    {
+      "op": "add",
+      "path": "/orbitals/sets/0/stage",
+      "value": "not-present"
+    }
+  ],
+  "expected": {
+    "kit": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "missing-stage-reference",
+          "path": "$.orbitals.sets[0].stage"
+        }
+      ],
+      "rejected": [],
+      "skipped": [],
+      "checks": []
+    },
+    "browser-core": {
+      "sameAs": "kit"
+    }
+  }
+}

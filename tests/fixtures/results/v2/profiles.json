@@ -1,0 +1,10 @@
+{
+  "kit": [
+    "feature:ghost-centers",
+    "block:orbitals.embeddings@1",
+    "block:orbitals.spectra@1",
+    "block:properties.entries@1",
+    "block:states.configurations@1"
+  ],
+  "browser-core": ["ao-evaluation:4"]
+}

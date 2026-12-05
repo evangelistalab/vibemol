@@ -1,0 +1,31 @@
+{
+  "description": "The reserved external-charges feature is unavailable under both profiles.",
+  "base": "documents/minimal.vibemol.json",
+  "patch": [
+    {
+      "op": "add",
+      "path": "/requires",
+      "value": [
+        "external-charges"
+      ]
+    }
+  ],
+  "expected": {
+    "kit": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "unsupported-feature",
+          "path": "$.requires[0]"
+        }
+      ],
+      "rejected": [],
+      "skipped": [],
+      "checks": []
+    },
+    "browser-core": {
+      "sameAs": "kit"
+    }
+  }
+}

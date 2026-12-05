@@ -1,0 +1,56 @@
+{
+  "description": "A buffer whose shape claims two rows cannot carry one decoded double.",
+  "base": "documents/core.vibemol.json",
+  "patch": [
+    {
+      "op": "replace",
+      "path": "/orbitals/sets/0/coefficients",
+      "value": {
+        "type": "Float64Array",
+        "shape": [
+          2,
+          1
+        ],
+        "data": "AAAAAAAA8D8=",
+        "checksum": "8c6a9878"
+      }
+    },
+    {
+      "op": "add",
+      "path": "/orbitals/sets/0/energies/-",
+      "value": 1
+    },
+    {
+      "op": "add",
+      "path": "/orbitals/sets/0/occupations/-",
+      "value": 0
+    }
+  ],
+  "expected": {
+    "kit": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "buffer-shape",
+          "path": "$.orbitals.sets[0].coefficients.shape"
+        }
+      ],
+      "rejected": [
+        {
+          "path": "$.orbitals.sets[0]",
+          "code": "buffer-shape"
+        },
+        {
+          "path": "$.checks.probes.orbitals[0]",
+          "code": "buffer-shape"
+        }
+      ],
+      "skipped": [],
+      "checks": []
+    },
+    "browser-core": {
+      "sameAs": "kit"
+    }
+  }
+}

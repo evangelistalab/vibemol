@@ -1,0 +1,94 @@
+{
+  "description": "A malformed v1 self-transition is warned and skipped without examining its dipole.",
+  "document": {
+    "schema": "vibemol.results",
+    "version": 1,
+    "title": "Hydrogen model",
+    "source": {
+      "program": "Fixture",
+      "programVersion": "1",
+      "method": "Two-state model",
+      "producer": "VibeMol",
+      "created": "2026-12-03T00:00:00Z"
+    },
+    "units": {
+      "length": "bohr",
+      "energy": "hartree",
+      "gradient": "hartree/bohr",
+      "dipole": "e*bohr",
+      "frequency": "cm^-1",
+      "mass": "amu"
+    },
+    "structure": {
+      "atomicNumbers": [
+        1,
+        1
+      ],
+      "coordinates": [
+        [
+          0,
+          0,
+          -0.7
+        ],
+        [
+          0,
+          0,
+          0.7
+        ]
+      ],
+      "charge": 0,
+      "multiplicity": 1
+    }
+  },
+  "patch": [
+    {
+      "op": "add",
+      "path": "/states",
+      "value": [
+        {
+          "index": 0,
+          "label": "S0",
+          "energy": -1
+        }
+      ]
+    },
+    {
+      "op": "add",
+      "path": "/transitions",
+      "value": [
+        {
+          "from": 0,
+          "to": 0,
+          "dipole": [
+            0,
+            0
+          ],
+          "oscillatorStrength": 0
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "kit": {
+      "conforms": true,
+      "diagnostics": [
+        {
+          "severity": "warning",
+          "code": "ignored-self-transition",
+          "path": "$.transitions[0]"
+        }
+      ],
+      "rejected": [
+        {
+          "path": "$.transitions[0]",
+          "code": "ignored-self-transition"
+        }
+      ],
+      "skipped": [],
+      "checks": []
+    },
+    "browser-core": {
+      "sameAs": "kit"
+    }
+  }
+}

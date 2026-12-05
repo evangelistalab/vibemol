@@ -1,0 +1,50 @@
+{
+  "description": "A determinant occupation can be valid overall and unexpected for a virtual role.",
+  "base": "documents/core.vibemol.json",
+  "patch": [
+    {
+      "op": "add",
+      "path": "/orbitals/spaces",
+      "value": [
+        {
+          "id": "roles",
+          "type": "other",
+          "set": "scf",
+          "subspaces": [
+            {
+              "id": "virtual",
+              "role": "virtual",
+              "orbitals": [
+                0
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "kit": {
+      "conforms": true,
+      "diagnostics": [
+        {
+          "severity": "warning",
+          "code": "unexpected-occupation",
+          "path": "$.orbitals.sets[0].occupations"
+        }
+      ],
+      "rejected": [],
+      "skipped": [],
+      "checks": [
+        {
+          "check": "role-occupations",
+          "path": "$.orbitals.sets[0].occupations",
+          "status": "inconsistent"
+        }
+      ]
+    },
+    "browser-core": {
+      "sameAs": "kit"
+    }
+  }
+}

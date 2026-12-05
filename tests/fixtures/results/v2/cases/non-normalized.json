@@ -1,0 +1,51 @@
+{
+  "description": "An overlong mode scales the Euclidean norm outside the tolerance.",
+  "base": "documents/core.vibemol.json",
+  "patch": [
+    {
+      "op": "replace",
+      "path": "/vibrations/modes/0",
+      "value": [
+        [
+          0,
+          0,
+          -1
+        ],
+        [
+          0,
+          0,
+          1
+        ]
+      ]
+    }
+  ],
+  "expected": {
+    "kit": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "non-normalized",
+          "path": "$.vibrations.modes"
+        }
+      ],
+      "rejected": [
+        {
+          "path": "$.vibrations.modes",
+          "code": "non-normalized"
+        }
+      ],
+      "skipped": [],
+      "checks": [
+        {
+          "check": "mode-norm",
+          "path": "$.vibrations.modes",
+          "status": "inconsistent"
+        }
+      ]
+    },
+    "browser-core": {
+      "sameAs": "kit"
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "description": "The six required fields suffice for a core document.",
+  "base": "documents/minimal.vibemol.json",
+  "patch": [],
+  "expected": {
+    "kit": {
+      "conforms": true,
+      "diagnostics": [],
+      "rejected": [],
+      "skipped": [],
+      "checks": []
+    },
+    "browser-core": {
+      "sameAs": "kit"
+    }
+  }
+}

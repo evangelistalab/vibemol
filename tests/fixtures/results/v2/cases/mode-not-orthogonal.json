@@ -1,0 +1,56 @@
+{
+  "description": "Repeating the same unit normal mode violates mass-weighted orthogonality.",
+  "base": "documents/core.vibemol.json",
+  "patch": [
+    {
+      "op": "add",
+      "path": "/vibrations/frequencies/-",
+      "value": 200
+    },
+    {
+      "op": "add",
+      "path": "/vibrations/modes/-",
+      "value": [
+        [
+          0,
+          0,
+          -0.7071067811865476
+        ],
+        [
+          0,
+          0,
+          0.7071067811865476
+        ]
+      ]
+    }
+  ],
+  "expected": {
+    "kit": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "mode-not-orthogonal",
+          "path": "$.vibrations.modes"
+        }
+      ],
+      "rejected": [
+        {
+          "path": "$.vibrations.modes",
+          "code": "mode-not-orthogonal"
+        }
+      ],
+      "skipped": [],
+      "checks": [
+        {
+          "check": "mode-orthogonality",
+          "path": "$.vibrations.modes",
+          "status": "inconsistent"
+        }
+      ]
+    },
+    "browser-core": {
+      "sameAs": "kit"
+    }
+  }
+}

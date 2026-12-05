@@ -1,0 +1,85 @@
+{
+  "description": "A declared analysis block of a newer revision is skipped with a warning.",
+  "base": "documents/analysis.vibemol.json",
+  "patch": [
+    {
+      "op": "replace",
+      "path": "/blockRevisions/orbitals.embeddings",
+      "value": 2
+    }
+  ],
+  "expected": {
+    "kit": {
+      "conforms": true,
+      "diagnostics": [
+        {
+          "severity": "warning",
+          "code": "unsupported-block",
+          "path": "$.orbitals.embeddings"
+        }
+      ],
+      "rejected": [],
+      "skipped": [
+        {
+          "path": "$.orbitals.embeddings",
+          "code": "unsupported-block"
+        }
+      ],
+      "checks": []
+    },
+    "browser-core": {
+      "conforms": true,
+      "diagnostics": [
+        {
+          "severity": "warning",
+          "code": "unsupported-block",
+          "path": "$.orbitals.embeddings"
+        },
+        {
+          "severity": "warning",
+          "code": "unsupported-block",
+          "path": "$.orbitals.spectra"
+        },
+        {
+          "severity": "warning",
+          "code": "unsupported-block",
+          "path": "$.states[0].configurations"
+        },
+        {
+          "severity": "warning",
+          "code": "unsupported-block",
+          "path": "$.properties.definitions"
+        },
+        {
+          "severity": "warning",
+          "code": "unsupported-block",
+          "path": "$.properties.entries"
+        }
+      ],
+      "rejected": [],
+      "skipped": [
+        {
+          "path": "$.orbitals.embeddings",
+          "code": "unsupported-block"
+        },
+        {
+          "path": "$.orbitals.spectra",
+          "code": "unsupported-block"
+        },
+        {
+          "path": "$.states[0].configurations",
+          "code": "unsupported-block"
+        },
+        {
+          "path": "$.properties.definitions",
+          "code": "unsupported-block"
+        },
+        {
+          "path": "$.properties.entries",
+          "code": "unsupported-block"
+        }
+      ],
+      "checks": []
+    }
+  }
+}

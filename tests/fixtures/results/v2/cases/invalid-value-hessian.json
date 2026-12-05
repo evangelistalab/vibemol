@@ -1,0 +1,89 @@
+{
+  "description": "An asymmetric Hessian discards the Hessian alone.",
+  "base": "documents/core.vibemol.json",
+  "patch": [
+    {
+      "op": "add",
+      "path": "/vibrations/hessian",
+      "value": [
+        [
+          0,
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ]
+    }
+  ],
+  "expected": {
+    "kit": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "invalid-value",
+          "path": "$.vibrations.hessian"
+        }
+      ],
+      "rejected": [
+        {
+          "path": "$.vibrations.hessian",
+          "code": "invalid-value"
+        }
+      ],
+      "skipped": [],
+      "checks": [
+        {
+          "check": "mode-norm",
+          "path": "$.vibrations.modes",
+          "status": "verified"
+        }
+      ]
+    },
+    "browser-core": {
+      "sameAs": "kit"
+    }
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "description": "An invalid core field reports invalid-type at its input path.",
+  "base": "documents/minimal.vibemol.json",
+  "patch": [
+    {
+      "op": "replace",
+      "path": "/title",
+      "value": true
+    }
+  ],
+  "expected": {
+    "kit": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "invalid-type",
+          "path": "$.title"
+        }
+      ],
+      "rejected": [],
+      "skipped": [],
+      "checks": []
+    },
+    "browser-core": {
+      "sameAs": "kit"
+    }
+  }
+}

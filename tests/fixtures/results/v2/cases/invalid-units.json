@@ -1,0 +1,29 @@
+{
+  "description": "An invalid core field reports invalid-units at its input path.",
+  "base": "documents/minimal.vibemol.json",
+  "patch": [
+    {
+      "op": "replace",
+      "path": "/units/length",
+      "value": "angstrom"
+    }
+  ],
+  "expected": {
+    "kit": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "invalid-units",
+          "path": "$.units.length"
+        }
+      ],
+      "rejected": [],
+      "skipped": [],
+      "checks": []
+    },
+    "browser-core": {
+      "sameAs": "kit"
+    }
+  }
+}

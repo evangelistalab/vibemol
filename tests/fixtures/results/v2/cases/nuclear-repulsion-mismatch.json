@@ -1,0 +1,35 @@
+{
+  "description": "A wrong point repulsion is inconsistent without rejecting the structure.",
+  "base": "documents/core.vibemol.json",
+  "patch": [
+    {
+      "op": "replace",
+      "path": "/checks/nuclearRepulsion",
+      "value": 1.1
+    }
+  ],
+  "expected": {
+    "kit": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "nuclear-repulsion-mismatch",
+          "path": "$.checks.nuclearRepulsion"
+        }
+      ],
+      "rejected": [],
+      "skipped": [],
+      "checks": [
+        {
+          "check": "nuclear-repulsion",
+          "path": "$.checks.nuclearRepulsion",
+          "status": "inconsistent"
+        }
+      ]
+    },
+    "browser-core": {
+      "sameAs": "kit"
+    }
+  }
+}

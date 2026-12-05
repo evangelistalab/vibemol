@@ -1,0 +1,134 @@
+{
+  "description": "A multistage document declares and uses all four analysis blocks.",
+  "base": "documents/analysis.vibemol.json",
+  "patch": [],
+  "expected": {
+    "kit": {
+      "conforms": true,
+      "diagnostics": [],
+      "rejected": [],
+      "skipped": [],
+      "checks": [
+        {
+          "check": "display-energy",
+          "path": "$.states[0].energy",
+          "status": "verified"
+        },
+        {
+          "check": "energy-components",
+          "path": "$.states[0].energies[1].value",
+          "status": "verified"
+        },
+        {
+          "check": "sector-bookkeeping",
+          "path": "$.sectors[0].electrons",
+          "status": "verified"
+        },
+        {
+          "check": "sector-limits",
+          "path": "$.sectors[0].limits",
+          "status": "verified"
+        },
+        {
+          "check": "sector-spin",
+          "path": "$.sectors[0].twiceMs",
+          "status": "verified"
+        },
+        {
+          "check": "ensemble-weights",
+          "path": "$.stateAveraging[0].members",
+          "status": "verified"
+        },
+        {
+          "check": "spectrum",
+          "path": "$.orbitals.spectra[0].occupations",
+          "status": "verified"
+        },
+        {
+          "check": "configurations",
+          "path": "$.states[0].configurations",
+          "status": "verified"
+        },
+        {
+          "check": "quadrupole",
+          "path": "$.properties.entries[1].values",
+          "status": "verified"
+        },
+        {
+          "check": "correlation-pair",
+          "path": "$.properties.entries[4].values",
+          "status": "verified"
+        },
+        {
+          "check": "correlation-bound",
+          "path": "$.properties.entries[2].values",
+          "status": "verified"
+        },
+        {
+          "check": "charge-sum",
+          "path": "$.properties.entries[0].values",
+          "status": "verified"
+        },
+        {
+          "check": "embedding-coverage",
+          "path": "$.orbitals.embeddings[0].fragments",
+          "status": "verified"
+        }
+      ]
+    },
+    "browser-core": {
+      "conforms": true,
+      "diagnostics": [
+        {
+          "severity": "warning",
+          "code": "unsupported-block",
+          "path": "$.orbitals.embeddings"
+        },
+        {
+          "severity": "warning",
+          "code": "unsupported-block",
+          "path": "$.orbitals.spectra"
+        },
+        {
+          "severity": "warning",
+          "code": "unsupported-block",
+          "path": "$.states[0].configurations"
+        },
+        {
+          "severity": "warning",
+          "code": "unsupported-block",
+          "path": "$.properties.definitions"
+        },
+        {
+          "severity": "warning",
+          "code": "unsupported-block",
+          "path": "$.properties.entries"
+        }
+      ],
+      "rejected": [],
+      "skipped": [
+        {
+          "path": "$.orbitals.embeddings",
+          "code": "unsupported-block"
+        },
+        {
+          "path": "$.orbitals.spectra",
+          "code": "unsupported-block"
+        },
+        {
+          "path": "$.states[0].configurations",
+          "code": "unsupported-block"
+        },
+        {
+          "path": "$.properties.definitions",
+          "code": "unsupported-block"
+        },
+        {
+          "path": "$.properties.entries",
+          "code": "unsupported-block"
+        }
+      ],
+      "checks": []
+    }
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "description": "An isolated state's twiceMs must have the same parity as its electron count.",
+  "base": "documents/core.vibemol.json",
+  "patch": [
+    {
+      "op": "add",
+      "path": "/states/0/twiceMs",
+      "value": 1
+    }
+  ],
+  "expected": {
+    "kit": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "invalid-spin-sector",
+          "path": "$.states[0].twiceMs"
+        }
+      ],
+      "rejected": [],
+      "skipped": [],
+      "checks": [
+        {
+          "check": "state-spin",
+          "path": "$.states[0].twiceMs",
+          "status": "inconsistent"
+        }
+      ]
+    },
+    "browser-core": {
+      "sameAs": "kit"
+    }
+  }
+}

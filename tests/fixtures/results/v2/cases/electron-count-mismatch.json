@@ -1,0 +1,40 @@
+{
+  "description": "The complete set can agree with its certificate and disagree with molecular charge.",
+  "base": "documents/core.vibemol.json",
+  "patch": [
+    {
+      "op": "replace",
+      "path": "/structure/charge",
+      "value": 1
+    }
+  ],
+  "expected": {
+    "kit": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "electron-count-mismatch",
+          "path": "$.orbitals.sets[0].occupations"
+        }
+      ],
+      "rejected": [],
+      "skipped": [],
+      "checks": [
+        {
+          "check": "electron-count-sum",
+          "path": "$.orbitals.sets[0].occupations",
+          "status": "verified"
+        },
+        {
+          "check": "electron-count-total",
+          "path": "$.orbitals.sets[0].occupations",
+          "status": "inconsistent"
+        }
+      ]
+    },
+    "browser-core": {
+      "sameAs": "kit"
+    }
+  }
+}

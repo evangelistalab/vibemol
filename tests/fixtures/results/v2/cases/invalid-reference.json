@@ -1,0 +1,34 @@
+{
+  "description": "A transition with a missing target state is rejected.",
+  "base": "documents/core.vibemol.json",
+  "patch": [
+    {
+      "op": "replace",
+      "path": "/transitions/0/to",
+      "value": 101
+    }
+  ],
+  "expected": {
+    "kit": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "invalid-reference",
+          "path": "$.transitions[0].to"
+        }
+      ],
+      "rejected": [
+        {
+          "path": "$.transitions[0]",
+          "code": "invalid-reference"
+        }
+      ],
+      "skipped": [],
+      "checks": []
+    },
+    "browser-core": {
+      "sameAs": "kit"
+    }
+  }
+}

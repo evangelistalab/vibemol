@@ -1,0 +1,95 @@
+{
+  "description": "An energy correction cannot list component energies.",
+  "base": "documents/analysis.vibemol.json",
+  "patch": [
+    {
+      "op": "add",
+      "path": "/states/0/energies/0/components",
+      "value": []
+    }
+  ],
+  "expected": {
+    "kit": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "invalid-energy-record",
+          "path": "$.states[0].energies[0].components"
+        }
+      ],
+      "rejected": [
+        {
+          "path": "$.states[0].energies",
+          "code": "invalid-energy-record"
+        }
+      ],
+      "skipped": [],
+      "checks": []
+    },
+    "browser-core": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "severity": "warning",
+          "code": "unsupported-block",
+          "path": "$.orbitals.embeddings"
+        },
+        {
+          "severity": "warning",
+          "code": "unsupported-block",
+          "path": "$.orbitals.spectra"
+        },
+        {
+          "severity": "error",
+          "code": "invalid-energy-record",
+          "path": "$.states[0].energies[0].components"
+        },
+        {
+          "severity": "warning",
+          "code": "unsupported-block",
+          "path": "$.states[0].configurations"
+        },
+        {
+          "severity": "warning",
+          "code": "unsupported-block",
+          "path": "$.properties.definitions"
+        },
+        {
+          "severity": "warning",
+          "code": "unsupported-block",
+          "path": "$.properties.entries"
+        }
+      ],
+      "rejected": [
+        {
+          "path": "$.states[0].energies",
+          "code": "invalid-energy-record"
+        }
+      ],
+      "skipped": [
+        {
+          "path": "$.orbitals.embeddings",
+          "code": "unsupported-block"
+        },
+        {
+          "path": "$.orbitals.spectra",
+          "code": "unsupported-block"
+        },
+        {
+          "path": "$.states[0].configurations",
+          "code": "unsupported-block"
+        },
+        {
+          "path": "$.properties.definitions",
+          "code": "unsupported-block"
+        },
+        {
+          "path": "$.properties.entries",
+          "code": "unsupported-block"
+        }
+      ],
+      "checks": []
+    }
+  }
+}

@@ -1,0 +1,191 @@
+{
+  "schema": "vibemol.results",
+  "version": 2,
+  "title": "Hydrogen model with a complete core report",
+  "source": {
+    "program": "Fixture",
+    "programVersion": "1",
+    "method": "Model",
+    "producer": "VibeMol",
+    "created": "2026-12-05T00:00:00Z"
+  },
+  "units": {
+    "length": "bohr",
+    "energy": "hartree",
+    "gradient": "hartree/bohr",
+    "dipole": "e*bohr",
+    "frequency": "cm^-1",
+    "mass": "amu"
+  },
+  "structure": {
+    "atomicNumbers": [
+      1,
+      1
+    ],
+    "coordinates": [
+      [
+        0,
+        0,
+        -0.5
+      ],
+      [
+        0,
+        0,
+        0.5
+      ]
+    ],
+    "charge": 0,
+    "masses": [
+      1,
+      1
+    ]
+  },
+  "basis": {
+    "conventions": {
+      "primitives": "normalized"
+    },
+    "shells": [
+      {
+        "atom": 0,
+        "l": 0,
+        "pure": true,
+        "exponents": [
+          1
+        ],
+        "coefficients": [
+          1
+        ]
+      }
+    ]
+  },
+  "orbitals": {
+    "sets": [
+      {
+        "id": "scf",
+        "kind": "canonical",
+        "spin": "restricted",
+        "coefficients": [
+          [
+            1
+          ]
+        ],
+        "energies": [
+          -1
+        ],
+        "occupations": [
+          2
+        ],
+        "occupationDefinition": "determinant"
+      }
+    ]
+  },
+  "states": [
+    {
+      "index": 0,
+      "label": "S0",
+      "energy": -1,
+      "gradient": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "dipole": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 1,
+      "label": "S1",
+      "energy": -0.5
+    }
+  ],
+  "transitions": [
+    {
+      "from": 0,
+      "to": 1,
+      "dipole": [
+        1,
+        0,
+        0
+      ],
+      "oscillatorStrength": 0.3333333333333333
+    }
+  ],
+  "vibrations": {
+    "method": "model stretch",
+    "state": 0,
+    "frequencies": [
+      100
+    ],
+    "modes": [
+      [
+        [
+          0,
+          0,
+          -0.7071067811865476
+        ],
+        [
+          0,
+          0,
+          0.7071067811865476
+        ]
+      ]
+    ]
+  },
+  "checks": {
+    "nuclearRepulsion": 1,
+    "electronCounts": {
+      "scf": 2
+    },
+    "aoOverlap": {
+      "lower": [
+        1
+      ]
+    },
+    "probes": {
+      "points": [
+        [
+          0,
+          0,
+          -0.5
+        ]
+      ],
+      "orbitals": [
+        {
+          "set": "scf",
+          "index": 0
+        }
+      ],
+      "values": [
+        [
+          0.7127054703549902
+        ]
+      ]
+    },
+    "gradientProbe": {
+      "state": 0,
+      "direction": [
+        0,
+        0,
+        -1,
+        0,
+        0,
+        0
+      ],
+      "step": 0.001,
+      "energies": [
+        -1,
+        -1
+      ]
+    }
+  }
+}

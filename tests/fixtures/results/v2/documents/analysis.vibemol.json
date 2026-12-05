@@ -1,0 +1,463 @@
+{
+  "schema": "vibemol.results",
+  "version": 2,
+  "title": "Multistage analysis blocks on a hydrogen model",
+  "source": {
+    "program": "Fixture",
+    "programVersion": "1",
+    "method": "Model",
+    "producer": "VibeMol",
+    "created": "2026-12-05T00:00:00Z"
+  },
+  "units": {
+    "length": "bohr",
+    "energy": "hartree",
+    "gradient": "hartree/bohr",
+    "dipole": "e*bohr",
+    "frequency": "cm^-1",
+    "mass": "amu"
+  },
+  "structure": {
+    "atomicNumbers": [
+      1,
+      1
+    ],
+    "coordinates": [
+      [
+        0,
+        0,
+        -0.5
+      ],
+      [
+        0,
+        0,
+        0.5
+      ]
+    ],
+    "charge": 0,
+    "masses": [
+      1,
+      1
+    ]
+  },
+  "basis": {
+    "conventions": {
+      "primitives": "normalized"
+    },
+    "shells": [
+      {
+        "atom": 0,
+        "l": 0,
+        "pure": true,
+        "exponents": [
+          1
+        ],
+        "coefficients": [
+          1
+        ]
+      }
+    ]
+  },
+  "orbitals": {
+    "sets": [
+      {
+        "id": "scf",
+        "kind": "canonical",
+        "spin": "restricted",
+        "coefficients": [
+          [
+            1
+          ]
+        ],
+        "energies": [
+          -1
+        ],
+        "occupations": [
+          2
+        ],
+        "occupationDefinition": "determinant",
+        "stage": "scf"
+      }
+    ],
+    "spaces": [
+      {
+        "id": "active-space",
+        "set": "scf",
+        "type": "GAS",
+        "subspaces": [
+          {
+            "id": "active",
+            "role": "active",
+            "orbitals": [
+              0
+            ]
+          }
+        ]
+      }
+    ],
+    "embeddings": [
+      {
+        "id": "fragments",
+        "method": "Model",
+        "set": "scf",
+        "fragments": [
+          {
+            "id": "left",
+            "role": "embedded",
+            "atoms": [
+              0
+            ]
+          },
+          {
+            "id": "right",
+            "role": "environment",
+            "atoms": [
+              1
+            ]
+          }
+        ],
+        "orbitalFragments": [
+          "left"
+        ]
+      }
+    ],
+    "spectra": [
+      {
+        "id": "spectrum",
+        "space": "active-space",
+        "density": {
+          "ensemble": "ensemble"
+        },
+        "stage": "scf",
+        "occupations": [
+          2
+        ]
+      }
+    ]
+  },
+  "states": [
+    {
+      "index": 0,
+      "label": "S0",
+      "energy": -1,
+      "gradient": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "dipole": [
+        0,
+        0,
+        0
+      ],
+      "sector": "singlets",
+      "root": 0,
+      "energies": [
+        {
+          "id": "part",
+          "stage": "scf",
+          "kind": "correction",
+          "value": -1
+        },
+        {
+          "id": "total",
+          "stage": "scf",
+          "kind": "total",
+          "value": -1,
+          "components": [
+            "part"
+          ]
+        }
+      ],
+      "displayEnergy": "total",
+      "gradientOf": "total",
+      "dipoleStage": "scf",
+      "configurations": {
+        "set": "scf",
+        "rows": [
+          0
+        ],
+        "basis": "determinant",
+        "entries": [
+          {
+            "occupation": "2",
+            "weight": 1
+          }
+        ],
+        "representedWeight": 1,
+        "truncation": "sole configuration"
+      }
+    },
+    {
+      "index": 1,
+      "label": "S1",
+      "energy": -0.5,
+      "sector": "singlets",
+      "root": 1,
+      "energies": [
+        {
+          "id": "part",
+          "stage": "scf",
+          "kind": "correction",
+          "value": -0.5
+        },
+        {
+          "id": "total",
+          "stage": "scf",
+          "kind": "total",
+          "value": -0.5,
+          "components": [
+            "part"
+          ]
+        }
+      ],
+      "displayEnergy": "total"
+    }
+  ],
+  "transitions": [
+    {
+      "from": 0,
+      "to": 1,
+      "dipole": [
+        1,
+        0,
+        0
+      ],
+      "oscillatorStrength": 0.3333333333333333,
+      "stage": "scf",
+      "gap": {
+        "from": "total",
+        "to": "total"
+      }
+    }
+  ],
+  "vibrations": {
+    "method": "model stretch",
+    "state": 0,
+    "frequencies": [
+      100
+    ],
+    "modes": [
+      [
+        [
+          0,
+          0,
+          -0.7071067811865476
+        ],
+        [
+          0,
+          0,
+          0.7071067811865476
+        ]
+      ]
+    ],
+    "energy": "total"
+  },
+  "checks": {
+    "nuclearRepulsion": 1,
+    "electronCounts": {
+      "scf": 2
+    },
+    "aoOverlap": {
+      "lower": [
+        1
+      ]
+    },
+    "probes": {
+      "points": [
+        [
+          0,
+          0,
+          -0.5
+        ]
+      ],
+      "orbitals": [
+        {
+          "set": "scf",
+          "index": 0
+        }
+      ],
+      "values": [
+        [
+          0.7127054703549902
+        ]
+      ]
+    },
+    "gradientProbe": {
+      "state": 0,
+      "direction": [
+        0,
+        0,
+        -1,
+        0,
+        0,
+        0
+      ],
+      "step": 0.001,
+      "energies": [
+        -1,
+        -1
+      ]
+    }
+  },
+  "stages": [
+    {
+      "id": "scf",
+      "method": "Model"
+    },
+    {
+      "id": "analysis",
+      "method": "Analysis",
+      "parent": "scf"
+    }
+  ],
+  "sectors": [
+    {
+      "id": "singlets",
+      "space": "active-space",
+      "electrons": 2,
+      "multiplicity": 1,
+      "twiceMs": 0,
+      "stage": "scf",
+      "limits": [
+        {
+          "subspace": "active",
+          "minElectrons": 0,
+          "maxElectrons": 2
+        }
+      ]
+    }
+  ],
+  "stateAveraging": [
+    {
+      "id": "ensemble",
+      "stage": "scf",
+      "members": [
+        {
+          "state": 0,
+          "weight": 0.5
+        },
+        {
+          "state": 1,
+          "weight": 0.5
+        }
+      ]
+    }
+  ],
+  "blockRevisions": {
+    "orbitals.embeddings": 1,
+    "orbitals.spectra": 1,
+    "properties.entries": 1,
+    "states.configurations": 1
+  },
+  "properties": {
+    "dipoleOrigin": [
+      0,
+      0,
+      0
+    ],
+    "definitions": {
+      "x-pair": {
+        "owner": "orbital-pair",
+        "shape": [
+          "K",
+          "K"
+        ],
+        "unit": "1",
+        "convention": "Model weights"
+      }
+    },
+    "entries": [
+      {
+        "property": "charges.mulliken",
+        "state": 0,
+        "stage": "scf",
+        "values": [
+          0,
+          0
+        ]
+      },
+      {
+        "property": "quadrupole.traceless",
+        "state": 0,
+        "stage": "scf",
+        "values": [
+          [
+            1,
+            0,
+            0
+          ],
+          [
+            0,
+            -1,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "property": "correlation.total",
+        "state": 0,
+        "stage": "scf",
+        "set": "scf",
+        "rows": [
+          0
+        ],
+        "measure": "cumulant-norm-v1",
+        "values": 0.4
+      },
+      {
+        "property": "correlation.orbital",
+        "state": 0,
+        "stage": "scf",
+        "set": "scf",
+        "rows": [
+          0
+        ],
+        "measure": "cumulant-norm-v1",
+        "values": [
+          0.2
+        ]
+      },
+      {
+        "property": "correlation.pair",
+        "state": 0,
+        "stage": "scf",
+        "set": "scf",
+        "rows": [
+          0
+        ],
+        "measure": "cumulant-norm-v1",
+        "values": [
+          [
+            0
+          ]
+        ]
+      },
+      {
+        "property": "x-pair",
+        "stage": "analysis",
+        "set": "scf",
+        "rows": [
+          0
+        ],
+        "values": [
+          [
+            1
+          ]
+        ]
+      }
+    ]
+  }
+}

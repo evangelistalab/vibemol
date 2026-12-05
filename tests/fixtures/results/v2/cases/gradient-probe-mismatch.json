@@ -1,0 +1,45 @@
+{
+  "description": "A gradient-probe mismatch rejects the gradient and retains the state's transition.",
+  "base": "documents/core.vibemol.json",
+  "patch": [
+    {
+      "op": "replace",
+      "path": "/checks/gradientProbe/energies/0",
+      "value": -0.998
+    }
+  ],
+  "expected": {
+    "kit": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "gradient-probe-mismatch",
+          "path": "$.states[0].gradient"
+        }
+      ],
+      "rejected": [
+        {
+          "path": "$.states[0].gradient",
+          "code": "gradient-probe-mismatch"
+        }
+      ],
+      "skipped": [],
+      "checks": [
+        {
+          "check": "gradient-probe",
+          "path": "$.states[0].gradient",
+          "status": "inconsistent"
+        },
+        {
+          "check": "oscillator-strength",
+          "path": "$.transitions[0].oscillatorStrength",
+          "status": "verified"
+        }
+      ]
+    },
+    "browser-core": {
+      "sameAs": "kit"
+    }
+  }
+}

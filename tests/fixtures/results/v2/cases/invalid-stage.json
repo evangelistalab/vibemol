@@ -1,0 +1,35 @@
+{
+  "description": "A stage may not parent itself.",
+  "base": "documents/minimal.vibemol.json",
+  "patch": [
+    {
+      "op": "add",
+      "path": "/stages",
+      "value": [
+        {
+          "id": "scf",
+          "method": "Model",
+          "parent": "scf"
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "kit": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "invalid-stage",
+          "path": "$.stages[0].parent"
+        }
+      ],
+      "rejected": [],
+      "skipped": [],
+      "checks": []
+    },
+    "browser-core": {
+      "sameAs": "kit"
+    }
+  }
+}

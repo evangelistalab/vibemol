@@ -1,0 +1,43 @@
+{
+  "description": "Only one transition is allowed for each unordered state pair.",
+  "base": "documents/core.vibemol.json",
+  "patch": [
+    {
+      "op": "add",
+      "path": "/transitions/-",
+      "value": {
+        "from": 1,
+        "to": 0,
+        "dipole": [
+          1,
+          0,
+          0
+        ],
+        "oscillatorStrength": 0.3333333333333333
+      }
+    }
+  ],
+  "expected": {
+    "kit": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "duplicate",
+          "path": "$.transitions[1]"
+        }
+      ],
+      "rejected": [
+        {
+          "path": "$.transitions[1]",
+          "code": "duplicate"
+        }
+      ],
+      "skipped": [],
+      "checks": []
+    },
+    "browser-core": {
+      "sameAs": "kit"
+    }
+  }
+}

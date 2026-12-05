@@ -1,0 +1,66 @@
+{
+  "description": "Browser core warns for an l=5 shell and keeps the set.",
+  "base": "documents/core.vibemol.json",
+  "patch": [
+    {
+      "op": "replace",
+      "path": "/basis/shells/0/l",
+      "value": 5
+    },
+    {
+      "op": "replace",
+      "path": "/orbitals/sets/0/coefficients/0",
+      "value": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "op": "remove",
+      "path": "/checks/aoOverlap"
+    },
+    {
+      "op": "replace",
+      "path": "/checks/probes/values/0/0",
+      "value": 0
+    }
+  ],
+  "expected": {
+    "kit": {
+      "conforms": true,
+      "diagnostics": [],
+      "rejected": [],
+      "skipped": [],
+      "checks": []
+    },
+    "browser-core": {
+      "conforms": true,
+      "diagnostics": [
+        {
+          "severity": "warning",
+          "code": "unsupported-angular-momentum",
+          "path": "$.basis.shells[0].l"
+        }
+      ],
+      "rejected": [],
+      "skipped": [],
+      "checks": [
+        {
+          "check": "probes",
+          "path": "$.orbitals.sets[0].coefficients",
+          "status": "unverified",
+          "reason": "capability"
+        }
+      ]
+    }
+  }
+}

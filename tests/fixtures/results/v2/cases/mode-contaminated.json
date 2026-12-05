@@ -1,0 +1,40 @@
+{
+  "description": "A pure translation is a normalized vector but not an internal vibration.",
+  "base": "documents/core.vibemol.json",
+  "patch": [
+    {
+      "op": "replace",
+      "path": "/vibrations/modes/0",
+      "value": [
+        [
+          0,
+          0,
+          0.7071067811865476
+        ],
+        [
+          0,
+          0,
+          0.7071067811865476
+        ]
+      ]
+    }
+  ],
+  "expected": {
+    "kit": {
+      "conforms": true,
+      "diagnostics": [
+        {
+          "severity": "warning",
+          "code": "mode-contaminated",
+          "path": "$.vibrations.modes"
+        }
+      ],
+      "rejected": [],
+      "skipped": [],
+      "checks": []
+    },
+    "browser-core": {
+      "sameAs": "kit"
+    }
+  }
+}

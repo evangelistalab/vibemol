@@ -1,0 +1,44 @@
+{
+  "description": "The mass of a ghost center must be zero.",
+  "base": "documents/ghost.vibemol.json",
+  "patch": [
+    {
+      "op": "replace",
+      "path": "/structure/masses/2",
+      "value": 1
+    }
+  ],
+  "expected": {
+    "kit": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "invalid-ghost-center",
+          "path": "$.structure.masses[2]"
+        }
+      ],
+      "rejected": [],
+      "skipped": [],
+      "checks": []
+    },
+    "browser-core": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "invalid-ghost-center",
+          "path": "$.structure.masses[2]"
+        },
+        {
+          "severity": "error",
+          "code": "unsupported-feature",
+          "path": "$.requires[0]"
+        }
+      ],
+      "rejected": [],
+      "skipped": [],
+      "checks": []
+    }
+  }
+}

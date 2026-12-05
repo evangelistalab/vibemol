@@ -1,0 +1,29 @@
+{
+  "description": "An invalid core field reports non-finite at its input path.",
+  "base": "documents/minimal.vibemol.json",
+  "patch": [
+    {
+      "op": "replace",
+      "path": "/structure/coordinates/0/2",
+      "value": 1e309
+    }
+  ],
+  "expected": {
+    "kit": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "non-finite",
+          "path": "$.structure.coordinates[0][2]"
+        }
+      ],
+      "rejected": [],
+      "skipped": [],
+      "checks": []
+    },
+    "browser-core": {
+      "sameAs": "kit"
+    }
+  }
+}
