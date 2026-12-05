@@ -4193,21 +4193,56 @@
   "singleHistoryChanges": {
     "app.js": {
       "before": "949b9a347a3ddb1c6754337f1f5c7ea95b74f4bd7035dbfba0c17e339359c268",
-      "after": "df7e85000997d351d6cf2c5aeeedb16ac95a9e7547f4a0d858c743b89f4e5ed1",
+      "after": "2cbb5b79643c0152443658e5e6ad5f6bad8e87578470bf878fe372f4dd51f7ff",
       "functions": {
         "statement:window.VibeMolWorkbenchHost": {
           "before": "8d2aca1c22432b8d231727c1918bbb7de5dcb1c787c0e0390f67abd2caf2ac07",
           "after": "c549b4aab56f3587cff3f6a636522b3ac2ab443408f682fb801c0866c06d73c7",
           "reason": "Record the Workbench clear-measurements action through shared history."
         },
+        "statement:call:wireHistoryControls": {
+          "before": null,
+          "after": "f74db5cf28723f40d39df63aeb01b5aee9bfbcf5ec9d4d9b5e6150a833b814cd",
+          "reason": "Wire the two toolbar controls after startup."
+        },
+        "statement:editState": {
+          "before": "fea6a3e60fc91eb61a742a891b74a900dfc335fc3b612ef047bbd5aebf16a80b",
+          "after": "7b48fbedbd1700cce6a54571088afd44db176b8ccf0cedc9e7264b4b25746811",
+          "reason": "Refresh the toolbar when the shared history changes."
+        },
+        "pruneEditHistory": {
+          "before": "e622480cd10463874970fa3329efba6df023160486ad8c81f1c2ce993cc558ea",
+          "after": "5e331a1fa7bc7f1cd5729a943d30fa849b2f6d4678cf2649b66734ad8affc8a5",
+          "reason": "Refresh toolbar state after discarding entries for removed records."
+        },
+        "undoLastEditAction": {
+          "before": "db7e5382911e1a85c9e430bbd123fab26f30707b7b1589d37091db40a945e32e",
+          "after": "ac9cb1b2107f43f594155963c2519fc67f031eb145b563b5d93e3bc0b5e68c7f",
+          "reason": "Share Undo and its transient placement handling across all entry points."
+        },
+        "redoLastEditAction": {
+          "before": "715ae91f727986c13e039c84da861d6fe7a80b3b5f6ee198cb42e70453ddb715",
+          "after": "83fc42cee792a28b70f61955cbbc7b6da42e042d764fedbb76fb36144c202099",
+          "reason": "Share Redo and its transient placement handling across all entry points."
+        },
+        "wireHistoryControls": {
+          "before": null,
+          "after": "3b732d6e5c88dec15e76b779610bbd75d06ac3e8e8261a7b0756fb3e4bb6b0fc",
+          "reason": "Bind native Undo and Redo clicks to the shared actions."
+        },
+        "syncHistoryControls": {
+          "before": null,
+          "after": "f753759118d065213dc6701c11c7cb7066a0bc863d9dcfaaf4ac226f76a61907",
+          "reason": "Reflect the stack depth and next label in the toolbar controls."
+        },
         "statement:looksUi": {
           "before": "cbe090505a3c0e5e7c00b29db0d9d483aff778889ffcda8be60f8a8390590bf4",
-          "after": "d8aef479117835fccc80779d730be0ff3a2327e2b59b386632b52d7341c8e463",
+          "after": "a13950089facd08da389c261c3c639d4b24cc93d04b4e2c022affced3bfb3f1f",
           "reason": "Give Looks the shared recorder and history readback."
         },
         "statement:measurementsPanel": {
           "before": "b95919922e238501ccd688792bae4dec108c889bb13d64545e5745a48aa9eba2",
-          "after": "334fb619084fb444ec8e0eeb1249a4379775be9f212a5f18a413a7577dfcd218",
+          "after": "5c5a121fc130e7eb2ccd1c94bb4fd18187deb6475ea4e25a3c131703a719eacf",
           "reason": "Route Measurements panel changes through shared history."
         },
         "clearEditHistory": {
@@ -4237,23 +4272,23 @@
         },
         "handleUndoRedoHotkey": {
           "before": "c37b0ac640be545ad353edc37278acbda6bc7cf0116575affc199a919f882160",
-          "after": "038979f7160e412c3976aae7bc21e4593217d145af048f38b13cc093a2be513e",
+          "after": "0650a62f550ff1a890ad213a9f357957be00d18f714f7c246363ddcaad00cadd",
           "reason": "Route the Measure shortcut through shared history."
         }
       }
     },
     "edit-state.js": {
       "before": "5eb630994ef8f36f5e307d09bd6eb7a1d4ed5e0598350657d5fb0f710af8cfff",
-      "after": "ab37c019e7bb3e02c3acf2f78f18ca80c3f143301bda48d826d026f5b65669ae",
+      "after": "120142636ea7602a4fc2bad046f8f3d4e95a9045d70ff89737e3503342613a22",
       "functions": {
         "createEditStateController": {
           "before": "2a53ca96b553dd3da19d58945a1713a8ebd97e7f6873e2e2d998b124dbfaff8f",
-          "after": "1a9aa6cf92de8f79a8ef113022a8f8cd1af720e0678b96a7a82cafa4539f3439",
+          "after": "374e584f37dc3fb81767147b77ec585588e6f1f8bf63cf7e38e4f54b2c85aaf8",
           "reason": "Own a single chronological history for record-scoped and scene-wide changes."
         },
         "pushHistoryCommand": {
           "before": "ea4605b68b0150bec3714eade17d380ed790358dac396db6077089764e1b913e",
-          "after": "02f574bae3ffe9e940133c4ea916480f5833f879915b89b09213f25c81b76d1c",
+          "after": "26753c0e284694affa9601ea9962471714b3b454dee354865f3079b69ea98d49",
           "reason": "Record one effective step and coalesce consecutive appearance transactions."
         },
         "pruneEditHistory": {
@@ -4263,7 +4298,7 @@
         },
         "clearEditHistory": {
           "before": "8822d4d531dc3663c7ab08d39702904abe96b648583f67376a626f039a922ec9",
-          "after": "4c0f56fef4e0d8f6d9c7b16945d2c7450bb369da26f098622cd1a81611824b36",
+          "after": "06e59c4ea3ffcdd5666d9c42a7e4bf5a6dfd51f77b9e6e44856a3eec6afaa49a",
           "reason": "Reset both stacks and the coalescing boundary."
         },
         "historyState": {
@@ -4273,7 +4308,7 @@
         },
         "navigateHistory": {
           "before": null,
-          "after": "e765728fff4c90a3cdd5ee543c9ce85881e8f69e8e33b4ff599a95c3c597fe84",
+          "after": "855dc88acac1af866be9afef6720b2761c76608c6dbcae53e3d48e3e97dc1522",
           "reason": "Replay the selected action with recording suppressed."
         },
         "undo": {
@@ -4290,11 +4325,11 @@
     },
     "looks-ui.js": {
       "before": "71055131e9929d962ea686f6d80b71d642a5f9928c7679960716f8b4a08e9ec4",
-      "after": "08685196f97b4a4a547d029c59a9ca5f1276e3949366d67f93f03721b8cbd0ab",
+      "after": "46d22d35f1eb3fd97eaabe8dd528ceabd07622f8b0d0e67698da3f4c5d5f8e4a",
       "functions": {
         "createController": {
           "before": "1e1a53b1426482d7f1e656a893d30e50bd0b6b8982d793d37e0dc4be22bf8c32",
-          "after": "cd70d1b8630101b7a516157c391dd6ddfa405976c4263ab84dade049170b7ff1",
+          "after": "ea908a1057aeaf168680e662e5050d85ae76322a78f3d0571166fbc1e78324f0",
           "reason": "Send appearance changes to shared history and use its current state."
         },
         "comparableAppearance": {
@@ -4324,8 +4359,8 @@
         },
         "sync": {
           "before": "b21b0f84368beedcb6705aba7e177cfee9eb3f61d83d093eb1f353184585e40c",
-          "after": "2eb5beffaf384ca755fc844d3bc02dd661a0d4f57a6faf078991323acef562aa",
-          "reason": "Read the shared stack for the transition-era Undo button."
+          "after": "1264abf95480a09f78962fe214c0876db64f55b77e723713974b1b838f9e9771",
+          "reason": "Keep the Revert control while Undo moves to the toolbar."
         },
         "saveName": {
           "before": "7d02fe4f4095fd43fd6a82b7e176bd260c67a7401c9ac4912436558c8329af6b",
@@ -4336,17 +4371,17 @@
     },
     "measurements-panel.js": {
       "before": "b3fa13aada06707391ea519210f760aca395356a576fe0a332887f35aab9dead",
-      "after": "3a317f69b11b076ae863455c8c943b101e7765572a3881c3840f08fbeeca1b1d",
+      "after": "72bc28daa9b846b50adbe8462b08ff3449a82ed3c98dd00914591ed201c5162c",
       "functions": {
         "create": {
           "before": "c4cf96f6e673d54b66be732bebc60472e12bc4495b8945d3ac393c98cf607843",
-          "after": "30968fa2ac38aadc99b771b6abc17a182b0db0a9c56c035e9019a6b3cdbebb51",
+          "after": "961b0d9fc4f51bd8484ceb0569467b39310e6b00adfafd6d30c4f948878235ce",
           "reason": "Send panel edits and Undo controls through shared history."
         },
         "sync": {
           "before": "9a5b9d4101f492b62b595fab3798eecd4b42d6bb56ed75210e487fa7ee88e058",
-          "after": "8569b0269d7e73066d42a0e1c4835791d7dd66b63e3f2d30ae975e2e54b2d7c1",
-          "reason": "Read the availability of shared Undo and Redo."
+          "after": "e418a63cf5dd171d54d5dca743e7695bc65e4742f1c17394b5b83acaa7318bde",
+          "reason": "Refresh measurement controls after Undo and Redo move to the toolbar."
         }
       }
     },

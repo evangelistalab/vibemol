@@ -50,6 +50,7 @@
     const setHintMessage = typeof options.setHintMessage === 'function' ? options.setHintMessage : (() => {});
     const hasVolumetricGrid = typeof options.hasVolumetricGrid === 'function' ? options.hasVolumetricGrid : (() => false);
     const editHistoryLimit = Math.max(1, Number(options.editHistoryLimit) || 200);
+    const onHistoryChange = options.onHistoryChange || (() => {});
 
     const editUndoStack = [];
     const editRedoStack = [];
@@ -67,6 +68,7 @@
       }
       coalesceWith = editUndoStack.at(-1);
       editRedoStack.length = 0;
+      onHistoryChange();
       return true;
     }
 
@@ -83,6 +85,7 @@
       editUndoStack.length = 0;
       editRedoStack.length = 0;
       coalesceWith = null;
+      onHistoryChange();
     }
 
     function historyState() {
@@ -261,6 +264,7 @@
         source.pop();
         target.push(command);
         const label = command.label || 'Edit';
+        onHistoryChange();
         setHintMessage(`${verb}: ${label}`);
         return label;
       } finally {

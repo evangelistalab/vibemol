@@ -453,7 +453,9 @@
       "recheck": [
         "getHistoryState",
         "recordHistoryEntry",
-        "syncMeasurementHistoryState"
+        "syncMeasurementHistoryState",
+        "syncHistoryControls",
+        "wireHistoryControls"
       ],
       "expectedStatus": "passed"
     }

@@ -50,6 +50,11 @@ function appStatements(ast) {
  return ast.program.body[0].expression.callee.body.body;
 }
 function namedAppStatement(statements, name) {
+ if(name.startsWith('statement:call:')) {
+  const binding=name.slice('statement:call:'.length);
+  return statements.filter(node=>node.type==='ExpressionStatement'&&node.expression.type==='CallExpression'
+    &&node.expression.callee.type==='Identifier'&&node.expression.callee.name===binding);
+ }
  if(name.startsWith('statement:window.')) {
   const member=name.slice('statement:window.'.length);
   return statements.filter(node=>node.type==='ExpressionStatement'&&node.expression.type==='AssignmentExpression'
@@ -375,8 +380,10 @@ function kernelInventory(root, entries, appSource) {
 const singleHistoryBase = 'b85a14429dc10ebe6cb27abce69f099ce5dbc40f';
 
 const singleHistoryAppTargets = [
- 'addEditSelection','clearEditHistory','getHistoryState','handleUndoRedoHotkey','recordHistoryEntry',
- 'statement:looksUi','statement:measurementsPanel','statement:window.VibeMolWorkbenchHost','syncMeasurementHistoryState',
+ 'addEditSelection','clearEditHistory','getHistoryState','handleUndoRedoHotkey','pruneEditHistory','recordHistoryEntry',
+ 'redoLastEditAction','statement:call:wireHistoryControls','statement:editState','statement:looksUi',
+ 'statement:measurementsPanel','statement:window.VibeMolWorkbenchHost','syncHistoryControls',
+ 'syncMeasurementHistoryState','undoLastEditAction','wireHistoryControls',
 ];
 
 function historyNodes(source, app) {

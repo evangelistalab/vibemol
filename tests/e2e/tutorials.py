@@ -210,7 +210,7 @@ def lesson(page, url, mobile):
     else:
         page.get_by_role('button', name='Ink preset', exact=True).click()
     expect(guide.get_by_text('Choose Undo', exact=False)).to_be_visible()
-    page.locator('#lookUndo').click()
+    page.locator('#undoBtn').click()
     restored = page.evaluate('VibeMolAppearanceLooks.snapshot().settings')
     assert restored == before, {'actual': restored, 'expected': before, 'mobile': mobile}
     expect(guide.get_by_role('heading')).to_have_text('Read the coordinates')

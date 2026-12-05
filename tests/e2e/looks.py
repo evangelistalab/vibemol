@@ -92,7 +92,7 @@ def material_families(page, context, url):
             camera_equal(camera,page.evaluate('VibeMolTesting.getCameraSnapshot()'))
         choose_material(page,'gel');value(page,'appearanceMaterialRoughness',0.333)
         custom=state(page)['settings']; assert recipe.input_value()=='custom'
-        family.select_option('phong');page.locator('#lookUndo').click()
+        family.select_option('phong');page.locator('#undoBtn').click()
         assert state(page)['settings']==custom and family.input_value()=='physical' and recipe.input_value()=='custom'
         # Real controls can reproduce the other recipe in the same family;
         # inactive legacy Physical fields cannot leave Phong or Toon Custom.
@@ -131,7 +131,7 @@ def material_families(page, context, url):
         page.wait_for_function('()=>JSON.parse(localStorage.getItem("vibemol.materials.v1")).length===2')
         assert family.input_value()=='toon'
         assert recipe.input_value().startswith('user-') and rendering(page)['material']['toonSteps'][1]==92
-        page.locator('#lookUndo').click()
+        page.locator('#undoBtn').click()
         assert family.input_value()=='phong' and recipe.input_value()=='classic'
         # Slider edits keep both control and option nodes stable.
         page.evaluate('window.__recipeNode=document.querySelector("#appearanceMaterialPreset option[value=kit]")')
@@ -173,7 +173,7 @@ def independent_colors(page, context, url):
         before=state(page)['settings']
         page.locator('.vm-look-card[data-look=opal]').click()
         assert page.evaluate('VibeMolLooks.equal(VibeMolAppearanceLooks.snapshot().settings,VibeMolLooks.builtins.find(x=>x.id==="opal").settings)')
-        page.locator('#lookUndo').click();assert state(page)['settings']==before and colors()==original_colors
+        page.locator('#undoBtn').click();assert state(page)['settings']==before and colors()==original_colors
         if not workbench:
             page.locator('#appearanceLookPreset').select_option('toon');assert colors()==original_colors
         page.evaluate('VibeMolAppearanceLooks.apply("porcelain")');assert colors()==original_colors
@@ -187,7 +187,7 @@ def independent_colors(page, context, url):
             for key in ['geometry','material','surfaceMaterial','effects']:assert now[key]==non_colors[key]
             assert {**now['lighting'],'followTheme':non_colors['lighting']['followTheme']}==non_colors['lighting']
         before=state(page)['settings']
-        page.locator('#lookColorPreset').select_option('opal');page.locator('#lookUndo').click()
+        page.locator('#lookColorPreset').select_option('opal');page.locator('#undoBtn').click()
         assert state(page)['settings']==before and page.locator('#lookColorPreset').input_value()=='classic'
         page.locator('#appearanceColorsSection').evaluate('el=>el.open=true')
         page.locator('#studioBondColorMode').select_option('uniform');value(page,'studioBondColor','#123456')
@@ -305,11 +305,11 @@ def components_and_saving(page, context, url):
     original=rendering(page)['material']['roughness']
     page.locator('#appearanceMaterialRoughnessRange').evaluate("el => { for (const value of [550,620,740]) { el.value=value; el.dispatchEvent(new Event('input',{bubbles:true})); } el.dispatchEvent(new Event('change',{bubbles:true})); }")
     assert rendering(page)['material']['roughness'] == 0.74
-    page.locator('#lookUndo').click()
+    page.locator('#undoBtn').click()
     assert rendering(page)['material']['roughness'] == original
     page.locator('#appearanceMaterialRoughness').fill('0.58');page.locator('#appearanceMaterialRoughness').press('Enter')
     assert rendering(page)['material']['roughness']==0.58
-    page.locator('#lookUndo').click()
+    page.locator('#undoBtn').click()
     assert rendering(page)['material']['roughness']==original
     value(page,'appearanceMaterialRoughness',0.62)
     page.locator('#lookSave').click(); page.locator('#lookNameInput').fill('My figures');page.locator('#lookNameInput').press('Enter')
@@ -443,7 +443,7 @@ def surface_opacity_controls(page,context,url):
       el.dispatchEvent(new Event('change',{bubbles:true}));
     }''')
     assert p.cubes(page)[0]['opacity']!=0.42
-    page.locator('#lookUndo').click();assert [layer['opacity'] for layer in p.cubes(page)]==[0.42,1]
+    page.locator('#undoBtn').click();assert [layer['opacity'] for layer in p.cubes(page)]==[0.42,1]
     page.locator(f'.vm-outliner-row[data-id="{a["parentId"]}"]').click()
     assert page.locator('[data-mixed-key="opacity"]').is_visible()
     ids=surface_ids()
@@ -451,7 +451,7 @@ def surface_opacity_controls(page,context,url):
     assert [layer['opacity'] for layer in p.cubes(page)]==[0.6,0.6]
     assert not page.locator('[data-mixed-key="opacity"]').is_visible()
     assert surface_ids()==ids;molecule_is_opaque()
-    page.locator('#lookUndo').click();assert [layer['opacity'] for layer in p.cubes(page)]==[0.42,1]
+    page.locator('#undoBtn').click();assert [layer['opacity'] for layer in p.cubes(page)]==[0.42,1]
     # Strict legacy presets and sessions retain surface values, never molecule transparency.
     legacy={'molecule.opacity.atom':0.2,'molecule.opacity.bond':0.3}
     result=page.evaluate('settings=>VibeMolPreset.import({kind:"vibemol.preset",presetVersion:1,settings},{mode:"strict"})',legacy)
@@ -793,7 +793,7 @@ def basic_surface_finish(page,context,url):
         assert all(mat['emissiveIntensity']==0.36 for mat in page.evaluate('VibeMolTesting.getSurfaceMaterialSnapshot()'))
         assert page.evaluate('VibeMolTesting.getLookMaterialSnapshot("atoms")') == atoms
         assert page.evaluate('VibeMolTesting.getLookMaterialSnapshot("bonds")') == bonds
-        page.locator('#lookUndo').click()
+        page.locator('#undoBtn').click()
         assert rendering(page) == changed
         material_menu.select_option('basic')
     # Old personal materials remain importable; Undo restores Luminous.
@@ -802,7 +802,7 @@ def basic_surface_finish(page,context,url):
     page.wait_for_function('() => JSON.parse(localStorage.getItem("vibemol.materials.v1") || "[]").length===1')
     assert rendering(page)['surfaceMaterial'] is None
     assert all(mat['roughness']==0.16 and mat['emissiveIntensity']==0 for mat in page.evaluate('() => VibeMolTesting.getSurfaceMaterialSnapshot()'))
-    page.locator('#lookUndo').click()
+    page.locator('#undoBtn').click()
     assert rendering(page)==original
     value(page,'appearanceMaterialRoughness',0.33)
     assert rendering(page)['surfaceMaterial'] is None
@@ -859,7 +859,7 @@ def bond_colors_and_preset_controls(page, context, url):
         carriers=page.evaluate('() => VibeMolTesting.getBondCarrierSnapshots()')
         assert len(carriers[0]['meshes'])==1 and not carriers[0]['meshes'][0]['hasColors']
         assert carriers[0]['meshes'][0]['color']=='d426a8'
-        page.locator('#lookUndo').click()
+        page.locator('#undoBtn').click()
         assert rendering(page)['coloring']['bondColor']==before['coloring']['bondColor']
 
     page.locator('#lookPreset').select_option('kit')
@@ -881,7 +881,7 @@ def bond_colors_and_preset_controls(page, context, url):
     page.locator('#lookPreset').select_option('opal')
     before=rendering(page);value(page,'appearanceLightPositionX',-4.2)
     assert rendering(page)['lighting']['dirPos']==[-4.2,5,7]
-    page.locator('#lookUndo').click();assert rendering(page)==before
+    page.locator('#undoBtn').click();assert rendering(page)==before
     for control,section,key,new_value in [('appearanceMetalSize','geometry','atomScaleTransitionMetal',1.4),
        ('appearanceMaterialEmissionScale','material','emissiveScale',0.3),('appearanceMaterialEmissionMix','material','emissiveMix',0.2),
        ('appearanceBondSegments','geometry','bondRadialSegments',48)]:
@@ -889,11 +889,11 @@ def bond_colors_and_preset_controls(page, context, url):
         value(page,control,new_value)
         assert rendering(page)[section][key]==new_value
         if control=='appearanceMetalSize': assert rendering(page)['geometry']['atomScaleMain']==before['geometry']['atomScaleMain']
-        page.locator('#lookUndo').click();assert rendering(page)==before
+        page.locator('#undoBtn').click();assert rendering(page)==before
     page.locator('#appearanceRadiusElement').select_option('6');value(page,'appearanceElementRadius',0.51)
     assert rendering(page)['geometry']['atomRadii']['6']==0.51
     page.locator('#appearanceRadiusReset').click();assert '6' not in rendering(page)['geometry']['atomRadii']
-    page.locator('#lookUndo').click();assert rendering(page)['geometry']['atomRadii']['6']==0.51
+    page.locator('#undoBtn').click();assert rendering(page)['geometry']['atomRadii']['6']==0.51
     page.locator('#lookPreset').select_option('toon');value(page,'appearanceToonTone1',91)
     assert rendering(page)['material']['toonSteps'][1]==91
     value(page,'appearanceBondContours',0.12);assert rendering(page)['effects']['bondOutlineFraction']==0.12
@@ -904,7 +904,7 @@ def bond_colors_and_preset_controls(page, context, url):
     page.evaluate('saved=>VibeMolAppearanceLooks.edit("material",saved.material,{replace:true,restoreSurfaceMaterial:saved.surfaceMaterial})',legacy)
     surface=rendering(page)['surfaceMaterial'];page.locator('#appearanceUseSurfaceMaterial').click()
     assert rendering(page)['surfaceMaterial'] is None and rendering(page)['material']==surface
-    page.locator('#lookUndo').click();assert rendering(page)['surfaceMaterial']==surface
+    page.locator('#undoBtn').click();assert rendering(page)['surfaceMaterial']==surface
     # Uniform colors also apply to solid and dashed metal connectors.
     assert p.load(page,[{'name':'metal.xyz','text':'4\nCoordination\nFe 0 0 0\nN 2.0 0 0\nN 0 2.6 0\nH 3.01 0 0\n'}])['ok']
     page.locator('#appearanceBondColorMode').select_option('uniform');value(page,'appearanceBondColor','#b02fd1')

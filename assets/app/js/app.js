@@ -12377,7 +12377,7 @@
     setSpinorInfoPanelOpen(false);
   });
   measurementsPanel = window.VibeMolMeasurementsPanel.create({
-    recordHistoryEntry, historyState: getHistoryState, undo: undoLastEditAction, redo: redoLastEditAction,
+    recordHistoryEntry,
     getRecord: measurementRecord,
     isMeasuring: () => currentMode === MODES.MEASURE,
     showSurfaces: () => measureShowSurfaces,
@@ -13357,6 +13357,7 @@
     setHintMessage,
     hasVolumetricGrid,
     editHistoryLimit: 200,
+    onHistoryChange: syncHistoryControls,
   });
 
   /**
@@ -13364,6 +13365,7 @@
    */
   function pruneEditHistory() {
     editState.pruneEditHistory();
+    syncHistoryControls();
   }
 
   /**
@@ -13380,6 +13382,24 @@
 
   function getHistoryState() {
     return editState.historyState();
+  }
+
+  function syncHistoryControls() {
+    const { nextUndo, nextRedo } = getHistoryState();
+    for (const [id, label, next, shortcut] of [
+      ['undoBtn', 'Undo', nextUndo, 'Cmd/Ctrl+Z'],
+      ['redoBtn', 'Redo', nextRedo, 'Shift+Cmd/Ctrl+Z'],
+    ]) {
+      const button = document.getElementById(id);
+      button.disabled = next === null;
+      setTooltipText(button, next === null ? label : `${label} ${next} (${shortcut})`);
+    }
+  }
+
+  function wireHistoryControls() {
+    document.getElementById('undoBtn').onclick = undoLastEditAction;
+    document.getElementById('redoBtn').onclick = redoLastEditAction;
+    syncHistoryControls();
   }
 
   /**
@@ -13428,20 +13448,23 @@
   }
 
   /**
-   * Undo the most recent edit mutation.
-   * @returns {boolean}
+   * Undo the most recent history entry.
+   * @returns {string|null} Applied label, or null when there is no action.
    */
   function undoLastEditAction() {
+    if (moleculePlaceActive && !commitMoleculePlacement()) return null;
+    if (addAtomOperatorSession) finalizeAddAtomOperatorSession({ announce: false });
     clearSymmetryPreview({ restore: true, keepPopover: false, quiet: true });
     clearTransformState();
     return editState.undo();
   }
 
   /**
-   * Redo the most recently undone edit mutation.
-   * @returns {boolean}
+   * Redo the most recently undone entry.
+   * @returns {string|null} Applied label, or null when there is no action.
    */
   function redoLastEditAction() {
+    if (addAtomOperatorSession) finalizeAddAtomOperatorSession({ announce: false });
     clearSymmetryPreview({ restore: true, keepPopover: false, quiet: true });
     clearTransformState();
     return editState.redo();
@@ -26610,13 +26633,6 @@
     const isRedo = (key === 'z' && e.shiftKey) || key === 'y';
     if (!isUndo && !isRedo) return false;
     e.preventDefault();
-    if (currentMode === MODES.MEASURE) {
-      if (isRedo) redoLastEditAction();
-      else undoLastEditAction();
-      return true;
-    }
-    if (isUndo && moleculePlaceActive && !commitMoleculePlacement()) return true;
-    if (addAtomOperatorSession) finalizeAddAtomOperatorSession({ announce: false });
     if (isUndo) undoLastEditAction();
     else redoLastEditAction();
     return true;
@@ -31956,6 +31972,7 @@
 
   // Clear all loaded files and return to startup state.
   clearBtn.onclick = () => handleClearAllLoadedFilesClick();
+  wireHistoryControls();
 
   // (subsample controls removed)
 
@@ -33565,7 +33582,7 @@
     referencesChanged: scheduleAppearancePresetAutosave,
     resetReference: resetLookReference,
     applyLook: applyNamedLook, applyColors: applyNamedColorScheme, captureUndo: captureLookUndo, restoreUndo: restoreLookUndo,
-    recordHistoryEntry, historyState: getHistoryState, undo: undoLastEditAction,
+    recordHistoryEntry,
     download: (value, filename) => {
       const link = document.createElement('a'); link.download = filename;
       link.href = URL.createObjectURL(new Blob([JSON.stringify(value, null, 2) + '\n'], { type: 'application/json' }));

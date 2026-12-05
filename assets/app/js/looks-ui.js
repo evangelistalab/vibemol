@@ -50,7 +50,7 @@
         <div id="lookGallery" class="vm-look-gallery" role="group" aria-label="Preset previews"></div>
         <div class="vm-field-row" id="lookSavedRow"><label class="vm-field-label" for="lookSaved">My looks</label><div class="vm-field-control"><select id="lookSaved" class="vm-select"><option value="">Choose saved look</option></select></div></div>
         <p class="vm-stat-label" id="lookCurrentName"></p>
-        <div class="vm-popover__actions"><button id="lookUndo" class="vm-btn vm-btn--ghost vm-btn--sm" type="button" disabled>Undo</button><button id="lookRevert" class="vm-btn vm-btn--ghost vm-btn--sm" type="button" disabled>Revert</button><button id="lookSave" class="vm-btn vm-btn--ghost vm-btn--sm" type="button">Save as new</button></div>
+        <div class="vm-popover__actions"><button id="lookRevert" class="vm-btn vm-btn--ghost vm-btn--sm" type="button" disabled>Revert</button><button id="lookSave" class="vm-btn vm-btn--ghost vm-btn--sm" type="button">Save as new</button></div>
         <div id="lookNameForm" hidden><div class="vm-field-row"><label class="vm-field-label" for="lookNameInput">Look name</label><div class="vm-field-control"><input id="lookNameInput" type="text" maxlength="60" autocomplete="off"></div></div><div class="vm-popover__actions"><button id="lookNameConfirm" class="vm-btn vm-btn--ghost vm-btn--sm" type="button">Save</button><button id="lookNameCancel" class="vm-btn vm-btn--ghost vm-btn--sm" type="button">Cancel</button></div></div>
         <details id="lookSaveDetails"><summary class="inspectorSubsectionSummary"><span class="vm-section-label">Save & share</span></summary>
           <div class="vm-popover__actions"><button id="lookUpdate" class="vm-btn vm-btn--ghost vm-btn--sm" type="button" disabled>Update saved</button><button id="lookRename" class="vm-btn vm-btn--ghost vm-btn--sm" type="button" disabled>Rename</button><button id="lookDelete" class="vm-btn vm-btn--ghost vm-btn--sm" type="button" disabled>Delete</button></div>
@@ -159,7 +159,7 @@
         }
         selector.value = ref?.id || '';
       }
-      $('lookUndo').disabled = !deps.historyState().undo; $('lookRevert').disabled = !modified;
+      $('lookRevert').disabled = !modified;
       $('lookUpdate').disabled = !savedPair || !modified; $('lookRename').disabled = !managed; $('lookDelete').disabled = !managed;
       for (const [id, action] of [['lookRename', 'Rename'], ['lookDelete', 'Delete']]) {
         $(id).setAttribute('data-tooltip', managed ? `${action} ${managed.name} in My looks. Current appearance is kept.` : 'Choose a saved look to manage.');
@@ -222,7 +222,6 @@
       event.detail.offer('draft.look-name', naming !== null && !$('lookNameForm').hidden,
         () => { $('lookNameCancel').click(); });
     });
-    $('lookUndo').onclick = () => run(() => { if (deps.undo()) status('Previous appearance restored.'); });
     $('lookRevert').onclick = () => { edit('revert', 'change', () => deps.resetReference()); status(`${state().label} appearance restored.`); };
     $('lookRevert').setAttribute('data-tooltip', 'Discard edits to the selected style and color scheme. Undo restores the previous appearance.');
     $('lookUpdate').onclick = () => run(() => {

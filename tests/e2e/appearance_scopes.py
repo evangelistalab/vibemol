@@ -45,7 +45,7 @@ def shared_controls(page, context, url):
         assert actual==value,(control,actual)
         if key: assert l.state(page)['settings'][key]==value
         assert l.state(page)['settings']!=before
-        page.locator('#lookUndo').click();assert l.state(page)['settings']==before
+        page.locator('#undoBtn').click();assert l.state(page)['settings']==before
     change(page,'studioFog',True)
     for control,mirror in [('studioFogDepth','moleculeFogDepth'),('moleculeFogDepth','studioFogDepth'),('moleculeAtomRadiusScale',None),('moleculeBondRadiusScale',None)]:
         before=l.state(page)['settings']
@@ -53,13 +53,13 @@ def shared_controls(page, context, url):
         for value in values: change(page,control,value,'input')
         change(page,control,values[-1])
         if mirror: assert float(page.locator('#'+mirror).input_value())==23
-        page.locator('#lookUndo').click();assert l.state(page)['settings']==before
+        page.locator('#undoBtn').click();assert l.state(page)['settings']==before
     before=l.state(page)['settings']
     page.locator('#studioElementColorEdit').click()
     assert page.locator('#elementColorOverlay').is_visible()
     change(page,'elementColorPicker','#2468ab','input');change(page,'elementColorPicker','#3579bd')
     assert l.state(page)['settings']['global.elementColorOverrides']!=before['global.elementColorOverrides']
-    page.locator('#elementColorClose').click();page.locator('#lookUndo').click()
+    page.locator('#elementColorClose').click();page.locator('#undoBtn').click()
     assert l.state(page)['settings']==before
     page.locator('#appearanceGeometrySection').evaluate('el=>el.open=false')
     page.screenshot(path=str(p.ARTIFACTS/'appearance-shared-controls.png'))
@@ -74,7 +74,7 @@ def camera_scope(page, context, url):
         change(page,control,value)
         changed=focus_settings(page)
         assert changed!=before
-        page.locator('#lookUndo').click();assert focus_settings(page)==before
+        page.locator('#undoBtn').click();assert focus_settings(page)==before
         change(page,control,value)
     focus=focus_settings(page);camera=page.evaluate('() => VibeMolTesting.getCameraSnapshot()')
     for preset in ['basic','classic','ink','kit','opal','porcelain','toon']:
@@ -94,7 +94,7 @@ def camera_scope(page, context, url):
     session=page.evaluate('() => VibeMolSession.export()')
     change(page,'dofFocusDistance',9)
     assert l.pristine(page)
-    page.locator('#lookUndo').click();assert focus_settings(page)==focus
+    page.locator('#undoBtn').click();assert focus_settings(page)==focus
     fresh=context.new_page();fresh.goto(url+'?workspaceLab=0');fresh.wait_for_function('() => window.VibeMolSession')
     assert fresh.evaluate('value=>VibeMolSession.import(value)',session)['ok']
     assert focus_settings(fresh)==focus
@@ -138,10 +138,10 @@ def orbital_scope(page, context, url):
     before=layer_styles(page)
     page.locator('#studioResetSurfaceOverrides').click()
     assert all(layer['styleOverrides']=={'colors':False,'opacity':False} and layer['opacity']==0.65 for layer in p.cubes(page))
-    page.locator('#lookUndo').click();assert layer_styles(page)==before
+    page.locator('#undoBtn').click();assert layer_styles(page)==before
     page.locator('#surfaceUseStyleColors').click()
     assert p.cubes(page)[0]['colorScheme']=='bright' and p.cubes(page)[0]['opacity']==0.42
-    page.locator('#lookUndo').click();assert layer_styles(page)==before
+    page.locator('#undoBtn').click();assert layer_styles(page)==before
     session=page.evaluate('() => VibeMolSession.export()')
     assert page.evaluate('value=>VibeMolSession.import(value)',session)['ok']
     assert layer_styles(page)==before

@@ -147,7 +147,7 @@
       reset.innerHTML = '<span class="material-symbols-rounded" aria-hidden="true">restart_alt</span>';
       const scope = group === 'colors' ? 'color scheme' : 'look';
       reset.setAttribute('aria-label', 'Reset ' + label + ' to ' + scope);
-      reset.setAttribute('data-tooltip', 'Use ' + scope + ' defaults for selected ' + label + '. Undo is available in Look.');
+      reset.setAttribute('data-tooltip', 'Use ' + scope + ' defaults for selected ' + label + '. Use Undo to restore the previous settings.');
       reset.onclick = () => deps.resetSurfaceOverrides([group]); row.append(reset);
       bindingRows.push({ row, reset, group });
     }
