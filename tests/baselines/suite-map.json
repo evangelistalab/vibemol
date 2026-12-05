@@ -11,6 +11,9 @@
   "tests/e2e/helpers.py": [
     "*"
   ],
+  "tests/e2e/history_commands.py": [
+    "tests/e2e/premerge.py"
+  ],
   ".github/workflows/ci.yml": [
     "*"
   ],
@@ -28,6 +31,9 @@
   ],
   "tools/select_browser_suites.py": [
     "*"
+  ],
+  "tools/census/census_probe.py": [
+    "tests/e2e/premerge.py"
   ],
   "assets/app/js/vector*.js": [
     "tests/e2e/premerge.py",

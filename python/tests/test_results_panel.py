@@ -1,4 +1,4 @@
-"""Browser contracts for Results files and their Edit history."""
+"""Browser contracts for Results files and shared history."""
 
 from hashlib import sha256
 import json
@@ -15,6 +15,7 @@ CYCLOPROPENE = FIXTURES / "cyclopropene_sa2cas43.vibemol.json"
 PREVIOUS_FILE = "preload-water.xyz"
 PREVIOUS_XYZ = "3\nHistory boundary probe\nO 0 0 0\nH 0.96 0 0\nH -0.24 0.93 0\n"
 EARLIER_VECTOR = {"name": "Pre-load vectors", "color": "#228844", "vector": [0, 1, 0], "scale": 1}
+EMPTY_HISTORY = {"undo": 0, "redo": 0, "nextUndo": None, "nextRedo": None}
 
 
 def compare(case, actual, expected):
@@ -143,31 +144,40 @@ def test_legacy_widget_file_has_one_transition_in_the_panel(page, app_url):
 def test_results_panel_undo_stops_at_load(page, app_url, route):
     page.goto(app_url + "?appearanceStudy=1", wait_until="commit")
     page.wait_for_function("() => window.VibeMolCommands && document.querySelector('#canvas')")
-    earlier = seed_history(page)
+    value(page, "files.load", files=[{"name": PREVIOUS_FILE, "text": PREVIOUS_XYZ}])
+    value(page, "vectors.setAtoms", name=EARLIER_VECTOR["name"], color=EARLIER_VECTOR["color"],
+          scale=EARLIER_VECTOR["scale"], values=[[0, 1, 0]] * 3)
+    compare("user vector creation adds one Undo step", value(page, "history.state"),
+            {**EMPTY_HISTORY, "undo": 1, "nextUndo": "Vectors"})
+    earlier = sources(page)[PREVIOUS_FILE]
+
     load_results_via(page, CYCLOPROPENE, route)
-    scene = session(page)
+    compare(f"{route} clears both stacks", value(page, "history.state"), EMPTY_HISTORY)
     panel = open_results(page)
     labels = ["S1 forces", "S0 forces", "S0 → S1 transition dipole"]
-    steps = [[]]
-    for label in labels:
-        control = panel.get_by_role("checkbox", name=label, exact=True)
-        control.check()
-        compare(f"{label} switch on", control.is_checked(), True)
-        steps.append(value(page, "vectors.list")["sets"])
-    compare("three newly created vector sets", [row["name"] for row in steps[-1]],
-            ["S1 forces", "S0 forces", "S0→S1 transition dipole"])
-    for step in reversed(steps[:-1]):
-        compare("undo label", history_key(page), "Undo: Vectors")
-        compare("vectors after undo", value(page, "vectors.list")["sets"], step)
+    controls = [panel.get_by_role("checkbox", name=label, exact=True) for label in labels]
+    for visible in (True, False):
+        for label, control in zip(labels, controls):
+            control.set_checked(visible)
+            compare(f"{label} switch", control.is_checked(), visible)
+            compare(f"{label} switch leaves history empty", value(page, "history.state"), EMPTY_HISTORY)
+
+    controls[0].check()
+    compare("showing an existing Results set leaves history empty", value(page, "history.state"), EMPTY_HISTORY)
+    sets_before_undo = value(page, "vectors.list")["sets"]
+    compare("three Results sets and their visibility", [(row["name"], row["visible"]) for row in sets_before_undo],
+            [("S1 forces", True), ("S0 forces", False), ("S0→S1 transition dipole", False)])
+    before_undo = session(page)
+
     compare("undo stops at the file load", history_key(page), "Nothing to undo.")
+    compare("earlier scene's user vectors after Undo", sources(page)[PREVIOUS_FILE], earlier)
+    compare("Results sets and visibility after Undo", value(page, "vectors.list")["sets"], sets_before_undo)
+    compare("Results checkbox visibility after Undo", [control.is_checked() for control in controls],
+            [True, False, False])
     after_undo = session(page)
-    compare("all volumes at the file boundary", digest(after_undo["sources"]), digest(scene["sources"]))
-    compare("scientific data at the file boundary", digest(after_undo["buffers"]), digest(scene["buffers"]))
-    for step in steps[1:]:
-        compare("redo label", history_key(page, redo=True), "Redo: Vectors")
-        compare("vectors after redo", value(page, "vectors.list")["sets"], step)
-    compare("redo stops after the three vector steps", history_key(page, redo=True), "Nothing to redo.")
-    compare("previous scene's vector set after redo", digest(sources(page)[PREVIOUS_FILE]), digest(earlier))
+    compare("all volumes at the file boundary", digest(after_undo["sources"]), digest(before_undo["sources"]))
+    compare("scientific data at the file boundary", digest(after_undo["buffers"]), digest(before_undo["buffers"]))
+    compare("redo stops at the file load", history_key(page, redo=True), "Nothing to redo.")
 
 
 def compare_number(case, actual, expected, *, relative=1e-12):
@@ -219,6 +229,7 @@ def test_panel_and_commands_share_vectors_and_preserve_view(page, app_url):
 
     s1 = panel.get_by_role("checkbox", name="S1 forces", exact=True)
     s1.check()
+    compare("initial Results toggle leaves history empty", value(page, "history.state"), EMPTY_HISTORY)
     vectors = value(page, "vectors.list")
     compare("force atom alignment", vectors["atomicNumbers"], doc["structure"]["atomicNumbers"])
     before = set_by_name(page, "S1 forces")
@@ -234,10 +245,16 @@ def test_panel_and_commands_share_vectors_and_preserve_view(page, app_url):
     page.get_by_role("button", name="Hide S1 forces", exact=True).click()
     compare("outliner updates the checkbox", s1.is_checked(), False)
     s1.check()
-    compare("hiding/showing adds no Undo step", history_key(page), "Undo: Vectors")
-    compare("first Undo removes S1", value(page, "vectors.list")["sets"], [])
-    compare("one creation adds exactly one step", history_key(page), "Nothing to undo.")
-    compare("Redo restores S1", history_key(page, redo=True), "Redo: Vectors")
+    compare("panel, outliner and results.show leave history empty", value(page, "history.state"), EMPTY_HISTORY)
+    value(page, "results.hide", quantity="forces", state=1)
+    compare("results.hide updates the checkbox", s1.is_checked(), False)
+    compare("results.hide leaves history empty", value(page, "history.state"), EMPTY_HISTORY)
+    s1.check()
+    compare("showing S1 again leaves history empty", value(page, "history.state"), EMPTY_HISTORY)
+    compare("Results display leaves nothing to undo", history_key(page), "Nothing to undo.")
+    compare("S1 forces and visibility after Undo", set_by_name(page, "S1 forces"), before)
+    compare("S1 forces checkbox stays on after Undo", s1.is_checked(), True)
+    compare("Results display leaves nothing to redo", history_key(page, redo=True), "Nothing to redo.")
     panel.get_by_role("checkbox", name="S0 forces", exact=True).check()
     compare("S0 leaves S1 unchanged", set_by_name(page, "S1 forces"), before)
     panel.get_by_role("checkbox", name="S0 → S1 transition dipole", exact=True).check()

@@ -57,7 +57,7 @@ def background_controls(page):
         assert all(math.isclose(after[vector][axis],camera[vector][axis],rel_tol=0,abs_tol=1e-10)
                    for vector in ['camera','target','up'] for axis in ['x','y','z']), (camera,after)
         assert background_pixel()!=initial_pixel
-        page.locator('#lookUndo').click();check_color(original['global.backgroundColor'])
+        page.locator('#undoBtn').click();check_color(original['global.backgroundColor'])
         assert settings(page)==original and page.evaluate('!VibeMolAppearanceLooks.snapshot().styleModified && !VibeMolAppearanceLooks.snapshot().colorsModified')
 
     # A named look, portable export, Revert, appearance autosave, and session all
@@ -148,7 +148,7 @@ def run(page):
     page.locator('#appearanceAtomSize').fill('1.22'); page.locator('#appearanceAtomSize').press('Enter')
     assert settings(page)['appearance.rendering']['geometry']['atomScaleMain'] == 1.22
     assert page.evaluate('VibeMolAppearanceLooks.snapshot().styleModified')
-    page.locator('#lookUndo').click(); assert settings(page) == original
+    page.locator('#undoBtn').click(); assert settings(page) == original
     page.locator('#appearanceMaterialsSection > summary').click()
     choose_material(page,'porcelain')
     page.locator('#appearanceMaterialRoughness').fill('0.43'); page.locator('#appearanceMaterialRoughness').press('Enter')

@@ -1,48 +1,45 @@
 {
-  "schemaVersion": 4,
-  "baseCommit": "ebecd15df9f359f01f657929e4bf1073e24392e4",
-  "baselineGzipSha256": "c99fbf90cb259f22f0b0eacd0df8629d8211eb6f469a7c14a9c10f9756ee3805",
+  "schemaVersion": 5,
+  "baseCommit": "b85a14429dc10ebe6cb27abce69f099ce5dbc40f",
+  "baselineGzipSha256": "59750c4f127313d6efc4705169654b07b9e66f941b032b301423a685b2433b47",
   "captures": 102,
   "delta": [
     {
       "operation": "replace-session-app-version",
-      "before": "0.10.20",
-      "after": "0.10.21"
+      "before": "0.10.23",
+      "after": "0.10.24"
     },
     {
       "operation": "add-dom-id",
-      "id": "resultsPanel"
+      "id": "undoBtn"
     },
     {
       "operation": "add-dom-id",
-      "id": "resultsPanelBtn"
+      "id": "redoBtn"
     },
     {
-      "operation": "add-dom-id",
-      "id": "resultsPanelClose"
+      "operation": "remove-dom-id",
+      "id": "lookUndo"
     },
     {
-      "operation": "add-api-member",
-      "namespace": "VibeMolResults",
-      "member": "hide"
+      "operation": "remove-api-member",
+      "namespace": "VibeMolMeasurements",
+      "member": "canUndo"
     },
     {
-      "operation": "add-api-member",
-      "namespace": "VibeMolResults",
-      "member": "show"
+      "operation": "remove-api-member",
+      "namespace": "VibeMolMeasurements",
+      "member": "undo"
     },
     {
       "operation": "add-api-namespace",
-      "namespace": "VibeMolResultsModel",
+      "namespace": "VibeMolHistory",
       "members": [
-        "chargedDipole",
-        "describe",
-        "hartreeEv",
-        "label",
-        "matches",
-        "resolve"
+        "redo",
+        "state",
+        "undo"
       ]
     }
   ],
-  "authority": "Francesco authorized the Results panel IDs, Results API additions, the frozen Results model namespace and 0.10.21 version changes for exact CI recording."
+  "authority": "Francesco authorized the single History toolbar, the retired local controls and measurement methods, the three History methods, and app version 0.10.24."
 }

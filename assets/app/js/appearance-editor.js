@@ -158,7 +158,7 @@
         const recipe = materialRecipe(materialFamilies.find(item => item.id === value).defaultRecipe);
         edit('material', recipe.material, 'change', { replace: true, restoreSurfaceMaterial: recipe.surfaceMaterial });
       });
-    $('appearanceMaterialFamily').setAttribute('data-tooltip', 'Start a family with Basic, Classic, or Toon. Appearance Undo restores the previous material.');
+    $('appearanceMaterialFamily').setAttribute('data-tooltip', 'Start a family with Basic, Classic, or Toon. Undo restores the previous material.');
     // Reserve the same reset gutter as Recipe; its reset restores both rows.
     if (deps.showBindings) $('appearanceMaterialFamilyRow').classList.add('vm-style-property');
     const swatchSelect = select('materialFields', 'appearanceMaterialPreset', 'Recipe', [['custom','Custom']], s => s.swatch,

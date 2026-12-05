@@ -7,7 +7,7 @@
     panel.setAttribute('aria-label', 'Measurements'); panel.setAttribute('aria-hidden', 'true');
     panel.innerHTML = `<header class="vm-list-popover__header motionPanelHeader" data-vm-drag-handle tabindex="0"><span class="vm-list-popover__title title">Measurements</span><div class="vm-list-popover__actions"><button type="button" class="vm-btn vm-btn--ghost" data-action="close" aria-label="Close Measurements">×</button></div></header>
       <div class="vm-list-popover__subheader" data-active></div>
-      <div class="vm-list-popover__controls"><button type="button" class="vm-btn vm-btn--ghost" data-action="units" aria-label="Measurement units">Å</button><label>Decimals <select aria-label="Measurement decimals">${[0,1,2,3,4,5,6].map(n => `<option>${n}</option>`).join('')}</select></label><button type="button" class="vm-btn vm-btn--ghost" data-action="copy">Copy</button><button type="button" class="vm-btn vm-btn--ghost" data-action="csv">CSV</button><button type="button" class="vm-btn vm-btn--ghost" data-action="undo" data-tooltip="Undo measurement change (Cmd/Ctrl+Z in Measure)">Undo</button><button type="button" class="vm-btn vm-btn--ghost" data-action="redo">Redo</button><button type="button" class="vm-btn vm-btn--ghost" data-action="clear">Clear all</button></div>
+      <div class="vm-list-popover__controls"><button type="button" class="vm-btn vm-btn--ghost" data-action="units" aria-label="Measurement units">Å</button><label>Decimals <select aria-label="Measurement decimals">${[0,1,2,3,4,5,6].map(n => `<option>${n}</option>`).join('')}</select></label><button type="button" class="vm-btn vm-btn--ghost" data-action="copy">Copy</button><button type="button" class="vm-btn vm-btn--ghost" data-action="csv">CSV</button><button type="button" class="vm-btn vm-btn--ghost" data-action="clear">Clear all</button></div>
       <div class="vm-list-popover__controls" data-measure-controls><button type="button" class="vm-btn vm-btn--ghost" data-action="new">New selection</button><button type="button" class="vm-btn vm-btn--ghost" data-action="frame">Frame atoms</button><label><input type="checkbox" data-surfaces> Show surfaces</label></div>
       <div class="vm-list-popover__body"><table class="vm-measurements-table"><thead><tr><th>Type / atoms</th><th>Value</th><th><span class="vm-visually-hidden">Actions</span></th></tr></thead><tbody></tbody></table><p class="vm-helper-text" data-empty>Enter Measure and click two, three, or four atoms.</p></div><p class="vm-helper-text" data-status>Esc starts a new selection. Saved measurements remain. Decimals control display, not accuracy.</p>`;
     // Keep the data visible in shallow bottom docks. The same controls live in
@@ -49,7 +49,6 @@
       for (const name of ['units', 'new', 'frame']) action(name).disabled = !record;
       panel.querySelector('select').disabled = !record;
       for (const name of ['copy', 'csv', 'clear']) action(name).disabled = !rows.length;
-      for (const name of ['undo', 'redo']) action(name).disabled = !model.canUndo(record, name === 'redo');
       panel.querySelector('[data-measure-controls]').hidden = !deps.isMeasuring();
       panel.querySelector('[data-surfaces]').checked = deps.showSurfaces();
       panel.querySelector('[data-empty]').hidden = !!rows.length;
@@ -62,7 +61,7 @@
         const name = document.createElement('td'); name.textContent = row.type[0].toUpperCase() + row.type.slice(1) + ' · ' + row.atoms;
         const value = document.createElement('td'); value.className = 'vm-mono'; value.textContent = row.text; value.title = row.reason;
         const actions = document.createElement('td');
-        for (const [label, glyph, fn] of [['Copy', 'content_copy', () => copy([row])], ['Delete', 'delete', () => { model.remove(record, row.id); changed(); }]]) {
+        for (const [label, glyph, fn] of [['Copy', 'content_copy', () => copy([row])], ['Delete', 'delete', () => { model.remove(record, row.id, deps.recordHistoryEntry, changed); }]]) {
           const button = document.createElement('button'); button.type = 'button'; button.className = 'vm-btn vm-btn--ghost vm-btn--icon';
           button.setAttribute('aria-label', `${label} ${row.type} ${row.atoms}`);
           button.innerHTML = `<span class="material-symbols-rounded" aria-hidden="true">${glyph}</span>`; button.onclick = fn; actions.append(button);
@@ -71,16 +70,15 @@
       }
     }
     action('close').onclick = () => setOpen(false);
-    action('units').onclick = () => { const r = deps.getRecord(); model.configure(r, { units: model.state(r).units === 'bohr' ? 'angstrom' : 'bohr' }); changed(); };
-    panel.querySelector('select').onchange = event => { model.configure(deps.getRecord(), { decimals: Number(event.target.value) }); changed(); };
+    action('units').onclick = () => { const r = deps.getRecord(); model.configure(r, { units: model.state(r).units === 'bohr' ? 'angstrom' : 'bohr' }, deps.recordHistoryEntry, changed); };
+    panel.querySelector('select').onchange = event => { model.configure(deps.getRecord(), { decimals: Number(event.target.value) }, deps.recordHistoryEntry, changed); };
     action('copy').onclick = () => copy();
     action('csv').onclick = () => {
       const link = document.createElement('a'); link.download = 'vibemol-measurements.csv';
       link.href = URL.createObjectURL(new Blob([model.csv(deps.getRecord())], { type: 'text/csv;charset=utf-8' }));
       link.click(); setTimeout(() => URL.revokeObjectURL(link.href), 1000);
     };
-    action('clear').onclick = () => { model.clear(deps.getRecord()); deps.newSelection(); changed(); };
-    for (const name of ['undo', 'redo']) action(name).onclick = () => { model.undo(deps.getRecord(), name === 'redo'); changed(); };
+    action('clear').onclick = () => { model.clear(deps.getRecord(), deps.recordHistoryEntry, changed); deps.newSelection(); };
     action('new').onclick = deps.newSelection; action('frame').onclick = deps.frameAtoms;
     panel.querySelector('[data-surfaces]').onchange = event => deps.setShowSurfaces(event.target.checked);
     return Object.freeze({ panel, setOpen, isOpen, sync });

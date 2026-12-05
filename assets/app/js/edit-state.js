@@ -50,30 +50,51 @@
     const setHintMessage = typeof options.setHintMessage === 'function' ? options.setHintMessage : (() => {});
     const hasVolumetricGrid = typeof options.hasVolumetricGrid === 'function' ? options.hasVolumetricGrid : (() => false);
     const editHistoryLimit = Math.max(1, Number(options.editHistoryLimit) || 200);
+    const onHistoryChange = options.onHistoryChange || (() => {});
 
-    let editUndoStack = [];
-    let editRedoStack = [];
+    const editUndoStack = [];
+    const editRedoStack = [];
+    let applyingHistory = false;
+    let coalesceWith = null;
 
     function pushHistoryCommand(command) {
-      if (!command || typeof command !== 'object') return false;
-      editUndoStack.push(command);
-      if (editUndoStack.length > editHistoryLimit) {
-        editUndoStack.splice(0, editUndoStack.length - editHistoryLimit);
+      if (applyingHistory || !command || typeof command.undo !== 'function' || typeof command.redo !== 'function') return false;
+      const previous = editUndoStack.at(-1);
+      if (command.transaction && coalesceWith && previous === coalesceWith && previous.transaction === command.transaction) {
+        editUndoStack[editUndoStack.length - 1] = { ...command, undo: previous.undo };
+      } else {
+        editUndoStack.push(command);
+        if (editUndoStack.length > editHistoryLimit) editUndoStack.shift();
       }
+      coalesceWith = editUndoStack.at(-1);
       editRedoStack.length = 0;
+      onHistoryChange();
       return true;
     }
 
     function pruneEditHistory() {
       const volumes = getVolumes();
-      const keep = (entry) => !!entry && !!entry.record && Array.isArray(volumes) && volumes.includes(entry.record);
-      editUndoStack = editUndoStack.filter(keep);
-      editRedoStack = editRedoStack.filter(keep);
+      for (const stack of [editUndoStack, editRedoStack]) {
+        for (let i = stack.length - 1; i >= 0; i--) {
+          if (stack[i].record && !volumes.includes(stack[i].record)) stack.splice(i, 1);
+        }
+      }
     }
 
     function clearEditHistory() {
-      editUndoStack = [];
-      editRedoStack = [];
+      editUndoStack.length = 0;
+      editRedoStack.length = 0;
+      coalesceWith = null;
+      onHistoryChange();
+    }
+
+    function historyState() {
+      pruneEditHistory();
+      return {
+        undo: editUndoStack.length, redo: editRedoStack.length,
+        nextUndo: editUndoStack.length ? editUndoStack.at(-1).label || 'Edit' : null,
+        nextRedo: editRedoStack.length ? editRedoStack.at(-1).label || 'Edit' : null,
+      };
     }
 
     function pushEditHistoryEntry(record, beforeAtoms, afterAtoms, label, historyOptions = {}) {
@@ -220,42 +241,52 @@
       return applyRecordSpatialState(record, snapshot.atoms, snapshot.grid || null, undefined, undefined, undefined, snapshot.vectors);
     }
 
-    function undo() {
-      pruneEditHistory();
-      if (editUndoStack.length === 0) {
-        setHintMessage('Nothing to undo.');
-        return false;
-      }
-      const command = editUndoStack.pop();
-      if (!command || typeof command.undo !== 'function' || !command.undo({ applyAtomsSnapshotToRecord, applyStructureSnapshotToRecord })) {
-        setHintMessage('Undo failed: target structure is no longer available.');
-        return false;
-      }
-      editRedoStack.push(command);
-      if (editRedoStack.length > editHistoryLimit) {
-        editRedoStack.splice(0, editRedoStack.length - editHistoryLimit);
-      }
-      setHintMessage(`Undo: ${command.label || 'Edit'}`);
-      return true;
+    function withoutHistory(action) {
+      const wasApplying = applyingHistory;
+      applyingHistory = true;
+      try { return action(); }
+      finally { applyingHistory = wasApplying; }
     }
 
-    function redo() {
+    function navigateHistory(operation, source, target) {
+      if (applyingHistory) return null;
       pruneEditHistory();
-      if (editRedoStack.length === 0) {
-        setHintMessage('Nothing to redo.');
-        return false;
+      const command = source.at(-1);
+      if (!command) {
+        setHintMessage(`Nothing to ${operation}.`);
+        return null;
       }
-      const command = editRedoStack.pop();
-      if (!command || typeof command.redo !== 'function' || !command.redo({ applyAtomsSnapshotToRecord, applyStructureSnapshotToRecord })) {
-        setHintMessage('Redo failed: target structure is no longer available.');
-        return false;
+      const verb = operation === 'undo' ? 'Undo' : 'Redo';
+      coalesceWith = null;
+      applyingHistory = true;
+      try {
+        if (command.record) {
+          const index = getVolumes().indexOf(command.record);
+          if (index !== getCurrentIndex()) activateVolumeIndex(index, { preserveView: true });
+        }
+        if (!command[operation]({ applyAtomsSnapshotToRecord, applyStructureSnapshotToRecord })) {
+          setHintMessage(`${verb} failed: target structure is no longer available.`);
+          return null;
+        }
+        source.pop();
+        target.push(command);
+        const label = command.label || 'Edit';
+        onHistoryChange();
+        setHintMessage(`${verb}: ${label}`);
+        return label;
+      } finally {
+        applyingHistory = false;
       }
-      editUndoStack.push(command);
-      if (editUndoStack.length > editHistoryLimit) {
-        editUndoStack.splice(0, editUndoStack.length - editHistoryLimit);
-      }
-      setHintMessage(`Redo: ${command.label || 'Edit'}`);
-      return true;
+    }
+
+    function undo({ returnLabel = false } = {}) {
+      const label = navigateHistory('undo', editUndoStack, editRedoStack);
+      return returnLabel ? label : label !== null;
+    }
+
+    function redo({ returnLabel = false } = {}) {
+      const label = navigateHistory('redo', editRedoStack, editUndoStack);
+      return returnLabel ? label : label !== null;
     }
 
     function createEmptyEditableVolume() {
@@ -316,6 +347,9 @@
       applyStructureSnapshotToRecord,
       clearEditHistory,
       pruneEditHistory,
+      historyState,
+      isApplyingHistory: () => applyingHistory,
+      withoutHistory,
       undo,
       redo,
     };

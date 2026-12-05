@@ -136,7 +136,7 @@ def main():
             assert not page.locator('#inspectorShowAtoms').is_checked()
             assert page.evaluate('VibeMolTesting.getMoleculeRenderSnapshot().atomCount') == 0
             assert page.evaluate('VibeMolAppearanceLooks.snapshot().settings') == before
-            page.locator('#inspectorLookTab').click(); page.locator('#lookUndo').click()
+            page.locator('#inspectorLookTab').click(); page.locator('#undoBtn').click()
             assert page.evaluate('VibeMolTesting.getMoleculeRenderSnapshot().atomCount') == 1
             page.locator('#inspectorObjectTab').click(); page.locator('#inspectorShowAtoms').uncheck()
             page.screenshot(path=str(p.ARTIFACTS/'properties-mixed.png'))
@@ -155,7 +155,7 @@ def main():
             page.locator('#inspectorObjectTab').click()
             page.locator('#rowSurfaceOpacity .vm-property-reset').click()
             assert p.cubes(page)[0]['opacity']==1 and p.cubes(page)[1]['opacity']==0.61
-            page.locator('#inspectorLookTab').click(); page.locator('#lookUndo').click()
+            page.locator('#inspectorLookTab').click(); page.locator('#undoBtn').click()
             assert p.cubes(page)[0]['opacity']==0.61
             # Named looks and whole-material resets keep the single shared editor usable.
             page.locator('#lookSave').click();page.locator('#lookNameInput').fill('Properties test');page.locator('#lookNameInput').press('Enter')
@@ -200,7 +200,7 @@ def main():
                 assert basic['settings']['appearance.rendering'][key] == gel['settings']['appearance.rendering'][key]
             assert all(basic[key] == gel[key] for key in ['styleRef','colorsRef'])
             assert basic['settings']['surface.materialPreset'] == 'emissive'
-            page.locator('#lookUndo').click()
+            page.locator('#undoBtn').click()
             assert page.evaluate('VibeMolAppearanceLooks.snapshot().settings') == gel['settings']
             assert page.locator('#appearanceMaterialPreset').input_value() == 'gel'
             report = {'materialControls':counts,'after':page.evaluate('__vmqa.snap()')}

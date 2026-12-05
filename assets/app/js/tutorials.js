@@ -79,13 +79,13 @@
             text: 'Choose Look, then try a different Style or select a preview tile. Look changes apply across the workspace.',
             target: panel('inspector', '#lookPreset', lookTab),
             events: [change('#lookPreset'), click('#lookGallery button[data-look]')],
-            accepted: () => !document.getElementById('lookUndo').disabled,
+            accepted: () => document.getElementById('undoBtn').dataset.tooltip.startsWith('Undo Look ('),
           },
           {
-            text: 'Choose Undo to restore the appearance you started with.',
-            target: panel('inspector', '#lookUndo', lookTab),
-            events: [click('#lookUndo')],
-            accepted: () => document.getElementById('lookUndo').disabled,
+            text: 'Choose Undo in the toolbar to restore the appearance you started with.',
+            target: { sidebar: '#undoBtn' },
+            events: [click('#undoBtn')],
+            accepted: () => document.getElementById('redoBtn').dataset.tooltip.startsWith('Redo Look ('),
           },
         ],
       },
@@ -186,13 +186,15 @@
     return right > left && bottom > top ? { left, top, right, bottom } : null;
   }
 
-  const hitCenter = rect => document.elementFromPoint((rect.left + rect.right) / 2, (rect.top + rect.bottom) / 2);
+  // Hit tests look through the guide itself, so a target never depends on where the card sits.
+  const hitBelowGuide = (x, y) => document.elementsFromPoint(x, y).find(node => !node.closest('.vm-tutorial')) || null;
+  const hitCenter = rect => hitBelowGuide((rect.left + rect.right) / 2, (rect.top + rect.bottom) / 2);
 
   function targetElement(element, region = element) {
     const rect = visibleBounds(element);
     if (!rect) return null;
     const hit = hitCenter(rect);
-    if (!element.contains(hit) && !hit?.closest('.vm-tutorial-card')) return null;
+    if (!element.contains(hit)) return null;
     return { element, rect, region: visibleBounds(region) || rect };
   }
 
@@ -214,7 +216,12 @@
       const target = targetElement(element, root);
       if (target) return target;
       const rect = visibleBounds(element);
-      const blocker = rect && hitCenter(rect)?.closest('[data-wb-placement="float"][data-wb-panel]');
+      const obstruction = rect && hitCenter(rect);
+      if (obstruction?.closest('#toolbar')) {
+        return { ...targetElement(document.getElementById('toolbarCollapseBtn')),
+          hint: `Close the sidebar to reach ${item.label}.` };
+      }
+      const blocker = obstruction?.closest('[data-wb-placement="float"][data-wb-panel]');
       if (blocker && blocker !== root) {
         const covering = window.VibeMolWorkbenchModel.catalog.find(entry => entry.id === blocker.dataset.wbPanel);
         const header = targetElement(blocker.querySelector('.wb-window-header'), blocker);
@@ -251,6 +258,16 @@
   function resolveTarget(target, scene, app, lesson) {
     if (!target) return null;
     if (target.panel) return panelTarget(target);
+    if (target.sidebar) {
+      if (document.body.dataset.wbFocus === 'true') return focusTarget();
+      const toolbar = document.getElementById('toolbar');
+      const region = visibleBounds(toolbar);
+      if (region) {
+        return targetElement(toolbar.querySelector(target.sidebar), toolbar) ||
+          { region, hint: 'Scroll inside the sidebar to reach Undo.' };
+      }
+      return { ...targetElement(document.getElementById('toolbarShowBtn')), hint: 'Open the sidebar to reach Undo.' };
+    }
     if (target.molecule) return sceneTarget(scene.moleculeId || scene.id);
     if (target.quickAction) return quickActionTarget(target.quickAction);
     if (target.axis) {
@@ -270,8 +287,8 @@
     const region = visibleBounds(surface);
     for (const index of lesson.nextAtoms(scene.firstPick)) {
       const point = app.projectAtom(index);
-      const hit = point && document.elementFromPoint(point.x, point.y);
-      if (hit === surface || hit?.closest('.vm-tutorial-card')) {
+      const hit = point && hitBelowGuide(point.x, point.y);
+      if (hit === surface) {
         const { x, y } = point;
         return { region, atom: true, rect: { left: x - 19, top: y - 19, right: x + 19, bottom: y + 19 } };
       }

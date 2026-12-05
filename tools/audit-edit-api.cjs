@@ -50,6 +50,22 @@ function appStatements(ast) {
  return ast.program.body[0].expression.callee.body.body;
 }
 function namedAppStatement(statements, name) {
+ if(name.startsWith('statement:call:')) {
+  const binding=name.slice('statement:call:'.length);
+  return statements.filter(node=>node.type==='ExpressionStatement'&&node.expression.type==='CallExpression'
+    &&node.expression.callee.type==='Identifier'&&node.expression.callee.name===binding);
+ }
+ if(name==='statement:property:isoInput.oninput') {
+  return statements.filter(node=>node.type==='ExpressionStatement'&&node.expression.type==='AssignmentExpression'
+    &&node.expression.left.type==='MemberExpression'&&!node.expression.left.computed
+    &&node.expression.left.object.name==='isoInput'&&node.expression.left.property.name==='oninput');
+ }
+ if(name.startsWith('statement:window.')) {
+  const member=name.slice('statement:window.'.length);
+  return statements.filter(node=>node.type==='ExpressionStatement'&&node.expression.type==='AssignmentExpression'
+    &&node.expression.left.type==='MemberExpression'&&!node.expression.left.computed
+    &&node.expression.left.object.name==='window'&&node.expression.left.property.name===member);
+ }
  if(name.startsWith('statement:if:')) {
   const binding=name.slice('statement:if:'.length);
   return statements.filter(node=>node.type==='IfStatement'&&node.test.type==='Identifier'&&node.test.name===binding);
@@ -366,6 +382,77 @@ function kernelInventory(root, entries, appSource) {
   }});assert.equal(found.length,1,'Kernel name must resolve once: '+entry.name);return found[0];
  });
 }
+const singleHistoryBase = 'b85a14429dc10ebe6cb27abce69f099ce5dbc40f';
+
+const singleHistoryAppTargets = [
+ 'addEditSelection','captureCubeLayerState','captureLookUndo','changeProductResult',
+ 'clearEditHistory','configureProductOrbitals','getHistoryState','getSceneGraphAwarePresetPublicApi',
+ 'handleUndoRedoHotkey','pruneEditHistory','recordHistoryEntry','redoLastEditAction',
+ 'restoreCubeLayerState','restoreLookUndo','runAppearanceEdit','statement:call:wireHistoryControls',
+ 'statement:editState','statement:looksUi','statement:measurementsPanel','statement:property:isoInput.oninput',
+ 'statement:window.VibeMolHistory','statement:window.VibeMolWorkbenchHost','syncHistoryControls','syncMeasurementHistoryState',
+ 'undoLastEditAction','wireHistoryControls',
+];
+
+function historyNodes(source, app) {
+ const ast=parser.parse(source);
+ if(app) {
+  const statements=appStatements(ast);
+  return name=>namedAppStatement(statements,name);
+ }
+ const functions=new Map();
+ traverse(ast,{FunctionDeclaration(p){
+  const name=p.node.id.name,nodes=functions.get(name)||[];
+  nodes.push(p.node);functions.set(name,nodes);
+ }});
+ return name=>functions.get(name)||[];
+}
+
+function restoreHistoryApp(source, previous, changes) {
+ const hash=text=>require('node:crypto').createHash('sha256').update(text).digest('hex');
+ assert.deepEqual(Object.keys(changes).sort(),singleHistoryAppTargets,'Exact shared-history app targets');
+ const original=historyNodes(previous,true),current=historyNodes(source,true),edits=[];
+ for(const [name,entry] of Object.entries(changes)) {
+  const before=original(name),after=current(name);
+  assert.equal(before.length,entry.before===null?0:1,name+' original history target');
+  assert.equal(after.length,1,name+' current history target');
+  const old=before.length?previous.slice(before[0].start,before[0].end):'';
+  assert.equal(before.length?hash(old):null,entry.before,name+' original history fingerprint');
+  assert.equal(hash(source.slice(after[0].start,after[0].end)),entry.after,name+' changed history fingerprint');
+  edits.push([after[0].start,after[0].end,old]);
+ }
+ for(const [start,end,old] of edits.sort((a,b)=>b[0]-a[0])) source=source.slice(0,start)+old+source.slice(end);
+ return source;
+}
+
+function verifySingleHistoryChanges(root, ledger, appSource) {
+ const hash=text=>require('node:crypto').createHash('sha256').update(text).digest('hex');
+ const readBefore=file=>require('node:child_process').execFileSync('git',['show',singleHistoryBase+':assets/app/js/'+file],
+  {cwd:root,encoding:'utf8',maxBuffer:8*1024*1024});
+ const files=['app.js','edit-state.js','looks-ui.js','measurements-panel.js','measurements.js'];
+ assert.deepEqual(Object.keys(ledger).sort(),files,'Exact single history owners');
+ for(const file of files) {
+  const entry=ledger[file], before=readBefore(file);
+  const after=file==='app.js'?appSource:fs.readFileSync(path.join(root,'assets/app/js',file),'utf8');
+  assert.deepEqual(Object.keys(entry).sort(),['after','before','functions']);
+  assert.equal(hash(before),entry.before,file+' original history fingerprint');
+  assert.equal(hash(after),entry.after,file+' changed history fingerprint');
+  const original=historyNodes(before,file==='app.js'),current=historyNodes(after,file==='app.js');
+  for(const [name,change] of Object.entries(entry.functions)) {
+   const measured=file==='app.js'&&['changeProductResult','configureProductOrbitals'].includes(name);
+   assert.deepEqual(Object.keys(change).sort(),measured?['after','before','reason','unit']:['after','before','reason']);
+   if(measured) assert.equal(change.unit.name,name,'History unit must name its owner');
+   assert(typeof change.reason==='string'&&change.reason.trim()&&!change.reason.includes('\n'),'Document the history edit');
+   for(const [side,code] of [['before',before],['after',after]]) {
+    const nodes=(side==='before'?original:current)(name);
+    assert.equal(nodes.length,change[side]===null?0:1,name+' '+side+' history target');
+    assert.equal(nodes.length?hash(code.slice(nodes[0].start,nodes[0].end)):null,change[side],name+' '+side+' history fingerprint');
+   }
+  }
+ }
+ return restoreHistoryApp(appSource,readBefore('app.js'),ledger['app.js'].functions);
+}
+
 function audit(root=path.resolve(__dirname,'..'),candidate) {
  const cp=require('node:child_process'),crypto=require('node:crypto');
  const contract=candidate??JSON.parse(fs.readFileSync(path.join(root,'tests/baselines/edit-api.json'))),source=fs.readFileSync(path.join(root,'assets/app/js/app.js'),'utf8');
@@ -376,10 +463,14 @@ function audit(root=path.resolve(__dirname,'..'),candidate) {
  assert.deepEqual(api.methods,contract.methods);assert.deepEqual(api.wrappers,contract.testing.wrappers.slice().sort());assert.deepEqual(contract.testing.retired,[]);
  assert.equal(crypto.createHash('sha256').update(api.retained).digest('hex'),contract.testing.retainedNativeDrag.sha256);
  const productChanges=contract.productChanges||{};
- const productUnits=Object.values(productChanges).flatMap(change=>change.units);
+ const historyUnits=contract.singleHistoryChanges['app.js'].functions;
+ const productUnits=Object.values(productChanges).flatMap(change=>change.units)
+  .map(unit=>historyUnits[unit.name]?.unit||unit);
  assert.deepEqual(kernelInventory(root,productUnits),productUnits,'Product helper dependencies changed');
  assert(productUnits.every(r=>r.count<15),'Product helpers must remain below15 inputs');
- const additive=additiveApp(source,readBase('assets/app/js/app.js'),contract.testing.changes,productChanges,contract.legacyStatementRemovals,contract.legacyStatementMoves),helperExtensions=additiveHelpers(root,readBase,contract.placementChanges,contract.haloChanges);
+ assert.equal(contract.undo,'design-only');
+ const appBeforeHistory=verifySingleHistoryChanges(root,contract.singleHistoryChanges,source);
+ const additive=additiveApp(appBeforeHistory,readBase('assets/app/js/app.js'),contract.testing.changes,productChanges,contract.legacyStatementRemovals,contract.legacyStatementMoves),helperExtensions=additiveHelpers(root,readBase,contract.placementChanges,contract.haloChanges);
  return {status:'passed',methods:api.methods.length,units:rows.length,maxInputs:Math.max(...rows.map(r=>r.count),...contract.kernelInputs.map(r=>r.count)),...additive,helperExtensions,retainedNativeDrag:true};
 }
 function recordProductChanges(root, source, contract, pinned, names, reason, {units={}, deletions=[]}={}) {
@@ -482,4 +573,4 @@ if(require.main===module) {
   console.log(JSON.stringify(result));
  }
 }
-module.exports={inventory,surface,additiveApp,normalizeHydrogenDefaults,kernelInventory,restoreDeclaredModelDefaults,audit,recordProductChanges};
+module.exports={restoreHistoryApp,singleHistoryBase,inventory,surface,additiveApp,normalizeHydrogenDefaults,kernelInventory,restoreDeclaredModelDefaults,audit,recordProductChanges};

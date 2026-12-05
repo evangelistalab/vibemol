@@ -97,6 +97,7 @@
       "edit-testing-case": 84,
       "commands-completion": 1,
       "step3b-command-completion": 1,
+      "history-command-completion": 1,
       "embed-bridge-completion": 1,
       "first-molden-surface-camera": 4
     },
@@ -143,7 +144,7 @@
       "measurement-connection-fog": 4
     },
     "tests/e2e/workbench_release.py": {
-      "water-tutorial": 2
+      "water-tutorial": 3
     }
   }
 }

@@ -24,13 +24,14 @@ Francesco subsequently authorized explicit Edit entry, in-app selection resoluti
   title: 'Get the current atom selection',
   params: { type: 'object', properties: {}, required: [], additionalProperties: false },
   mutates: false,
+  undo: 'none',
   target: 'VibeMolEdit.getSelection',
   outcome: 'envelope',
   run: (params, api) => api.call('VibeMolEdit.getSelection'),
 }
 ```
 
-Descriptors contain `id`, `title`, `params`, `mutates` and `target`. The factory rejects invalid definitions, duplicate IDs and unsupported schema keywords. Target reads through `api.read(path)` and calls through `api.call(path, ...args)` resolve at execution time.
+Descriptors contain `id`, `title`, `params`, `mutates`, `target` and the Undo class `undo`. The factory rejects invalid definitions, duplicate IDs and unsupported schema keywords. Target reads through `api.read(path)` and calls through `api.call(path, ...args)` resolve at execution time.
 
 ### Parameter schemas
 
@@ -68,6 +69,9 @@ A command’s reply never waits for the page to draw. By the time a command succ
 | `structure.export` | `VibeMolStructure.exportActiveText` | No |
 | `preset.export` | `VibeMolPreset.export` | No |
 | `preset.import` | `VibeMolPreset.import` | Yes |
+| `history.state` | `VibeMolHistory.state` | No |
+| `history.undo` | `VibeMolHistory.undo` | Yes |
+| `history.redo` | `VibeMolHistory.redo` | Yes |
 | `edit.enter` | `VibeMolEdit.enter` | Yes |
 | `edit.context` | `VibeMolEdit.context` | No |
 | `edit.getSelection` | `VibeMolEdit.getSelection` | No |
@@ -110,9 +114,8 @@ Optional dimensions range from 1 to 4096 pixels per side. Use `transparent: true
 for an alpha background. Encoded responses over 40 MB return `failed`.
 
 A change from `vectors.setAtoms`, `vectors.setArrow`, `vectors.remove` or
-`vectors.clear` adds one **Vectors** entry to Edit history for the affected
-structure. Undo and Redo restore the complete vector state. Unchanged commands
-preserve history, including Redo. Loading a file starts a new Undo history.
+`vectors.clear` adds one **Vectors** entry for the affected structure. Undo and Redo restore
+the complete vector state. Unchanged commands preserve history, including Redo.
 The [vector guide](../xyz-vectors.md) covers
 atom order, shared scales and free-arrow anchors.
 
@@ -124,7 +127,7 @@ request with `invalid-params`. Visibility is saved with the session and does
 not create an Undo step. Setting a vector set or arrow makes it visible.
 
 The 0.10.16 release records 19 named members across `VibeMolOrbitals`,
-`VibeMolVectors` and `VibeMolVectorsModel`. Edit history uses the model's
+`VibeMolVectors` and `VibeMolVectorsModel`. History uses the model's
 `restore` method.
 
 `files.load` recognizes [VibeMol results](../formats/vibemol-results-v1.md) by
@@ -156,8 +159,7 @@ The `scales` values are Å per source unit and use the entire file. The longest
 force, dipole and transition dipole in the file draw at 1, 1.5 and 2.4 Å,
 respectively. A quantity with only zero vectors uses a scale of 1.
 
-Showing a new set adds one **Vectors** Undo step. Showing an existing set or
-hiding one changes visibility without adding an Undo step. Hiding preserves the
+Showing and hiding Results sets leave history unchanged. Hiding preserves the
 set. Loading a Results file leaves its vectors off until requested.
 
 `vibrations.list` returns `{modes, modeIndex, amplitude, speed, playing,
@@ -170,6 +172,34 @@ filter reveals it in the table. Amplitude ranges from 0 to 8 and speed from
 `invalid-params`. Both commands return `not-available` if the active file has
 no modes. Vibration changes add no Edit history step and resolve as soon as the
 settings are applied.
+
+### Undo and Redo
+
+The toolbar, keyboard shortcuts and `history.*` commands use one chronological
+history of up to 200 entries. It includes structure edits, measurements, user
+vectors and appearance changes. A new edit clears Redo. An entry for a specific
+structure activates it when applied and preserves the camera pose.
+
+| Undo class | Effect | Commands |
+| --- | --- | --- |
+| `step` | One entry for an effective change | `vectors.setAtoms`, `vectors.setArrow`, `vectors.remove`, `vectors.clear`, `orbitals.configure`, `preset.import` |
+| `reset` | Clear Undo and Redo on a successful load | `files.load`, including append, and `session.import` |
+| `navigate` | Move one entry between Undo and Redo | `history.undo`, `history.redo` |
+| `none` | Leave both stacks unchanged | All other commands |
+
+`history.state()` returns `{undo, redo, nextUndo, nextRedo}`. The first two
+fields are stack depths. The last two hold the next labels or `null`.
+`history.undo()` and `history.redo()` return `{label}`, with `null` for an
+empty stack. The same actions are available in every mode with Cmd/Ctrl+Z,
+Shift+Cmd/Ctrl+Z or Ctrl+Y for Redo.
+
+Loading a file starts a new Undo history. A preset dropped together with a
+structure is part of the load. A standalone `preset.import` creates one
+**Preset** step. Undo restores the full preset, including the camera settings,
+vibration settings and builder options that the import applied. It also restores
+the active surface's local settings. The Look library stays available, and
+autosave follows the restored state. Standalone camera, mode, selection,
+visibility, playback and Calculations changes leave history alone.
 
 ### Proposed follow-up
 

@@ -94,9 +94,9 @@ def measurements(page, url):
     panel.get_by_role('button',name='Delete angle 1–2–3',exact=True).click();assert len(snapshot(page)['rows']) == 2
     page.locator('#canvas').focus();page.keyboard.press('Control+z');assert len(snapshot(page)['rows']) == 3
     page.keyboard.press('Control+Shift+z');assert len(snapshot(page)['rows']) == 2
-    panel.locator('[data-action="undo"]').click()
+    page.locator('#undoBtn').click()
     page.locator('#workbenchClearMeasurements').click();assert not snapshot(page)['rows']
-    panel.locator('[data-action="undo"]').click();assert len(snapshot(page)['rows']) == 3
+    page.locator('#undoBtn').click();assert len(snapshot(page)['rows']) == 3
     saved=page.evaluate('()=>VibeMolSession.export()')
     assert page.evaluate('data=>VibeMolSession.import(data)',saved)['ok']
     assert len(snapshot(page)['rows']) == 3 and snapshot(page)['rows'][0]['unit'] == 'Bohr'

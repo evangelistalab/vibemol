@@ -9,7 +9,8 @@
       "additionalProperties": false
     },
     "mutates": false,
-    "target": "VibeMolAssets.version"
+    "target": "VibeMolAssets.version",
+    "undo": "none"
   },
   {
     "id": "calculations.configure",
@@ -76,7 +77,8 @@
       "additionalProperties": false
     },
     "mutates": true,
-    "target": "VibeMolCalculations.configure"
+    "target": "VibeMolCalculations.configure",
+    "undo": "none"
   },
   {
     "id": "calculations.ready",
@@ -88,7 +90,8 @@
       "additionalProperties": false
     },
     "mutates": false,
-    "target": "VibeMolCalculations.ready"
+    "target": "VibeMolCalculations.ready",
+    "undo": "none"
   },
   {
     "id": "calculations.selectShell",
@@ -112,7 +115,8 @@
       "additionalProperties": false
     },
     "mutates": true,
-    "target": "VibeMolCalculations.selectShell"
+    "target": "VibeMolCalculations.selectShell",
+    "undo": "none"
   },
   {
     "id": "calculations.state",
@@ -124,7 +128,8 @@
       "additionalProperties": false
     },
     "mutates": false,
-    "target": "VibeMolCalculations.state"
+    "target": "VibeMolCalculations.state",
+    "undo": "none"
   },
   {
     "id": "edit.clearSelection",
@@ -136,7 +141,8 @@
       "additionalProperties": false
     },
     "mutates": true,
-    "target": "VibeMolEdit.clearSelection"
+    "target": "VibeMolEdit.clearSelection",
+    "undo": "none"
   },
   {
     "id": "edit.context",
@@ -148,7 +154,8 @@
       "additionalProperties": false
     },
     "mutates": false,
-    "target": "VibeMolEdit.context"
+    "target": "VibeMolEdit.context",
+    "undo": "none"
   },
   {
     "id": "edit.enter",
@@ -168,7 +175,8 @@
       "additionalProperties": false
     },
     "mutates": true,
-    "target": "VibeMolEdit.enter"
+    "target": "VibeMolEdit.enter",
+    "undo": "none"
   },
   {
     "id": "edit.getSelection",
@@ -180,7 +188,8 @@
       "additionalProperties": false
     },
     "mutates": false,
-    "target": "VibeMolEdit.getSelection"
+    "target": "VibeMolEdit.getSelection",
+    "undo": "none"
   },
   {
     "id": "edit.setSelection",
@@ -285,7 +294,8 @@
       "additionalProperties": false
     },
     "mutates": true,
-    "target": "VibeMolEdit.setSelection"
+    "target": "VibeMolEdit.setSelection",
+    "undo": "none"
   },
   {
     "id": "files.load",
@@ -344,7 +354,8 @@
       "additionalProperties": false
     },
     "mutates": true,
-    "target": "VibeMolEmbed.loadFiles"
+    "target": "VibeMolEmbed.loadFiles",
+    "undo": "reset"
   },
   {
     "id": "forte2.export",
@@ -477,7 +488,47 @@
       "additionalProperties": false
     },
     "mutates": false,
-    "target": "VibeMolForte2.export"
+    "target": "VibeMolForte2.export",
+    "undo": "none"
+  },
+  {
+    "id": "history.redo",
+    "title": "Redo the most recently undone action",
+    "params": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "mutates": true,
+    "undo": "navigate",
+    "target": "VibeMolHistory.redo"
+  },
+  {
+    "id": "history.state",
+    "title": "Read Undo and Redo availability",
+    "params": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "mutates": false,
+    "undo": "none",
+    "target": "VibeMolHistory.state"
+  },
+  {
+    "id": "history.undo",
+    "title": "Undo the most recent action",
+    "params": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "mutates": true,
+    "undo": "navigate",
+    "target": "VibeMolHistory.undo"
   },
   {
     "id": "orbitals.configure",
@@ -508,7 +559,8 @@
       "additionalProperties": false
     },
     "mutates": true,
-    "target": "VibeMolOrbitals.configure"
+    "target": "VibeMolOrbitals.configure",
+    "undo": "step"
   },
   {
     "id": "orbitals.hide",
@@ -530,7 +582,8 @@
       "additionalProperties": false
     },
     "mutates": true,
-    "target": "VibeMolOrbitals.hide"
+    "target": "VibeMolOrbitals.hide",
+    "undo": "none"
   },
   {
     "id": "orbitals.list",
@@ -542,7 +595,8 @@
       "additionalProperties": false
     },
     "mutates": false,
-    "target": "VibeMolOrbitals.list"
+    "target": "VibeMolOrbitals.list",
+    "undo": "none"
   },
   {
     "id": "orbitals.show",
@@ -570,7 +624,8 @@
       "additionalProperties": false
     },
     "mutates": true,
-    "target": "VibeMolOrbitals.show"
+    "target": "VibeMolOrbitals.show",
+    "undo": "none"
   },
   {
     "id": "preset.export",
@@ -589,7 +644,8 @@
       "additionalProperties": false
     },
     "mutates": false,
-    "target": "VibeMolPreset.export"
+    "target": "VibeMolPreset.export",
+    "undo": "none"
   },
   {
     "id": "preset.import",
@@ -627,7 +683,8 @@
       "additionalProperties": false
     },
     "mutates": true,
-    "target": "VibeMolPreset.import"
+    "target": "VibeMolPreset.import",
+    "undo": "step"
   },
   {
     "id": "results.describe",
@@ -639,7 +696,8 @@
       "additionalProperties": false
     },
     "mutates": false,
-    "target": "VibeMolResults.describe"
+    "target": "VibeMolResults.describe",
+    "undo": "none"
   },
   {
     "id": "results.hide",
@@ -677,7 +735,8 @@
       "additionalProperties": false
     },
     "mutates": true,
-    "target": "VibeMolResults.hide"
+    "target": "VibeMolResults.hide",
+    "undo": "none"
   },
   {
     "id": "results.show",
@@ -715,7 +774,8 @@
       "additionalProperties": false
     },
     "mutates": true,
-    "target": "VibeMolResults.show"
+    "target": "VibeMolResults.show",
+    "undo": "none"
   },
   {
     "id": "session.export",
@@ -732,7 +792,8 @@
       "additionalProperties": false
     },
     "mutates": false,
-    "target": "VibeMolSession.exportText"
+    "target": "VibeMolSession.exportText",
+    "undo": "none"
   },
   {
     "id": "session.import",
@@ -750,7 +811,8 @@
       "additionalProperties": false
     },
     "mutates": true,
-    "target": "VibeMolSession.importText"
+    "target": "VibeMolSession.importText",
+    "undo": "reset"
   },
   {
     "id": "structure.export",
@@ -762,7 +824,8 @@
       "additionalProperties": false
     },
     "mutates": false,
-    "target": "VibeMolStructure.exportActiveText"
+    "target": "VibeMolStructure.exportActiveText",
+    "undo": "none"
   },
   {
     "id": "vectors.clear",
@@ -774,7 +837,8 @@
       "additionalProperties": false
     },
     "mutates": true,
-    "target": "VibeMolVectors.clear"
+    "target": "VibeMolVectors.clear",
+    "undo": "step"
   },
   {
     "id": "vectors.hide",
@@ -794,7 +858,8 @@
       "additionalProperties": false
     },
     "mutates": true,
-    "target": "vmVectorDisplay.request"
+    "target": "vmVectorDisplay.request",
+    "undo": "none"
   },
   {
     "id": "vectors.list",
@@ -806,7 +871,8 @@
       "additionalProperties": false
     },
     "mutates": false,
-    "target": "VibeMolVectors.list"
+    "target": "VibeMolVectors.list",
+    "undo": "none"
   },
   {
     "id": "vectors.remove",
@@ -824,7 +890,8 @@
       "additionalProperties": false
     },
     "mutates": true,
-    "target": "VibeMolVectors.remove"
+    "target": "VibeMolVectors.remove",
+    "undo": "step"
   },
   {
     "id": "vectors.setArrow",
@@ -886,7 +953,8 @@
       "additionalProperties": false
     },
     "mutates": true,
-    "target": "VibeMolVectors.setArrow"
+    "target": "VibeMolVectors.setArrow",
+    "undo": "step"
   },
   {
     "id": "vectors.setAtoms",
@@ -937,7 +1005,8 @@
       "additionalProperties": false
     },
     "mutates": true,
-    "target": "VibeMolVectors.setAtoms"
+    "target": "VibeMolVectors.setAtoms",
+    "undo": "step"
   },
   {
     "id": "vectors.show",
@@ -957,7 +1026,8 @@
       "additionalProperties": false
     },
     "mutates": true,
-    "target": "vmVectorDisplay.request"
+    "target": "vmVectorDisplay.request",
+    "undo": "none"
   },
   {
     "id": "vibrations.list",
@@ -969,7 +1039,8 @@
       "additionalProperties": false
     },
     "mutates": false,
-    "target": "VibeMolResults.listVibrations"
+    "target": "VibeMolResults.listVibrations",
+    "undo": "none"
   },
   {
     "id": "vibrations.set",
@@ -1003,7 +1074,8 @@
       "additionalProperties": false
     },
     "mutates": true,
-    "target": "VibeMolResults.setVibration"
+    "target": "VibeMolResults.setVibration",
+    "undo": "none"
   },
   {
     "id": "view.set",
@@ -1037,7 +1109,8 @@
       "additionalProperties": false
     },
     "mutates": true,
-    "target": "VibeMolOrbitals.setView"
+    "target": "VibeMolOrbitals.setView",
+    "undo": "none"
   },
   {
     "id": "view.setMode",
@@ -1061,7 +1134,8 @@
       "additionalProperties": false
     },
     "mutates": true,
-    "target": "VibeMolOrbitals.setMode"
+    "target": "VibeMolOrbitals.setMode",
+    "undo": "none"
   },
   {
     "id": "view.snapshot",
@@ -1087,6 +1161,7 @@
       "additionalProperties": false
     },
     "mutates": false,
-    "target": "VibeMolOrbitals.snapshot"
+    "target": "VibeMolOrbitals.snapshot",
+    "undo": "none"
   }
 ]

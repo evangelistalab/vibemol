@@ -34,7 +34,7 @@ def complete_look_tiles(page, context, url):
     assert menus() == ['ink', 'opal'] and pressed() == []
     assert page.evaluate('VibeMolLooks.colors(VibeMolAppearanceLooks.snapshot().settings)') == palette
     assert page.locator('#lookStatus').inner_text() == 'Ink style applied. Colors kept.'
-    before = settings();tile('classic').click();page.locator('#lookUndo').click()
+    before = settings();tile('classic').click();page.locator('#undoBtn').click()
     assert menus() == ['ink', 'opal'] and pressed() == [] and settings() == before
     assert page.locator('label[for=lookPreset]').inner_text() == 'Style'
     assert page.locator('#lookPreset option[value=""]').inner_text() == 'Custom'
@@ -100,7 +100,7 @@ def complete_look_tiles(page, context, url):
     assert settings() == original and page.locator('#lookStatus').inner_text() == 'Complete Opal applied.'
     assert pressed() == []
     assert p.cubes(page)[0]['styleOverrides'] == protected['styleOverrides']
-    page.locator('#lookUndo').click();assert settings() == before and menus() == ['classic', 'classic']
+    page.locator('#undoBtn').click();assert settings() == before and menus() == ['classic', 'classic']
     style.select_option(saved['id']);assert colors.input_value() == 'classic'
     print('[look tiles] six requested checks, all seven complete looks, menu mixing, Undo, saved looks, preserved overrides, hover/focus and screenshots: passed', flush=True)
 

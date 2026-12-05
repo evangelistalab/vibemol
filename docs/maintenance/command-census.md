@@ -3,54 +3,57 @@
 <!-- command-census: generated start -->
 ## Static inventory
 
-The registry contains **36 commands**, of which **12** are API-only. The census found **847** interface action registrations, including static controls without a resolved registration.
+The registry contains **39 commands**, of which **13** are API-only. The census found **847** interface action registrations, including static controls without a resolved registration.
 
 | Same path | Divergent | P1 gaps | P2 gaps | P3 gaps |
 | ---: | ---: | ---: | ---: | ---: |
-| 7 | 42 | 154 | 420 | 224 |
+| 11 | 42 | 151 | 419 | 224 |
 
 The [committed inventory](command-census.json) identifies registrations by file, enclosing function, event and selector, with an ordinal for otherwise identical keys. Repeated interface rows rendered from data share a registration. Run `make census-full` for source locations, potential reachability sets, frame waits and unresolved call sites in `out/test-artifacts/command-census/command-census-full.json`.
 
 Counterparts are matched by intent. A pair shares a path when the static graph finds a shared function or an identical read binding.
 
-| Command | Adapter targets | Interface counterparts | Mapping |
-| --- | --- | ---: | --- |
-| `app.info` | `VibeMolAssets.version` in [`assets/app/js/asset-urls.js`](../../assets/app/js/asset-urls.js), `VibeMolCommands.version` in [`assets/app/js/commands.js`](../../assets/app/js/commands.js) | 5 | same path |
-| `calculations.configure` | `VibeMolCalculations.configure` in [`assets/app/js/app.js`](../../assets/app/js/app.js), `VibeMolCalculations.state` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 1 | divergent |
-| `calculations.ready` | `VibeMolCalculations.ready` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 0 | API-only |
-| `calculations.selectShell` | `VibeMolCalculations.selectShell` in [`assets/app/js/app.js`](../../assets/app/js/app.js), `VibeMolCalculations.state` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 1 | divergent |
-| `calculations.state` | `VibeMolCalculations.state` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 0 | API-only |
-| `edit.clearSelection` | `VibeMolEdit.clearSelection` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 1 | divergent |
-| `edit.context` | `VibeMolEdit.context` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 0 | API-only |
-| `edit.enter` | `VibeMolEdit.enter` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 4 | divergent |
-| `edit.getSelection` | `VibeMolEdit.getSelection` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 0 | API-only |
-| `edit.setSelection` | `VibeMolEdit.resolveSelection` in [`assets/app/js/app.js`](../../assets/app/js/app.js), `VibeMolEdit.setSelection` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 1 | divergent |
-| `files.load` | `VibeMolEmbed.loadFiles` in [`assets/app/js/file-loader.js`](../../assets/app/js/file-loader.js) | 5 | divergent |
-| `forte2.export` | `VibeMolForte2.export` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 1 | divergent |
-| `orbitals.configure` | `VibeMolOrbitals.configure` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 4 | divergent |
-| `orbitals.hide` | `VibeMolOrbitals.hide` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 1 | divergent |
-| `orbitals.list` | `VibeMolOrbitals.list` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 0 | API-only |
-| `orbitals.show` | `VibeMolOrbitals.show` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 2 | divergent |
-| `preset.export` | `VibeMolPreset.export` in [`assets/app/js/preset.js`](../../assets/app/js/preset.js) | 0 | API-only |
-| `preset.import` | `VibeMolPreset.import` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 1 | divergent |
-| `results.describe` | `VibeMolResults.describe` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 0 | API-only |
-| `results.hide` | `VibeMolResults.hide` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 1 | divergent |
-| `results.show` | `VibeMolResults.show` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 1 | divergent |
-| `session.export` | `VibeMolSession.exportText` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 1 | same path |
-| `session.import` | `VibeMolSession.importText` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 2 | mixed |
-| `structure.export` | `VibeMolStructure.exportActiveText` in [`assets/app/js/structure-transport.js`](../../assets/app/js/structure-transport.js) | 1 | divergent |
-| `vectors.clear` | `VibeMolVectors.clear` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 0 | API-only |
-| `vectors.hide` | `vmVectorDisplay.request` in [`assets/app/js/vectors-model.js`](../../assets/app/js/vectors-model.js) | 2 | divergent |
-| `vectors.list` | `VibeMolVectors.list` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 0 | API-only |
-| `vectors.remove` | `VibeMolVectors.remove` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 1 | divergent |
-| `vectors.setArrow` | `VibeMolVectors.setArrow` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 0 | API-only |
-| `vectors.setAtoms` | `VibeMolVectors.setAtoms` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 0 | API-only |
-| `vectors.show` | `vmVectorDisplay.request` in [`assets/app/js/vectors-model.js`](../../assets/app/js/vectors-model.js) | 2 | divergent |
-| `vibrations.list` | `VibeMolResults.listVibrations` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 0 | API-only |
-| `vibrations.set` | `VibeMolResults.setVibration` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 5 | divergent |
-| `view.set` | `VibeMolOrbitals.setView` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 3 | divergent |
-| `view.setMode` | `VibeMolOrbitals.setMode` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 12 | divergent |
-| `view.snapshot` | `VibeMolOrbitals.snapshot` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 1 | divergent |
+| Command | Adapter targets | Interface counterparts | Mapping | Undo class |
+| --- | --- | ---: | --- | --- |
+| `app.info` | `VibeMolAssets.version` in [`assets/app/js/asset-urls.js`](../../assets/app/js/asset-urls.js), `VibeMolCommands.version` in [`assets/app/js/commands.js`](../../assets/app/js/commands.js) | 5 | same path | `none` |
+| `calculations.configure` | `VibeMolCalculations.configure` in [`assets/app/js/app.js`](../../assets/app/js/app.js), `VibeMolCalculations.state` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 1 | divergent | `none` |
+| `calculations.ready` | `VibeMolCalculations.ready` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 0 | API-only | `none` |
+| `calculations.selectShell` | `VibeMolCalculations.selectShell` in [`assets/app/js/app.js`](../../assets/app/js/app.js), `VibeMolCalculations.state` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 1 | divergent | `none` |
+| `calculations.state` | `VibeMolCalculations.state` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 0 | API-only | `none` |
+| `edit.clearSelection` | `VibeMolEdit.clearSelection` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 1 | divergent | `none` |
+| `edit.context` | `VibeMolEdit.context` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 0 | API-only | `none` |
+| `edit.enter` | `VibeMolEdit.enter` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 4 | divergent | `none` |
+| `edit.getSelection` | `VibeMolEdit.getSelection` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 0 | API-only | `none` |
+| `edit.setSelection` | `VibeMolEdit.resolveSelection` in [`assets/app/js/app.js`](../../assets/app/js/app.js), `VibeMolEdit.setSelection` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 1 | divergent | `none` |
+| `files.load` | `VibeMolEmbed.loadFiles` in [`assets/app/js/file-loader.js`](../../assets/app/js/file-loader.js) | 5 | divergent | `reset` |
+| `forte2.export` | `VibeMolForte2.export` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 1 | divergent | `none` |
+| `history.redo` | `VibeMolHistory.redo` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 2 | same path | `navigate` |
+| `history.state` | `VibeMolHistory.state` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 0 | API-only | `none` |
+| `history.undo` | `VibeMolHistory.undo` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 2 | same path | `navigate` |
+| `orbitals.configure` | `VibeMolOrbitals.configure` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 4 | divergent | `step` |
+| `orbitals.hide` | `VibeMolOrbitals.hide` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 1 | divergent | `none` |
+| `orbitals.list` | `VibeMolOrbitals.list` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 0 | API-only | `none` |
+| `orbitals.show` | `VibeMolOrbitals.show` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 2 | divergent | `none` |
+| `preset.export` | `VibeMolPreset.export` in [`assets/app/js/preset.js`](../../assets/app/js/preset.js) | 0 | API-only | `none` |
+| `preset.import` | `VibeMolPreset.import` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 1 | divergent | `step` |
+| `results.describe` | `VibeMolResults.describe` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 0 | API-only | `none` |
+| `results.hide` | `VibeMolResults.hide` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 1 | divergent | `none` |
+| `results.show` | `VibeMolResults.show` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 1 | divergent | `none` |
+| `session.export` | `VibeMolSession.exportText` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 1 | same path | `none` |
+| `session.import` | `VibeMolSession.importText` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 2 | mixed | `reset` |
+| `structure.export` | `VibeMolStructure.exportActiveText` in [`assets/app/js/structure-transport.js`](../../assets/app/js/structure-transport.js) | 1 | divergent | `none` |
+| `vectors.clear` | `VibeMolVectors.clear` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 0 | API-only | `step` |
+| `vectors.hide` | `vmVectorDisplay.request` in [`assets/app/js/vectors-model.js`](../../assets/app/js/vectors-model.js) | 2 | divergent | `none` |
+| `vectors.list` | `VibeMolVectors.list` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 0 | API-only | `none` |
+| `vectors.remove` | `VibeMolVectors.remove` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 1 | divergent | `step` |
+| `vectors.setArrow` | `VibeMolVectors.setArrow` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 0 | API-only | `step` |
+| `vectors.setAtoms` | `VibeMolVectors.setAtoms` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 0 | API-only | `step` |
+| `vectors.show` | `vmVectorDisplay.request` in [`assets/app/js/vectors-model.js`](../../assets/app/js/vectors-model.js) | 2 | divergent | `none` |
+| `vibrations.list` | `VibeMolResults.listVibrations` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 0 | API-only | `none` |
+| `vibrations.set` | `VibeMolResults.setVibration` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 5 | divergent | `none` |
+| `view.set` | `VibeMolOrbitals.setView` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 3 | divergent | `none` |
+| `view.setMode` | `VibeMolOrbitals.setMode` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 12 | divergent | `none` |
+| `view.snapshot` | `VibeMolOrbitals.snapshot` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 1 | divergent | `none` |
 
 ## Divergent interface and command pairs
 
@@ -117,10 +120,9 @@ Counterparts are matched by intent. A pair shares a path when the static graph f
 | edit | 0 | 290 | 0 |
 | export | 26 | 0 | 10 |
 | files | 18 | 0 | 8 |
-| history | 2 | 0 | 0 |
 | interface | 0 | 0 | 137 |
-| looks | 82 | 0 | 10 |
-| measurements | 0 | 12 | 1 |
+| looks | 81 | 0 | 10 |
+| measurements | 0 | 11 | 1 |
 | orbitals | 8 | 0 | 8 |
 | results | 0 | 0 | 3 |
 | scene | 0 | 102 | 42 |
@@ -142,6 +144,8 @@ The [raw measurements](command-census-dynamic.json) record the source commits, b
 The comparison keeps the actual values for generated export clocks and treats named live camera readbacks with the existing relative 1e-9 and absolute 1e-12 comparator. Other fields compare exactly.
 
 ### Undo findings for Step 6
+
+VibeMol 0.10.24 resolves the P1 finding and all three P2 findings below and folds Looks into the same history.
 
 | Priority | Finding | Evidence |
 | --- | --- | --- |

@@ -54,10 +54,12 @@ class PremergeEntrypointTests(unittest.TestCase):
                 stack.enter_context(patch.object(premerge, name, stub))
             stack.enter_context(patch.object(atomic_identity, 'run', lambda page, dialogs: None))
             stack.enter_context(patch.object(premerge, 'run_commands', commands))
+            history = stack.enter_context(patch.object(premerge, 'run_history_cases'))
             stack.enter_context(patch.object(premerge, 'run_embed_bridge', embed_bridge))
             stack.enter_context(patch.object(edit_api, 'run_matrix', matrix))
             stack.enter_context(patch.object(edit_testing_adapters, 'run_matrix', bridges))
             self.assertEqual(premerge.main(), 0)
+        history.assert_called_once_with(browser, 'http://fixture')
         self.assertEqual(calls, ['commands', 'embed bridge', 'matrix', 'bridges'])
         self.assertEqual(browser.new_context.call_count, 18)
 

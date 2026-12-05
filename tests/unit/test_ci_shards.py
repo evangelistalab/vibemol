@@ -228,6 +228,7 @@ class BrowserJoinTests(unittest.TestCase):
                                    ('premerge','atomic-identity-rejection'),
                                    ('premerge','edit-testing-case'),
                                    ('premerge','step3b-command-completion'),
+                                   ('premerge','history-command-completion'),
                                    ('build_panel','retired-cache-case')]:
             raw=self.paths[self.shard_for(suite)].parent/suite/'run.log'
             original=raw.read_text()

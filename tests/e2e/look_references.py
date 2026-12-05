@@ -46,7 +46,7 @@ def reference_ui(page, context, url):
     assert flags(page) == [False,True] and state(page)['settings']['global.backgroundColor'] == '#123456'
     revert.click();assert flags(page) == [False,False] and ids(page) == ['opal','classic']
     page.screenshot(path=str(p.ARTIFACTS/'look-refs-mixed.png'))
-    before = state(page);style.select_option('ink');page.locator('#lookUndo').click();assert state(page) == before
+    before = state(page);style.select_option('ink');page.locator('#undoBtn').click();assert state(page) == before
     tile(page,'opal');page.mouse.move(10,10);page.screenshot(path=str(p.ARTIFACTS/'look-refs-opal.png'))
     assert ids(page) == ['opal','opal'] and flags(page) == [False,False]
 
@@ -55,7 +55,7 @@ def reference_ui(page, context, url):
     assert flags(page) == [True,True]
     edited = state(page);page.locator('#lookColorsReset').click()
     assert flags(page) == [True,False] and state(page)['settings']['molecule.feature.shadows'] is False
-    page.locator('#lookUndo').click();assert state(page) == edited
+    page.locator('#undoBtn').click();assert state(page) == edited
     page.locator('#lookStyleReset').click()
     assert flags(page) == [False,True] and state(page)['settings']['global.backgroundColor'] == '#123456'
     revert.click();pure(page,'opal')
@@ -84,7 +84,7 @@ def reference_ui(page, context, url):
     assert ids(page) == ['opal',None] and colors.input_value() == ''
     assert state(page)['label'] == 'Opal style · Custom colors' and state(page)['settings'] == live
     assert flags(page) == [False,False] and not page.locator('#lookColorsReset').is_visible()
-    style.select_option('classic');page.locator('#lookUndo').click();assert ids(page) == ['opal',None]
+    style.select_option('classic');page.locator('#undoBtn').click();assert ids(page) == ['opal',None]
 
     # Filtered-out recipes must still display their real identities.
     page.evaluate('VibeMolAppearanceLooks.apply("nocturne",{includeColors:true})')

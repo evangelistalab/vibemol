@@ -19,6 +19,14 @@ const shortcutModes = new Map([
 
 function matchingIntent(action) {
   if (action.readBindings?.includes('VibeMolAssets.version')) return counterpart(['app.info'], 'VibeMolAssets.version');
+  if (action.event === 'click' && target(action, '#undoBtn', '#redoBtn')) {
+    return action.target === '#undoBtn' ? counterpart(['history.undo'], 'undoLastEditAction')
+      : counterpart(['history.redo'], 'redoLastEditAction');
+  }
+  if (action.source === 'shortcut' && action.owner === 'handleUndoRedoHotkey') {
+    return action.label === 'Cmd/Ctrl+Z' ? counterpart(['history.undo'], 'undoLastEditAction')
+      : counterpart(['history.redo'], 'redoLastEditAction');
+  }
   if (action.event === 'click' && target(action, '#modeDisplayBtn', '#modeMeasureBtn', '#modeEditBtn', '#modeCalculationsBtn')) {
     return counterpart(action.target === '#modeEditBtn' ? ['view.setMode', 'edit.enter'] : ['view.setMode'], 'setMode');
   }

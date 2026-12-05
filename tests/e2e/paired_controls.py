@@ -54,7 +54,7 @@ def sources():
             "  function editSceneBackgroundColor(value, phase = 'change') {\n",
             "  function editSurfaceStyle(patch, phase = 'change', defaults = false) {\n",
             "  function editAppearanceComponent(section, patch, options = {}) {\n",
-            "  function runAppearanceEdit(key, phase, action) {\n",
+            "  function runAppearanceEdit(key, phase, action, options) {\n",
             "  function applyNamedLook(look, { includeColors = true } = {}) {\n"]:
         name = signature.split('function ')[1].split('(')[0]
         # Do not serialize action functions; record the grouped transaction key.
@@ -80,7 +80,7 @@ def sources():
     anchor = "    $('lookPreset').onchange = () => run(() => { const look = [...L.builtins, ...library].find(item => item.id===$('lookPreset').value); if (look) choose(look); });\n"
     served['looks-ui.js'] = replace_once(served['looks-ui.js'],anchor,
         "    window.__pairedControls.choice(deps.presetSelect, $('lookPreset'));\n"+anchor)
-    anchor = "    function edit(key, phase, action) {\n"
+    anchor = "    function edit(key, phase, action, { label = 'Appearance', capture = deps.captureUndo } = {}) {\n"
     served['looks-ui.js'] = replace_once(served['looks-ui.js'],anchor,
         anchor+"      window.__pairedControls.record('looksUi.edit', [key, phase]);\n")
     return original, served

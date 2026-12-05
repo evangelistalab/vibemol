@@ -1,10 +1,11 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),cp=require('node:child_process'),path=require('node:path');
-const {additiveApp}=require('../../tools/audit-edit-api.cjs');
+const {additiveApp,restoreHistoryApp,singleHistoryBase}=require('../../tools/audit-edit-api.cjs');
 const root=path.resolve(__dirname,'../..'),source=fs.readFileSync(path.join(root,'assets/app/js/app.js'),'utf8');
 const baseline=cp.execFileSync('git',['show','c37bb07e30c711025da325a14bbbb4a8345d06d7:assets/app/js/app.js'],{cwd:root,encoding:'utf8',maxBuffer:8*1024*1024});
 const contract=JSON.parse(fs.readFileSync(path.join(root,'tests/baselines/edit-api.json')));
+const beforeHistory=cp.execFileSync('git',['show',singleHistoryBase+':assets/app/js/app.js'],{cwd:root,encoding:'utf8',maxBuffer:8*1024*1024});
 const audit=(s,productChanges=contract.productChanges||{},removals=contract.legacyStatementRemovals,
- moves=contract.legacyStatementMoves)=>additiveApp(s,baseline,contract.testing.changes,productChanges,removals,moves);
+ moves=contract.legacyStatementMoves)=>additiveApp(restoreHistoryApp(s,beforeHistory,contract.singleHistoryChanges['app.js'].functions),baseline,contract.testing.changes,productChanges,removals,moves);
 test('risk batch preserves app statements except separately fingerprinted product repairs',()=>{
  const result=audit(source);assert.equal(result.wrappers,2);assert.equal(result.retirements,0);assert.equal(result.testingChanges.length,4);assert(result.testingMembers>40&&result.legacyStatements>1000);
  const actual={before:result.legacyStatementsBeforeRemovals,after:result.legacyStatements,removed:result.legacyStatementRemovals};
@@ -257,4 +258,13 @@ test('the declared move cannot cover an undeclared edit',()=>{
 test('the move allowlist rejects a second declaration',()=>{
  const moves=[...contract.legacyStatementMoves,{...contract.legacyStatementMoves[0],reason:'Extra move.'}];
  assert.throws(()=>audit(source,undefined,undefined,moves),/Exactly one authorized legacy statement move/);
+});
+
+test('the shared history ledger checks the exact runtime recorder and cannot authorize other app statements',()=>{
+ const authorized=contract.singleHistoryChanges['app.js'].functions;
+ const changed=source.replace('return editState.pushHistoryCommand(entry);','return true;');
+ assert.notEqual(changed,source);
+ assert.throws(()=>restoreHistoryApp(changed,beforeHistory,authorized),/recordHistoryEntry changed history fingerprint/);
+ assert.throws(()=>restoreHistoryApp(source,beforeHistory,{...authorized,vec3Equal:authorized.recordHistoryEntry}),
+  /Exact shared-history app targets/);
 });

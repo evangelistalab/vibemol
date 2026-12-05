@@ -159,13 +159,13 @@ function markdown(data, inventory) {
     '',
     'Counterparts are matched by intent. A pair shares a path when the static graph finds a shared function or an identical read binding.',
     '',
-    '| Command | Adapter targets | Interface counterparts | Mapping |',
-    '| --- | --- | ---: | --- |',
+    '| Command | Adapter targets | Interface counterparts | Mapping | Undo class |',
+    '| --- | --- | ---: | --- | --- |',
   ];
   for (const command of inventory.commands) {
     const sites = command.targets.map(link => '`' + link.name + '` in ' + fileLink(link.file));
     lines.push('| `' + command.id + '` | ' + sites.join(', ') + ' | '
-      + command.counterparts.length + ' | ' + command.status + ' |');
+      + command.counterparts.length + ' | ' + command.status + ' | `' + command.undo + '` |');
   }
   lines.push('', '## Divergent interface and command pairs', '',
     '| Source | Enclosing function | Action | Interface implementation | Command | Command implementation |',

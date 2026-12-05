@@ -309,3 +309,29 @@ class ResultsPanelReleaseDelta(unittest.TestCase):
 
 
 if __name__=='__main__':unittest.main()
+
+
+class SingleHistoryReleaseDelta(unittest.TestCase):
+    def test_declared_new_and_retired_history_surface(self):
+        spec = json.loads((ROOT / 'tests/baselines/api-surface-delta.json').read_text())
+        self.assertEqual(spec['schemaVersion'], 5)
+        old = {str(i): {
+            'api': {'VibeMolMeasurements': ['canUndo', 'rows', 'undo']},
+            'dom': {'ids': ['lookUndo', 'viewReset'], 'controls': []},
+            'session': {'appVersion': '0.10.23', 'preset': {'appVersion': '0.10.23'}},
+        } for i in range(102)}
+        expected, _ = expected_removal(old, spec)
+        self.assertEqual(expected['0'], {
+            'api': {'VibeMolMeasurements': ['rows'], 'VibeMolHistory': ['redo', 'state', 'undo']},
+            'dom': {'ids': ['redoBtn', 'undoBtn', 'viewReset'], 'controls': []},
+            'session': {'appVersion': '0.10.24', 'preset': {'appVersion': '0.10.24'}},
+        })
+        with contextlib.redirect_stdout(io.StringIO()):
+            report = verify_captures(old, expected, spec)
+            self.assertEqual((report['domIdAdditions'], report['domIdRemovals']), (204, 102))
+            actual = copy.deepcopy(expected)
+            actual['0']['dom']['ids'].append('extra')
+            with self.assertRaises(AssertionError):
+                verify_captures(old, actual, spec)
+            with self.assertRaises(AssertionError):
+                declaration({**spec, 'delta': spec['delta'][:-1]})

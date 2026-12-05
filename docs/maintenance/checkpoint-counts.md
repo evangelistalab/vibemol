@@ -22,6 +22,7 @@ The manifest requires these raw JSON record cardinalities:
 | `tests/e2e/premerge.py` | `edit-testing-case` | 84 |
 | `tests/e2e/premerge.py` | `commands-completion` | 1 |
 | `tests/e2e/premerge.py` | `step3b-command-completion` | 1 |
+| `tests/e2e/premerge.py` | `history-command-completion` | 1 |
 | `tests/e2e/premerge.py` | `embed-bridge-completion` | 1 |
 | `tests/e2e/premerge.py` | `first-molden-surface-camera` | 4 |
 | `tests/e2e/smoke.py` | `video-activation` | 58 |
@@ -48,7 +49,7 @@ The manifest requires these raw JSON record cardinalities:
 | `tests/e2e/ux_review.py` | `avas-hitbox-method` | 5 |
 | `tests/e2e/measurements.py` | `measurement-connection-width` | 20 |
 | `tests/e2e/measurements.py` | `measurement-connection-fog` | 4 |
-| `tests/e2e/workbench_release.py` | `water-tutorial` | 2 |
+| `tests/e2e/workbench_release.py` | `water-tutorial` | 3 |
 <!-- END GENERATED CHECKPOINT COUNTS -->
 
 The API matrix asserts its actual counters before writing a successful summary.

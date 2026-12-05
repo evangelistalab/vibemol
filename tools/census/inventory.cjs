@@ -53,7 +53,7 @@ function stableInventory({ commands, actions }) {
         return [JSON.stringify(binding), binding];
       }));
       return {
-        id: command.id, title: command.title, mutates: command.mutates, target: command.target,
+        id: command.id, title: command.title, mutates: command.mutates, undo: command.undo, target: command.target,
         targets: [...targets.keys()].sort(compare).map(key => targets.get(key)),
         status: statuses.size > 1 ? 'mixed' : [...statuses][0] || 'API-only',
         counterparts: counterparts.map(link => link.key),
