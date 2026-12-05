@@ -505,7 +505,7 @@ def apply_interface(page, action, name, params):
         toggle = panel.get_by_role('checkbox', name=state['vectors']['forces']['name'], exact=True)
         toggle.set_checked(name == 'results.show')
     elif name.startswith('vectors.'):
-        name_of_set = params.get('name') or ('Vectors' if action['registration']['line'] == 792 else params['names'][0])
+        name_of_set = params.get('name') or ('Vectors' if action.get('vectorGroup') else params['names'][0])
         verb = {'vectors.show': 'Show', 'vectors.hide': 'Hide', 'vectors.remove': 'Remove'}[name]
         page.get_by_role('button', name=f'{verb} {name_of_set}', exact=True).click()
     elif name == 'vibrations.set':
@@ -607,11 +607,14 @@ def main():
     args = parser.parse_args()
     if not math.isfinite(args.max_load) or args.max_load < 0:
         parser.error('--max-load must be a finite nonnegative number')
+    full_inventory = ROOT / 'out/test-artifacts/command-census/command-census-full.json'
+    if not full_inventory.is_file():
+        parser.error('run make census-full to generate the probe inventory')
+    inventory = json.loads(full_inventory.read_text())
     initial_load, cores = os.getloadavg()[0], os.cpu_count()
     if not cores or initial_load > args.max_load:
         parser.error(f'one-minute load {initial_load:.2f} exceeds --max-load {args.max_load:g}')
     args.artifacts.mkdir(parents=True, exist_ok=True)
-    inventory = json.loads((DIRECTORY / 'command-census.json').read_text())
     commands = [row for row in inventory['commands'] if not args.command or row['id'] in args.command]
     mutating = {row['id']: row for row in commands if row['mutates']}
     pairs = [(action, mutating[row['command']]) for action in inventory['actions']

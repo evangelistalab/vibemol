@@ -98,7 +98,8 @@ function resolution(graph, entry, command) {
       throw new Error(command + ': ' + entry.target + ' does not resolve to one function at '
         + entry.site.file + ':' + entry.site.line + ' (' + resolved.map(r => at(r.p)).join(', ') + ')');
     }
-    return { ...entry, kind: 'method', implementation: describes(resolved[0].p), root: resolved[0] };
+    const declaration = matches.find(match => graph.values(match).length).p;
+    return { ...entry, kind: 'method', binding: location(declaration), implementation: describes(resolved[0].p), root: resolved[0] };
   }
   if (matches.length !== 1 || resolved.length !== 1 || resolved[0].p.isFunction()) {
     throw new Error(command + ': ' + entry.target + ' does not resolve to one declared value at '
