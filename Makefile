@@ -81,10 +81,13 @@ JS_CHECK_FILES = \
 
 JS_CHECK_FILES += assets/app/js/qa-characterize.js assets/app/js/command-registry.js assets/app/js/commands.js assets/app/js/embed-bridge.js
 
-.PHONY: check version-assets test-unit test-e2e test
+.PHONY: census check version-assets test-unit test-e2e test
 
 version-assets:
 	python3 tools/sync_asset_versions.py
+
+census:
+	node tools/census/command_census.cjs
 
 check:
 	python3 tools/generate_checkpoint_docs.py --check
