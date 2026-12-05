@@ -4193,7 +4193,7 @@
   "singleHistoryChanges": {
     "app.js": {
       "before": "949b9a347a3ddb1c6754337f1f5c7ea95b74f4bd7035dbfba0c17e339359c268",
-      "after": "3d8b3cbe7c6f2e77872bdca163de7d8c2c78d5941cf13ab065fc66723a766ec6",
+      "after": "3166040a50bc4334a9ec4a9cf7f8617ccec5a2e0449c61a793e3f590a920e912",
       "functions": {
         "runAppearanceEdit": {
           "before": "b1bb311b3fe80686d50457e63737d33876c51cab3142208091799eb000faa020",
@@ -4305,12 +4305,12 @@
         },
         "undoLastEditAction": {
           "before": "db7e5382911e1a85c9e430bbd123fab26f30707b7b1589d37091db40a945e32e",
-          "after": "f36d1a8e65dfc484b80ba4cfa7af11190a99970ca8e873a0bd6c1a67aa28adfb",
+          "after": "6eee13df019317fb07166eda0d99b1a1bc4b96bec25564faeda5c70669139a93",
           "reason": "Share Undo and its transient placement handling across all entry points."
         },
         "redoLastEditAction": {
           "before": "715ae91f727986c13e039c84da861d6fe7a80b3b5f6ee198cb42e70453ddb715",
-          "after": "343372e58b0af816937f12d23ebcd449a13fba8c58f6525ddc92c08dc9525998",
+          "after": "cca691adbc54e96476a8f43a45089ffb72c921ff86df526b2d989e4f932db272",
           "reason": "Share Redo and its transient placement handling across all entry points."
         },
         "wireHistoryControls": {
@@ -4367,11 +4367,11 @@
     },
     "edit-state.js": {
       "before": "5eb630994ef8f36f5e307d09bd6eb7a1d4ed5e0598350657d5fb0f710af8cfff",
-      "after": "99d75a1007c5bd8e168601fe1043427c0f0ac3e0066e2003ab0bbb07ebb4b063",
+      "after": "652fae9747d80af8d8edbdca64defe541205374e6de4cd716457dd0d1be0a582",
       "functions": {
         "createEditStateController": {
           "before": "2a53ca96b553dd3da19d58945a1713a8ebd97e7f6873e2e2d998b124dbfaff8f",
-          "after": "4e97a8a37e734de1b377b728d613644d366b6baab4b38c8a1a47317adee2d85a",
+          "after": "26ff42e7662b095d1d40b9d282591a2947313f554905e04cf2e050dde22eb7b9",
           "reason": "Own a single chronological history for record-scoped and scene-wide changes."
         },
         "pushHistoryCommand": {
@@ -4406,13 +4406,13 @@
         },
         "undo": {
           "before": "36e6bc9efa00db03a546ae37bff416c8f050e2a34f7d1d50cc479fdb86610f24",
-          "after": "c9ca6d3a44e4a82c447185e9943087393246f3bf2dc9f8301562b93398c73cc9",
-          "reason": "Undo the newest shared entry."
+          "after": "13f9f0ca13dce6bbe2260fbd11ba7c72754a47d93b98e780b4b861b15ebd7e42",
+          "reason": "Undo the newest shared entry and preserve the boolean receipt for existing callers."
         },
         "redo": {
           "before": "b3ec87e47355c364f18eeb58f2cf48824844fd0aee741cad27380ab365537dfa",
-          "after": "b8b55fd500a988344e17e3f1f986e9aabbdec00b87a3a62636072d8ada815e67",
-          "reason": "Redo the newest undone shared entry."
+          "after": "9f5cbac72ff068c26451479e0b0a4cb10d14d870ce478b4f184dd8ebb3422f24",
+          "reason": "Redo the newest undone shared entry and preserve the boolean receipt for existing callers."
         }
       }
     },

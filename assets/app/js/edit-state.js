@@ -279,8 +279,15 @@
       }
     }
 
-    function undo() { return navigateHistory('undo', editUndoStack, editRedoStack); }
-    function redo() { return navigateHistory('redo', editRedoStack, editUndoStack); }
+    function undo({ returnLabel = false } = {}) {
+      const label = navigateHistory('undo', editUndoStack, editRedoStack);
+      return returnLabel ? label : label !== null;
+    }
+
+    function redo({ returnLabel = false } = {}) {
+      const label = navigateHistory('redo', editRedoStack, editUndoStack);
+      return returnLabel ? label : label !== null;
+    }
 
     function createEmptyEditableVolume() {
       const idx0 = () => 0;

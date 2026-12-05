@@ -13456,7 +13456,7 @@
     if (addAtomOperatorSession) finalizeAddAtomOperatorSession({ announce: false });
     clearSymmetryPreview({ restore: true, keepPopover: false, quiet: true });
     clearTransformState();
-    return { label: editState.undo() };
+    return { label: editState.undo({ returnLabel: true }) };
   }
 
   /**
@@ -13467,7 +13467,7 @@
     if (addAtomOperatorSession) finalizeAddAtomOperatorSession({ announce: false });
     clearSymmetryPreview({ restore: true, keepPopover: false, quiet: true });
     clearTransformState();
-    return { label: editState.redo() };
+    return { label: editState.redo({ returnLabel: true }) };
   }
 
   /**
