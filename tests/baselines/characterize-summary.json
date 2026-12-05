@@ -1,8 +1,8 @@
 {
   "baseline": {
-    "commit": "77dde6e08c51a77ec2eaf2634eb555846e318521",
-    "tag": "v0.10.23",
-    "appSha256": "949b9a347a3ddb1c6754337f1f5c7ea95b74f4bd7035dbfba0c17e339359c268",
+    "commit": "0b19b96064d1bcf9d94a4e20a0ab575ddc8d4575",
+    "tag": "declared-api-delta",
+    "appSha256": "3166040a50bc4334a9ec4a9cf7f8617ccec5a2e0449c61a793e3f590a920e912",
     "viewport": {
       "width": 1512,
       "height": 1000
@@ -18,25 +18,24 @@
       0
     ],
     "metrics": {
-      "lines": 34570,
-      "functionDeclarations": 1316,
+      "lines": 34703,
+      "functionDeclarations": 1323,
       "letDeclarations": 248,
       "constDeclarations": 597
     },
     "captureProvenance": {
       "os": "Linux",
-      "osRelease": "7.0.0-1018-aws",
+      "osRelease": "7.0.0-1020-azure",
       "architecture": "x86_64",
       "browserName": "chromium",
       "browserVersion": "156.0.8078.4",
       "ci": {
         "provider": "GitHub Actions",
-        "runUrl": "https://github.com/evangelistalab/vibemol/actions/runs/47254965012",
+        "runUrl": "https://github.com/evangelistalab/vibemol/actions/runs/47481795851",
         "runAttempt": "1",
         "runnerImage": "ubuntu24"
       }
-    },
-    "recordingMode": "version-projection"
+    }
   },
   "captures": 102,
   "comparison": {
@@ -61,8 +60,8 @@
     "identical": true,
     "exact": true,
     "captureSha256PerRun": [
-      "a4488f92c6383d89f93f8fff13001411ede4355fdbb20e2e18d4b0f2a5439cd4",
-      "a4488f92c6383d89f93f8fff13001411ede4355fdbb20e2e18d4b0f2a5439cd4"
+      "98f30c334e4e33f615c80b4c5dd023292201231860ba7ab7464ed0104e275e2d",
+      "98f30c334e4e33f615c80b4c5dd023292201231860ba7ab7464ed0104e275e2d"
     ]
   },
   "api": {
@@ -408,6 +407,11 @@
     "VibeMolGridStore": [
       "createGridStore"
     ],
+    "VibeMolHistory": [
+      "redo",
+      "state",
+      "undo"
+    ],
     "VibeMolHydrogenBonds": [
       "CRITERIA",
       "inferContacts",
@@ -467,7 +471,6 @@
     "VibeMolMeasurements": [
       "MAX_ENTRIES",
       "add",
-      "canUndo",
       "clear",
       "configure",
       "csv",
@@ -477,7 +480,6 @@
       "remove",
       "rows",
       "state",
-      "undo",
       "value"
     ],
     "VibeMolMeasurementsPanel": [
@@ -898,7 +900,7 @@
       "resolveId"
     ]
   },
-  "goldenSha256": "688d2c9ee8baf8b6e772330eb2258f358b08d772e1e3895ae8854cf8012c5936",
+  "goldenSha256": "9a9e30da3e8cd250f066c5320f2d04e4c2c8aa96ba789b6f8359dafa466c0674",
   "pixelDiagnostic": {
     "hashesPerRun": 64,
     "changedSnapshots": []
