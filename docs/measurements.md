@@ -6,7 +6,7 @@ In Workbench, the **Measurements** panel opens on first entering Measure and is 
 
 - Copy all or one row as CSV; **CSV** downloads the same table with structure name, atom numbers, value, units, and validity status.
 - Choose Å/Bohr and 0–6 decimal places (default 3). These are display precision, not an estimate of experimental or computational accuracy.
-- Delete individual entries or **Clear all**. Undo/Redo in the panel and Cmd/Ctrl+Z / Cmd/Ctrl+Shift+Z in Measure undo measurement changes, independently of structural edits.
+- Delete individual entries or choose **Clear all**. Measurement changes share the toolbar’s Undo and Redo history with structure edits. Cmd/Ctrl+Z and Shift+Cmd/Ctrl+Z work in every mode.
 - Entries refer to stable atom identities, so reordering atoms does not change their meaning. Missing atoms and undefined geometry are reported explicitly. Angles include 0°/180°; a collinear dihedral is undefined. The signed dihedral uses the right-hand rotation of the projected 2→1 vector to 3→4 about 2→3.
 - Values follow coordinates during edits and playback. Sessions/autosave preserve entries, units, precision, and dragged label offsets; undo history and the unfinished picking sequence are transient. Each structure supports up to 200 annotations.
 

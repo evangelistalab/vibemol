@@ -15,6 +15,7 @@ Goals remain fast, reproducible scientific visualization, intuitive editing and 
 | Workspace | Stable multi-scene/layer identity, visibility/appearance, arithmetic dependencies and bounded grid caching. [Architecture](scene-architecture.md). |
 | Persistence | Portable sessions, retained sources, autosave/recovery, validation before replacement and applied-state verification. Presets/structure transport remain complementary. [Sessions](sessions.md). |
 | Measurements | Persistent distances/angles/dihedrals, live coordinate updates, undo and CSV. [Measurements](measurements.md). |
+| Undo and Redo | One history for structure edits, measurements, user vectors and appearance in 0.10.24. [Commands](api/commands.md#undo-and-redo). |
 | Playback/export | XYZ trajectories, synchronized playback, vibrations, real cropped WebM from both exporters; PNG/XYZ and batch images. |
 | Figures | Publication grids and pinned-browser runner with explicit readiness/environment provenance. [Composer](figure-composer.md), [runner](../api/README.md). |
 | Appearance | Shared geometry/material/color/light settings, portable Looks, named libraries, Style Studio and Object/Look inspector. [Looks](appearance-looks.md). |
@@ -31,7 +32,6 @@ The original 0.11 paired-control census found **zero same-scope divergences**, s
 
 - **AI connector:** paused; shell, adapter and consent reverted from main. Preserve local prototypes/designs; never merge the prototype or widen the Edit audit for it. [Historical consent design](connector-consent.md).
 - **Command bus/declarative controls:** stopped at the measurement gate. No Phase 0 or bus.
-- **General undo:** design-only; existing Edit/measurement undo stays. Buffer ownership has shipped.
 - **Testing wrappers after batch 1:** held, including isolated fragment-cue review. Retain `performSelectionMoveDrag` and native-click suites.
 - **Browser sharding:** needs new scope and timing analysis; one Looks duration is not a stable allocation basis.
 - **Placement policy #55:** justified, not scheduled. The strict guard supplies the checking/data model; runtime placement is missing. Twelve exact latent pairs are not ordinary accepted failures; coverage remains incomplete. [Audit](maintenance/coordinates-placement-policy.md), [0.11 evidence](maintenance/0.11-controls-evidence.md).
