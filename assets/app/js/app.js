@@ -28199,7 +28199,9 @@
     }
     return Object.freeze(Object.assign({}, baseApi, {
       import: (preset, options = {}) => {
-        if (editState.isApplyingHistory() || fileLoaderController.isLoading() || sessionController?.isOpening()) {
+        // The autosave restores before the loader and session controller are constructed.
+        if (!sessionController || sessionController.isOpening()
+            || editState.isApplyingHistory() || fileLoaderController.isLoading()) {
           return apply(preset, options);
         }
         const before = snapshot();

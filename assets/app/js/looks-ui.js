@@ -95,11 +95,11 @@
       const byId = ({ layer, ...fields }) => [layer.id, fields];
       return JSON.stringify({ ...settings, layers: layers.map(byId), molecules: molecules.map(byId) });
     }
-    function recordAppearance(before, label, key, capture = deps.captureUndo) {
+    function recordAppearance(before, label, capture = deps.captureUndo) {
       const after = capture();
       if (comparableAppearance(before) === comparableAppearance(after)) return;
       const restore = saved => { deps.restoreUndo(saved); transaction = null; sync(); return true; };
-      deps.recordHistoryEntry({ label, transaction: key && 'appearance:' + key,
+      deps.recordHistoryEntry({ label,
         undo: () => restore(before), redo: () => restore(after) });
     }
     function choose(look, { includeColors = false, message } = {}) {
@@ -116,10 +116,11 @@
       run(() => {
         const before = transaction?.key === key ? transaction.before : capture();
         const changed = action();
+        // The key groups input events only until this gesture commits.
         if (phase === 'input') transaction = { key, before };
         else {
           transaction = null;
-          recordAppearance(before, label, key, capture);
+          recordAppearance(before, label, capture);
         }
         if (changed !== false) { sync(); status('Appearance adjusted.'); }
       });

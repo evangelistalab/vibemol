@@ -4193,7 +4193,7 @@
   "singleHistoryChanges": {
     "app.js": {
       "before": "949b9a347a3ddb1c6754337f1f5c7ea95b74f4bd7035dbfba0c17e339359c268",
-      "after": "3166040a50bc4334a9ec4a9cf7f8617ccec5a2e0449c61a793e3f590a920e912",
+      "after": "e2d87d9a312707b68e76f6195eb2231efda3bcd86f67cc0dcbca586002dcfafb",
       "functions": {
         "runAppearanceEdit": {
           "before": "b1bb311b3fe80686d50457e63737d33876c51cab3142208091799eb000faa020",
@@ -4227,7 +4227,7 @@
         },
         "getSceneGraphAwarePresetPublicApi": {
           "before": "d6d98d209153eb8874c0872dd085be7ba3c70fb1fda9494e650d97db9764d49a",
-          "after": "bf63def5f31062bcabf7035c02c67aae5c34edc941239bb84e7d5b95c4f9e938",
+          "after": "a67bf2a2cb77f179a28c7255deb63ee01840adcc2b6a013212310b84b2e7e88f",
           "reason": "Record one undoable full preset import and replay it through the original apply path."
         },
         "configureProductOrbitals": {
@@ -4418,11 +4418,11 @@
     },
     "looks-ui.js": {
       "before": "71055131e9929d962ea686f6d80b71d642a5f9928c7679960716f8b4a08e9ec4",
-      "after": "3bdfdce21c7d3fb957884ce5a53df127d6246ac889a3349203645cdba0cc739d",
+      "after": "363a178a4fc987960104cfb12b1badd332bc6eca28edaf4512f6426b79645e84",
       "functions": {
         "createController": {
           "before": "1e1a53b1426482d7f1e656a893d30e50bd0b6b8982d793d37e0dc4be22bf8c32",
-          "after": "980b9b46c10516f01df10ec12e2ec2ea472a915087da02fc98e5109be8712ec6",
+          "after": "c97b69302fe643b6d5ca7168271a6316efd4f623c8ffcd7b801391cd2a5e4ade",
           "reason": "Send appearance changes to shared history and use its current state."
         },
         "comparableAppearance": {
@@ -4432,7 +4432,7 @@
         },
         "recordAppearance": {
           "before": null,
-          "after": "4565fe8fe7f6d1fd8123be36280b2ecc0029fc2048237e4b140a3fb5821f766f",
+          "after": "68685c457eaef2296fab43e06f738317c5178aed5724e489c8ece8f881d0c0a0",
           "reason": "Record before and after appearance through the existing restore path."
         },
         "choose": {
@@ -4447,7 +4447,7 @@
         },
         "edit": {
           "before": "bb186dee6db5547c5c2bd4a6105627014703a51253afa6c3fc1d8f1d2bfb10cb",
-          "after": "e40003a286de5bc3c739b8251e96bc4bc74fd006af15520cb9a3a5091b75e5d8",
+          "after": "f231c8c3397e074e37196a862473338525e0141e8c2c129037a071c6a154e0ac",
           "reason": "Record one effective change when an input transaction commits."
         },
         "sync": {
