@@ -2,7 +2,6 @@
   'use strict';
   const BOHR = 0.529177210903, MAX_ENTRIES = 200;
   const sizes = { distance: 2, angle: 3, dihedral: 4 };
-  const histories = new WeakMap();
   const clone = value => JSON.parse(JSON.stringify(value));
   function normalize(value = {}) {
     const seen = new Set(), entries = [];
@@ -27,19 +26,23 @@
     if (!record.measurements) record.measurements = normalize();
     return record.measurements;
   }
-  function history(record) {
-    if (!histories.has(record)) histories.set(record, { undo: [], redo: [] });
-    return histories.get(record);
-  }
-  function change(record, edit) {
+  function change(record, label, edit, recordHistoryEntry, onChange) {
     if (!record) return false;
-    const before = clone(state(record)), next = clone(before); edit(next);
-    if (JSON.stringify(before) === JSON.stringify(next)) return false;
-    const h = history(record); h.undo.push(before); if (h.undo.length > 40) h.undo.shift(); h.redo = [];
-    record.measurements = next; return true;
+    const before = clone(state(record)), after = clone(before);
+    edit(after);
+    if (JSON.stringify(before) === JSON.stringify(after)) return false;
+    const apply = snapshot => {
+      record.measurements = clone(snapshot);
+      onChange?.();
+      return true;
+    };
+    recordHistoryEntry?.({ record, label,
+      undo: () => apply(before), redo: () => apply(after) });
+    return apply(after);
   }
-  function add(record, atomIds) {
-    return change(record, next => {
+  function add(record, atomIds, recordHistoryEntry, onChange) {
+    const type = atomIds.length >= 4 ? 'Dihedral' : atomIds.length === 3 ? 'Angle' : 'Distance';
+    return change(record, type, next => {
       for (const [type, size] of Object.entries(sizes)) {
         if (atomIds.length < size) continue;
         const ids = atomIds.slice(-size), id = key(type, ids);
@@ -47,13 +50,7 @@
           next.entries.push({ id, type, atomIds: ids });
         }
       }
-    });
-  }
-  function undo(record, redo = false) {
-    if (!record) return false;
-    const h = history(record), source = redo ? h.redo : h.undo, target = redo ? h.undo : h.redo;
-    if (!source.length) return false;
-    target.push(clone(state(record))); record.measurements = source.pop(); return true;
+    }, recordHistoryEntry, onChange);
   }
   const sub = (a, b) => a.map((v, i) => v - b[i]);
   const dot = (a, b) => a.reduce((sum, v, i) => sum + v * b[i], 0);
@@ -110,9 +107,15 @@
     }
     return placed;
   }
-  global.VibeMolMeasurements = Object.freeze({ MAX_ENTRIES, normalize, state, key, add, rows, value, csv, layoutLabels, undo,
-    remove: (record, id) => change(record, next => { next.entries = next.entries.filter(item => item.id !== id); }),
-    clear: record => change(record, next => { next.entries = []; }),
-    configure: (record, patch) => change(record, next => Object.assign(next, normalize({ ...next, ...patch }))),
-    canUndo: (record, redo = false) => !!record && history(record)[redo ? 'redo' : 'undo'].length > 0 });
+  global.VibeMolMeasurements = Object.freeze({ MAX_ENTRIES, normalize, state, key, add, rows, value, csv, layoutLabels,
+    remove: (record, id, recorder, onChange) => change(record, 'Delete measurement', next => {
+      next.entries = next.entries.filter(item => item.id !== id);
+    }, recorder, onChange),
+    clear: (record, recorder, onChange) => change(record, 'Clear measurements', next => {
+      next.entries = [];
+    }, recorder, onChange),
+    configure: (record, patch, recorder, onChange) => change(record, 'Measurement display', next => {
+      Object.assign(next, normalize({ ...next, ...patch }));
+    }, recorder, onChange),
+  });
 })(window);

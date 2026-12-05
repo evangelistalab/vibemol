@@ -5,7 +5,7 @@
   function createController(deps) {
     const L = global.VibeMolLooks, M = global.VibeMolAppearanceModel, root = deps.root, references = deps.references;
     if (!root) return null;
-    let library = [], materials = [], defaultLook = null, undoState = null, transaction = null, naming = null, syncPending = false, editor;
+    let library = [], materials = [], defaultLook = null, transaction = null, naming = null, syncPending = false, editor;
     let storageMessage = '';
     function read(key) { try { return JSON.parse(global.localStorage.getItem(key) || 'null'); } catch { return null; } }
     function persist() {
@@ -91,18 +91,36 @@
     const status = message => { $('lookStatus').textContent = storageMessage || message; };
     const run = action => { try { return action(); } catch (error) { status(error.message); return null; } };
     const snapshotLook = (label, id = userId()) => L.normalizeLook({ id, name: label, settings: deps.captureSettings() });
+    function comparableAppearance({ layers, molecules, ...settings }) {
+      const byId = ({ layer, ...fields }) => [layer.id, fields];
+      return JSON.stringify({ ...settings, layers: layers.map(byId), molecules: molecules.map(byId) });
+    }
+    function recordAppearance(before, label, key) {
+      const after = deps.captureUndo();
+      if (comparableAppearance(before) === comparableAppearance(after)) return;
+      const restore = saved => { deps.restoreUndo(saved); transaction = null; sync(); return true; };
+      deps.recordHistoryEntry({ label, transaction: key && 'appearance:' + key,
+        undo: () => restore(before), redo: () => restore(after) });
+    }
     function choose(look, { includeColors = false, message } = {}) {
-      const before = deps.captureUndo(); deps.applyLook(L.normalizeLook(look), { includeColors }); undoState = before; transaction = null;
+      const before = deps.captureUndo();
+      deps.applyLook(L.normalizeLook(look), { includeColors });
+      transaction = null;
+      recordAppearance(before, 'Look');
       sync(); status(message || (includeColors ? `${look.name} appearance restored.` : `${look.name} style applied. Colors kept.`));
     }
     function chooseColors(look) {
-      edit('color-scheme', 'change', () => deps.applyColors(L.normalizeLook(look)));
+      edit('color-scheme', 'change', () => deps.applyColors(L.normalizeLook(look)), 'Color scheme');
     }
-    function edit(key, phase, action) {
+    function edit(key, phase, action, label = 'Appearance') {
       run(() => {
-        const before = transaction === key ? null : deps.captureUndo();
-        const changed = action(); if (before && changed !== false) undoState = before;
-        transaction = phase === 'input' && (transaction === key || changed !== false) ? key : null;
+        const before = transaction?.key === key ? transaction.before : deps.captureUndo();
+        const changed = action();
+        if (phase === 'input') transaction = { key, before };
+        else {
+          transaction = null;
+          recordAppearance(before, label, key);
+        }
         if (changed !== false) { sync(); status('Appearance adjusted.'); }
       });
     }
@@ -141,7 +159,7 @@
         }
         selector.value = ref?.id || '';
       }
-      $('lookUndo').disabled = !undoState; $('lookRevert').disabled = !modified;
+      $('lookUndo').disabled = !deps.historyState().undo; $('lookRevert').disabled = !modified;
       $('lookUpdate').disabled = !savedPair || !modified; $('lookRename').disabled = !managed; $('lookDelete').disabled = !managed;
       for (const [id, action] of [['lookRename', 'Rename'], ['lookDelete', 'Delete']]) {
         $(id).setAttribute('data-tooltip', managed ? `${action} ${managed.name} in My looks. Current appearance is kept.` : 'Choose a saved look to manage.');
@@ -177,7 +195,11 @@
         look.settings = clone(library.find(item => item.id === look.id).settings);
         library = library.map(item => item.id === look.id ? look : item);
         if (defaultLook?.id === look.id) defaultLook.name = look.name;
-      } else { undoState = deps.captureUndo(); transaction = null; library.push(look); references.select(look); }
+      } else {
+        const before = deps.captureUndo();
+        transaction = null; library.push(look); references.select(look);
+        recordAppearance(before, 'Look');
+      }
       libraryChanged(); $('lookNameForm').hidden = true; naming = null; sync();
       status(`${look.name} saved. Orbital overrides stay in your session.`);
     }
@@ -200,7 +222,7 @@
       event.detail.offer('draft.look-name', naming !== null && !$('lookNameForm').hidden,
         () => { $('lookNameCancel').click(); });
     });
-    $('lookUndo').onclick = () => run(() => { if (!undoState) return; deps.restoreUndo(undoState); undoState = null; transaction = null; sync(); status('Previous appearance restored.'); });
+    $('lookUndo').onclick = () => run(() => { if (deps.undo()) status('Previous appearance restored.'); });
     $('lookRevert').onclick = () => { edit('revert', 'change', () => deps.resetReference()); status(`${state().label} appearance restored.`); };
     $('lookRevert').setAttribute('data-tooltip', 'Discard edits to the selected style and color scheme. Undo restores the previous appearance.');
     $('lookUpdate').onclick = () => run(() => {
@@ -213,7 +235,7 @@
     $('lookDelete').onclick = () => run(() => {
       const look = managedLook(); if (!look) return;
       library = library.filter(item => item.id !== look.id); if (defaultLook?.id === look.id) defaultLook = null;
-      references.remove(look.id); undoState = null; transaction = null;
+      references.remove(look.id); transaction = null;
       libraryChanged(); sync(); status('Saved look deleted. Current appearance kept.');
     });
     $('lookDefault').onclick = () => run(() => {
@@ -274,13 +296,13 @@
           if (data.kind !== 'vibemol.material' || data.version !== 1) throw new Error('Unsupported material file.');
           const item = { id: userId(), name: name(data.name), material: M.validateMaterial(data.material) };
           const before = deps.captureUndo(); deps.editComponent('material', item.material, { replace: true });
-          undoState = before; transaction = null; materials.push(item); persist(); sync(); status(`${item.name} imported and applied.`);
+          transaction = null; recordAppearance(before, 'Material'); materials.push(item); persist(); sync(); status(`${item.name} imported and applied.`);
         } catch (error) { status(error.message); }
       },
     });
     document.addEventListener('change', scheduleSync);
     sync(); if (defaultLook && deps.applyStartupDefault !== false) run(() => { deps.applyLook(defaultLook); sync(); });
-    return Object.freeze({ sync, scheduleSync, choose, chooseColors, importLook, edit, clearStartupDefault, getLibrary: () => clone(library), clearUndo: () => { undoState = null; transaction = null; scheduleSync(); } });
+    return Object.freeze({ sync, scheduleSync, choose, chooseColors, importLook, edit, clearStartupDefault, getLibrary: () => clone(library), clearUndo: () => { transaction = null; scheduleSync(); } });
   }
   global.VibeMolLooksUi = Object.freeze({ createController });
 })(window);

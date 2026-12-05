@@ -49,7 +49,8 @@
       for (const name of ['units', 'new', 'frame']) action(name).disabled = !record;
       panel.querySelector('select').disabled = !record;
       for (const name of ['copy', 'csv', 'clear']) action(name).disabled = !rows.length;
-      for (const name of ['undo', 'redo']) action(name).disabled = !model.canUndo(record, name === 'redo');
+      const history = deps.historyState();
+      for (const name of ['undo', 'redo']) action(name).disabled = !history[name];
       panel.querySelector('[data-measure-controls]').hidden = !deps.isMeasuring();
       panel.querySelector('[data-surfaces]').checked = deps.showSurfaces();
       panel.querySelector('[data-empty]').hidden = !!rows.length;
@@ -62,7 +63,7 @@
         const name = document.createElement('td'); name.textContent = row.type[0].toUpperCase() + row.type.slice(1) + ' · ' + row.atoms;
         const value = document.createElement('td'); value.className = 'vm-mono'; value.textContent = row.text; value.title = row.reason;
         const actions = document.createElement('td');
-        for (const [label, glyph, fn] of [['Copy', 'content_copy', () => copy([row])], ['Delete', 'delete', () => { model.remove(record, row.id); changed(); }]]) {
+        for (const [label, glyph, fn] of [['Copy', 'content_copy', () => copy([row])], ['Delete', 'delete', () => { model.remove(record, row.id, deps.recordHistoryEntry, changed); }]]) {
           const button = document.createElement('button'); button.type = 'button'; button.className = 'vm-btn vm-btn--ghost vm-btn--icon';
           button.setAttribute('aria-label', `${label} ${row.type} ${row.atoms}`);
           button.innerHTML = `<span class="material-symbols-rounded" aria-hidden="true">${glyph}</span>`; button.onclick = fn; actions.append(button);
@@ -71,16 +72,17 @@
       }
     }
     action('close').onclick = () => setOpen(false);
-    action('units').onclick = () => { const r = deps.getRecord(); model.configure(r, { units: model.state(r).units === 'bohr' ? 'angstrom' : 'bohr' }); changed(); };
-    panel.querySelector('select').onchange = event => { model.configure(deps.getRecord(), { decimals: Number(event.target.value) }); changed(); };
+    action('units').onclick = () => { const r = deps.getRecord(); model.configure(r, { units: model.state(r).units === 'bohr' ? 'angstrom' : 'bohr' }, deps.recordHistoryEntry, changed); };
+    panel.querySelector('select').onchange = event => { model.configure(deps.getRecord(), { decimals: Number(event.target.value) }, deps.recordHistoryEntry, changed); };
     action('copy').onclick = () => copy();
     action('csv').onclick = () => {
       const link = document.createElement('a'); link.download = 'vibemol-measurements.csv';
       link.href = URL.createObjectURL(new Blob([model.csv(deps.getRecord())], { type: 'text/csv;charset=utf-8' }));
       link.click(); setTimeout(() => URL.revokeObjectURL(link.href), 1000);
     };
-    action('clear').onclick = () => { model.clear(deps.getRecord()); deps.newSelection(); changed(); };
-    for (const name of ['undo', 'redo']) action(name).onclick = () => { model.undo(deps.getRecord(), name === 'redo'); changed(); };
+    action('clear').onclick = () => { model.clear(deps.getRecord(), deps.recordHistoryEntry, changed); deps.newSelection(); };
+    action('undo').onclick = () => { deps.undo(); sync(); };
+    action('redo').onclick = () => { deps.redo(); sync(); };
     action('new').onclick = deps.newSelection; action('frame').onclick = deps.frameAtoms;
     panel.querySelector('[data-surfaces]').onchange = event => deps.setShowSurfaces(event.target.checked);
     return Object.freeze({ panel, setOpen, isOpen, sync });

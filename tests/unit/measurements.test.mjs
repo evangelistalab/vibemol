@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadGlobalModule } from './load-global-module.mjs';
+const { VibeMolEditState } = loadGlobalModule('assets/app/js/edit-state.js');
 const { VibeMolMeasurements: model } = loadGlobalModule('assets/app/js/measurements.js');
 const record = () => ({name:'test, "molecule"', vol:{ units:'angstrom', atoms:[
   {id:'a',x:0,y:1,z:0}, {id:'b',x:0,y:0,z:0}, {id:'c',x:1,y:0,z:0}, {id:'d',x:1,y:0,z:1} ]}});
@@ -23,11 +24,14 @@ test('units and decimals format the same values; CSV quotes names and reports un
   r.vol.units = 'bohr'; assert.equal(model.rows(r)[0].number, '1.00');
 });
 test('deletion, clearing and settings are undoable; atom identities survive reordering and removal', () => {
-  const r = record(); model.add(r,['a','b']); const id=model.rows(r)[0].id;
-  model.remove(r,id); assert.equal(model.rows(r).length,0);
-  model.undo(r); assert.equal(model.rows(r).length,1);
-  model.clear(r); model.undo(r); model.undo(r,true); assert.equal(model.rows(r).length,0);
-  model.undo(r); r.vol.atoms.reverse(); assert.equal(model.rows(r)[0].atoms,'4–3');
+  const r = record(), history = VibeMolEditState.createEditStateController({ getVolumes: () => [r] });
+  const push = history.pushHistoryCommand;
+  model.add(r,['a','b'],push); const id=model.rows(r)[0].id;
+  model.remove(r,id,push); assert.equal(model.rows(r).length,0);
+  assert.equal(history.undo(),'Delete measurement'); assert.equal(model.rows(r).length,1);
+  model.clear(r,push); assert.equal(history.undo(),'Clear measurements');
+  assert.equal(history.redo(),'Clear measurements'); assert.equal(model.rows(r).length,0);
+  history.undo(); r.vol.atoms.reverse(); assert.equal(model.rows(r)[0].atoms,'4–3');
   r.vol.atoms.pop(); assert.equal(model.rows(r)[0].value,null);
   assert.match(model.rows(r)[0].reason,/removed/);
 });
@@ -44,4 +48,43 @@ test('colliding labels spread inside the viewport, with manual positions given p
     const a=placed[i]; assert.ok(!a.crowded && a.x-a.w/2>=0 && a.y+a.h/2<=300);
     for(const b of placed.slice(i+1)) assert.ok(Math.abs(a.x-b.x)>=(a.w+b.w)/2+4 || Math.abs(a.y-b.y)>=(a.h+b.h)/2+4);
   }
+});
+
+test('record-scoped measurements and scene-wide changes share a chronological history', () => {
+  const records = [record(), record()];
+  let active = 1, style = 'classic';
+  const history = VibeMolEditState.createEditStateController({
+    getVolumes: () => records, getCurrentIndex: () => active,
+    activateVolumeIndex: index => { active = index; },
+  });
+  const push = history.pushHistoryCommand;
+  model.add(records[0], ['a','b'], push);
+  model.add(records[0], ['a','b'], push);
+  assert.equal(history.historyState().undo, 1);
+  function changeStyle(value) {
+    const before = style;
+    style = value;
+    push({ label: 'Look', transaction: 'style',
+      undo: () => { style = before; return true; },
+      redo: () => { style = value; return true; } });
+  }
+  changeStyle('ink');
+  changeStyle('opal');
+  assert.equal(history.historyState().undo, 2);
+  assert.equal(history.undo(), 'Look');
+  assert.equal(style, 'classic');
+  assert.equal(history.undo(), 'Distance');
+  assert.equal(active, 0);
+  assert.equal(model.rows(records[0]).length, 0);
+  history.redo();
+  history.redo();
+  assert.equal(style, 'opal');
+  assert.equal(model.rows(records[0]).length, 1);
+  records.shift();
+  assert.equal(history.historyState().undo, 1);
+  assert.equal(history.undo(), 'Look');
+  changeStyle('classic');
+  assert.equal(history.historyState().redo, 0);
+  history.clearEditHistory();
+  assert.equal(history.historyState().undo, 0);
 });

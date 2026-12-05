@@ -4189,5 +4189,192 @@
         }
       }
     }
+  },
+  "singleHistoryChanges": {
+    "app.js": {
+      "before": "949b9a347a3ddb1c6754337f1f5c7ea95b74f4bd7035dbfba0c17e339359c268",
+      "after": "df7e85000997d351d6cf2c5aeeedb16ac95a9e7547f4a0d858c743b89f4e5ed1",
+      "functions": {
+        "statement:window.VibeMolWorkbenchHost": {
+          "before": "8d2aca1c22432b8d231727c1918bbb7de5dcb1c787c0e0390f67abd2caf2ac07",
+          "after": "c549b4aab56f3587cff3f6a636522b3ac2ab443408f682fb801c0866c06d73c7",
+          "reason": "Record the Workbench clear-measurements action through shared history."
+        },
+        "statement:looksUi": {
+          "before": "cbe090505a3c0e5e7c00b29db0d9d483aff778889ffcda8be60f8a8390590bf4",
+          "after": "d8aef479117835fccc80779d730be0ff3a2327e2b59b386632b52d7341c8e463",
+          "reason": "Give Looks the shared recorder and history readback."
+        },
+        "statement:measurementsPanel": {
+          "before": "b95919922e238501ccd688792bae4dec108c889bb13d64545e5745a48aa9eba2",
+          "after": "334fb619084fb444ec8e0eeb1249a4379775be9f212a5f18a413a7577dfcd218",
+          "reason": "Route Measurements panel changes through shared history."
+        },
+        "clearEditHistory": {
+          "before": "767013a9c83a7d2c1532ba7b72814f1cd9c3e8626755369b8c569d2833d31975",
+          "after": "da87feaceecc6d7aff34b2309dc53188118be75efc7c4bcfb6491adc6a394ab2",
+          "reason": "Discard pending appearance input when clearing the history."
+        },
+        "recordHistoryEntry": {
+          "before": null,
+          "after": "03c0fac7f2218b16f7121db888545a41923954b775e285645e0b9851abb016e8",
+          "reason": "Forward recorder calls to the initialized shared history."
+        },
+        "getHistoryState": {
+          "before": null,
+          "after": "a161d2bd9d923e856796fddd0bb7803a035df9af6e97c9dc6cd21186fd230d82",
+          "reason": "Read Undo and Redo depth and labels from shared history."
+        },
+        "addEditSelection": {
+          "before": "75b36a1d73cc6e1ca3d88320a9f3648996fd2bf99215b66e24aa611707668fca",
+          "after": "7c90afabfb56987670124ef249560486c932a69754344891e1096cc41621a10b",
+          "reason": "Record effective atom-pick measurements through shared history."
+        },
+        "syncMeasurementHistoryState": {
+          "before": null,
+          "after": "06b3ca1fdaf96e549e4355c4db7339c77ab00e4f46d11a9eb194284470d4a463",
+          "reason": "Refresh measurement visuals and persistence on forward and replay actions."
+        },
+        "handleUndoRedoHotkey": {
+          "before": "c37b0ac640be545ad353edc37278acbda6bc7cf0116575affc199a919f882160",
+          "after": "038979f7160e412c3976aae7bc21e4593217d145af048f38b13cc093a2be513e",
+          "reason": "Route the Measure shortcut through shared history."
+        }
+      }
+    },
+    "edit-state.js": {
+      "before": "5eb630994ef8f36f5e307d09bd6eb7a1d4ed5e0598350657d5fb0f710af8cfff",
+      "after": "ab37c019e7bb3e02c3acf2f78f18ca80c3f143301bda48d826d026f5b65669ae",
+      "functions": {
+        "createEditStateController": {
+          "before": "2a53ca96b553dd3da19d58945a1713a8ebd97e7f6873e2e2d998b124dbfaff8f",
+          "after": "1a9aa6cf92de8f79a8ef113022a8f8cd1af720e0678b96a7a82cafa4539f3439",
+          "reason": "Own a single chronological history for record-scoped and scene-wide changes."
+        },
+        "pushHistoryCommand": {
+          "before": "ea4605b68b0150bec3714eade17d380ed790358dac396db6077089764e1b913e",
+          "after": "02f574bae3ffe9e940133c4ea916480f5833f879915b89b09213f25c81b76d1c",
+          "reason": "Record one effective step and coalesce consecutive appearance transactions."
+        },
+        "pruneEditHistory": {
+          "before": "3ff68a4ba3dcb4c1b475c4e2741b4c363ca0f9f8bbbd49b5662b471f5b00fa4a",
+          "after": "1d35f2050b2dd704b91148c68d4436104601711103f677b28d1eff2ad9f45a89",
+          "reason": "Discard entries for removed records and keep scene-wide entries."
+        },
+        "clearEditHistory": {
+          "before": "8822d4d531dc3663c7ab08d39702904abe96b648583f67376a626f039a922ec9",
+          "after": "4c0f56fef4e0d8f6d9c7b16945d2c7450bb369da26f098622cd1a81611824b36",
+          "reason": "Reset both stacks and the coalescing boundary."
+        },
+        "historyState": {
+          "before": null,
+          "after": "71b805eebe00e84b7f59911789bf2681d8e2d46c7bf1898961b3c51f60f6097d",
+          "reason": "Read stack depths and next labels."
+        },
+        "navigateHistory": {
+          "before": null,
+          "after": "e765728fff4c90a3cdd5ee543c9ce85881e8f69e8e33b4ff599a95c3c597fe84",
+          "reason": "Replay the selected action with recording suppressed."
+        },
+        "undo": {
+          "before": "36e6bc9efa00db03a546ae37bff416c8f050e2a34f7d1d50cc479fdb86610f24",
+          "after": "c9ca6d3a44e4a82c447185e9943087393246f3bf2dc9f8301562b93398c73cc9",
+          "reason": "Undo the newest shared entry."
+        },
+        "redo": {
+          "before": "b3ec87e47355c364f18eeb58f2cf48824844fd0aee741cad27380ab365537dfa",
+          "after": "b8b55fd500a988344e17e3f1f986e9aabbdec00b87a3a62636072d8ada815e67",
+          "reason": "Redo the newest undone shared entry."
+        }
+      }
+    },
+    "looks-ui.js": {
+      "before": "71055131e9929d962ea686f6d80b71d642a5f9928c7679960716f8b4a08e9ec4",
+      "after": "08685196f97b4a4a547d029c59a9ca5f1276e3949366d67f93f03721b8cbd0ab",
+      "functions": {
+        "createController": {
+          "before": "1e1a53b1426482d7f1e656a893d30e50bd0b6b8982d793d37e0dc4be22bf8c32",
+          "after": "cd70d1b8630101b7a516157c391dd6ddfa405976c4263ab84dade049170b7ff1",
+          "reason": "Send appearance changes to shared history and use its current state."
+        },
+        "comparableAppearance": {
+          "before": null,
+          "after": "01d814a6f78651a1f5320e082740c76486a2c93071fec8d636d1f69bf8b7bc28",
+          "reason": "Compare authored appearance values without serializing live layer identities."
+        },
+        "recordAppearance": {
+          "before": null,
+          "after": "3544541f3ffbb806089c89b2ed31e0e488118097bb2fb5d5d02478c6ef8ff6a8",
+          "reason": "Record before and after appearance through the existing restore path."
+        },
+        "choose": {
+          "before": "7e7be3a85753726096fb0304942c0b4dc7a6f709f6fccac94b789a30a2330dd8",
+          "after": "f9c26ebfc30d848cee2b923c9f6442876478ae5d2531c9d809567de3e31fdd57",
+          "reason": "Record an effective Look selection."
+        },
+        "chooseColors": {
+          "before": "06685efe0437e50eba8683d9a4832d0d9df2640df2aca24e6bbee8f1cc6c4a9d",
+          "after": "2578f81d60366a5e9b208a8e9089f3823510b4b5cb1bb17b2983e8b2129b58b1",
+          "reason": "Label a color scheme change in the history."
+        },
+        "edit": {
+          "before": "bb186dee6db5547c5c2bd4a6105627014703a51253afa6c3fc1d8f1d2bfb10cb",
+          "after": "43b1ba5c5a770f69f4cf5f8570711c077976d48034a78e27be9f3b5fd2926fff",
+          "reason": "Record one effective change when an input transaction commits."
+        },
+        "sync": {
+          "before": "b21b0f84368beedcb6705aba7e177cfee9eb3f61d83d093eb1f353184585e40c",
+          "after": "2eb5beffaf384ca755fc844d3bc02dd661a0d4f57a6faf078991323acef562aa",
+          "reason": "Read the shared stack for the transition-era Undo button."
+        },
+        "saveName": {
+          "before": "7d02fe4f4095fd43fd6a82b7e176bd260c67a7401c9ac4912436558c8329af6b",
+          "after": "3fac591ff32907c5aed639017f309d28c589e69bbda3609d64677c3a48ea2446",
+          "reason": "Record the Look reference without reverting the saved library."
+        }
+      }
+    },
+    "measurements-panel.js": {
+      "before": "b3fa13aada06707391ea519210f760aca395356a576fe0a332887f35aab9dead",
+      "after": "3a317f69b11b076ae863455c8c943b101e7765572a3881c3840f08fbeeca1b1d",
+      "functions": {
+        "create": {
+          "before": "c4cf96f6e673d54b66be732bebc60472e12bc4495b8945d3ac393c98cf607843",
+          "after": "30968fa2ac38aadc99b771b6abc17a182b0db0a9c56c035e9019a6b3cdbebb51",
+          "reason": "Send panel edits and Undo controls through shared history."
+        },
+        "sync": {
+          "before": "9a5b9d4101f492b62b595fab3798eecd4b42d6bb56ed75210e487fa7ee88e058",
+          "after": "8569b0269d7e73066d42a0e1c4835791d7dd66b63e3f2d30ae975e2e54b2d7c1",
+          "reason": "Read the availability of shared Undo and Redo."
+        }
+      }
+    },
+    "measurements.js": {
+      "before": "c1dc016bc30b55bb5cf33afab11ebb247b2467539b9128ed5a7a48d119ff243b",
+      "after": "d459adc1598d969605e796b6cd7d2518cbed3e62fec128cd727c9c495ad530b1",
+      "functions": {
+        "history": {
+          "before": "4330f0607cd56dd865c6f17ca25411ca7a8f54af37b2a7a1e51a0d2c57841135",
+          "after": null,
+          "reason": "Remove per-record measurement history."
+        },
+        "change": {
+          "before": "bc0e290b905fd5e5d1de644f950bf07e6947c04d114e4287cbecf0aacaf8c79f",
+          "after": "3911f92e45d5f5893507ddfd296e490193ac3bc11ffa180ee885c936966a1b71",
+          "reason": "Report effective measurement changes to the injected shared recorder."
+        },
+        "add": {
+          "before": "a35478d2e2ae00a5a5a97f82a956a2530bbdaba7dc8c04c2bd9046dc68a4c6ac",
+          "after": "fe908f5fc0a63837b5881204f17b0f7cc5794ce02696a088df397341a0033483",
+          "reason": "Label and record a new distance, angle or dihedral measurement."
+        },
+        "undo": {
+          "before": "00d4722a094555e3779553df8425d6263545751fb1c6a65939fd968399b0cfc3",
+          "after": null,
+          "reason": "Remove replay of per-record stacks."
+        }
+      }
+    }
   }
 }

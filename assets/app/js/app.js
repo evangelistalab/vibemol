@@ -12377,6 +12377,7 @@
     setSpinorInfoPanelOpen(false);
   });
   measurementsPanel = window.VibeMolMeasurementsPanel.create({
+    recordHistoryEntry, historyState: getHistoryState, undo: undoLastEditAction, redo: redoLastEditAction,
     getRecord: measurementRecord,
     isMeasuring: () => currentMode === MODES.MEASURE,
     showSurfaces: () => measureShowSurfaces,
@@ -13370,6 +13371,15 @@
    */
   function clearEditHistory() {
     editState.clearEditHistory();
+    looksUi?.clearUndo();
+  }
+
+  function recordHistoryEntry(entry) {
+    return editState.pushHistoryCommand(entry);
+  }
+
+  function getHistoryState() {
+    return editState.historyState();
   }
 
   /**
@@ -22445,9 +22455,15 @@
     const record = measurementRecord();
     if (record) {
       ensureVolumeAtomIds(record.vol);
-      if (measurements.add(record, editSel.map(index => String(record.vol.atoms[index]?.id)))) markSessionChanged();
+      if (measurements.add(record, editSel.map(index => String(record.vol.atoms[index]?.id)),
+        recordHistoryEntry, syncMeasurementHistoryState)) return;
     }
     updateEditSelectionVisuals();
+  }
+
+  function syncMeasurementHistoryState() {
+    updateEditSelectionVisuals();
+    markSessionChanged();
   }
   /**
    * Dispose geometry/material resources on a single object.
@@ -26595,8 +26611,9 @@
     if (!isUndo && !isRedo) return false;
     e.preventDefault();
     if (currentMode === MODES.MEASURE) {
-      measurements.undo(measurementRecord(), isRedo);
-      updateEditSelectionVisuals(); markSessionChanged(); return true;
+      if (isRedo) redoLastEditAction();
+      else undoLastEditAction();
+      return true;
     }
     if (isUndo && moleculePlaceActive && !commitMoleculePlacement()) return true;
     if (addAtomOperatorSession) finalizeAddAtomOperatorSession({ announce: false });
@@ -33548,6 +33565,7 @@
     referencesChanged: scheduleAppearancePresetAutosave,
     resetReference: resetLookReference,
     applyLook: applyNamedLook, applyColors: applyNamedColorScheme, captureUndo: captureLookUndo, restoreUndo: restoreLookUndo,
+    recordHistoryEntry, historyState: getHistoryState, undo: undoLastEditAction,
     download: (value, filename) => {
       const link = document.createElement('a'); link.download = filename;
       link.href = URL.createObjectURL(new Blob([JSON.stringify(value, null, 2) + '\n'], { type: 'application/json' }));
@@ -33624,8 +33642,8 @@
     }),
     clearMeasurements: () => {
       if (currentMode !== MODES.MEASURE) return;
-      measurements.clear(measurementRecord());
-      clearEditSelection(); markSessionChanged();
+      measurements.clear(measurementRecord(), recordHistoryEntry, syncMeasurementHistoryState);
+      clearEditSelection();
       setHintMessage(HINT_MEASURE, { accent: false });
     },
     setSidebarCollapsed: setWorkspaceSidebarCollapsed,
