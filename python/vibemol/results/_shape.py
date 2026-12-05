@@ -853,7 +853,16 @@ def validate_legacy_shape(document, report):
     nbf = visit(_v1._validate_basis, document["basis"], count) if "basis" in document else None
     if "orbitals" in document and (nbf is not None or "basis" not in document):
         visit(_v1._validate_orbitals, document["orbitals"], nbf)
-    indices = visit(_v1._validate_states, document["states"], count) if "states" in document else None
+    states = document.get("states")
+    indices = None
+    if "states" in document:
+        visit(_v1._validate_states, states, count)
+        if isinstance(states, list):
+            indices = {
+                item["index"] for item in states if isinstance(item, dict)
+                and type(item.get("index")) in (int, float)
+                and 0 <= item["index"] <= _v1._MAX_INTEGER and item["index"] == int(item["index"])
+            }
     if "transitions" in document:
         _legacy_transitions(shape, document["transitions"], indices)
     if "vibrations" in document:

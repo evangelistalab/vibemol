@@ -115,6 +115,7 @@ def _rejection_for(report, path):
 def contain_references(rels):
     report = rels.report
     links = rels.references
+    cascades = set()
     while True:
         changed = False
         for link in links:
@@ -126,13 +127,19 @@ def contain_references(rels):
                         (diag for diag in sorted(report.diagnostics, key=report.diagnostic_key)
                          if diag.severity == "error" and diag.path[:len(link.field)] == link.field), None,
                     )
-                if cause is not None:
-                    changed |= report.reject(link.source, cause)
+                if cause is not None and report.reject(link.source, cause):
+                    cascades.add(link.source)
+                    changed = True
             elif link.kind in _ANNOTATIONS | _INTERNAL:
                 if link.target is None or not report.usable(link.target):
                     report.dropped.add(link.field)
         if not changed:
-            return
+            break
+    # A rejection of the owner already contains every field reached by the
+    # same cause. Keep independently rejected children in the report.
+    for path in cascades:
+        if report.rejected[path] == _rejection_for(report, path[:-1]):
+            del report.rejected[path]
 
 
 def contain_structure(rels):

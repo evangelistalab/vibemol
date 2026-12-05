@@ -91,10 +91,11 @@ class Relations:
         for entry in entries:
             key = entry.values.get(identity)
             at = entry.field(identity)
-            if not valid_id(key) or not self.valid(at):
+            if not valid_id(key):
                 continue
             if key in index:
-                self.error(at, "duplicate", "The identifier is already in use.")
+                if at not in self.errors:
+                    self.error(at, "duplicate", "The identifier is already in use.")
             else:
                 index[key] = entry
         return index
@@ -108,14 +109,17 @@ class Relations:
 
     def link(self, kind, owner, field, table, *, code="invalid-reference"):
         """Record even a broken reference so containment can handle it uniformly."""
-        if not self.valid(field, subtree=True):
-            self.references.append(Reference(kind, owner, field, None))
-            return None
         key = self.read(field)
         target = table.get(key) if valid_id(key) else None
         self.references.append(Reference(kind, owner, field, None if target is None else target.path))
-        if target is None:
+        if target is None and self.valid(field, subtree=True):
             self.error(field, code, f"The referenced value {key!r} is not defined.")
+        return target
+
+    def energy(self, owner, field, records, *, total=False):
+        target = self.link("energy", owner, field, records, code="missing-energy-reference")
+        if total and target is not None and self.valid(target.field("kind")) and target.values.get("kind") != "total":
+            self.error(field, "invalid-energy-record", "This reference requires a total energy record.")
         return target
 
     def stage(self, entry, field="stage", *, required=False):
@@ -142,7 +146,7 @@ class Relations:
     def density(self, item, owner, kind):
         at = item.field("density")
         values = item.values.get("density")
-        if not isinstance(values, dict) or not self.valid(at, subtree=True):
+        if not isinstance(values, dict):
             self.references.append(Reference(kind, owner, at, None))
             return
         if "state" in values:
@@ -225,12 +229,12 @@ def _checked_rows(r, path, max_rows, *, ascending=False, code="invalid-reference
 
 def _spaces(r):
     for item in r.entries["space"]:
+        subspaces = r.at(item.field("subspaces"))
+        r.unique(subspaces, "id")
         target = r.link("space-set", item.path, item.field("set"), r.indices["set"])
         if target is None:
             continue
         count = r.rows(target)
-        subspaces = r.at(item.field("subspaces"))
-        r.unique(subspaces, "id")
         covered = set()
         complete = True
         for subspace in subspaces:
@@ -279,12 +283,14 @@ def _sectors(r):
                 or [row.values.get("id") for row in a] != [row.values.get("id") for row in b]
             ):
                 r.error(item.field("space"), "invalid-sector", "Paired spaces must use partnered sets and matching active subspaces.")
-        subspaces = r.unique(active[0], "id")
+        subspaces = r.unique(r.at(spaces[0].field("subspaces")), "id")
         seen = set()
         for limit in r.at(item.field("limits")):
             at = limit.field("subspace")
             target = r.link("limit-subspace", limit.path, at, subspaces)
             if target is not None:
+                if r.valid(target.field("role")) and target.values.get("role") != "active":
+                    r.error(at, "invalid-sector", "Limits must name an active subspace.")
                 if target.path in seen:
                     r.error(at, "duplicate", "The subspace already has a limit.")
                 seen.add(target.path)
@@ -293,7 +299,6 @@ def _sectors(r):
 def _records(r, item):
     entries = r.at(item.field("energies"))
     index = r.unique(entries, "id")
-    totals = {key: record for key, record in index.items() if record.values.get("kind") == "total"}
     edges = defaultdict(list)
     for record in entries:
         r.stage(record)
@@ -311,12 +316,12 @@ def _records(r, item):
     for path in sorted(_cycle_members(edges), key=r.report.order.key):
         r.error(path + ("components",), "invalid-energy-record", "The components form a cycle.")
     if "displayEnergy" in item.values:
-        r.link("energy", item.path, item.field("displayEnergy"), totals, code="missing-energy-reference")
-    return index, totals
+        r.energy(item.path, item.field("displayEnergy"), index, total=True)
+    return index
 
 
 def _states_ensembles(r):
-    state_records, state_totals, roots = {}, {}, set()
+    state_records, roots = {}, set()
     for item in r.entries["state"]:
         if "sector" in item.values:
             at = item.field("sector")
@@ -335,10 +340,10 @@ def _states_ensembles(r):
             r.error(item.field("energies"), "missing-stage-reference", "A multistage state requires staged energy records.")
         if "energies" in item.values and "displayEnergy" not in item.values:
             r.error(item.field("displayEnergy"), "missing-energy-reference", "Select the display energy record.")
-        index, totals = _records(r, item)
-        state_records[item.path], state_totals[item.path] = index, totals
+        index = _records(r, item)
+        state_records[item.path] = index
         if "gradientOf" in item.values:
-            r.link("energy", item.path, item.field("gradientOf"), index, code="missing-energy-reference")
+            r.energy(item.path, item.field("gradientOf"), index)
         elif "gradient" in item.values and "energies" in item.values:
             r.error(item.field("gradientOf"), "missing-energy-reference", "Name the differentiated energy record.")
         r.stage(item, "dipoleStage", required="dipole" in item.values)
@@ -354,10 +359,10 @@ def _states_ensembles(r):
                 if state.path in seen:
                     r.error(member.field("state"), "duplicate", "The ensemble already contains this state.")
                 seen.add(state.path)
-    return state_records, state_totals
+    return state_records
 
 
-def _transitions(r, totals):
+def _transitions(r, records):
     pairs = set()
     for item in r.entries["transition"]:
         r.stage(item, required=True)
@@ -379,8 +384,8 @@ def _transitions(r, totals):
         if isinstance(gap, dict) and "value" in gap:
             r.stage(Entry(item.field("gap"), gap), required=True)
         elif isinstance(gap, dict):
-            r.link("energy", item.path, item.field("gap") + ("from",), totals[left.path], code="missing-energy-reference")
-            r.link("energy", item.path, item.field("gap") + ("to",), totals[right.path], code="missing-energy-reference")
+            r.energy(item.path, item.field("gap") + ("from",), records[left.path], total=True)
+            r.energy(item.path, item.field("gap") + ("to",), records[right.path], total=True)
         elif "gap" not in item.values and ("energies" in left.values or "energies" in right.values):
             r.error(item.field("gap"), "missing-energy-reference", "A transition between states with records requires an energy gap.")
 
@@ -435,7 +440,7 @@ def _configurations(r):
             continue
         item = Entry(at, values)
         target = r.link("configurations-set", at, item.field("set"), r.indices["set"])
-        if target is None:
+        if target is None or not r.report.usable(target.path):
             continue
         rows = _checked_rows(r, item.field("rows"), r.rows(target), code="invalid-configurations")
         spin = target.values.get("spin")
@@ -592,8 +597,7 @@ def _vibrations(r, records):
         if len(states) > 1:
             r.error(item.field("state"), "missing-field", "Vibrations must name a state when several are present.")
     if "energy" in values:
-        r.link("energy", item.path, item.field("energy"), {} if state is None else records[state.path],
-               code="missing-energy-reference")
+        r.energy(item.path, item.field("energy"), {} if state is None else records[state.path])
     elif state is not None and "energies" in state.values:
         r.error(item.field("energy"), "missing-energy-reference", "Vibrations must name the energy record.")
 
@@ -641,6 +645,20 @@ def _certificate(r):
                 r.error(path, "invalid-value", "An electron count requires occupations.")
 
 
+def validate_legacy_relations(document, shape):
+    r = Relations(document, shape)
+    if not shape.report.fatal:
+        for item in r.entries["transition"]:
+            for key in ("from", "to"):
+                if key in item.values:
+                    r.link("transition-state", item.path, item.field(key), r.indices["state"])
+        vibrations = document.get("vibrations")
+        if "states" in document and isinstance(vibrations, dict) and "state" in vibrations:
+            at = ("vibrations",)
+            r.link("vibrations-state", at, at + ("state",), r.indices["state"])
+    return r
+
+
 def validate_relations(document, shape):
     r = Relations(document, shape)
     if shape.report.fatal:
@@ -653,8 +671,8 @@ def validate_relations(document, shape):
     _orbital_sets(r)
     _spaces(r)
     _sectors(r)
-    state_records, state_totals = _states_ensembles(r)
-    _transitions(r, state_totals)
+    state_records = _states_ensembles(r)
+    _transitions(r, state_records)
     _embedding_spectrum(r, center_count)
     _configurations(r)
     _properties(r, center_count)

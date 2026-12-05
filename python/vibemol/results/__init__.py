@@ -8,7 +8,7 @@ from . import _v1
 from ._containment import contain_references, contain_structure
 from ._extensions import BROWSER_CORE_CAPABILITIES, KIT_CAPABILITIES, apply_extensions
 from ._invariants import Invariants
-from ._relations import Relations, validate_relations
+from ._relations import validate_legacy_relations, validate_relations
 from ._report import Report
 from ._shape import validate_legacy_shape, validate_shape
 from ._v1 import _CONVENTIONS as _CONVENTIONS
@@ -31,7 +31,7 @@ def check(doc, *, mode="strict", capabilities=None):
     version = _version(doc)
     if version == 1:
         shape, model = validate_legacy_shape(doc, report)
-        relations = Relations(model, shape)
+        relations = validate_legacy_relations(model, shape)
     else:
         if version == 2:
             apply_extensions(doc, report)
