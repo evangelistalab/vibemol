@@ -20,22 +20,17 @@ def drag(page, button='left'):
 
 
 def check_target(page, selector):
-    page.wait_for_function('''selector => {
+    expected = {'matches': True, 'shadePassesPointer': True}
+    actual = page.wait_for_function('''selector => {
       const rect = document.querySelector(selector).getBoundingClientRect();
       const marker = document.querySelector('.vm-tutorial-target')?.getBoundingClientRect();
-      return marker && Math.abs(rect.left - marker.left) < 1 && Math.abs(rect.top - marker.top) < 1
+      const matches = marker && Math.abs(rect.left - marker.left) < 1 && Math.abs(rect.top - marker.top) < 1
         && Math.abs(rect.right - marker.right) < 1 && Math.abs(rect.bottom - marker.bottom) < 1;
-    }''', arg=selector)
-    expected = {'matches': True, 'shadePassesPointer': True}
-    actual = page.locator(selector).evaluate('''element => {
-      const rect = element.getBoundingClientRect();
-      const marker = document.querySelector('.vm-tutorial-target').getBoundingClientRect();
-      return {
-        matches: Math.abs(rect.left - marker.left) < 1 && Math.abs(rect.top - marker.top) < 1
-          && Math.abs(rect.right - marker.right) < 1 && Math.abs(rect.bottom - marker.bottom) < 1,
+      return matches && {
+        matches,
         shadePassesPointer: getComputedStyle(document.querySelector('.vm-tutorial-shade')).pointerEvents === 'none',
       };
-    }''')
+    }''', arg=selector).json_value()
     assert actual == expected, {'selector': selector, 'actual': actual, 'expected': expected}
 
 
@@ -210,12 +205,23 @@ def lesson(page, url, mobile):
     else:
         page.get_by_role('button', name='Ink preset', exact=True).click()
     expect(guide.get_by_text('Choose Undo', exact=False)).to_be_visible()
-    page.locator('#undoBtn').click()
+    if page.locator('#toolbarShowBtn').is_visible():
+        expect(guide.get_by_text('Open the sidebar to reach Undo.', exact=False)).to_be_visible()
+        check_target(page, '#toolbarShowBtn')
+        page.locator('#toolbarShowBtn').click()
+    undo = page.locator('#undoBtn')
+    undo.scroll_into_view_if_needed()
+    check_target(page, '#undoBtn')
+    undo.click()
     restored = page.evaluate('VibeMolAppearanceLooks.snapshot().settings')
     assert restored == before, {'actual': restored, 'expected': before, 'mobile': mobile}
     expect(guide.get_by_role('heading')).to_have_text('Read the coordinates')
 
     units = panel_control(page, 'coordsPanel', '#coordsUnitsBtn')
+    if mobile and page.locator('#toolbarCollapseBtn').is_visible():
+        expect(guide.get_by_text('Close the sidebar to reach Coordinates.', exact=False)).to_be_visible()
+        check_target(page, '#toolbarCollapseBtn')
+        page.locator('#toolbarCollapseBtn').click()
     expect(page.locator('#coordsPanel')).to_have_attribute('data-wb-placement', 'bottom')
     if not mobile:
         expect(guide.get_by_text('Move or close Properties to reach Coordinates.')).to_be_visible()

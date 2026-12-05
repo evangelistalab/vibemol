@@ -83,7 +83,7 @@
           },
           {
             text: 'Choose Undo in the toolbar to restore the appearance you started with.',
-            target: { control: '#undoBtn' },
+            target: { sidebar: '#undoBtn' },
             events: [click('#undoBtn')],
             accepted: () => document.getElementById('redoBtn').dataset.tooltip.startsWith('Redo Look ('),
           },
@@ -214,7 +214,12 @@
       const target = targetElement(element, root);
       if (target) return target;
       const rect = visibleBounds(element);
-      const blocker = rect && hitCenter(rect)?.closest('[data-wb-placement="float"][data-wb-panel]');
+      const obstruction = rect && hitCenter(rect);
+      if (obstruction?.closest('#toolbar')) {
+        return { ...targetElement(document.getElementById('toolbarCollapseBtn')),
+          hint: `Close the sidebar to reach ${item.label}.` };
+      }
+      const blocker = obstruction?.closest('[data-wb-placement="float"][data-wb-panel]');
       if (blocker && blocker !== root) {
         const covering = window.VibeMolWorkbenchModel.catalog.find(entry => entry.id === blocker.dataset.wbPanel);
         const header = targetElement(blocker.querySelector('.wb-window-header'), blocker);
@@ -251,6 +256,16 @@
   function resolveTarget(target, scene, app, lesson) {
     if (!target) return null;
     if (target.panel) return panelTarget(target);
+    if (target.sidebar) {
+      if (document.body.dataset.wbFocus === 'true') return focusTarget();
+      const toolbar = document.getElementById('toolbar');
+      const region = visibleBounds(toolbar);
+      if (region) {
+        return targetElement(toolbar.querySelector(target.sidebar), toolbar) ||
+          { region, hint: 'Scroll inside the sidebar to reach Undo.' };
+      }
+      return { ...targetElement(document.getElementById('toolbarShowBtn')), hint: 'Open the sidebar to reach Undo.' };
+    }
     if (target.molecule) return sceneTarget(scene.moleculeId || scene.id);
     if (target.quickAction) return quickActionTarget(target.quickAction);
     if (target.axis) {
