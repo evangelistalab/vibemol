@@ -8,18 +8,28 @@
 #toolbar .vm-outliner__header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
   padding: 4px 4px 6px;
 }
 
 #toolbar .vm-outliner__title {
   margin: 0;
+  margin-inline-end: auto;
   color: var(--vm-color-text-label);
   font-size: var(--vm-type-section-size);
   font-weight: var(--vm-type-section-weight);
   letter-spacing: 0.08em;
   text-transform: uppercase;
+}
+
+#toolbar .vm-outliner__clear {
+  flex: 0 0 28px;
+  border-color: transparent;
+  border-radius: 4px;
+}
+
+#toolbar .vm-outliner__clear:disabled {
+  opacity: 0.4;
 }
 
 #toolbar .vm-outliner__add {

@@ -213,7 +213,6 @@
   padding: 0;
 }
 
-#toolbar .vm-clear-files,
 #toolbar .vm-help-btn {
   width: 100%;
   justify-content: flex-start;
@@ -224,16 +223,6 @@
   font-weight: var(--vm-type-compact-control-weight);
 }
 
-#toolbar .vm-clear-files {
-  margin-top: 4px;
-}
-
-#toolbar .vm-clear-files:disabled {
-  opacity: 0.4;
-  pointer-events: none;
-}
-
-#toolbar .vm-clear-files > span,
 #toolbar .vm-help-btn > span {
   color: inherit;
   font: inherit;

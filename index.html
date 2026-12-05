@@ -2430,6 +2430,17 @@
         <div id="sceneOutliner" class="vm-outliner" aria-label="Scenes outliner">
           <div class="vm-outliner__header">
             <h2 class="vm-outliner__title">Scenes</h2>
+            <button id="clearBtn"
+              class="vm-btn vm-btn--ghost vm-btn--danger vm-btn--icon vm-outliner__clear"
+              type="button"
+              aria-label="Clear files"
+              data-tooltip="Remove all loaded files"
+              disabled>
+              <svg class="vm-btn__icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
+              </svg>
+            </button>
             <button id="sceneOutlinerAddBtn" class="secondary vm-outliner__add material-symbols-rounded" type="button"
               aria-label="Create scene" data-tooltip="Create scene" aria-haspopup="menu">add</button>
           </div>
@@ -2459,18 +2470,6 @@
         <div id="pubchemMetaTitle">PubChem metadata</div>
         <div id="pubchemMetaContent"></div>
       </div>
-      <button id="clearBtn"
-        class="vm-btn vm-btn--ghost vm-btn--danger vm-btn--sm vm-clear-files"
-        type="button"
-        aria-label="Remove all loaded files"
-        data-tooltip="Remove all loaded files"
-        disabled>
-        <svg class="vm-btn__icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-          stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
-        </svg>
-        <span>Clear files</span>
-      </button>
     </div>
 
     <div class="tb-section tb-main tb-appearance tb-framed">
