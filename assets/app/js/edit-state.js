@@ -241,6 +241,13 @@
       return applyRecordSpatialState(record, snapshot.atoms, snapshot.grid || null, undefined, undefined, undefined, snapshot.vectors);
     }
 
+    function withoutHistory(action) {
+      const wasApplying = applyingHistory;
+      applyingHistory = true;
+      try { return action(); }
+      finally { applyingHistory = wasApplying; }
+    }
+
     function navigateHistory(operation, source, target) {
       if (applyingHistory) return null;
       pruneEditHistory();
@@ -335,6 +342,7 @@
       pruneEditHistory,
       historyState,
       isApplyingHistory: () => applyingHistory,
+      withoutHistory,
       undo,
       redo,
     };

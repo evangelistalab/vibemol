@@ -21,8 +21,8 @@ bind('down', MODES.DISPLAY, 'm', setMode);`;
 const registry = `const object = (properties = {}, required = []) => ({ type: 'object', properties, required, additionalProperties: false });
 const array = (items, bounds = {}) => ({ type: 'array', items, ...bounds });
 const choice = (...values) => ({ type: 'string', enum: values });
-const command = (id, title, params, mutates, target) => ({ id, title, params, mutates, target, run: (api) => api.call(target) });
-const definitions = [command('view.setMode', 'Set mode', object(), true, 'VibeMolFixture.show')];`;
+const command = (id, title, params, mutates, undo, target) => ({ id, title, params, mutates, undo, target, run: (api) => api.call(target) });
+const definitions = [command('view.setMode', 'Set mode', object(), true, 'none', 'VibeMolFixture.show')];`;
 
 function fixture(t) {
   const root = mkdtempSync(join(tmpdir(), 'census-fixture-'));
@@ -73,7 +73,7 @@ test('drift errors name an added command, renamed adapter target and added liste
   const run = fixture(t);
   const committed = serializeInventory(stableInventory(run()));
   const changes = [
-    [app, registry.replace('definitions = [', "definitions = [command('fixture.extra', 'Extra', object(), false, 'VibeMolFixture.present'), "), /Added command fixture\.extra/],
+    [app, registry.replace('definitions = [', "definitions = [command('fixture.extra', 'Extra', object(), false, 'none', 'VibeMolFixture.present'), "), /Added command fixture\.extra/],
     [app, registry.replace('VibeMolFixture.show', 'VibeMolFixture.present'), /Changed command view\.setMode.*VibeMolFixture\.show.*VibeMolFixture\.present/],
     [app.replace('function install() {', "function install() {\n  document.querySelector('#new').addEventListener('click', setMode);"), registry, /Added registration .*install.*click.*#new/],
   ];

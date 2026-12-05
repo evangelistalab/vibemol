@@ -55,6 +55,11 @@ function namedAppStatement(statements, name) {
   return statements.filter(node=>node.type==='ExpressionStatement'&&node.expression.type==='CallExpression'
     &&node.expression.callee.type==='Identifier'&&node.expression.callee.name===binding);
  }
+ if(name==='statement:property:isoInput.oninput') {
+  return statements.filter(node=>node.type==='ExpressionStatement'&&node.expression.type==='AssignmentExpression'
+    &&node.expression.left.type==='MemberExpression'&&!node.expression.left.computed
+    &&node.expression.left.object.name==='isoInput'&&node.expression.left.property.name==='oninput');
+ }
  if(name.startsWith('statement:window.')) {
   const member=name.slice('statement:window.'.length);
   return statements.filter(node=>node.type==='ExpressionStatement'&&node.expression.type==='AssignmentExpression'
@@ -380,10 +385,13 @@ function kernelInventory(root, entries, appSource) {
 const singleHistoryBase = 'b85a14429dc10ebe6cb27abce69f099ce5dbc40f';
 
 const singleHistoryAppTargets = [
- 'addEditSelection','clearEditHistory','getHistoryState','handleUndoRedoHotkey','pruneEditHistory','recordHistoryEntry',
- 'redoLastEditAction','statement:call:wireHistoryControls','statement:editState','statement:looksUi',
- 'statement:measurementsPanel','statement:window.VibeMolWorkbenchHost','syncHistoryControls',
- 'syncMeasurementHistoryState','undoLastEditAction','wireHistoryControls',
+ 'addEditSelection','captureCubeLayerState','captureLookUndo','changeProductResult',
+ 'clearEditHistory','configureProductOrbitals','getHistoryState','getSceneGraphAwarePresetPublicApi',
+ 'handleUndoRedoHotkey','pruneEditHistory','recordHistoryEntry','redoLastEditAction',
+ 'restoreCubeLayerState','restoreLookUndo','runAppearanceEdit','statement:call:wireHistoryControls',
+ 'statement:editState','statement:looksUi','statement:measurementsPanel','statement:property:isoInput.oninput',
+ 'statement:window.VibeMolHistory','statement:window.VibeMolWorkbenchHost','syncHistoryControls','syncMeasurementHistoryState',
+ 'undoLastEditAction','wireHistoryControls',
 ];
 
 function historyNodes(source, app) {
@@ -431,7 +439,9 @@ function verifySingleHistoryChanges(root, ledger, appSource) {
   assert.equal(hash(after),entry.after,file+' changed history fingerprint');
   const original=historyNodes(before,file==='app.js'),current=historyNodes(after,file==='app.js');
   for(const [name,change] of Object.entries(entry.functions)) {
-   assert.deepEqual(Object.keys(change).sort(),['after','before','reason']);
+   const measured=file==='app.js'&&['changeProductResult','configureProductOrbitals'].includes(name);
+   assert.deepEqual(Object.keys(change).sort(),measured?['after','before','reason','unit']:['after','before','reason']);
+   if(measured) assert.equal(change.unit.name,name,'History unit must name its owner');
    assert(typeof change.reason==='string'&&change.reason.trim()&&!change.reason.includes('\n'),'Document the history edit');
    for(const [side,code] of [['before',before],['after',after]]) {
     const nodes=(side==='before'?original:current)(name);
@@ -453,7 +463,9 @@ function audit(root=path.resolve(__dirname,'..'),candidate) {
  assert.deepEqual(api.methods,contract.methods);assert.deepEqual(api.wrappers,contract.testing.wrappers.slice().sort());assert.deepEqual(contract.testing.retired,[]);
  assert.equal(crypto.createHash('sha256').update(api.retained).digest('hex'),contract.testing.retainedNativeDrag.sha256);
  const productChanges=contract.productChanges||{};
- const productUnits=Object.values(productChanges).flatMap(change=>change.units);
+ const historyUnits=contract.singleHistoryChanges['app.js'].functions;
+ const productUnits=Object.values(productChanges).flatMap(change=>change.units)
+  .map(unit=>historyUnits[unit.name]?.unit||unit);
  assert.deepEqual(kernelInventory(root,productUnits),productUnits,'Product helper dependencies changed');
  assert(productUnits.every(r=>r.count<15),'Product helpers must remain below15 inputs');
  assert.equal(contract.undo,'design-only');

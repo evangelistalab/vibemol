@@ -26,9 +26,9 @@
     seed: data, selectors: array(data, { minItems: 2 }), left: data, right: data,
   }, ['kind']);
 
-  function command(id, title, params, mutates, target, { args = input => [input], outcome = 'value', report = false } = {}) {
+  function command(id, title, params, mutates, undo, target, { args = input => [input], outcome = 'value', report = false } = {}) {
     return {
-      id, title, params, mutates, target, outcome,
+      id, title, params, mutates, undo, target, outcome,
       run(input, api) {
         const result = api.call(target, ...args(input));
         return report ? Promise.resolve(result).then(reportOutcome) : result;
@@ -85,66 +85,66 @@
   const vectorLength = { ...nonnegative, maximum: 20 };
   const step3bDefinitions = [
     command('orbitals.list', 'List orbitals for the active Molden source', object(),
-      false, 'VibeMolOrbitals.list', envelope),
+      false, 'none', 'VibeMolOrbitals.list', envelope),
     command('orbitals.show', 'Present selected Molden orbitals', object({
       indices: array(orbitalIndex, { minItems: 1, maxItems: 8 }), exclusive: boolean,
-    }, ['indices']), true, 'VibeMolOrbitals.show', envelope),
+    }, ['indices']), true, 'none', 'VibeMolOrbitals.show', envelope),
     command('orbitals.hide', 'Hide selected or all Molden orbitals', object({ indices: orbitalIndices }),
-      true, 'VibeMolOrbitals.hide', envelope),
+      true, 'none', 'VibeMolOrbitals.hide', envelope),
     command('orbitals.configure', 'Set Molden orbital appearance', object({
       indices: orbitalIndices, iso: nonnegative, opacity: { ...nonnegative, maximum: 1 },
-    }), true, 'VibeMolOrbitals.configure', envelope),
+    }), true, 'step', 'VibeMolOrbitals.configure', envelope),
     command('view.set', 'Set the viewport projection, framing or axis', object({
       axis: choice('+x', '-x', '+y', '-y', '+z', '-z'), fit: boolean, projection: choice('perspective', 'orthographic'),
-    }), true, 'VibeMolOrbitals.setView', envelope),
+    }), true, 'none', 'VibeMolOrbitals.setView', envelope),
     command('view.setMode', 'Switch the viewport interaction mode', object({
       mode: choice('view', 'measure', 'edit', 'calculations'),
-    }, ['mode']), true, 'VibeMolOrbitals.setMode', envelope),
+    }, ['mode']), true, 'none', 'VibeMolOrbitals.setMode', envelope),
     command('view.snapshot', 'Capture the current view as a PNG', object({
       width: dimension, height: dimension, transparent: boolean,
-    }), false, 'VibeMolOrbitals.snapshot', envelope),
+    }), false, 'none', 'VibeMolOrbitals.snapshot', envelope),
     command('vectors.list', 'List atom vector sets and free arrows', object(),
-      false, 'VibeMolVectors.list', envelope),
+      false, 'none', 'VibeMolVectors.list', envelope),
     command('vectors.setAtoms', 'Set one vector per atom in structure order', object({
       name: string, color: string, values: array(vector3), scale: nonnegative, maxLength: vectorLength,
       atomicNumbers: array({ type: 'integer', minimum: 0, maximum: 100 }),
-    }, ['name', 'color', 'values']), true, 'VibeMolVectors.setAtoms', envelope),
+    }, ['name', 'color', 'values']), true, 'step', 'VibeMolVectors.setAtoms', envelope),
     command('vectors.setArrow', 'Set a free arrow on the active structure', object({
       name: string, color: string, vector: vector3, scale: nonnegative, length: vectorLength,
       anchor: choice('centerOfMass', 'point'), origin: vector3, heads: choice('tip', 'both'),
-    }, ['name', 'color', 'vector']), true, 'VibeMolVectors.setArrow', envelope),
+    }, ['name', 'color', 'vector']), true, 'step', 'VibeMolVectors.setArrow', envelope),
     command('vectors.remove', 'Remove a named vector set or free arrow', object({ name: string }, ['name']),
-      true, 'VibeMolVectors.remove', envelope),
+      true, 'step', 'VibeMolVectors.remove', envelope),
     command('vectors.clear', 'Clear all atom vector sets and free arrows', object(),
-      true, 'VibeMolVectors.clear', envelope),
+      true, 'step', 'VibeMolVectors.clear', envelope),
     command('vectors.show', 'Show selected or all vector sets and free arrows', object({ names: nonemptyStrings }),
-      true, 'vmVectorDisplay.request', { ...envelope, args: input => [input, true] }),
+      true, 'none', 'vmVectorDisplay.request', { ...envelope, args: input => [input, true] }),
     command('vectors.hide', 'Hide selected or all vector sets and free arrows', object({ names: nonemptyStrings }),
-      true, 'vmVectorDisplay.request', { ...envelope, args: input => [input, false] }),
+      true, 'none', 'vmVectorDisplay.request', { ...envelope, args: input => [input, false] }),
   ];
   const resultVector = object({
     quantity: choice('forces', 'dipole', 'transitionDipole'), state: index, from: index, to: index,
   }, ['quantity']);
   const resultsDefinitions = [
     command('vibrations.list', 'List the active vibrational modes and playback settings', object(),
-      false, 'VibeMolResults.listVibrations', envelope),
+      false, 'none', 'VibeMolResults.listVibrations', envelope),
     command('vibrations.set', 'Set the active vibrational mode and playback settings', object({
       mode: index, amplitude: { ...nonnegative, maximum: 8 }, speed: { type: 'number', minimum: 0.1, maximum: 30 },
       playing: boolean, arrows: boolean,
-    }), true, 'VibeMolResults.setVibration', envelope),
+    }), true, 'none', 'VibeMolResults.setVibration', envelope),
     command('results.describe', 'Describe the active VibeMol results file', object(),
-      false, 'VibeMolResults.describe', envelope),
+      false, 'none', 'VibeMolResults.describe', envelope),
     command('results.show', 'Show a force, dipole or transition dipole from the active results', resultVector,
-      true, 'VibeMolResults.show', envelope),
+      true, 'none', 'VibeMolResults.show', envelope),
     command('results.hide', 'Hide a force, dipole or transition dipole from the active results', resultVector,
-      true, 'VibeMolResults.hide', envelope),
+      true, 'none', 'VibeMolResults.hide', envelope),
   ];
   const productEnvelopeIds = new Set([...step3bDefinitions, ...resultsDefinitions].map(definition => definition.id));
 
   const definitions = [
     {
       id: 'app.info', title: 'Get the app and command registry versions',
-      params: object(), mutates: false, target: 'VibeMolAssets.version',
+      params: object(), mutates: false, undo: 'none', target: 'VibeMolAssets.version',
       run: (_, api) => ({
         appVersion: api.read('VibeMolAssets.version'),
         commandVersion: api.read('VibeMolCommands.version'),
@@ -153,32 +153,32 @@
     command('files.load', 'Load embedded files (may prompt for XYZ units)', object({
       files: array(object({ name: string, mimeType: string, text: string, base64: string }, ['name']), { minItems: 1 }),
       options: object({ clearFirst: boolean, targetSceneKey: string, newScenes: boolean, extras: data }),
-    }, ['files']), true, 'VibeMolEmbed.loadFiles', {
+    }, ['files']), true, 'reset', 'VibeMolEmbed.loadFiles', {
       ...envelope, report: true, args: ({ files, options }) => [files, options],
     }),
     command('session.export', 'Export the workspace session as text',
-      object({ maxBytes: { type: 'integer', minimum: 1 } }), false, 'VibeMolSession.exportText'),
+      object({ maxBytes: { type: 'integer', minimum: 1 } }), false, 'none', 'VibeMolSession.exportText'),
     command('session.import', 'Open a workspace session from text', object({ text: string }, ['text']),
-      true, 'VibeMolSession.importText', { args: ({ text }) => [text] }),
-    command('structure.export', 'Export the active structure as text', object(), false,
+      true, 'reset', 'VibeMolSession.importText', { args: ({ text }) => [text] }),
+    command('structure.export', 'Export the active structure as text', object(), false, 'none',
       'VibeMolStructure.exportActiveText', { args: noArgs }),
     command('preset.export', 'Export the current preset', object({ name: string, persistScope: string }),
-      false, 'VibeMolPreset.export'),
+      false, 'none', 'VibeMolPreset.export'),
     command('preset.import', 'Import a preset', object({
       preset: data, options: object({ mode: choice('strict', 'relaxed'), afterApply: boolean, applyBuilder: boolean }),
-    }, ['preset']), true, 'VibeMolPreset.import', {
+    }, ['preset']), true, 'step', 'VibeMolPreset.import', {
       ...envelope, report: true, args: ({ preset, options }) => [preset, options],
     }),
-    command('edit.enter', 'Enter Edit mode', object({ tool: choice('transform', 'build') }), true, 'VibeMolEdit.enter', envelope),
-    command('edit.context', 'Get the current Edit context', object(), false, 'VibeMolEdit.context', { ...envelope, args: noArgs }),
-    command('edit.getSelection', 'Get the current atom selection', object(), false, 'VibeMolEdit.getSelection', { ...envelope, args: noArgs }),
+    command('edit.enter', 'Enter Edit mode', object({ tool: choice('transform', 'build') }), true, 'none', 'VibeMolEdit.enter', envelope),
+    command('edit.context', 'Get the current Edit context', object(), false, 'none', 'VibeMolEdit.context', { ...envelope, args: noArgs }),
+    command('edit.getSelection', 'Get the current atom selection', object(), false, 'none', 'VibeMolEdit.getSelection', { ...envelope, args: noArgs }),
     {
       id: 'edit.setSelection', title: 'Set the atom selection from a predicate',
       params: object({
         selector: predicate,
         options: object({ mode: choice('replace', 'add', 'remove', 'toggle') }),
       }, ['selector']),
-      mutates: true, target: 'VibeMolEdit.setSelection', outcome: 'envelope',
+      mutates: true, undo: 'none', target: 'VibeMolEdit.setSelection', outcome: 'envelope',
       run({ selector, options }, api) {
         const resolution = api.call('VibeMolEdit.resolveSelection', selector);
         if (resolution?.ok !== true || !Object.hasOwn(resolution, 'ok')
@@ -186,14 +186,14 @@
         return api.call('VibeMolEdit.setSelection', resolution.value, options);
       },
     },
-    command('edit.clearSelection', 'Clear the current atom selection', object(), true, 'VibeMolEdit.clearSelection', { ...envelope, args: noArgs }),
-    command('calculations.ready', 'Load the Calculations reference bases', object(), false, 'VibeMolCalculations.ready', { args: noArgs }),
+    command('edit.clearSelection', 'Clear the current atom selection', object(), true, 'none', 'VibeMolEdit.clearSelection', { ...envelope, args: noArgs }),
+    command('calculations.ready', 'Load the Calculations reference bases', object(), false, 'none', 'VibeMolCalculations.ready', { args: noArgs }),
     {
       id: 'calculations.selectShell', title: 'Toggle assignment of a whole shell on an atom',
-      params: object({ index, shell: string }, ['index', 'shell']), mutates: true,
+      params: object({ index, shell: string }, ['index', 'shell']), mutates: true, undo: 'none',
       target: 'VibeMolCalculations.selectShell', outcome: 'envelope', run: toggleShell,
     },
-    command('calculations.state', 'Get the Calculations state', object(), false, 'VibeMolCalculations.state', { args: noArgs }),
+    command('calculations.state', 'Get the Calculations state', object(), false, 'none', 'VibeMolCalculations.state', { args: noArgs }),
     {
       id: 'calculations.configure', title: 'Configure the Calculations options',
       params: object({
@@ -202,7 +202,7 @@
         totalFollowsSelection: boolean, diagonalize: boolean,
         cas: array({ type: ['integer', 'null'], minimum: 0 }, { minItems: 2, maxItems: 2 }),
       }),
-      mutates: true, target: 'VibeMolCalculations.configure', outcome: 'envelope', run: configure,
+      mutates: true, undo: 'none', target: 'VibeMolCalculations.configure', outcome: 'envelope', run: configure,
     },
     command('forte2.export', 'Export forte2 input selections', object({
       system: object({ systemId: string, fingerprint: string }, ['systemId', 'fingerprint']),
@@ -210,7 +210,10 @@
       avas: object({
         planes: array(object({ kind: choice('piPlane'), seed: data }, ['kind', 'seed']), { maxItems: 40 }),
       }),
-    }), false, 'VibeMolForte2.export', envelope),
+    }), false, 'none', 'VibeMolForte2.export', envelope),
+    command('history.undo', 'Undo the most recent action', object(), true, 'navigate', 'VibeMolHistory.undo', { args: noArgs }),
+    command('history.redo', 'Redo the most recently undone action', object(), true, 'navigate', 'VibeMolHistory.redo', { args: noArgs }),
+    command('history.state', 'Read Undo and Redo availability', object(), false, 'none', 'VibeMolHistory.state', { args: noArgs }),
     ...step3bDefinitions,
     ...resultsDefinitions,
   ];

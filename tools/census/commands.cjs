@@ -141,12 +141,13 @@ function readCommands(graph) {
 
   const commands = flatDefinitions(scope.getBinding('definitions').path.get('init')).map(entry => {
     const standard = call(entry) && entry.get('callee').isIdentifier({ name: 'command' });
-    const [idNode, titleNode, params, mutatesNode, targetNode] = standard ? entry.get('arguments') :
-      ['id', 'title', 'params', 'mutates', 'target'].map(name => field(entry, name));
+    const [idNode, titleNode, params, mutatesNode, undoNode, targetNode] = standard ? entry.get('arguments') :
+      ['id', 'title', 'params', 'mutates', 'undo', 'target'].map(name => field(entry, name));
     const id = requireLiteral(idNode, 'StringLiteral');
     const title = requireLiteral(titleNode, 'StringLiteral');
     const target = requireLiteral(targetNode, 'StringLiteral');
     const mutates = requireLiteral(mutatesNode, 'BooleanLiteral');
+    const undo = requireLiteral(undoNode, 'StringLiteral');
     const adapter = standard ? { p: factoryCall.getFunctionParent() } : graph.values(graph.ref(field(entry, 'run')))[0];
     if (!adapter?.p.isFunction()) throw new Error(id + ': missing adapter at ' + at(entry));
     const calls = standard ? [{ operation: 'call', target, site: location(factoryCall) }] : customCalls(adapter);
@@ -156,7 +157,7 @@ function readCommands(graph) {
       throw new Error(id + ': property read is marked mutating at ' + at(entry));
     }
     const definition = {
-      adapter: describes(adapter.p), declared: location(entry), id, mutates, params: schema(params), target, title,
+      adapter: describes(adapter.p), declared: location(entry), id, mutates, undo, params: schema(params), target, title,
       targetKind: links.find(item => item.target === target).kind,
       targets: links.map(({ root, ...link }) => link),
     };

@@ -95,8 +95,8 @@
       const byId = ({ layer, ...fields }) => [layer.id, fields];
       return JSON.stringify({ ...settings, layers: layers.map(byId), molecules: molecules.map(byId) });
     }
-    function recordAppearance(before, label, key) {
-      const after = deps.captureUndo();
+    function recordAppearance(before, label, key, capture = deps.captureUndo) {
+      const after = capture();
       if (comparableAppearance(before) === comparableAppearance(after)) return;
       const restore = saved => { deps.restoreUndo(saved); transaction = null; sync(); return true; };
       deps.recordHistoryEntry({ label, transaction: key && 'appearance:' + key,
@@ -110,16 +110,16 @@
       sync(); status(message || (includeColors ? `${look.name} appearance restored.` : `${look.name} style applied. Colors kept.`));
     }
     function chooseColors(look) {
-      edit('color-scheme', 'change', () => deps.applyColors(L.normalizeLook(look)), 'Color scheme');
+      edit('color-scheme', 'change', () => deps.applyColors(L.normalizeLook(look)), { label: 'Color scheme' });
     }
-    function edit(key, phase, action, label = 'Appearance') {
+    function edit(key, phase, action, { label = 'Appearance', capture = deps.captureUndo } = {}) {
       run(() => {
-        const before = transaction?.key === key ? transaction.before : deps.captureUndo();
+        const before = transaction?.key === key ? transaction.before : capture();
         const changed = action();
         if (phase === 'input') transaction = { key, before };
         else {
           transaction = null;
-          recordAppearance(before, label, key);
+          recordAppearance(before, label, key, capture);
         }
         if (changed !== false) { sync(); status('Appearance adjusted.'); }
       });

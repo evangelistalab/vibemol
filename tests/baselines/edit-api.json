@@ -4193,8 +4193,96 @@
   "singleHistoryChanges": {
     "app.js": {
       "before": "949b9a347a3ddb1c6754337f1f5c7ea95b74f4bd7035dbfba0c17e339359c268",
-      "after": "2cbb5b79643c0152443658e5e6ad5f6bad8e87578470bf878fe372f4dd51f7ff",
+      "after": "3d8b3cbe7c6f2e77872bdca163de7d8c2c78d5941cf13ab065fc66723a766ec6",
       "functions": {
+        "runAppearanceEdit": {
+          "before": "b1bb311b3fe80686d50457e63737d33876c51cab3142208091799eb000faa020",
+          "after": "b0771a89d3904d40640438cff89b0311ac2fb87b51b7e5aa9e32e70931b25507",
+          "reason": "Record typed and dragged isovalue changes through appearance transactions."
+        },
+        "statement:property:isoInput.oninput": {
+          "before": "b7dfbb107319d98de246a0773dcbf38005299d42905dc00403b8826b9d9b1e61",
+          "after": "f7b74d23a610576432e1dc6ec01738b4bcf67f7669bdd5bc7bbdfe2c83ef7026",
+          "reason": "Record one effective isovalue action on a committed input change."
+        },
+        "captureCubeLayerState": {
+          "before": null,
+          "after": "64b7f6fc79d96d3bd3a3b9e6ad2dafcfe3d6e25342c4c88f283a75fbc81c9c52",
+          "reason": "Capture the orbital layer and its exact persisted source slot."
+        },
+        "restoreCubeLayerState": {
+          "before": null,
+          "after": "02107ab363b7d5b1e51496f69de142e0ffca1a848cffb472a458af037b3b7659",
+          "reason": "Restore the layer and matching source slot after the envelope replay."
+        },
+        "captureLookUndo": {
+          "before": "6b4f9cdfdab805aae1669c6ddaed2ca1a305cfe2bd993d3491db4706dcc8a7b7",
+          "after": "740e9018998636498a94b8dceb219f252f4cafd636d39bf8cec42f8d9b199d8d",
+          "reason": "Retain exact prior molecule overrides and affected source states."
+        },
+        "restoreLookUndo": {
+          "before": "4df1cbbfc26fd2dbe1eb2019c0b7be17499ff44735ba4a6e9d0ce2250fd75dd5",
+          "after": "586f99e13191ece14759ea9b808a01908c3baf4d225baf60204ff50dbc570c9e",
+          "reason": "Restore exact Look fields and source states through the appearance path."
+        },
+        "getSceneGraphAwarePresetPublicApi": {
+          "before": "d6d98d209153eb8874c0872dd085be7ba3c70fb1fda9494e650d97db9764d49a",
+          "after": "bf63def5f31062bcabf7035c02c67aae5c34edc941239bb84e7d5b95c4f9e938",
+          "reason": "Record one undoable full preset import and replay it through the original apply path."
+        },
+        "configureProductOrbitals": {
+          "before": "74092db76cdb942823ff6e6daa255c279d9452db6756cf7715a5f888ebef502a",
+          "after": "810679db00b06b3910cb28f28fef61a7c3cff29901b7050a0ed1bcec70cb3ace",
+          "reason": "Capture and restore changed orbital appearance fields.",
+          "unit": {
+            "file": "app.js",
+            "name": "configureProductOrbitals",
+            "count": 14,
+            "inputs": [
+              "applyMoldenProductAppearance",
+              "captureCubeLayerState",
+              "editApiCall",
+              "editApiFault",
+              "moldenProductLayers",
+              "moldenProductSource",
+              "readVisibleMoldenProductIndices",
+              "recordHistoryEntry",
+              "requireProductOrbitalSurfaces",
+              "restoreCubeLayerState",
+              "scheduleAppearancePresetAutosave",
+              "step3bRequest",
+              "step3bRequireIdle",
+              "validateMoldenProductIndices"
+            ]
+          }
+        },
+        "changeProductResult": {
+          "before": "3ad9a660e23bbbfb8b429788bfaf9a7c4e39489dd4fbf2905830442680ea9331",
+          "after": "fbb592881968f478d7863b45bee39f9d51fead34de5e79f683aecc9f5d92ffc3",
+          "reason": "Create result-derived display vectors without a history step.",
+          "unit": {
+            "file": "app.js",
+            "name": "changeProductResult",
+            "count": 10,
+            "inputs": [
+              "editApiCall",
+              "editApiFault",
+              "editState",
+              "readProductResults",
+              "requireProductResultsRecord",
+              "resolveResultVector",
+              "setProductAtomVectors",
+              "setProductFreeArrow",
+              "setProductVectorVisibility",
+              "step3bRequest"
+            ]
+          }
+        },
+        "statement:window.VibeMolHistory": {
+          "before": null,
+          "after": "7aeb710694608244507f9a41264acc41e8ebe1bce81f222dafd9eb708db1e57d",
+          "reason": "Publish the three History methods independently of the Edit API."
+        },
         "statement:window.VibeMolWorkbenchHost": {
           "before": "8d2aca1c22432b8d231727c1918bbb7de5dcb1c787c0e0390f67abd2caf2ac07",
           "after": "c549b4aab56f3587cff3f6a636522b3ac2ab443408f682fb801c0866c06d73c7",
@@ -4217,12 +4305,12 @@
         },
         "undoLastEditAction": {
           "before": "db7e5382911e1a85c9e430bbd123fab26f30707b7b1589d37091db40a945e32e",
-          "after": "ac9cb1b2107f43f594155963c2519fc67f031eb145b563b5d93e3bc0b5e68c7f",
+          "after": "f36d1a8e65dfc484b80ba4cfa7af11190a99970ca8e873a0bd6c1a67aa28adfb",
           "reason": "Share Undo and its transient placement handling across all entry points."
         },
         "redoLastEditAction": {
           "before": "715ae91f727986c13e039c84da861d6fe7a80b3b5f6ee198cb42e70453ddb715",
-          "after": "83fc42cee792a28b70f61955cbbc7b6da42e042d764fedbb76fb36144c202099",
+          "after": "343372e58b0af816937f12d23ebcd449a13fba8c58f6525ddc92c08dc9525998",
           "reason": "Share Redo and its transient placement handling across all entry points."
         },
         "wireHistoryControls": {
@@ -4279,11 +4367,11 @@
     },
     "edit-state.js": {
       "before": "5eb630994ef8f36f5e307d09bd6eb7a1d4ed5e0598350657d5fb0f710af8cfff",
-      "after": "120142636ea7602a4fc2bad046f8f3d4e95a9045d70ff89737e3503342613a22",
+      "after": "99d75a1007c5bd8e168601fe1043427c0f0ac3e0066e2003ab0bbb07ebb4b063",
       "functions": {
         "createEditStateController": {
           "before": "2a53ca96b553dd3da19d58945a1713a8ebd97e7f6873e2e2d998b124dbfaff8f",
-          "after": "374e584f37dc3fb81767147b77ec585588e6f1f8bf63cf7e38e4f54b2c85aaf8",
+          "after": "4e97a8a37e734de1b377b728d613644d366b6baab4b38c8a1a47317adee2d85a",
           "reason": "Own a single chronological history for record-scoped and scene-wide changes."
         },
         "pushHistoryCommand": {
@@ -4306,6 +4394,11 @@
           "after": "71b805eebe00e84b7f59911789bf2681d8e2d46c7bf1898961b3c51f60f6097d",
           "reason": "Read stack depths and next labels."
         },
+        "withoutHistory": {
+          "before": null,
+          "after": "9fedce8a6932889db294f7f4679639fd2d2e1dca7e1d505aa0f0fd58a7ee7045",
+          "reason": "Suppress nested recording while applying a compound command."
+        },
         "navigateHistory": {
           "before": null,
           "after": "855dc88acac1af866be9afef6720b2761c76608c6dbcae53e3d48e3e97dc1522",
@@ -4325,11 +4418,11 @@
     },
     "looks-ui.js": {
       "before": "71055131e9929d962ea686f6d80b71d642a5f9928c7679960716f8b4a08e9ec4",
-      "after": "46d22d35f1eb3fd97eaabe8dd528ceabd07622f8b0d0e67698da3f4c5d5f8e4a",
+      "after": "3bdfdce21c7d3fb957884ce5a53df127d6246ac889a3349203645cdba0cc739d",
       "functions": {
         "createController": {
           "before": "1e1a53b1426482d7f1e656a893d30e50bd0b6b8982d793d37e0dc4be22bf8c32",
-          "after": "ea908a1057aeaf168680e662e5050d85ae76322a78f3d0571166fbc1e78324f0",
+          "after": "980b9b46c10516f01df10ec12e2ec2ea472a915087da02fc98e5109be8712ec6",
           "reason": "Send appearance changes to shared history and use its current state."
         },
         "comparableAppearance": {
@@ -4339,7 +4432,7 @@
         },
         "recordAppearance": {
           "before": null,
-          "after": "3544541f3ffbb806089c89b2ed31e0e488118097bb2fb5d5d02478c6ef8ff6a8",
+          "after": "4565fe8fe7f6d1fd8123be36280b2ecc0029fc2048237e4b140a3fb5821f766f",
           "reason": "Record before and after appearance through the existing restore path."
         },
         "choose": {
@@ -4349,12 +4442,12 @@
         },
         "chooseColors": {
           "before": "06685efe0437e50eba8683d9a4832d0d9df2640df2aca24e6bbee8f1cc6c4a9d",
-          "after": "2578f81d60366a5e9b208a8e9089f3823510b4b5cb1bb17b2983e8b2129b58b1",
+          "after": "02771549dfd401d8df22fc23b3ce9f538f633b57bd9c4677795bda80af3b7f62",
           "reason": "Label a color scheme change in the history."
         },
         "edit": {
           "before": "bb186dee6db5547c5c2bd4a6105627014703a51253afa6c3fc1d8f1d2bfb10cb",
-          "after": "43b1ba5c5a770f69f4cf5f8570711c077976d48034a78e27be9f3b5fd2926fff",
+          "after": "e40003a286de5bc3c739b8251e96bc4bc74fd006af15520cb9a3a5091b75e5d8",
           "reason": "Record one effective change when an input transaction commits."
         },
         "sync": {

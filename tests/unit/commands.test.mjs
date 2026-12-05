@@ -31,6 +31,27 @@ test('the public namespaces and complete command inventory match their contracts
   assert.equal(commands.describe('app.unknown'), null);
 });
 
+test('every command declares an Undo class and only mutations can affect history', () => {
+  const { commands } = fixture();
+  for (const { id, undo, mutates } of commands.list()) {
+    assert(['step', 'none', 'reset', 'navigate'].includes(undo), id);
+    if (!mutates) assert.equal(undo, 'none', id);
+    if (undo === 'navigate') assert(['history.undo', 'history.redo'].includes(id));
+  }
+});
+
+test('History commands forward empty and populated states without turning an empty stack into an error', async () => {
+  const state = { undo: 0, redo: 1, nextUndo: null, nextRedo: 'Preset' };
+  const { commands } = fixture({
+    'VibeMolHistory.undo': () => ({ label: null }),
+    'VibeMolHistory.redo': () => ({ label: 'Preset' }),
+    'VibeMolHistory.state': () => state,
+  });
+  assert.deepEqual(plain(await commands.run('history.undo')), success({ label: null }));
+  assert.deepEqual(plain(await commands.run('history.redo')), success({ label: 'Preset' }));
+  assert.deepEqual(plain(await commands.run('history.state')), success(state));
+});
+
 test('app.info reads both versions lazily', async () => {
   const { commands, host } = fixture();
   assert.equal(commands.kind, 'vibemol.commands');

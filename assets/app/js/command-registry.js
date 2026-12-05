@@ -188,16 +188,20 @@
     const commands = new Map();
     for (const definition of definitions) {
       if (!isObject(definition)) throw new TypeError('Expected a command definition object');
-      const { id, title, params, mutates, target, run, outcome = 'value' } = definition;
+      const { id, title, params, mutates, undo, target, run, outcome = 'value' } = definition;
       if (typeof id !== 'string' || !identifier.test(id) || typeof title !== 'string' || !title.trim()
         || typeof mutates !== 'boolean' || typeof target !== 'string' || !targetPath.test(target)
         || typeof run !== 'function' || (outcome !== 'value' && outcome !== 'envelope')
         || !isObject(params) || params.type !== 'object' || !isJson(params)) {
         throw new TypeError('Invalid command definition');
       }
+      if (undo !== undefined && (!['step', 'none', 'reset', 'navigate'].includes(undo)
+        || !mutates && undo !== 'none' || undo === 'navigate' && !['history.undo', 'history.redo'].includes(id))) {
+        throw new TypeError('Invalid command Undo class');
+      }
       if (commands.has(id)) throw new TypeError(`Duplicate command id "${id}"`);
       checkSchema(params, id);
-      commands.set(id, { descriptor: structuredClone({ id, title, params, mutates, target }), run, outcome });
+      commands.set(id, { descriptor: structuredClone({ id, title, params, mutates, ...(undo === undefined ? {} : { undo }), target }), run, outcome });
     }
     const ids = [...commands.keys()].sort();
 

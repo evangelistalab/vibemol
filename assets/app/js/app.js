@@ -13449,25 +13449,25 @@
 
   /**
    * Undo the most recent history entry.
-   * @returns {string|null} Applied label, or null when there is no action.
+   * @returns {{label:string|null}} Applied label, or null when there is no action.
    */
   function undoLastEditAction() {
-    if (moleculePlaceActive && !commitMoleculePlacement()) return null;
+    if (moleculePlaceActive && !commitMoleculePlacement()) return { label: null };
     if (addAtomOperatorSession) finalizeAddAtomOperatorSession({ announce: false });
     clearSymmetryPreview({ restore: true, keepPopover: false, quiet: true });
     clearTransformState();
-    return editState.undo();
+    return { label: editState.undo() };
   }
 
   /**
    * Redo the most recently undone entry.
-   * @returns {string|null} Applied label, or null when there is no action.
+   * @returns {{label:string|null}} Applied label, or null when there is no action.
    */
   function redoLastEditAction() {
     if (addAtomOperatorSession) finalizeAddAtomOperatorSession({ announce: false });
     clearSymmetryPreview({ restore: true, keepPopover: false, quiet: true });
     clearTransformState();
-    return editState.redo();
+    return { label: editState.redo() };
   }
 
   /**
@@ -28178,11 +28178,47 @@
 
   function getSceneGraphAwarePresetPublicApi() {
     const baseApi = getPresetPublicApi();
+    function apply(preset, options) {
+      const result = baseApi.import(preset, options);
+      if (!lookModule.isLookPreset(preset)) applySurfaceControlsToActiveCubeLayerFromUi();
+      scheduleAppearancePresetAutosave();
+      return result;
+    }
+    function snapshot() {
+      return { envelope: exportPresetEnvelope(), look: captureLookUndo(), layer: captureCubeLayerState(getActiveCubeLayer()) };
+    }
+    function comparable(saved) {
+      const { createdAt, updatedAt, ...meta } = saved.envelope.meta;
+      const layerValue = ({ layer, ...fields }) => [layer.id, fields];
+      const { molecules, layers, ...look } = saved.look;
+      return JSON.stringify([{ ...saved.envelope, meta }, look, molecules.map(layerValue),
+        layers.map(layerValue), saved.layer && layerValue(saved.layer)], (_, value) =>
+        value && typeof value === 'object' && !Array.isArray(value)
+          ? Object.fromEntries(Object.keys(value).sort().map(key => [key, value[key]]))
+          : value);
+    }
     return Object.freeze(Object.assign({}, baseApi, {
       import: (preset, options = {}) => {
-        const result = baseApi.import(preset, options);
-        if (!lookModule.isLookPreset(preset)) applySurfaceControlsToActiveCubeLayerFromUi();
-        scheduleAppearancePresetAutosave();
+        if (editState.isApplyingHistory() || fileLoaderController.isLoading() || sessionController?.isOpening()) {
+          return apply(preset, options);
+        }
+        const before = snapshot();
+        const incoming = cloneJsonLike(preset);
+        const importOptions = { ...options };
+        const result = editState.withoutHistory(() => apply(preset, options));
+        if (result?.ok && comparable(before) !== comparable(snapshot())) {
+          recordHistoryEntry({
+            label: 'Preset',
+            undo() {
+              window.VibeMolPreset.import(before.envelope);
+              restoreLookUndo(before.look);
+              if (before.layer) restoreCubeLayerState(before.layer);
+              scheduleAppearancePresetAutosave();
+              return true;
+            },
+            redo() { return window.VibeMolPreset.import(incoming, importOptions).ok; },
+          });
+        }
         return result;
       },
     }));
@@ -28819,8 +28855,8 @@
     applyLookSettings(settings);
     finishLookChange();
   }
-  function runAppearanceEdit(key, phase, action) {
-    if (looksUi) looksUi.edit(key, phase || 'change', action);
+  function runAppearanceEdit(key, phase, action, options) {
+    if (looksUi) looksUi.edit(key, phase || 'change', action, options);
     else action();
   }
   function editAppearanceSettings(patch, phase = 'change') {
@@ -28853,27 +28889,73 @@
   function editSceneBackgroundColor(value, phase = 'change') {
     editAppearanceSettings({ 'global.backgroundColor': asHexColor(value, sceneBackgroundColor) }, phase);
   }
-  function captureLookUndo() {
+  function captureCubeLayerState(layer) {
+    if (!layer) return null;
+    const fields = ['iso', 'isoPending', 'autoIso', 'autoIsoEnabled', 'opacity', 'surfaceStyle',
+      'solidPreset', 'colorScheme', 'renderMode', 'cloudType', 'signFlip', 'posColor', 'negColor',
+      'material', 'styleOverrides'];
+    const orbital = Number.isInteger(layer.moldenMoIndex) ? layer.moldenMoIndex : null;
+    const cache = layer.record && !layer.isSceneGraphDuplicate
+      ? orbital === null ? layer.record._sceneGraphLayerState : layer.record._moldenSceneGraphLayerStateByMo
+      : undefined;
+    return { layer, fields: Object.fromEntries(fields.map(name => [name, structuredClone(layer[name])])),
+      orbital, hadCache: cache !== undefined, persisted: structuredClone(orbital === null ? cache : cache?.[orbital]) };
+  }
+
+  function restoreCubeLayerState(saved) {
+    if (!saved || sceneGraphController.getLayerById(saved.layer.id) !== saved.layer) return false;
+    const { layer, fields, orbital, hadCache, persisted, deferRefresh } = saved;
+    Object.assign(layer, structuredClone(fields));
+    persistActiveCubeLayerState(layer, { render: false });
+    const record = layer.record;
+    if (record && !layer.isSceneGraphDuplicate) {
+      if (orbital === null) {
+        if (hadCache) record._sceneGraphLayerState = structuredClone(persisted);
+        else delete record._sceneGraphLayerState;
+      } else {
+        const cache = record._moldenSceneGraphLayerStateByMo;
+        if (persisted === undefined) delete cache[orbital];
+        else cache[orbital] = structuredClone(persisted);
+        if (!hadCache && !Object.keys(cache).length) delete record._moldenSceneGraphLayerStateByMo;
+      }
+    }
+    if (!deferRefresh) {
+      rebuildScene({ preserveView: true, skipAutoIso: true, syncGraph: false });
+      syncAppearanceControlsToActiveLayer();
+      updateRenderedLayerOpacity([layer]);
+      markSessionChanged();
+    }
+    return true;
+  }
+
+  function captureLookUndo(includeIsovalue = false) {
     const values = exportPresetEnvelope({ persistScope: APPEARANCE_AUTOSAVE_PERSIST_SCOPE }).settings;
-    return { settings: { ...lookModule.settings(values), ...Object.fromEntries(Object.keys(lookModule.cameraFields).map(key => [key, values[key]])) },
+    const settings = { ...lookModule.settings(values), ...Object.fromEntries(Object.keys(lookModule.cameraFields).map(key => [key, values[key]])) };
+    if (includeIsovalue) settings['surface.iso'] = values['surface.iso'];
+    return { settings,
       references: lookReferences.exportState(),
       molecules: sceneGraphController.getScenes().map(scene => sceneGraphController.getLayerById(scene.moleculeLayerId)).filter(Boolean)
-        .map(layer => ({ layer, display: { ...layer.moleculeDisplay } })),
-      layers: getAllLookLayers().map(layer => ({ layer, settings: getLookSurfaceSettings(layer), styleOverrides: { ...getSurfaceStyleOverrides(layer) }, independentMaterial: !!layer.independentMaterial, material: appearanceModel.clone(getSurfaceMaterialDescriptor(layer)) })) };
+        .map(layer => ({ layer, display: structuredClone(layer.moleculeDisplay) })),
+      layers: getAllLookLayers().map(layer => {
+        const settings = getLookSurfaceSettings(layer);
+        return { ...captureCubeLayerState(layer), deferRefresh: true, fields: {
+          ...Object.fromEntries(Object.entries(lookLayerFields).map(([key, field]) => [field, settings[key]])),
+          ...(includeIsovalue ? { iso: layer.iso, isoPending: layer.isoPending } : {}),
+          independentMaterial: !!layer.independentMaterial, styleOverrides: { ...getSurfaceStyleOverrides(layer) },
+          material: appearanceModel.clone(getSurfaceMaterialDescriptor(layer)),
+        } };
+      }) };
   }
+
   function restoreLookUndo(saved) {
     applyLookSettings(saved.settings, []);
     for (const entry of saved.molecules || []) if (sceneGraphController.getLayerById(entry.layer.id) === entry.layer) {
-      entry.layer.moleculeDisplay = { ...entry.display };
+      if (entry.display === undefined) delete entry.layer.moleculeDisplay;
+      else entry.layer.moleculeDisplay = structuredClone(entry.display);
     }
-    for (const entry of saved.layers) if (sceneGraphController.getLayerById(entry.layer.id) === entry.layer) {
-      for (const [key, field] of Object.entries(lookLayerFields)) entry.layer[field] = entry.settings[key];
-      entry.layer.independentMaterial = entry.independentMaterial;
-      entry.layer.styleOverrides = { ...entry.styleOverrides };
-      entry.layer.material = appearanceModel.clone(entry.material);
-      persistActiveCubeLayerState(entry.layer, { render: false });
-    }
+    for (const entry of saved.layers || []) restoreCubeLayerState(entry);
     lookReferences.restore(saved.references);
+    if (Object.hasOwn(saved.settings, 'surface.iso')) rebuildScene({ preserveView: true, syncGraph: false, skipAutoIso: true });
     finishLookChange();
   }
 
@@ -31973,6 +32055,7 @@
   // Clear all loaded files and return to startup state.
   clearBtn.onclick = () => handleClearAllLoadedFilesClick();
   wireHistoryControls();
+  window.VibeMolHistory = Object.freeze({ undo: undoLastEditAction, redo: redoLastEditAction, state: getHistoryState });
 
   // (subsample controls removed)
 
@@ -32016,19 +32099,21 @@
     if (options.render !== false) renderSceneOutliner();
   }
 
-  isoInput.oninput = () => {
-    const layer = getSurfaceAppearanceLayer();
-    if (layer) {
-      const nextIso = Math.max(0, Number(isoInput.value) || DEFAULT_ISO_VALUE);
-      applyToSurfaceAppearanceTargets((target) => {
-        target.iso = nextIso;
-        target.isoPending = false;
-      });
-      return;
-    }
-    surfaceIsoDefault = Math.max(0, Number(isoInput.value) || DEFAULT_ISO_VALUE);
-    rebuildScene({ preserveView: true });
-    scheduleAppearancePresetAutosave();
+  isoInput.oninput = event => {
+    const nextIso = Math.max(0, Number(isoInput.value) || DEFAULT_ISO_VALUE);
+    const targets = getSurfaceAppearanceTargets();
+    runAppearanceEdit('isovalue:' + targets.map(layer => layer.id).join(','), event?.type, () => {
+      if (targets.length) {
+        applyToSurfaceAppearanceTargets(layer => {
+          layer.iso = nextIso;
+          layer.isoPending = false;
+        }, { targets });
+      } else {
+        surfaceIsoDefault = nextIso;
+        rebuildScene({ preserveView: true });
+        scheduleAppearancePresetAutosave();
+      }
+    }, { label: 'Isovalue', capture: () => captureLookUndo(true) });
   };
   isoInput.onchange = isoInput.oninput;
   if (autoIsoBtn) {
@@ -34191,7 +34276,19 @@
         editApiFault('invalid-params', 'opacity', input.opacity, [0, 1], 'Invalid opacity: expected a number in [0, 1].');
       }
       step3bRequireIdle();
+      const existing = moldenProductLayers(target);
+      const before = indices.map(index => captureCubeLayerState(existing.find(layer => layer.moldenMoIndex === index)));
       const layers = applyMoldenProductAppearance(target, indices, input);
+      const after = layers.map(captureCubeLayerState);
+      const comparable = states => states.map(saved => saved && [saved.layer.id, saved.fields, saved.persisted]);
+      if (JSON.stringify(comparable(before)) !== JSON.stringify(comparable(after))) {
+        const apply = states => {
+          for (const saved of states) if (saved) restoreCubeLayerState(saved);
+          scheduleAppearancePresetAutosave();
+          return true;
+        };
+        recordHistoryEntry({ label: 'Orbitals', undo: () => apply(before), redo: () => apply(after) });
+      }
       return { value: { orbitals: layers.map(layer => ({ index: layer.moldenMoIndex + 1, iso: layer.iso, opacity: layer.opacity })) } };
     });
   }
@@ -34419,7 +34516,8 @@
         const changed = setProductVectorVisibility({ names: [requested.name] }, visible, record);
         if (!changed.ok) return changed;
       } else if (visible) {
-        const created = requested.values ? setProductAtomVectors(requested, record) : setProductFreeArrow(requested, record);
+        const created = editState.withoutHistory(() => requested.values
+          ? setProductAtomVectors(requested, record) : setProductFreeArrow(requested, record));
         if (!created.ok) return created;
       }
       return { value: readProductResults(record.vol) };

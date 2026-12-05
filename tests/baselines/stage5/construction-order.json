@@ -448,14 +448,19 @@
         "assets/app/js/edit-state.js",
         "assets/app/js/measurements.js",
         "assets/app/js/measurements-panel.js",
-        "assets/app/js/looks-ui.js"
+        "assets/app/js/looks-ui.js",
+        "assets/app/js/commands.js",
+        "assets/app/js/command-registry.js"
       ],
       "recheck": [
         "getHistoryState",
         "recordHistoryEntry",
         "syncMeasurementHistoryState",
         "syncHistoryControls",
-        "wireHistoryControls"
+        "wireHistoryControls",
+        "captureCubeLayerState",
+        "restoreCubeLayerState",
+        "getSceneGraphAwarePresetPublicApi"
       ],
       "expectedStatus": "passed"
     }
