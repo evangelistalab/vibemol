@@ -144,7 +144,7 @@
       "measurement-connection-fog": 4
     },
     "tests/e2e/workbench_release.py": {
-      "water-tutorial": 2
+      "water-tutorial": 3
     }
   }
 }

@@ -2,6 +2,7 @@
 """Walk the water tutorial through native desktop and mobile controls."""
 import json
 import math
+import time
 
 import premerge as p
 from checkpoint_contract import require_phase_counts
@@ -32,6 +33,25 @@ def check_target(page, selector):
       };
     }''', arg=selector).json_value()
     assert actual == expected, {'selector': selector, 'actual': actual, 'expected': expected}
+    frames = page.evaluate('''async selector => {
+      const target = document.querySelector(selector);
+      const card = document.querySelector('.vm-tutorial-card');
+      const frames = [];
+      for (let index = 0; index < 3; index += 1) {
+        const timestamp = await new Promise(requestAnimationFrame);
+        const { x, y, width, height } = card.getBoundingClientRect();
+        const center = target.getBoundingClientRect();
+        const hit = document.elementFromPoint(center.x + center.width / 2, center.y + center.height / 2);
+        frames.push({ timestamp, card: [x, y, width, height], centerHitsTarget: target.contains(hit),
+          hit: hit && { tag: hit.tagName, id: hit.id, classes: hit.getAttribute('class') } });
+      }
+      return frames;
+    }''', selector)
+    comparands = {'selector': selector, 'viewport': page.viewport_size, 'frames': frames,
+                  'stableCard': all(frame['card'] == frames[0]['card'] for frame in frames),
+                  'targetIsClickable': all(frame['centerHitsTarget'] for frame in frames)}
+    print('[tutorial-target] ' + json.dumps(comparands), flush=True)
+    assert comparands['stableCard'] and comparands['targetIsClickable'], comparands
 
 
 def panel_control(page, id_, selector):
@@ -135,7 +155,7 @@ def practice_orientation(page, guide, mobile):
     return {'centerOfMass': center, 'inertiaCrossTerms': cross_terms, 'cameraDirection': direction}
 
 
-def lesson(page, url, mobile):
+def lesson(page, url, mobile, artifact):
     page.goto(url)
     page.wait_for_function('() => window.VibeMolWorkbench && VibeMolRecovery.getState().ready')
     if mobile:
@@ -254,7 +274,7 @@ def lesson(page, url, mobile):
     actual = [(row['type'], row['indices'], row['text']) for row in measurement]
     expected = [('distance', [0, 1], '0.960 Å')]
     assert actual == expected, {'actual': actual, 'expected': expected, 'mobile': mobile}
-    page.screenshot(path=str(p.ARTIFACTS / ('tutorial-mobile.png' if mobile else 'tutorial-desktop.png')))
+    page.screenshot(path=str(p.ARTIFACTS / (artifact + '.png')))
     guide.get_by_role('button', name='Finish', exact=True).click()
     expect(guide).to_have_count(0)
     assert page.evaluate('VibeMolTesting.getMeasurementSnapshot().rows') == measurement
@@ -273,23 +293,30 @@ def lesson(page, url, mobile):
 
 def run(browser, url):
     receipts = []
-    for mobile in (False, True):
-        viewport = {'width': 390, 'height': 844} if mobile else {'width': 1512, 'height': 950}
+    cases = [
+        ({'width': 1512, 'height': 950}, False, 'tutorial-desktop'),
+        ({'width': 390, 'height': 844}, True, 'tutorial-mobile'),
+        ({'width': 390, 'height': 667}, True, 'tutorial-mobile-667'),
+    ]
+    for viewport, mobile, artifact in cases:
+        started = time.monotonic()
         context = browser.new_context(viewport=viewport, has_touch=mobile, is_mobile=mobile,
                                       reduced_motion='reduce' if mobile else 'no-preference')
         page = context.new_page()
         errors = []
         page.on('pageerror', lambda error: errors.append(str(error)))
         try:
-            receipt = lesson(page, url, mobile)
+            receipt = {'viewport': viewport, **lesson(page, url, mobile, artifact)}
             assert not errors, errors
             receipts.append(receipt)
             print('[water-tutorial] ' + json.dumps(receipt), flush=True)
         except Exception:
-            p.write_failure_artifacts(page, p.ARTIFACTS, 'tutorial-mobile' if mobile else 'tutorial-desktop', errors, [])
+            p.write_failure_artifacts(page, p.ARTIFACTS, artifact, errors, [])
             raise
         finally:
             context.close()
+            print('[water-tutorial-timing] ' + json.dumps(
+                {'viewport': viewport, 'wallTimeSeconds': round(time.monotonic() - started, 3)}), flush=True)
     require_phase_counts({'water-tutorial': len(receipts)}, 'tests/e2e/workbench_release.py', 'water-tutorial')
 
 

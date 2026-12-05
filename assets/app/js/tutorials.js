@@ -186,13 +186,15 @@
     return right > left && bottom > top ? { left, top, right, bottom } : null;
   }
 
-  const hitCenter = rect => document.elementFromPoint((rect.left + rect.right) / 2, (rect.top + rect.bottom) / 2);
+  // Hit tests look through the guide itself, so a target never depends on where the card sits.
+  const hitBelowGuide = (x, y) => document.elementsFromPoint(x, y).find(node => !node.closest('.vm-tutorial')) || null;
+  const hitCenter = rect => hitBelowGuide((rect.left + rect.right) / 2, (rect.top + rect.bottom) / 2);
 
   function targetElement(element, region = element) {
     const rect = visibleBounds(element);
     if (!rect) return null;
     const hit = hitCenter(rect);
-    if (!element.contains(hit) && !hit?.closest('.vm-tutorial-card')) return null;
+    if (!element.contains(hit)) return null;
     return { element, rect, region: visibleBounds(region) || rect };
   }
 
@@ -285,8 +287,8 @@
     const region = visibleBounds(surface);
     for (const index of lesson.nextAtoms(scene.firstPick)) {
       const point = app.projectAtom(index);
-      const hit = point && document.elementFromPoint(point.x, point.y);
-      if (hit === surface || hit?.closest('.vm-tutorial-card')) {
+      const hit = point && hitBelowGuide(point.x, point.y);
+      if (hit === surface) {
         const { x, y } = point;
         return { region, atom: true, rect: { left: x - 19, top: y - 19, right: x + 19, bottom: y + 19 } };
       }

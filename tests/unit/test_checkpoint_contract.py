@@ -58,7 +58,7 @@ class CheckpointContractTests(unittest.TestCase):
             'tests/e2e/calculations.py': {'forte2-case':68, 'calculations-default':1},
             'tests/e2e/ux_review.py': {'avas-hitbox-method':5},
             'tests/e2e/measurements.py': {'measurement-connection-width':20, 'measurement-connection-fog':4},
-            'tests/e2e/workbench_release.py': {'water-tutorial':2},
+            'tests/e2e/workbench_release.py': {'water-tutorial':3},
         })
 
     def test_current_manifest_declares_new_api_and_existing_exporter_coverage(self):

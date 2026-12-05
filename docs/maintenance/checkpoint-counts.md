@@ -49,7 +49,7 @@ The manifest requires these raw JSON record cardinalities:
 | `tests/e2e/ux_review.py` | `avas-hitbox-method` | 5 |
 | `tests/e2e/measurements.py` | `measurement-connection-width` | 20 |
 | `tests/e2e/measurements.py` | `measurement-connection-fog` | 4 |
-| `tests/e2e/workbench_release.py` | `water-tutorial` | 2 |
+| `tests/e2e/workbench_release.py` | `water-tutorial` | 3 |
 <!-- END GENERATED CHECKPOINT COUNTS -->
 
 The API matrix asserts its actual counters before writing a successful summary.
