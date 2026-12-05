@@ -671,7 +671,7 @@ test('invalid results are refused before replacing the working scene', async () 
   const initial = [{name:'existing.cube',vol:{ data: [1] }}];
   const { controller, getVolumes } = createController({ detectInputFileKind: VibeMolIOUtils.detectInputFileKind, volumes: initial });
   const doc = JSON.parse(readFileSync(resultsFixture, 'utf8'));
-  doc.version = 2;
+  doc.version = 3;
   const reply = await controller.handleFiles([new File([JSON.stringify(doc)], 'hydrogen.data')], { clearFirst: true });
   assert.equal(reply.ok, false);
   assert.match(reply.error, /Only results format version 1 is supported/);

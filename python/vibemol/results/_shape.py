@@ -807,3 +807,123 @@ def validate_shape(document, report):
         "checks": lambda item, path: _certificate(s, item, path, count, nbf),
     })
     return s
+
+
+def validate_legacy_shape(document, report):
+    """Use the shipped v1 shapes, with the browser's transition and title rules."""
+    from copy import deepcopy
+    from . import _v1
+
+    shape = Shape(report)
+    # v1 helpers are fail-fast. Run the independently owned blocks even when
+    # another block has an error, and report the failures at their old paths.
+    def visit(operation, *arguments):
+        warnings = []
+        try:
+            return operation(*arguments, warnings)
+        except _v1.ResultsError as error:
+            path = _legacy_path(error.path)
+            report.emit(error.code, path, error.message)
+            return None
+        finally:
+            for item in warnings:
+                report.emit(item["code"], _legacy_path(item["path"]), "Unrecognized field.", severity="warning")
+
+    root = ("schema", "version", "title", "source", "units", "structure")
+    blocks = ("basis", "orbitals", "states", "transitions", "vibrations")
+    shape.record(document, (), root, blocks)
+    if "schema" in document and document["schema"] != "vibemol.results":
+        shape.error(("schema",), "invalid-schema", "Expected vibemol.results.")
+    if "title" in document and shape.string(document["title"], ("title",)):
+        # ECMAScript WhiteSpace and LineTerminator characters.
+        javascript_space = "\u0009\u000a\u000b\u000c\u000d\u0020\u00a0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000\ufeff"
+        if not document["title"].strip(javascript_space):
+            shape.error(("title",), "invalid-value", "Title must not be blank.")
+    source_keys = ("program", "programVersion", "method", "producer", "created")
+    if "source" in document:
+        source = shape.record(document["source"], ("source",), source_keys)
+        if source is not None:
+            shape.fields(source, ("source",), {key: shape.string for key in source_keys})
+    if "units" in document:
+        visit(_v1._exact_fields, document["units"], "$.units", _UNITS, "invalid-units")
+    count = visit(_v1._validate_structure, document["structure"]) if "structure" in document else None
+    report.fatal = count is None or any(item.severity == "error" and item.path[:1] in {(key,) for key in root} for item in report.diagnostics)
+    if report.fatal:
+        return shape, document
+    nbf = visit(_v1._validate_basis, document["basis"], count) if "basis" in document else None
+    if "orbitals" in document and (nbf is not None or "basis" not in document):
+        visit(_v1._validate_orbitals, document["orbitals"], nbf)
+    indices = visit(_v1._validate_states, document["states"], count) if "states" in document else None
+    if "transitions" in document:
+        _legacy_transitions(shape, document["transitions"], indices)
+    if "vibrations" in document:
+        # Mode norms are v2 invariant receipts and retain their v1 severity.
+        vibrations = document["vibrations"]
+        fields = shape.record(
+            vibrations, ("vibrations",), ("method", "frequencies", "modes"),
+            ("state", "reducedMasses", "irIntensities"),
+        )
+        if fields is not None:
+            frequencies = fields.get("frequencies")
+            size = len(frequencies) if isinstance(frequencies, list) else None
+            shape.fields(fields, ("vibrations",), {
+                "method": shape.string,
+                "state": lambda index, at: _legacy_reference(shape, index, at, indices, optional=indices is None and "states" not in document),
+                "frequencies": lambda values, at: shape.array(values, at, shape.number, nonempty=True),
+                "modes": lambda values, at: shape.array(
+                    values, at, lambda mode, key: shape.coordinates(mode, key, count), length=size,
+                ),
+                "reducedMasses": lambda values, at: shape.array(values, at, shape.number, length=size),
+                "irIntensities": lambda values, at: shape.array(values, at, shape.number, length=size),
+            })
+    normalized = deepcopy(document)
+    orbitals = normalized.get("orbitals")
+    if isinstance(orbitals, dict) and isinstance(orbitals.get("sets"), list):
+        sets = [item for item in orbitals["sets"] if isinstance(item, dict)]
+        spins = {item["spin"] for item in sets if item.get("spin") in _v1._SPINS}
+        for item in sets:
+            spin = item.get("spin")
+            if spin in _v1._SPINS:
+                item.update(id=spin, kind="other", group="v1")
+                if {"alpha", "beta"} <= spins and spin in ("alpha", "beta"):
+                    item["partner"] = "beta" if spin == "alpha" else "alpha"
+    return shape, normalized
+
+
+def _legacy_path(path):
+    import re
+    return tuple(int(index) if index else field for field, index in re.findall(r"\.([^.[\]]+)|\[(\d+)\]", path))
+
+
+def _legacy_reference(shape, index, path, indices, *, optional=False):
+    if not shape.integer(index, path, low=0, high=2**53 - 1):
+        return False
+    return optional or (indices is not None and index in indices) or shape.error(
+        path, "invalid-reference", "State index is not defined.",
+    )
+
+
+def _legacy_transitions(shape, value, indices):
+    pairs = set()
+    required = ("from", "to", "dipole", "oscillatorStrength")
+
+    def transition(item, path):
+        record = shape.record(item, path, required)
+        if record is None or any(key not in record for key in required):
+            return
+        has_from = _legacy_reference(shape, record["from"], path + ("from",), indices)
+        has_to = _legacy_reference(shape, record["to"], path + ("to",), indices)
+        if not (has_from and has_to):
+            return
+        if record["from"] == record["to"]:
+            shape.report.emit("ignored-self-transition", path, "Ignored a transition to the same state.", severity="warning")
+            return
+        pair = record["from"], record["to"]
+        if pair in pairs:
+            shape.error(path, "duplicate", "Value already appears in this section.")
+            return
+        pairs.add(pair)
+        shape.vector(record["dipole"], path + ("dipole",))
+        shape.number(record["oscillatorStrength"], path + ("oscillatorStrength",))
+
+    shape.array(value, ("transitions",), transition)
