@@ -28,9 +28,9 @@ test('deletion, clearing and settings are undoable; atom identities survive reor
   const push = history.pushHistoryCommand;
   model.add(r,['a','b'],push); const id=model.rows(r)[0].id;
   model.remove(r,id,push); assert.equal(model.rows(r).length,0);
-  assert.equal(history.undo(),'Delete measurement'); assert.equal(model.rows(r).length,1);
-  model.clear(r,push); assert.equal(history.undo(),'Clear measurements');
-  assert.equal(history.redo(),'Clear measurements'); assert.equal(model.rows(r).length,0);
+  assert.equal(history.undo({ returnLabel: true }),'Delete measurement'); assert.equal(model.rows(r).length,1);
+  model.clear(r,push); assert.equal(history.undo({ returnLabel: true }),'Clear measurements');
+  assert.equal(history.redo({ returnLabel: true }),'Clear measurements'); assert.equal(model.rows(r).length,0);
   history.undo(); r.vol.atoms.reverse(); assert.equal(model.rows(r)[0].atoms,'4–3');
   r.vol.atoms.pop(); assert.equal(model.rows(r)[0].value,null);
   assert.match(model.rows(r)[0].reason,/removed/);
@@ -71,9 +71,9 @@ test('record-scoped measurements and scene-wide changes share a chronological hi
   changeStyle('ink');
   changeStyle('opal');
   assert.equal(history.historyState().undo, 2);
-  assert.equal(history.undo(), 'Look');
+  assert.equal(history.undo({ returnLabel: true }), 'Look');
   assert.equal(style, 'classic');
-  assert.equal(history.undo(), 'Distance');
+  assert.equal(history.undo({ returnLabel: true }), 'Distance');
   assert.equal(active, 0);
   assert.equal(model.rows(records[0]).length, 0);
   history.redo();
@@ -82,7 +82,7 @@ test('record-scoped measurements and scene-wide changes share a chronological hi
   assert.equal(model.rows(records[0]).length, 1);
   records.shift();
   assert.equal(history.historyState().undo, 1);
-  assert.equal(history.undo(), 'Look');
+  assert.equal(history.undo({ returnLabel: true }), 'Look');
   changeStyle('classic');
   assert.equal(history.historyState().redo, 0);
   history.clearEditHistory();

@@ -17,7 +17,8 @@ class LooksSplitTests(unittest.TestCase):
             return subprocess.check_output(['git', 'show', ORIGINAL + ':' + path], cwd=ROOT, text=True)
 
         shared = 'tests/e2e/looks.py'
-        original = ast.parse(old(shared))
+        original_source = old(shared)
+        original = ast.parse(original_source)
         original_main = next(node for node in original.body if isinstance(node, ast.FunctionDef) and node.name == 'main')
         original_cases = next(node.iter for node in ast.walk(original_main)
                               if isinstance(node, ast.For) and isinstance(node.iter, ast.List))
@@ -42,4 +43,8 @@ class LooksSplitTests(unittest.TestCase):
             return {node.name: ast.dump(node) for node in module.body
                     if isinstance(node, ast.FunctionDef) and node.name not in ('main', 'run_cases')}
 
-        self.assertEqual(cases_in(ast.parse((ROOT / shared).read_text())), cases_in(original))
+        # All 15 native Looks Undo actions moved to the shared toolbar in 0.10.24.
+        old_click = "page.locator('#lookUndo').click()"
+        self.assertEqual(original_source.count(old_click), 15)
+        expected = ast.parse(original_source.replace(old_click, "page.locator('#undoBtn').click()"))
+        self.assertEqual(cases_in(ast.parse((ROOT / shared).read_text())), cases_in(expected))

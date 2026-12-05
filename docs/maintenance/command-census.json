@@ -5,6 +5,7 @@
       "id": "app.info",
       "title": "Get the app and command registry versions",
       "mutates": false,
+      "undo": "none",
       "target": "VibeMolAssets.version",
       "targets": [
         {
@@ -31,6 +32,7 @@
       "id": "calculations.configure",
       "title": "Configure the Calculations options",
       "mutates": true,
+      "undo": "none",
       "target": "VibeMolCalculations.configure",
       "targets": [
         {
@@ -53,6 +55,7 @@
       "id": "calculations.ready",
       "title": "Load the Calculations reference bases",
       "mutates": false,
+      "undo": "none",
       "target": "VibeMolCalculations.ready",
       "targets": [
         {
@@ -68,6 +71,7 @@
       "id": "calculations.selectShell",
       "title": "Toggle assignment of a whole shell on an atom",
       "mutates": true,
+      "undo": "none",
       "target": "VibeMolCalculations.selectShell",
       "targets": [
         {
@@ -90,6 +94,7 @@
       "id": "calculations.state",
       "title": "Get the Calculations state",
       "mutates": false,
+      "undo": "none",
       "target": "VibeMolCalculations.state",
       "targets": [
         {
@@ -105,6 +110,7 @@
       "id": "edit.clearSelection",
       "title": "Clear the current atom selection",
       "mutates": true,
+      "undo": "none",
       "target": "VibeMolEdit.clearSelection",
       "targets": [
         {
@@ -122,6 +128,7 @@
       "id": "edit.context",
       "title": "Get the current Edit context",
       "mutates": false,
+      "undo": "none",
       "target": "VibeMolEdit.context",
       "targets": [
         {
@@ -137,6 +144,7 @@
       "id": "edit.enter",
       "title": "Enter Edit mode",
       "mutates": true,
+      "undo": "none",
       "target": "VibeMolEdit.enter",
       "targets": [
         {
@@ -157,6 +165,7 @@
       "id": "edit.getSelection",
       "title": "Get the current atom selection",
       "mutates": false,
+      "undo": "none",
       "target": "VibeMolEdit.getSelection",
       "targets": [
         {
@@ -172,6 +181,7 @@
       "id": "edit.setSelection",
       "title": "Set the atom selection from a predicate",
       "mutates": true,
+      "undo": "none",
       "target": "VibeMolEdit.setSelection",
       "targets": [
         {
@@ -194,6 +204,7 @@
       "id": "files.load",
       "title": "Load embedded files (may prompt for XYZ units)",
       "mutates": true,
+      "undo": "reset",
       "target": "VibeMolEmbed.loadFiles",
       "targets": [
         {
@@ -215,6 +226,7 @@
       "id": "forte2.export",
       "title": "Export forte2 input selections",
       "mutates": false,
+      "undo": "none",
       "target": "VibeMolForte2.export",
       "targets": [
         {
@@ -229,9 +241,64 @@
       ]
     },
     {
+      "id": "history.redo",
+      "title": "Redo the most recently undone action",
+      "mutates": true,
+      "undo": "navigate",
+      "target": "VibeMolHistory.redo",
+      "targets": [
+        {
+          "name": "VibeMolHistory.redo",
+          "file": "assets/app/js/app.js",
+          "kind": "method"
+        }
+      ],
+      "status": "same path",
+      "counterparts": [
+        "[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#redoBtn\"]",
+        "[\"assets/app/js/app.js\",\"<callback>\",\"keydown\",\"keyboard Cmd/Ctrl+Shift+Z / Ctrl+Y\"]"
+      ]
+    },
+    {
+      "id": "history.state",
+      "title": "Read Undo and Redo availability",
+      "mutates": false,
+      "undo": "none",
+      "target": "VibeMolHistory.state",
+      "targets": [
+        {
+          "name": "VibeMolHistory.state",
+          "file": "assets/app/js/app.js",
+          "kind": "method"
+        }
+      ],
+      "status": "API-only",
+      "counterparts": []
+    },
+    {
+      "id": "history.undo",
+      "title": "Undo the most recent action",
+      "mutates": true,
+      "undo": "navigate",
+      "target": "VibeMolHistory.undo",
+      "targets": [
+        {
+          "name": "VibeMolHistory.undo",
+          "file": "assets/app/js/app.js",
+          "kind": "method"
+        }
+      ],
+      "status": "same path",
+      "counterparts": [
+        "[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#undoBtn\"]",
+        "[\"assets/app/js/app.js\",\"<callback>\",\"keydown\",\"keyboard Cmd/Ctrl+Z\"]"
+      ]
+    },
+    {
       "id": "orbitals.configure",
       "title": "Set Molden orbital appearance",
       "mutates": true,
+      "undo": "step",
       "target": "VibeMolOrbitals.configure",
       "targets": [
         {
@@ -252,6 +319,7 @@
       "id": "orbitals.hide",
       "title": "Hide selected or all Molden orbitals",
       "mutates": true,
+      "undo": "none",
       "target": "VibeMolOrbitals.hide",
       "targets": [
         {
@@ -269,6 +337,7 @@
       "id": "orbitals.list",
       "title": "List orbitals for the active Molden source",
       "mutates": false,
+      "undo": "none",
       "target": "VibeMolOrbitals.list",
       "targets": [
         {
@@ -284,6 +353,7 @@
       "id": "orbitals.show",
       "title": "Present selected Molden orbitals",
       "mutates": true,
+      "undo": "none",
       "target": "VibeMolOrbitals.show",
       "targets": [
         {
@@ -302,6 +372,7 @@
       "id": "preset.export",
       "title": "Export the current preset",
       "mutates": false,
+      "undo": "none",
       "target": "VibeMolPreset.export",
       "targets": [
         {
@@ -317,6 +388,7 @@
       "id": "preset.import",
       "title": "Import a preset",
       "mutates": true,
+      "undo": "step",
       "target": "VibeMolPreset.import",
       "targets": [
         {
@@ -334,6 +406,7 @@
       "id": "results.describe",
       "title": "Describe the active VibeMol results file",
       "mutates": false,
+      "undo": "none",
       "target": "VibeMolResults.describe",
       "targets": [
         {
@@ -349,6 +422,7 @@
       "id": "results.hide",
       "title": "Hide a force, dipole or transition dipole from the active results",
       "mutates": true,
+      "undo": "none",
       "target": "VibeMolResults.hide",
       "targets": [
         {
@@ -366,6 +440,7 @@
       "id": "results.show",
       "title": "Show a force, dipole or transition dipole from the active results",
       "mutates": true,
+      "undo": "none",
       "target": "VibeMolResults.show",
       "targets": [
         {
@@ -383,6 +458,7 @@
       "id": "session.export",
       "title": "Export the workspace session as text",
       "mutates": false,
+      "undo": "none",
       "target": "VibeMolSession.exportText",
       "targets": [
         {
@@ -400,6 +476,7 @@
       "id": "session.import",
       "title": "Open a workspace session from text",
       "mutates": true,
+      "undo": "reset",
       "target": "VibeMolSession.importText",
       "targets": [
         {
@@ -418,6 +495,7 @@
       "id": "structure.export",
       "title": "Export the active structure as text",
       "mutates": false,
+      "undo": "none",
       "target": "VibeMolStructure.exportActiveText",
       "targets": [
         {
@@ -435,6 +513,7 @@
       "id": "vectors.clear",
       "title": "Clear all atom vector sets and free arrows",
       "mutates": true,
+      "undo": "step",
       "target": "VibeMolVectors.clear",
       "targets": [
         {
@@ -450,6 +529,7 @@
       "id": "vectors.hide",
       "title": "Hide selected or all vector sets and free arrows",
       "mutates": true,
+      "undo": "none",
       "target": "vmVectorDisplay.request",
       "targets": [
         {
@@ -468,6 +548,7 @@
       "id": "vectors.list",
       "title": "List atom vector sets and free arrows",
       "mutates": false,
+      "undo": "none",
       "target": "VibeMolVectors.list",
       "targets": [
         {
@@ -483,6 +564,7 @@
       "id": "vectors.remove",
       "title": "Remove a named vector set or free arrow",
       "mutates": true,
+      "undo": "step",
       "target": "VibeMolVectors.remove",
       "targets": [
         {
@@ -500,6 +582,7 @@
       "id": "vectors.setArrow",
       "title": "Set a free arrow on the active structure",
       "mutates": true,
+      "undo": "step",
       "target": "VibeMolVectors.setArrow",
       "targets": [
         {
@@ -515,6 +598,7 @@
       "id": "vectors.setAtoms",
       "title": "Set one vector per atom in structure order",
       "mutates": true,
+      "undo": "step",
       "target": "VibeMolVectors.setAtoms",
       "targets": [
         {
@@ -530,6 +614,7 @@
       "id": "vectors.show",
       "title": "Show selected or all vector sets and free arrows",
       "mutates": true,
+      "undo": "none",
       "target": "vmVectorDisplay.request",
       "targets": [
         {
@@ -548,6 +633,7 @@
       "id": "vibrations.list",
       "title": "List the active vibrational modes and playback settings",
       "mutates": false,
+      "undo": "none",
       "target": "VibeMolResults.listVibrations",
       "targets": [
         {
@@ -563,6 +649,7 @@
       "id": "vibrations.set",
       "title": "Set the active vibrational mode and playback settings",
       "mutates": true,
+      "undo": "none",
       "target": "VibeMolResults.setVibration",
       "targets": [
         {
@@ -584,6 +671,7 @@
       "id": "view.set",
       "title": "Set the viewport projection, framing or axis",
       "mutates": true,
+      "undo": "none",
       "target": "VibeMolOrbitals.setView",
       "targets": [
         {
@@ -603,6 +691,7 @@
       "id": "view.setMode",
       "title": "Switch the viewport interaction mode",
       "mutates": true,
+      "undo": "none",
       "target": "VibeMolOrbitals.setMode",
       "targets": [
         {
@@ -631,6 +720,7 @@
       "id": "view.snapshot",
       "title": "Capture the current view as a PNG",
       "mutates": false,
+      "undo": "none",
       "target": "VibeMolOrbitals.snapshot",
       "targets": [
         {
@@ -876,24 +966,19 @@
       "P2": 0,
       "P3": 8
     },
-    "history": {
-      "P1": 2,
-      "P2": 0,
-      "P3": 0
-    },
     "interface": {
       "P1": 0,
       "P2": 0,
       "P3": 137
     },
     "looks": {
-      "P1": 82,
+      "P1": 81,
       "P2": 0,
       "P3": 10
     },
     "measurements": {
       "P1": 0,
-      "P2": 12,
+      "P2": 11,
       "P3": 1
     },
     "orbitals": {
@@ -1135,6 +1220,7 @@
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#openSessionBtn\"]","family":"session","priority":"P3","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#pointCameraComBtn\"]","family":"edit","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#recoverSessionBtn\"]","family":"session","priority":null,"matchedCommands":["session.import"]},
+    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#redoBtn\"]","family":"edit","priority":null,"matchedCommands":["history.redo"]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#retryAutosaveBtn\"]","family":"export","priority":"P1","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#saveBtn\"]","family":"export","priority":null,"matchedCommands":["view.snapshot"]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#saveSessionBtn\"]","family":"session","priority":null,"matchedCommands":["session.export"]},
@@ -1152,6 +1238,7 @@
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#trajectoryPanelClose\"]","family":"edit","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#trajectoryPlayBtn\"]","family":"edit","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#trajectoryResetBtn\"]","family":"edit","priority":"P2","matchedCommands":[]},
+    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#undoBtn\"]","family":"edit","priority":null,"matchedCommands":["history.undo"]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#vibrationModeTableBody\"]","family":"vibrations","priority":null,"matchedCommands":["vibrations.set"]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#vibrationPanelBtn\"]","family":"vibrations","priority":"P3","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#vibrationPanelClose\"]","family":"vibrations","priority":"P3","matchedCommands":[]},
@@ -1223,8 +1310,8 @@
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"keydown\",\"keyboard 'global' ArrowDown\"]","family":"edit","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"keydown\",\"keyboard 'global' ArrowUp\"]","family":"edit","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"keydown\",\"keyboard 'global' v\"]","family":"edit","priority":null,"matchedCommands":["view.setMode"]},
-    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"keydown\",\"keyboard Cmd/Ctrl+Shift+Z / Ctrl+Y\"]","family":"history","priority":"P1","matchedCommands":[]},
-    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"keydown\",\"keyboard Cmd/Ctrl+Z\"]","family":"history","priority":"P1","matchedCommands":[]},
+    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"keydown\",\"keyboard Cmd/Ctrl+Shift+Z / Ctrl+Y\"]","family":"history","priority":null,"matchedCommands":["history.redo"]},
+    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"keydown\",\"keyboard Cmd/Ctrl+Z\"]","family":"history","priority":null,"matchedCommands":["history.undo"]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"keydown\",\"keyboard MODES.CALCULATIONS e\"]","family":"edit","priority":null,"matchedCommands":["edit.enter","view.setMode"]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"keydown\",\"keyboard MODES.CALCULATIONS m\"]","family":"measurements","priority":null,"matchedCommands":["view.setMode"]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"keydown\",\"keyboard MODES.DISPLAY  \"]","family":"edit","priority":"P2","matchedCommands":[]},
@@ -1428,7 +1515,6 @@
     {"key":"[\"assets/app/js/looks-ui.js\",\"<callback> > createController\",\"click\",\"$('lookRename')\"]","family":"looks","priority":"P1","matchedCommands":[]},
     {"key":"[\"assets/app/js/looks-ui.js\",\"<callback> > createController\",\"click\",\"$('lookRevert')\"]","family":"looks","priority":"P1","matchedCommands":[]},
     {"key":"[\"assets/app/js/looks-ui.js\",\"<callback> > createController\",\"click\",\"$('lookSave')\"]","family":"looks","priority":"P1","matchedCommands":[]},
-    {"key":"[\"assets/app/js/looks-ui.js\",\"<callback> > createController\",\"click\",\"$('lookUndo')\"]","family":"looks","priority":"P1","matchedCommands":[]},
     {"key":"[\"assets/app/js/looks-ui.js\",\"<callback> > createController\",\"click\",\"$('lookUpdate')\"]","family":"looks","priority":"P1","matchedCommands":[]},
     {"key":"[\"assets/app/js/looks-ui.js\",\"<callback> > createController\",\"keydown\",\"$('lookNameInput')\"]","family":"looks","priority":"P1","matchedCommands":[]},
     {"key":"[\"assets/app/js/looks-ui.js\",\"<callback> > createController\",\"vm-escape-offers\",\"$('lookNameForm')\"]","family":"looks","priority":"P3","matchedCommands":[]},
@@ -1442,7 +1528,6 @@
     {"key":"[\"assets/app/js/measurements-panel.js\",\"<callback> > create\",\"click\",\"action('frame')\"]","family":"measurements","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/measurements-panel.js\",\"<callback> > create\",\"click\",\"action('new')\"]","family":"measurements","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/measurements-panel.js\",\"<callback> > create\",\"click\",\"action('units')\"]","family":"measurements","priority":"P2","matchedCommands":[]},
-    {"key":"[\"assets/app/js/measurements-panel.js\",\"<callback> > create\",\"click\",\"action(name)\"]","family":"measurements","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/periodic-table.js\",\"<callback> > createPeriodicTableController > bindControls\",\"click\",\"els.elementColorClose\"]","family":"edit","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/periodic-table.js\",\"<callback> > createPeriodicTableController > bindControls\",\"click\",\"els.elementColorOverlay\"]","family":"edit","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/periodic-table.js\",\"<callback> > createPeriodicTableController > bindControls\",\"click\",\"els.elementColorResetAll\"]","family":"looks","priority":"P1","matchedCommands":[]},
