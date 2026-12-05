@@ -114,3 +114,84 @@ A command counterpart is matched by intent. The trace checks every adapter targe
 6556 call sites are unresolved. Each site has a source location, expression and reason in the [JSON inventory](command-census.json).
 
 <!-- command-census: generated end -->
+
+## Dynamic comparison
+
+The one-off browser probe measured **36 commands** and **50 interface–command pairs** using serial fresh contexts.
+**5** commands landed in Edit history, **0** landed in Measurements history and **31** landed in neither.
+**5** pairs had differing state readbacks and **0** differed in their Undo/Redo behavior.
+
+The [raw measurements](command-census-dynamic.json) record the source commits, browser version, fixture hashes, modes, controls, every returned history label, and the readback differences and hashes.
+The comparison keeps the actual values for generated export clocks and treats named live camera readbacks with the existing relative 1e-9 and absolute 1e-12 comparator. Other fields compare exactly.
+
+### Undo findings for Step 6
+
+| Priority | Finding | Evidence |
+| --- | --- | --- |
+| P1 | The registry exposes neither Undo nor Redo. An MCP client built from the registry cannot undo. | The 36-command inventory contains no history command. |
+| P2 | Edit and Measurements have independent histories. The keyboard shortcut selects Measurements in Measure and Edit in other modes. | [Shortcut dispatcher](../../assets/app/js/app.js#L26589) |
+| P2 | Edit Undo and Redo are available through the keyboard. Their button state is recorded as `unavailable (no control)`. | The Edit hint records applied labels and the empty-stack message. The Measurements panel exposes its own Undo and Redo buttons. |
+| P2 | Append loads preserve Measurements history for the existing record. | The browser reselected the first structure after appending a second. Cmd/Ctrl-Z removed its 0.960 Å distance measurement. Redo restored that row. |
+
+### Command Undo inconsistencies
+
+The table applies one step to mutations and zero steps to display changes. File and session loads deliberately start a new Edit history under the existing load-boundary policy.
+
+| Command | Expected steps | Edit Undo / Redo | Measurements Undo / Redo |
+| --- | ---: | --- | --- |
+| `calculations.configure` | 1 | 0 / 0 | 0 / 0 |
+| `calculations.selectShell` | 1 | 0 / 0 | 0 / 0 |
+| `files.load` | 1 | 0 / 0 | 0 / 0 |
+| `orbitals.configure` | 1 | 0 / 0 | 0 / 0 |
+| `preset.import` | 1 | 0 / 0 | 0 / 0 |
+| `session.import` | 1 | 0 / 0 | 0 / 0 |
+
+### Paired state or history differences
+
+| Interface registration | Command | State fields that differ | Undo differs |
+| --- | --- | --- | --- |
+| [`click:#vibrationPlayBtn`](../../assets/app/js/app.js#L29714) | `vibrations.set` | 19 | no |
+| [`click:#vibrationModeTableBody`](../../assets/app/js/app.js#L29728) | `vibrations.set` | 19 | no |
+| [`input:#opacity`](../../assets/app/js/app.js#L32032) | `orbitals.configure` | 4 | no |
+| [`click:<span>:2`](../../assets/app/js/scene-outliner.js#L862) | `orbitals.hide` | 2 | no |
+| [`click:<span>:2`](../../assets/app/js/scene-outliner.js#L862) | `orbitals.show` | 10 | no |
+
+The playback cases retain the geometry sampled at each live playback phase. The focused opacity input and its committed change are separate interface events. The raw measurements identify each affected field.
+
+## Gap priorities by family
+
+| Family | P1 | P2 | P3 |
+| --- | ---: | ---: | ---: |
+| calculations | 0 | 16 | 1 |
+| edit | 0 | 290 | 0 |
+| export | 26 | 0 | 10 |
+| files | 18 | 0 | 8 |
+| history | 2 | 0 | 0 |
+| interface | 0 | 0 | 137 |
+| looks | 82 | 0 | 10 |
+| measurements | 0 | 12 | 1 |
+| orbitals | 8 | 0 | 8 |
+| results | 0 | 0 | 3 |
+| scene | 0 | 102 | 42 |
+| session | 2 | 0 | 1 |
+| vibrations | 2 | 0 | 3 |
+| view | 14 | 0 | 0 |
+
+### Top ten P1 proposals
+
+These proposals group the underlying user tasks across action registrations. They are recommendations for Step 6.
+
+| Rank | Proposed command | Parameters | Mutates | Expected Undo |
+| ---: | --- | --- | --- | --- |
+| 1 | `history.undo` | `history` (`edit` or `measurements`) | Yes | Move one existing entry to Redo |
+| 2 | `history.redo` | `history` (`edit` or `measurements`) | Yes | Replay one entry and move it to Undo |
+| 3 | `looks.apply` | Style, colors and optional appearance overrides | Yes | One appearance history step |
+| 4 | `view.pose` | Optional position, target, up, zoom or reset-to-fitted-view flag | Yes | None for camera state |
+| 5 | `figure.export` | Target layers, optional layout, width and transparency | No | None |
+| 6 | `files.importExample` | Example identifier and optional replace flag | Yes | Start a new Edit history |
+| 7 | `files.importPubChem` | Compound identifier and optional replace flag | Yes | Start a new Edit history |
+| 8 | `session.clear` | No parameters | Yes | Start a new workspace and history |
+| 9 | `orbitals.configureGrid` | Grid spacing and padding | Yes | None for orbital presentation settings |
+| 10 | `vibrations.reset` | No parameters | Yes | None for playback state |
+
+The static inventory carries the category, family and priority on every unmatched registration and lists every divergent pair and unresolved call site.
