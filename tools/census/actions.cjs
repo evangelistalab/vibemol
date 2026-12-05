@@ -31,6 +31,14 @@ function lexicalHandlers(graph, callback, env) {
   return graph.values(graph.ref(callback, env)).filter(value => value.p.isFunction());
 }
 
+function enclosingFunction(site) {
+  const names = [];
+  for (let fn = site.getFunctionParent(); fn; fn = fn.getFunctionParent()) {
+    names.unshift(displayName(fn));
+  }
+  return names.join(' > ') || '<module>';
+}
+
 function functionContext(graph) {
   const contexts = new WeakMap();
   const directCaller = new WeakMap();
@@ -111,6 +119,9 @@ function findActions(graph, html) {
     const action = {
       ...row,
       registration: location(path),
+      enclosingFunction: enclosingFunction(path),
+      ...(path.parentPath.isVariableDeclarator() && path.parentPath.get('id').isIdentifier()
+        ? { registrationVariable: path.parentPath.node.id.name } : {}),
       handler: callback ? callback.toString().split('\n')[0] : row.handler,
       handlers: [...new Set(roots.map(root => at(root.p)))],
       ...(callback && !roots.length ? { unresolvedHandler: location(callback) } : {}),
@@ -143,16 +154,21 @@ function findActions(graph, html) {
         const first = origin.get('arguments')[0];
         if (first?.isStringLiteral()) label = first.node.value;
       }
+      const options = origin !== p ? origin.get('arguments')[0] : null;
+      const groupVectorRow = owner && displayName(owner) === 'buildVectorRow' && options?.isObjectExpression()
+        && options.get('properties').some(prop => prop.isObjectProperty()
+          && key(prop.get('key'), prop.node.computed) === 'kind' && prop.get('value').isStringLiteral({ value: 'group' }));
       for (const type of sources) {
         for (const selector of eventTargets.length ? eventTargets : [elementDescription(graph, target, env)]) {
           const entry = add({ target: selector, ...(label ? { label } : {}), event: type,
             owner: owner ? displayName(owner) : null,
+            receiver: spelling(target),
+            ...(groupVectorRow ? { vectorGroup: true } : {}),
             source: 'listener', binding: location(p) }, origin, handler, env);
           // The vector-group factory invocation omits the optional remove
           // callback. Its conditional branch does not mount a Remove button.
           const guard = p.findParent(parent => parent.isIfStatement()
             && parent.get('test').isIdentifier({ name: 'remove' }));
-          const options = origin !== p ? origin.get('arguments')[0] : null;
           if (owner && displayName(owner) === 'buildVectorRow' && guard && options?.isObjectExpression()
               && options.get('properties').every(prop => prop.isObjectProperty() && key(prop.get('key'), prop.node.computed) !== 'remove')) {
             inactive.add(entry);
@@ -207,7 +223,7 @@ function findActions(graph, html) {
             const origin = invocation && (handler.isIdentifier() || selector.startsWith('<')) ? invocation : p;
             add({ event: prop.slice(2), target: selector,
               ...(label ? { label } : {}), source: 'handler property',
-              owner: owner ? displayName(owner) : null, binding: location(event) }, origin, handler, env);
+              owner: owner ? displayName(owner) : null, receiver: spelling(object), binding: location(event) }, origin, handler, env);
           }
           return;
         }
@@ -231,7 +247,7 @@ function findActions(graph, html) {
         action: {
           ...control, target, event: Object.keys(control.events).map(name => name.slice(2)).join(', ') || 'native or delegated',
           handler: Object.values(control.events).join('; ') || null,
-          registration: control.site, source: 'index.html control', handlers: [],
+          registration: control.site, enclosingFunction: '<markup>', source: 'index.html control', handlers: [],
         },
         roots: [],
       });

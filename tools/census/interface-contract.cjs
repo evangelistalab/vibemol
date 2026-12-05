@@ -4,24 +4,30 @@
 // reaches rebuildScene or captures a preset for history. Those incidental
 // calls do not make an unrelated action a preset export or import.
 const APP = 'assets/app/js/app.js';
-const moduleFile = name => 'assets/app/js/' + name + '.js';
-const at = (action, file, line) => [action.binding, action.registration]
-  .some(site => site?.file === file && site.line === line);
+const inModule = (action, name) => (action.binding || action.registration).file === 'assets/app/js/' + name + '.js';
 const target = (action, ...selectors) => selectors.includes(action.target);
 const counterpart = (commands, native) => ({ commands, native });
+
+// These shortcuts match the mode-setting route in the browser probe. Edit's
+// modifier-dependent Measure shortcut remains a separate interface action.
+const shortcutModes = new Map([
+  ['MODES.CALCULATIONS:e', 'edit'], ['MODES.CALCULATIONS:m', 'measure'],
+  ['MODES.DISPLAY:e', 'edit'], ['MODES.DISPLAY:m', 'measure'],
+  ["'global':v", 'view'], ['MODES.EDIT:e', 'view'],
+  ['MODES.MEASURE:m', 'view'], ['MODES.MEASURE:e', 'edit'],
+]);
 
 function matchingIntent(action) {
   if (action.readBindings?.includes('VibeMolAssets.version')) return counterpart(['app.info'], 'VibeMolAssets.version');
   if (action.event === 'click' && target(action, '#modeDisplayBtn', '#modeMeasureBtn', '#modeEditBtn', '#modeCalculationsBtn')) {
     return counterpart(action.target === '#modeEditBtn' ? ['view.setMode', 'edit.enter'] : ['view.setMode'], 'setMode');
   }
-  if (action.source === 'shortcut' && action.registration.file === APP
-      && [26440, 26441, 26442, 26443, 26444, 26469, 26572, 26573].includes(action.registration.line)) {
-    return counterpart([26440, 26442, 26573].includes(action.registration.line)
-      ? ['view.setMode', 'edit.enter'] : ['view.setMode'], 'setMode');
+  if (action.source === 'shortcut' && action.event === 'keydown' && action.registration.file === APP) {
+    const mode = shortcutModes.get(action.mode + ':' + action.label);
+    if (mode) return counterpart(mode === 'edit' ? ['view.setMode', 'edit.enter'] : ['view.setMode'], 'setMode');
   }
   if (action.event === 'change' && target(action, '#fileInput')) return counterpart(['files.load', 'preset.import'], 'handleFiles');
-  if (action.event === 'drop' && (at(action, moduleFile('file-loader'), 519) || action.handler === 'handleFileDrop')) {
+  if (action.event === 'drop' && inModule(action, 'file-loader') && action.handler === 'handleFileDrop') {
     return counterpart(['files.load'], 'handleFileDrop');
   }
   if (action.event === 'change' && target(action, '#sessionFileInput')) return counterpart(['session.import'], 'handleFiles');
@@ -29,7 +35,9 @@ function matchingIntent(action) {
   if (action.event === 'click' && target(action, '#recoverSessionBtn')) return counterpart(['session.import'], 'recover saved session');
   if (action.event === 'click' && target(action, '#saveStructureBtn')) return counterpart(['structure.export'], 'saveCurrentStructureToFile');
   if (action.event === 'click' && target(action, '#saveBtn')) return counterpart(['view.snapshot'], 'readViewportPng');
-  if (action.event === 'click' && at(action, moduleFile('axis-gizmo'), 83)) return counterpart(['view.set'], 'setCameraAxisPreset');
+  if (action.event === 'click' && inModule(action, 'axis-gizmo') && action.receiver === 'button') {
+    return counterpart(['view.set'], 'setCameraAxisPreset');
+  }
   if (target(action, '#projectionPerspectiveBtn', '#projectionOrthographicBtn')
       || action.event === 'change' && target(action, '#viewProjectionMode', '#viewProjection')) {
     return counterpart(['view.set'], 'setProjectionMode');
@@ -40,35 +48,36 @@ function matchingIntent(action) {
   if (action.event === 'click' && target(action, '#vibrationPlayBtn', '#vibrationModeTableBody')) {
     return counterpart(['vibrations.set'], 'applyVibrationPanelSettings');
   }
-  if (action.event === 'change' && at(action, moduleFile('results-panel'), 57)) {
+  if (action.event === 'change' && inModule(action, 'results-panel') && action.owner === 'addSwitch') {
     return counterpart(['results.show', 'results.hide'], 'changeProductResult');
   }
-  if (action.event === 'click' && at(action, moduleFile('scene-outliner'), 824)) {
+  if (action.event === 'click' && inModule(action, 'scene-outliner') && action.owner === 'buildVectorRow' && action.receiver === 'eye') {
     return counterpart(['vectors.show', 'vectors.hide'], 'setProductVectorVisibility');
   }
-  if (action.event === 'click' && action.registration.line === 797 && at(action, moduleFile('scene-outliner'), 849)) {
+  if (action.event === 'click' && inModule(action, 'scene-outliner') && action.owner === 'buildVectorRow' && action.receiver === 'button') {
     return counterpart(['vectors.remove'], 'removeProductVector');
   }
-  if (action.event === 'click' && action.registration.line === 862 && at(action, moduleFile('scene-outliner'), 623)) {
+  if (action.event === 'click' && inModule(action, 'scene-outliner') && action.owner === 'buildOutlinerRow'
+      && action.receiver === 'eye' && action.enclosingFunction.endsWith(' > renderOutlinerLayer')) {
     return counterpart(['orbitals.show', 'orbitals.hide'], 'orbitals group / layer visibility branch');
   }
-  if (action.event === 'click' && at(action, 'src/components/VmListPopover.js', 581)
+  if (action.event === 'click' && action.registration.file === 'src/components/VmListPopover.js'
       && action.target === '#moldenInspectorBody') {
     return counterpart(['orbitals.show'], 'activateMoldenOrbitalRow');
   }
   if (target(action, '#iso', '#opacity') && ['input', 'change'].includes(action.event)) {
     return counterpart(['orbitals.configure'], action.target === '#iso' ? 'isoInput.oninput' : 'handleOpacityInput');
   }
-  if (at(action, moduleFile('calculations-panel'), 49) && action.event === 'change') {
+  if (action.event === 'change' && inModule(action, 'calculations-panel') && action.owner === 'field') {
     return counterpart(['calculations.configure'], 'field change handler');
   }
-  if (at(action, moduleFile('calculations-panel'), 160) && action.event === 'click') {
+  if (action.event === 'click' && inModule(action, 'calculations-panel') && action.target === '[data-copy]') {
     return counterpart(['forte2.export'], 'generate');
   }
-  if (at(action, moduleFile('calculations-picker'), 60) && action.event === 'click') {
+  if (action.event === 'click' && inModule(action, 'calculations-picker') && action.registrationVariable === 'chip') {
     return counterpart(['calculations.selectShell'], 'Calculations picker shell toggle');
   }
-  if (at(action, APP, 26274) && action.event === 'pointerup') {
+  if (action.event === 'pointerup' && action.registration.file === APP && action.target === '#canvas') {
     return counterpart(['edit.setSelection', 'edit.clearSelection'], 'canvas Edit selection branch');
   }
   return null;
@@ -128,4 +137,4 @@ function gap(action) {
   return { family: familyName, priority };
 }
 
-module.exports = { category, gap, matchingIntent };
+module.exports = { category, family, gap, matchingIntent };

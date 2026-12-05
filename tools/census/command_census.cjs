@@ -4,10 +4,12 @@
 const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
+const { performance } = require('node:perf_hooks');
 const { findActions } = require('./actions.cjs');
 const { readCommands } = require('./commands.cjs');
 const { at, buildGraph } = require('./graph.cjs');
 const { category, gap, matchingIntent } = require('./interface-contract.cjs');
+const { checkInventory, registrationKeys, serializeInventory, stableInventory } = require('./inventory.cjs');
 const { makeTracer } = require('./trace.cjs');
 
 const root = path.resolve(__dirname, '../..');
@@ -17,9 +19,9 @@ const conclusion = '<!-- command-census: generated end -->';
 const lexicalSort = (a, b) => a < b ? -1 : a > b ? 1 : 0;
 const byId = (a, b) => lexicalSort(a.id, b.id);
 
-function readHtml() {
+function readHtml(projectRoot) {
   const result = JSON.parse(execFileSync('python3', [path.join(__dirname, 'html_inventory.py'), 'index.html'],
-    { cwd: root, encoding: 'utf8' }));
+    { cwd: projectRoot, encoding: 'utf8' }));
   const authorScript = /^assets\/app\/|^src\/|\/orbit-controls\.global\.js$/;
   return { ...result, scripts: result.scripts.filter(file => authorScript.test(file)) };
 }
@@ -59,9 +61,8 @@ function tableIndex() {
   return { add, entries };
 }
 
-function census() {
-  const html = readHtml();
-  const graph = buildGraph(html.scripts, root);
+function census(projectRoot, { full = false, html = readHtml(projectRoot) } = {}) {
+  const graph = buildGraph(html.scripts, projectRoot);
   const { actions, byTarget, controls } = findActions(graph, html);
   const definitions = readCommands(graph);
   const commands = new Map(definitions.map(row => [row.definition.id, row]));
@@ -79,14 +80,19 @@ function census() {
     }
     return [...chunks].map(([file, lines]) => index.add({ file, lines }));
   }
-  const actionRows = actions.map(({ action, roots }) => {
-    const trace = tracer.collect(roots);
-    return {
-      ...actionClass(action, matchingIntent(action), trace, commands),
-      reachable: indexSites(trace.reachable, functionSets),
-      unresolved: indexSites(trace.unresolved, unresolvedSets),
-    };
+  const keys = registrationKeys(actions.map(row => row.action));
+  const actionRows = actions.map(({ action, roots }, index) => {
+    const intent = matchingIntent(action);
+    const trace = full || intent ? tracer.collect(roots) : null;
+    const row = { ...actionClass(action, intent, trace, commands), key: keys[index] };
+    if (full) {
+      row.reachable = indexSites(trace.reachable, functionSets);
+      row.unresolved = indexSites(trace.unresolved, unresolvedSets);
+    }
+    return row;
   }).sort(byId);
+  if (!full) return { actions: actionRows, commands: definitions.map(row => row.definition).sort(byId) };
+
   const commandRows = definitions.map(({ definition, roots, adapter }) => {
     const trace = definition.targetKind === 'property-read' ? null : tracer.collect([adapter, ...roots]);
     const interfaceActions = actionRows.flatMap(action => (action.counterparts || [])
@@ -124,57 +130,63 @@ function jsonInventory(data) {
   return '{\n' + fields.join(',\n') + '\n}\n';
 }
 
-function site({ file, line }) {
-  return '[`' + file + ':' + line + '`](../../' + file + '#L' + line + ')';
+function fileLink(file) {
+  return '[`' + file + '`](../../' + file + ')';
 }
 
 function cell(value) {
   return String(value ?? '').replaceAll('|', '\\|').replaceAll('\n', ' ');
 }
 
-function markdown(data) {
+function markdown(data, inventory) {
   const totals = { 'same path': 0, divergent: 0, P1: 0, P2: 0, P3: 0 };
   for (const action of data.actions) totals[action.priority || action.classification]++;
+  const actions = new Map(data.actions.map(action => [action.key, action]));
+  const commands = new Map(data.commands.map(command => [command.id, command]));
   const lines = [
     introduction,
     '## Static inventory',
     '',
-    'The registry contains **' + data.commands.length + ' commands**, of which **'
-      + data.commands.filter(command => command.apiOnly).length + '** are API-only. The census found **'
-      + data.actions.length + '** interface action registrations, including static controls without a resolved registration.',
+    'The registry contains **' + inventory.commands.length + ' commands**, of which **'
+      + inventory.commands.filter(command => command.status === 'API-only').length + '** are API-only. The census found **'
+      + inventory.registrations.length + '** interface action registrations, including static controls without a resolved registration.',
     '',
     '| Same path | Divergent | P1 gaps | P2 gaps | P3 gaps |',
     '| ---: | ---: | ---: | ---: | ---: |',
     '| ' + Object.values(totals).join(' | ') + ' |',
     '',
-    'Action rows identify source registrations and factory instances. Repeated rows rendered from data, such as one orbital row per MO, are represented by the shared registration. The JSON includes the static markup controls, the full potential reachability sets and unresolved sites. A fallback control row marks a control without a statically paired listener. Read bindings have no frame-wait check.',
+    'The [committed inventory](command-census.json) identifies registrations by file, enclosing function, event and selector, with an ordinal for otherwise identical keys. Repeated interface rows rendered from data share a registration. Run `make census-full` for source locations, potential reachability sets, frame waits and unresolved call sites in `out/test-artifacts/command-census/command-census-full.json`.',
     '',
-    'A command counterpart is matched by intent. The trace checks every adapter target for a shared function or an identical read binding. The static graph overapproximates calls through conditional branches. It records unresolved callees at their source.',
+    'Counterparts are matched by intent. A pair shares a path when the static graph finds a shared function or an identical read binding.',
     '',
-    '| Command | Adapter targets | Interface counterparts | Frame waits |',
+    '| Command | Adapter targets | Interface counterparts | Mapping |',
     '| --- | --- | ---: | --- |',
   ];
-  for (const command of data.commands) {
-    const sites = command.targets.map(link => '`' + link.target + '` at ' + site(link.implementation || link.binding));
-    const waits = command.frameWaits?.length ? command.frameWaits.map(site).join(', ') : command.frameWaits ? 'None found' : 'Property read';
+  for (const command of inventory.commands) {
+    const sites = command.targets.map(link => '`' + link.name + '` in ' + fileLink(link.file));
     lines.push('| `' + command.id + '` | ' + sites.join(', ') + ' | '
-      + (command.apiOnly ? 'API-only' : command.interfaceActions.length) + ' | ' + waits + ' |');
+      + command.counterparts.length + ' | ' + command.status + ' |');
   }
   lines.push('', '## Divergent interface and command pairs', '',
-    '| Source | Action | Interface implementation | Command | Command implementation |',
-    '| --- | --- | --- | --- | --- |');
-  for (const action of data.actions) {
-    for (const row of action.counterparts || []) {
-      if (row.classification !== 'divergent') continue;
-      const implementations = row.commandImplementations.map(id => data.functions[id]).filter(Boolean);
-      lines.push('| ' + site(action.registration) + ' | ' + cell(action.event + ' ' + action.target)
-        + ' | ' + cell(row.interfaceImplementation) + ' | `' + row.command + '` | '
-        + implementations.map(item => '`' + item.name + '` at ' + site(item)).join(', ') + ' |');
-    }
+    '| Source | Enclosing function | Action | Interface implementation | Command | Command implementation |',
+    '| --- | --- | --- | --- | --- | --- |');
+  for (const { key, command } of inventory.divergentPairs) {
+    const action = actions.get(key);
+    const row = action.counterparts.find(link => link.command === command);
+    const implementations = new Set(commands.get(command).targets.map(link => {
+      const { file, name } = link.implementation || { file: link.binding.file, name: link.target };
+      return '`' + name + '` in ' + fileLink(file);
+    }));
+    lines.push('| ' + fileLink(action.registration.file) + ' | `' + cell(action.enclosingFunction)
+      + '` | ' + cell(action.event + ' ' + action.target) + ' | ' + cell(row.interfaceImplementation)
+      + ' | `' + command + '` | ' + [...implementations].join(', ') + ' |');
   }
-  lines.push('', '## Unresolved calls', '', Object.keys(data.unresolvedCalls).length
-    + ' call sites are unresolved. Each site has a source location, expression and reason in the [JSON inventory](command-census.json).',
-  '', conclusion);
+  lines.push('', '## Gaps by family', '',
+    '| Family | P1 | P2 | P3 |', '| --- | ---: | ---: | ---: |');
+  for (const [name, { P1, P2, P3 }] of Object.entries(inventory.gapCounts)) {
+    lines.push('| ' + name + ' | ' + P1 + ' | ' + P2 + ' | ' + P3 + ' |');
+  }
+  lines.push('', conclusion);
   return lines.join('\n');
 }
 
@@ -189,25 +201,41 @@ function updateMarkdown(file, generated) {
   return existing.slice(0, start) + generated + existing.slice(end + conclusion.length);
 }
 
-function main(check) {
-  const data = census();
+function main(mode) {
+  const start = performance.now();
+  const data = census(root, { full: mode === '--full' });
+  if (mode === '--full') {
+    const directory = path.join(root, 'out/test-artifacts/command-census');
+    fs.mkdirSync(directory, { recursive: true });
+    const file = path.join(directory, 'command-census-full.json');
+    fs.writeFileSync(file, jsonInventory(data));
+    console.log('Full command census written to ' + path.relative(root, file));
+    return;
+  }
+  const inventory = stableInventory(data);
   const json = path.join(reportDir, 'command-census.json');
   const md = path.join(reportDir, 'command-census.md');
-  const outputs = [[json, jsonInventory(data)], [md, updateMarkdown(md, markdown(data))]];
-  if (check) {
-    for (const [file, value] of outputs) {
-      if (!fs.existsSync(file) || fs.readFileSync(file, 'utf8') !== value) {
-        throw new Error(path.relative(root, file) + ' is stale. Run make census.');
-      }
+  const generated = updateMarkdown(md, markdown(data, inventory));
+  if (mode === '--check') {
+    checkInventory(fs.existsSync(json) ? fs.readFileSync(json, 'utf8') : '', inventory, path.relative(root, json));
+    if (!fs.existsSync(md) || fs.readFileSync(md, 'utf8') !== generated) {
+      throw new Error(path.relative(root, md) + ' generated section is stale. Run make census.');
     }
   } else {
-    for (const [file, value] of outputs) fs.writeFileSync(file, value);
+    fs.writeFileSync(json, serializeInventory(inventory));
+    fs.writeFileSync(md, generated);
   }
+  const check = mode === '--check';
   console.log('Command census ' + (check ? 'verified' : 'generated') + ': ' + data.commands.length
-    + ' commands and ' + data.actions.length + ' interface registrations.');
+    + ' commands and ' + data.actions.length + ' interface registrations.'
+    + (check ? ' --check took ' + ((performance.now() - start) / 1000).toFixed(2) + ' s.' : ''));
 }
 
-if (process.argv.length > 3 || process.argv[2] && process.argv[2] !== '--check') {
-  throw new Error('Usage: node tools/census/command_census.cjs [--check]');
+if (require.main === module) {
+  if (process.argv.length > 3 || ![undefined, '--check', '--full'].includes(process.argv[2])) {
+    throw new Error('Usage: node tools/census/command_census.cjs [--check | --full]');
+  }
+  main(process.argv[2]);
 }
-main(process.argv[2] === '--check');
+
+module.exports = { census, markdown };
