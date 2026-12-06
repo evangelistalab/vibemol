@@ -149,18 +149,21 @@ def test_profiles_and_spec_coverage():
     assert covered_checks == required_checks, (sorted(required_checks - covered_checks), sorted(covered_checks - required_checks))
 
 
-def test_import_and_v1_results_without_numpy():
+def test_import_and_v1_results_without_widget_or_numpy():
     script = dedent("""\
         import importlib.abc
         import json
         from pathlib import Path
+        import runpy
         import sys
 
         attempted = []
 
         class BlockOptionalPackages(importlib.abc.MetaPathFinder):
             def find_spec(self, fullname, path=None, target=None):
-                if fullname.split('.')[0] in {'forte2', 'numpy'}:
+                if fullname == 'vibemol.widget' or fullname.split('.')[0] in {
+                    'anywidget', 'forte2', 'numpy', 'traitlets'
+                }:
                     attempted.append(fullname)
                     raise ModuleNotFoundError(fullname, name=fullname)
 
@@ -176,7 +179,15 @@ def test_import_and_v1_results_without_numpy():
             assert json.loads(results.dumps(document)) == document, path.name
         minimal = json.loads(Path(sys.argv[2]).read_text(encoding="utf-8"))
         assert results.check(minimal)["conforms"]
-        print(f"Checked {len(fixtures)} v1 fixtures and a structural v2 document; import attempts: {attempted!r}")
+        sys.argv = ["vibemol.results", "check", str(Path(sys.argv[1]) / "structure.json"), "--json"]
+        try:
+            runpy.run_module("vibemol.results", run_name="__main__", alter_sys=True)
+        except SystemExit as error:
+            assert error.code == 0, error.code
+        else:
+            raise AssertionError("The CLI did not report an exit code.")
+        print(f"Checked {len(fixtures)} v1 fixtures, the v1 CLI and a structural v2 document. "
+              f"Import attempts: {attempted!r}")
         assert attempted == [], attempted
     """)
     v1 = CORPUS.parent / "valid"
