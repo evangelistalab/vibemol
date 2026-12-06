@@ -1,0 +1,69 @@
+{
+  "description": "Scaling an unprobed row violates orthonormality while the independent probes still pass.",
+  "base": "documents/water-scf-example.vibemol.json",
+  "patch": [
+    {
+      "op": "replace",
+      "path": "/orbitals/sets/0/coefficients/0",
+      "value": [
+        1.2426614404638516,
+        0.03320906604266764,
+        -0.00031356214683224155,
+        2.5033203081752528e-05,
+        -0.005432404354958871,
+        -0.007302943428920465,
+        -0.007632394426070721
+      ]
+    }
+  ],
+  "expected": {
+    "kit": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "orbitals-not-orthonormal",
+          "path": "$.orbitals.sets[0].coefficients"
+        }
+      ],
+      "rejected": [
+        {
+          "path": "$.orbitals.sets[0].coefficients",
+          "code": "orbitals-not-orthonormal"
+        }
+      ],
+      "skipped": [],
+      "checks": [
+        {
+          "check": "probes",
+          "path": "$.orbitals.sets[0].coefficients",
+          "status": "verified"
+        },
+        {
+          "check": "orthonormality",
+          "path": "$.orbitals.sets[0].coefficients",
+          "status": "inconsistent"
+        }
+      ]
+    },
+    "browser-core": {
+      "conforms": true,
+      "diagnostics": [],
+      "rejected": [],
+      "skipped": [],
+      "checks": [
+        {
+          "check": "probes",
+          "path": "$.orbitals.sets[0].coefficients",
+          "status": "verified"
+        },
+        {
+          "check": "orthonormality",
+          "path": "$.orbitals.sets[0].coefficients",
+          "status": "unverified",
+          "reason": "capability"
+        }
+      ]
+    }
+  }
+}

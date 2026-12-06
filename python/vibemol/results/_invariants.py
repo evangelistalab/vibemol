@@ -1,8 +1,9 @@
-"""Scientific cross-checks that do not require atomic-orbital evaluation."""
+"""Scientific cross-checks for Results documents."""
 
 from collections import defaultdict
 import math
 
+from ._certificate import AOCertificate
 from ._containment import invariant_failure
 from ._relations import Entry, valid_id
 
@@ -199,33 +200,6 @@ class Invariants:
                 actual += beta
             self.check("electron-count-total", at, abs(total - actual) <= 1e-6 and difference_ok,
                        f"Expected {total:.17g}, reconstructed {actual:.17g}, spin difference agrees: {difference_ok}.")
-
-    def certificates_requiring_ao(self):
-        overlap = ("checks", "aoOverlap")
-        self.unverified("ao-overlap", overlap, "capability" if self.ready(overlap) else "missing-input")
-        coverage = self.rels.read(("checks", "probes", "orbitals"), [])
-        names = {row.get("set") for row in coverage if isinstance(row, dict) and isinstance(row.get("set"), str)}             if isinstance(coverage, list) else set()
-        limits = [int(value.split(":")[1]) for value in self.report.capabilities
-                  if value.startswith("ao-evaluation:") and value.split(":")[1].isdigit()]
-        shells = self.rels.at(("basis", "shells"))
-        if limits and self.report.usable(("basis",)):
-            limit = max(limits)
-            for shell in shells:
-                if self.ready(shell.field("l")) and shell.values["l"] > limit:
-                    self.report.emit(
-                        "unsupported-angular-momentum", shell.field("l"),
-                        f"Angular momentum {shell.values['l']} exceeds the supported limit {limit}.", severity="warning",
-                    )
-        for orbital in self.rels.entries["set"]:
-            if not self.report.usable(orbital.path):
-                continue
-            path = orbital.field("coefficients")
-            if orbital.values.get("spin") in ("spinor", "general") and "two-component-evaluation" not in self.report.capabilities:
-                self.report.emit("two-component-not-rendered", orbital.field("spin"),
-                                 "This reader does not render two-component orbitals.", severity="warning")
-            self.unverified("probes", path, "capability" if orbital.values.get("id") in names else "missing-input")
-            reason = "precondition" if orbital.values.get("orthonormal") is False else "capability"
-            self.unverified("orthonormality", path, reason)
 
     def gradients(self):
         certificate = ("checks", "gradientProbe")
@@ -705,7 +679,7 @@ class Invariants:
     def run(self):
         self.nucleus()
         self.electron_counts()
-        self.certificates_requiring_ao()
+        AOCertificate(self).run()
         self.gradients()
         self.energies()
         self.transitions()

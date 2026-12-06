@@ -37,10 +37,33 @@
   "expected": {
     "kit": {
       "conforms": true,
-      "diagnostics": [],
+      "diagnostics": [
+        {
+          "severity": "warning",
+          "code": "probe-coverage",
+          "path": "$.checks.probes.points"
+        }
+      ],
       "rejected": [],
       "skipped": [],
-      "checks": []
+      "checks": [
+        {
+          "check": "ao-overlap",
+          "path": "$.checks.aoOverlap",
+          "status": "unverified",
+          "reason": "missing-input"
+        },
+        {
+          "check": "probes",
+          "path": "$.orbitals.sets[0].coefficients",
+          "status": "verified"
+        },
+        {
+          "check": "orthonormality",
+          "path": "$.orbitals.sets[0].coefficients",
+          "status": "verified"
+        }
+      ]
     },
     "browser-core": {
       "conforms": true,

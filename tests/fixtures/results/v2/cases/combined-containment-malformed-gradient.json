@@ -1,0 +1,145 @@
+{
+  "description": "A missing gradient row rejects one gradient and leaves both orbital sets and all three strengths verified.",
+  "base": "documents/water-sa3-casscf.vibemol.json",
+  "patch": [
+    {
+      "op": "remove",
+      "path": "/states/1/gradient/2"
+    }
+  ],
+  "expected": {
+    "kit": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "invalid-shape",
+          "path": "$.states[1].gradient"
+        }
+      ],
+      "rejected": [
+        {
+          "path": "$.states[1].gradient",
+          "code": "invalid-shape"
+        }
+      ],
+      "skipped": [],
+      "checks": [
+        {
+          "check": "probes",
+          "path": "$.orbitals.sets[0].coefficients",
+          "status": "verified"
+        },
+        {
+          "check": "probes",
+          "path": "$.orbitals.sets[1].coefficients",
+          "status": "verified"
+        },
+        {
+          "check": "oscillator-strength",
+          "path": "$.transitions[0].oscillatorStrength",
+          "status": "verified"
+        },
+        {
+          "check": "oscillator-strength",
+          "path": "$.transitions[1].oscillatorStrength",
+          "status": "verified"
+        },
+        {
+          "check": "oscillator-strength",
+          "path": "$.transitions[2].oscillatorStrength",
+          "status": "verified"
+        },
+        {
+          "check": "gradient-probe",
+          "path": "$.states[1].gradient",
+          "status": "unverified",
+          "reason": "missing-input"
+        },
+        {
+          "check": "ao-overlap",
+          "path": "$.checks.aoOverlap",
+          "status": "verified"
+        },
+        {
+          "check": "orthonormality",
+          "path": "$.orbitals.sets[0].coefficients",
+          "status": "verified"
+        },
+        {
+          "check": "orthonormality",
+          "path": "$.orbitals.sets[1].coefficients",
+          "status": "verified"
+        }
+      ]
+    },
+    "browser-core": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "invalid-shape",
+          "path": "$.states[1].gradient"
+        }
+      ],
+      "rejected": [
+        {
+          "path": "$.states[1].gradient",
+          "code": "invalid-shape"
+        }
+      ],
+      "skipped": [],
+      "checks": [
+        {
+          "check": "probes",
+          "path": "$.orbitals.sets[0].coefficients",
+          "status": "verified"
+        },
+        {
+          "check": "probes",
+          "path": "$.orbitals.sets[1].coefficients",
+          "status": "verified"
+        },
+        {
+          "check": "oscillator-strength",
+          "path": "$.transitions[0].oscillatorStrength",
+          "status": "verified"
+        },
+        {
+          "check": "oscillator-strength",
+          "path": "$.transitions[1].oscillatorStrength",
+          "status": "verified"
+        },
+        {
+          "check": "oscillator-strength",
+          "path": "$.transitions[2].oscillatorStrength",
+          "status": "verified"
+        },
+        {
+          "check": "gradient-probe",
+          "path": "$.states[1].gradient",
+          "status": "unverified",
+          "reason": "missing-input"
+        },
+        {
+          "check": "ao-overlap",
+          "path": "$.checks.aoOverlap",
+          "status": "unverified",
+          "reason": "capability"
+        },
+        {
+          "check": "orthonormality",
+          "path": "$.orbitals.sets[0].coefficients",
+          "status": "unverified",
+          "reason": "capability"
+        },
+        {
+          "check": "orthonormality",
+          "path": "$.orbitals.sets[1].coefficients",
+          "status": "unverified",
+          "reason": "capability"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,143 @@
+{
+  "description": "A legacy set with non-orthonormal coefficients preserves its orbital surfaces.",
+  "document": {
+    "schema": "vibemol.results",
+    "version": 1,
+    "title": "Hydrogen model",
+    "source": {
+      "program": "Fixture",
+      "programVersion": "1",
+      "method": "Two-state model",
+      "producer": "VibeMol",
+      "created": "2026-12-03T00:00:00Z"
+    },
+    "units": {
+      "length": "bohr",
+      "energy": "hartree",
+      "gradient": "hartree/bohr",
+      "dipole": "e*bohr",
+      "frequency": "cm^-1",
+      "mass": "amu"
+    },
+    "structure": {
+      "atomicNumbers": [
+        1,
+        1
+      ],
+      "coordinates": [
+        [
+          0,
+          0,
+          -0.7
+        ],
+        [
+          0,
+          0,
+          0.7
+        ]
+      ],
+      "charge": 0,
+      "multiplicity": 1
+    },
+    "basis": {
+      "conventions": {
+        "sphericalOrder": "cca",
+        "cartesianOrder": "cca",
+        "primitives": "normalized"
+      },
+      "shells": [
+        {
+          "atom": 0,
+          "l": 0,
+          "pure": true,
+          "exponents": [
+            1.2
+          ],
+          "coefficients": [
+            1.0
+          ]
+        },
+        {
+          "atom": 1,
+          "l": 0,
+          "pure": true,
+          "exponents": [
+            1.2
+          ],
+          "coefficients": [
+            1.0
+          ]
+        }
+      ]
+    },
+    "orbitals": {
+      "sets": [
+        {
+          "spin": "restricted",
+          "coefficients": [
+            [
+              0.5,
+              0.5
+            ],
+            [
+              0.5,
+              -0.5
+            ]
+          ],
+          "energies": [
+            -0.6,
+            0.2
+          ],
+          "occupations": [
+            2,
+            0
+          ],
+          "symmetries": [
+            "a",
+            "b"
+          ],
+          "spaces": [
+            "core",
+            "virtual"
+          ]
+        }
+      ]
+    }
+  },
+  "patch": [],
+  "expected": {
+    "kit": {
+      "conforms": true,
+      "diagnostics": [
+        {
+          "severity": "warning",
+          "code": "orbitals-not-orthonormal",
+          "path": "$.orbitals.sets[0].coefficients"
+        }
+      ],
+      "rejected": [],
+      "skipped": [],
+      "checks": [
+        {
+          "check": "orthonormality",
+          "path": "$.orbitals.sets[0].coefficients",
+          "status": "inconsistent"
+        }
+      ]
+    },
+    "browser-core": {
+      "conforms": true,
+      "diagnostics": [],
+      "rejected": [],
+      "skipped": [],
+      "checks": [
+        {
+          "check": "orthonormality",
+          "path": "$.orbitals.sets[0].coefficients",
+          "status": "unverified",
+          "reason": "capability"
+        }
+      ]
+    }
+  }
+}

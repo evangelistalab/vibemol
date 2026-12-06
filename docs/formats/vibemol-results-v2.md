@@ -2,7 +2,9 @@
 
 Status: draft, implemented by the Python conformance kit (`python -m vibemol.results check`). Version 1 remains in force.
 
-Revision 2 incorporated the Forte2 coverage review. Revision 3 incorporates the review of revision 2 (`rev2-feedback.md`) and the decisions taken on it. Appendix C lists what changed in each revision.
+This document is self-contained. It specifies every field of a v2 document, not only the changes from v1. It also explains the design choices that a reviewer is most likely to question. A complete example document generated from a real calculation sits next to this file: `vibemol-results-v2-example.vibemol.json`.
+
+Revision 3, as amended on approval, is the basis of this implementation. Appendix C lists the changes between revisions.
 
 ## 0. Notes for the reader
 
@@ -1204,6 +1206,13 @@ Every other error is contained, as described below.
   - `capability`: the reader cannot run the check, for example analytic overlaps in the browser;
   - `precondition`: the check does not apply, for example a Gaussian nuclear interaction without exponents, a gauge other than length, or omitted occupations that are not exactly known.
 
+  When more than one reason applies, the report gives the first of these:
+  1. `precondition`, when the document itself shows that the check does not apply;
+  2. `missing-input`;
+  3. `capability`.
+
+  Reasons that depend only on the document therefore never differ between readers. A missing AO overlap is `missing-input` even for a reader without `ao-overlap`. A set whose `orthonormal` is false is `precondition` for every reader.
+
   `code` names the diagnostic of a check that ran and failed.
 - `rejected` lists the fields and units the reader does not display as results. A rejected value stays in the report, where a user can inspect it. Each path appears in `rejected` at most once.
   - Its code is that of the first diagnostic, in report order, among the causes that reject it.
@@ -1391,7 +1400,7 @@ In the table, ε = 2⁻⁵² is the double-precision unit roundoff.
 28. `role-occupations`
 29. `embedding-coverage`
 
-For v1 documents (Section 15), the mode norm remains an error and every other invariant is a warning.
+For v1 documents (Section 15), the mode norm remains an error, and every other invariant is a warning with no display effect: it rejects, flags and excludes nothing.
 
 Notes:
 
@@ -1435,7 +1444,12 @@ v1 documents remain valid and are read as follows:
 - `version: 1`, with conventions fixed at the canonical v1 values: pure order m = −l…+l, lexicographic Cartesians, unit normalization, normalized primitives. A v1 `basis.conventions` object is exactly `{"sphericalOrder": "cca", "cartesianOrder": "cca", "primitives": "normalized"}`. In v2 the object has other keys, and `cartesianOrder` is a map (Section 6.6), so readers branch on `version` before reading it.
 - v1 limits stay as shipped: l ≤ 4 and atomic numbers up to 100. v2 lifts both (Sections 5 and 6.1).
 - v1 orbital sets get `id`s `"restricted"`, `"alpha"` or `"beta"` (their spin), `kind: "other"`, and a shared group. A v1 alpha set and beta set are treated as partners.
-- Invariants added in v2 apply to v1 documents only as warnings, so existing files keep loading. The mode norm stays an error, as in v1. Some shipped synthetic v1 fixtures violate the oscillator-strength relation.
+- Invariants added in v2 apply to v1 documents only as warnings, so existing files keep loading. The mode norm stays an error, as in v1. Some shipped synthetic v1 fixtures violate the oscillator-strength relation, and some have orbitals that are not orthonormal.
+- A failed invariant in a v1 document has no display effect:
+  - its check entry is `inconsistent` and its diagnostic is a warning;
+  - nothing is rejected, flagged or left out of derived displays.
+
+  A v1 document therefore displays as it does today. For example, a synthetic v1 set whose orbitals are not orthonormal keeps its surfaces.
 - A v1 document has no `checks`, so its certificate checks are unverified with reason `missing-input`.
 - v1 documents have per-orbital `spaces` labels but no space objects. Readers may build an internal space of type `other` from those labels for display, without sectors or electron bookkeeping.
 - A v1 state has one energy and no records. Its transitions use the difference of the state energies as the gap.
@@ -1743,6 +1757,8 @@ Amendments made when revision 3 was approved:
 | A | The engine comparison is stated as an absolute difference. The generator moves to `tools/fixtures/` without machine-specific paths |
 | 9.5, 14.1 | Configurations name a restricted set, a partnered alpha set, a spinor set or a general set; a beta set or an unpartnered alpha set is invalid |
 | 14.3 | How each tolerance is measured: largest absolute element for matrices, Euclidean norms for vectors, relative tolerances against the larger magnitude, the gradient torque about the centroid of all centers, and rigid-motion contamination as the norm of the projection onto an orthonormal rigid-motion basis |
+| 14.3, 15 | A failed invariant in a v1 document is a warning with no display effect: nothing is rejected, flagged or excluded |
+| 14.2 | When several reasons for an unverified check apply, the report gives precondition, then missing-input, then capability |
 | 14.2 | A reference to a rejected unit, or to a part of one, still resolves and never produces `invalid-reference` |
 | 10, 14.2 | Rejected surfaces are recorded at `$.orbitals.sets[k].coefficients`; a basis error or a failed AO-overlap check also rejects `$.basis`. Each rejected path appears once, with the code of its first cause in report order. A v1 self-transition is validated for keys and references, then warned, rejected and not examined further |
 | 11, 14.1 | Value constraints on computed floating-point values get tolerances: Hessian symmetry, custom orbital-pair symmetry, occupation bounds, ⟨S²⟩ ≥ 0, configuration weights and the unit norm of the gradient-probe direction. Producers write a symmetrized Hessian. Every other numerical constraint is exact |

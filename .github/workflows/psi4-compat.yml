@@ -27,7 +27,7 @@ jobs:
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             files="$(git diff --name-only "$PR_BASE...$PR_HEAD" -- \
-                python/vibemol/psi4.py python/vibemol/results.py python/vibemol/vibrations.py \
+                python/vibemol/psi4.py python/vibemol/results python/vibemol/vibrations.py \
                 'python/tests/test_psi4*.py' .github/workflows/psi4-compat.yml \
                 'tests/fixtures/results/*psi4*')"
             if [[ -n "$files" ]]; then

@@ -1,0 +1,78 @@
+{
+  "description": "Changing one AO overlap diagonal rejects the basis and its set's surfaces.",
+  "base": "documents/water-cartesian-axial.vibemol.json",
+  "patch": [
+    {
+      "op": "replace",
+      "path": "/checks/aoOverlap/lower/0",
+      "value": 2.0000000000000004
+    }
+  ],
+  "expected": {
+    "kit": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "overlap-mismatch",
+          "path": "$.checks.aoOverlap"
+        }
+      ],
+      "rejected": [
+        {
+          "path": "$.basis",
+          "code": "overlap-mismatch"
+        },
+        {
+          "path": "$.orbitals.sets[0].coefficients",
+          "code": "overlap-mismatch"
+        }
+      ],
+      "skipped": [],
+      "checks": [
+        {
+          "check": "ao-overlap",
+          "path": "$.checks.aoOverlap",
+          "status": "inconsistent"
+        },
+        {
+          "check": "probes",
+          "path": "$.orbitals.sets[0].coefficients",
+          "status": "unverified",
+          "reason": "missing-input"
+        },
+        {
+          "check": "orthonormality",
+          "path": "$.orbitals.sets[0].coefficients",
+          "status": "unverified",
+          "reason": "missing-input"
+        }
+      ]
+    },
+    "browser-core": {
+      "conforms": true,
+      "diagnostics": [],
+      "rejected": [],
+      "skipped": [],
+      "checks": [
+        {
+          "check": "ao-overlap",
+          "path": "$.checks.aoOverlap",
+          "status": "unverified",
+          "reason": "capability"
+        },
+        {
+          "check": "probes",
+          "path": "$.orbitals.sets[0].coefficients",
+          "status": "verified"
+        },
+        {
+          "check": "orthonormality",
+          "path": "$.orbitals.sets[0].coefficients",
+          "status": "unverified",
+          "reason": "capability"
+        }
+      ]
+    }
+  }
+}

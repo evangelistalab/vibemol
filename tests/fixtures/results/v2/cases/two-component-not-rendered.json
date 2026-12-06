@@ -50,6 +50,29 @@
   "expected": {
     "kit": {
       "conforms": true,
+      "diagnostics": [],
+      "rejected": [],
+      "skipped": [],
+      "checks": [
+        {
+          "check": "electron-count-total",
+          "path": "$.orbitals.sets[0].occupations",
+          "status": "verified"
+        },
+        {
+          "check": "probes",
+          "path": "$.orbitals.sets[0].coefficients",
+          "status": "verified"
+        },
+        {
+          "check": "orthonormality",
+          "path": "$.orbitals.sets[0].coefficients",
+          "status": "verified"
+        }
+      ]
+    },
+    "browser-core": {
+      "conforms": true,
       "diagnostics": [
         {
           "severity": "warning",
@@ -66,9 +89,6 @@
           "status": "verified"
         }
       ]
-    },
-    "browser-core": {
-      "sameAs": "kit"
     }
   }
 }
