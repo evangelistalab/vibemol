@@ -1,0 +1,74 @@
+{
+  "description": "The monomer uses ghost basis functions and fixed-ghost modes without adding nuclear charge or mass.",
+  "base": "documents/ghost-counterpoise.vibemol.json",
+  "patch": [],
+  "expected": {
+    "kit": {
+      "conforms": true,
+      "diagnostics": [],
+      "rejected": [],
+      "skipped": [],
+      "checks": [
+        {
+          "check": "probes",
+          "path": "$.orbitals.sets[0].coefficients",
+          "status": "verified"
+        },
+        {
+          "check": "orthonormality",
+          "path": "$.orbitals.sets[0].coefficients",
+          "status": "verified"
+        },
+        {
+          "check": "ao-overlap",
+          "path": "$.checks.aoOverlap",
+          "status": "verified"
+        },
+        {
+          "check": "ghost-modes",
+          "path": "$.vibrations.modes",
+          "status": "verified"
+        },
+        {
+          "check": "gradient-invariance",
+          "path": "$.states[0].gradient",
+          "status": "verified"
+        },
+        {
+          "check": "charge-sum",
+          "path": "$.properties.entries[0].values",
+          "status": "verified"
+        },
+        {
+          "check": "mode-rigid-motion",
+          "path": "$.vibrations.modes",
+          "status": "unverified",
+          "reason": "precondition"
+        }
+      ]
+    },
+    "browser-core": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "unsupported-feature",
+          "path": "$.requires[0]"
+        },
+        {
+          "severity": "warning",
+          "code": "unsupported-block",
+          "path": "$.properties.entries"
+        }
+      ],
+      "rejected": [],
+      "skipped": [
+        {
+          "path": "$.properties.entries",
+          "code": "unsupported-block"
+        }
+      ],
+      "checks": []
+    }
+  }
+}

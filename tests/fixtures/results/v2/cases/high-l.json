@@ -1,0 +1,67 @@
+{
+  "description": "Independent PySCF probes and overlaps verify mixed pure l=7 and Cartesian l=5 shells.",
+  "base": "documents/high-l.vibemol.json",
+  "patch": [],
+  "expected": {
+    "kit": {
+      "conforms": true,
+      "diagnostics": [],
+      "rejected": [],
+      "skipped": [],
+      "checks": [
+        {
+          "check": "probes",
+          "path": "$.orbitals.sets[0].coefficients",
+          "status": "verified"
+        },
+        {
+          "check": "orthonormality",
+          "path": "$.orbitals.sets[0].coefficients",
+          "status": "verified"
+        },
+        {
+          "check": "ao-overlap",
+          "path": "$.checks.aoOverlap",
+          "status": "verified"
+        }
+      ]
+    },
+    "browser-core": {
+      "conforms": true,
+      "diagnostics": [
+        {
+          "severity": "warning",
+          "code": "unsupported-angular-momentum",
+          "path": "$.basis.shells[0].l"
+        },
+        {
+          "severity": "warning",
+          "code": "unsupported-angular-momentum",
+          "path": "$.basis.shells[1].l"
+        }
+      ],
+      "rejected": [],
+      "skipped": [],
+      "checks": [
+        {
+          "check": "probes",
+          "path": "$.orbitals.sets[0].coefficients",
+          "status": "unverified",
+          "reason": "capability"
+        },
+        {
+          "check": "orthonormality",
+          "path": "$.orbitals.sets[0].coefficients",
+          "status": "unverified",
+          "reason": "capability"
+        },
+        {
+          "check": "ao-overlap",
+          "path": "$.checks.aoOverlap",
+          "status": "unverified",
+          "reason": "capability"
+        }
+      ]
+    }
+  }
+}

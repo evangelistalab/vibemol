@@ -1,0 +1,84 @@
+{
+  "description": "Changing one beta coefficient fails its own probe even with the original, large alpha amplitude.",
+  "base": "documents/spinor-rotated.vibemol.json",
+  "patch": [
+    {
+      "op": "replace",
+      "path": "/orbitals/sets/0/coefficients/2/7",
+      "value": -0.04210765297027319
+    }
+  ],
+  "expected": {
+    "kit": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "certificate-mismatch",
+          "path": "$.orbitals.sets[0].coefficients"
+        },
+        {
+          "severity": "error",
+          "code": "orbitals-not-orthonormal",
+          "path": "$.orbitals.sets[0].coefficients"
+        }
+      ],
+      "rejected": [
+        {
+          "path": "$.orbitals.sets[0].coefficients",
+          "code": "certificate-mismatch"
+        }
+      ],
+      "skipped": [],
+      "checks": [
+        {
+          "check": "probes",
+          "path": "$.orbitals.sets[0].coefficients",
+          "status": "inconsistent"
+        },
+        {
+          "check": "orthonormality",
+          "path": "$.orbitals.sets[0].coefficients",
+          "status": "inconsistent"
+        },
+        {
+          "check": "ao-overlap",
+          "path": "$.checks.aoOverlap",
+          "status": "verified"
+        }
+      ]
+    },
+    "browser-core": {
+      "conforms": true,
+      "diagnostics": [
+        {
+          "severity": "warning",
+          "code": "two-component-not-rendered",
+          "path": "$.orbitals.sets[0].spin"
+        }
+      ],
+      "rejected": [],
+      "skipped": [],
+      "checks": [
+        {
+          "check": "probes",
+          "path": "$.orbitals.sets[0].coefficients",
+          "status": "unverified",
+          "reason": "capability"
+        },
+        {
+          "check": "orthonormality",
+          "path": "$.orbitals.sets[0].coefficients",
+          "status": "unverified",
+          "reason": "capability"
+        },
+        {
+          "check": "ao-overlap",
+          "path": "$.checks.aoOverlap",
+          "status": "unverified",
+          "reason": "capability"
+        }
+      ]
+    }
+  }
+}

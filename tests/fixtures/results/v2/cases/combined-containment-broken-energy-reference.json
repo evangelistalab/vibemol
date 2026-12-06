@@ -1,0 +1,136 @@
+{
+  "description": "A broken gradient energy reference leaves the gradient available and its certificate unverified.",
+  "base": "documents/water-sa3-casscf.vibemol.json",
+  "patch": [
+    {
+      "op": "replace",
+      "path": "/states/1/gradientOf",
+      "value": "missing"
+    }
+  ],
+  "expected": {
+    "kit": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "missing-energy-reference",
+          "path": "$.states[1].gradientOf"
+        }
+      ],
+      "rejected": [],
+      "skipped": [],
+      "checks": [
+        {
+          "check": "probes",
+          "path": "$.orbitals.sets[0].coefficients",
+          "status": "verified"
+        },
+        {
+          "check": "probes",
+          "path": "$.orbitals.sets[1].coefficients",
+          "status": "verified"
+        },
+        {
+          "check": "oscillator-strength",
+          "path": "$.transitions[0].oscillatorStrength",
+          "status": "verified"
+        },
+        {
+          "check": "oscillator-strength",
+          "path": "$.transitions[1].oscillatorStrength",
+          "status": "verified"
+        },
+        {
+          "check": "oscillator-strength",
+          "path": "$.transitions[2].oscillatorStrength",
+          "status": "verified"
+        },
+        {
+          "check": "gradient-probe",
+          "path": "$.states[1].gradient",
+          "status": "unverified",
+          "reason": "missing-input"
+        },
+        {
+          "check": "ao-overlap",
+          "path": "$.checks.aoOverlap",
+          "status": "verified"
+        },
+        {
+          "check": "orthonormality",
+          "path": "$.orbitals.sets[0].coefficients",
+          "status": "verified"
+        },
+        {
+          "check": "orthonormality",
+          "path": "$.orbitals.sets[1].coefficients",
+          "status": "verified"
+        }
+      ]
+    },
+    "browser-core": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "missing-energy-reference",
+          "path": "$.states[1].gradientOf"
+        }
+      ],
+      "rejected": [],
+      "skipped": [],
+      "checks": [
+        {
+          "check": "probes",
+          "path": "$.orbitals.sets[0].coefficients",
+          "status": "verified"
+        },
+        {
+          "check": "probes",
+          "path": "$.orbitals.sets[1].coefficients",
+          "status": "verified"
+        },
+        {
+          "check": "oscillator-strength",
+          "path": "$.transitions[0].oscillatorStrength",
+          "status": "verified"
+        },
+        {
+          "check": "oscillator-strength",
+          "path": "$.transitions[1].oscillatorStrength",
+          "status": "verified"
+        },
+        {
+          "check": "oscillator-strength",
+          "path": "$.transitions[2].oscillatorStrength",
+          "status": "verified"
+        },
+        {
+          "check": "gradient-probe",
+          "path": "$.states[1].gradient",
+          "status": "unverified",
+          "reason": "missing-input"
+        },
+        {
+          "check": "ao-overlap",
+          "path": "$.checks.aoOverlap",
+          "status": "unverified",
+          "reason": "capability"
+        },
+        {
+          "check": "orthonormality",
+          "path": "$.orbitals.sets[0].coefficients",
+          "status": "unverified",
+          "reason": "capability"
+        },
+        {
+          "check": "orthonormality",
+          "path": "$.orbitals.sets[1].coefficients",
+          "status": "unverified",
+          "reason": "capability"
+        }
+      ]
+    }
+  }
+}

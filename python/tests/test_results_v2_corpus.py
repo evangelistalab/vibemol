@@ -19,7 +19,6 @@ CORPUS = ROOT / "tests" / "fixtures" / "results" / "v2"
 SPEC = ROOT / "docs" / "formats" / "vibemol-results-v2.md"
 CASES = sorted((CORPUS / "cases").glob("*.json"))
 PROFILES = json.loads((CORPUS / "profiles.json").read_text(encoding="utf-8"))
-AO_CODES = {"certificate-mismatch", "overlap-mismatch"}
 DIAGNOSTIC_KEYS = ("severity", "code", "path")
 
 
@@ -117,7 +116,7 @@ def test_corpus_case(path, profile, timings):
     print(json.dumps({"case": path.stem, "profile": profile, "seconds": elapsed, "actual": actual,
                       "expected": expected}, allow_nan=False))
     assert elapsed < 5, (path.stem, profile, elapsed, 5)
-    assert interactive == {**actual, "mode": "interactive"}, (interactive, actual)
+    assert json.dumps(interactive) == json.dumps({**actual, "mode": "interactive"}), (interactive, actual)
     assert actual["conforms"] == expected["conforms"]
     assert diagnostics == expected["diagnostics"]
     for field in ("rejected", "skipped"):
@@ -135,7 +134,7 @@ def test_profiles_and_spec_coverage():
     invariants = spec.split("**Check identifiers.**", 1)[1].split("For v1 documents", 1)[0]
     required_checks = set(re.findall(r"^\d+\. `([a-z-]+)`", invariants, re.MULTILINE))
     vocabulary = spec.split("### 14.5 Codes", 1)[1].split("The codes shared with v1", 1)[0]
-    required_codes = set(re.findall(r"`([a-z][a-z-]+)`", vocabulary)) - AO_CODES - {"invalid-json"}
+    required_codes = set(re.findall(r"`([a-z][a-z-]+)`", vocabulary)) - {"invalid-json"}
     covered_codes, covered_checks = set(), set()
     for path in CASES:
         case = read_json(path)
@@ -353,3 +352,39 @@ def test_contraction_renormalization_preserves_near_unit_input():
     coefficient = 1 + 5e-11
     assert normalized_contraction(7, [0.42], [coefficient]) == (coefficient,)
     assert normalized_contraction(7, [0.42], [-2]) == (-1,)
+
+
+def test_spinor_beta_failure_does_not_depend_on_alpha_amplitude():
+    case = read_json(CORPUS / "cases" / "spinor-beta-certificate-mismatch.json")
+    original = read_json(CORPUS / case["base"])
+    perturbed = _document(case)
+    before = original["orbitals"]["sets"][0]
+    after = perturbed["orbitals"]["sets"][0]
+    row = int(case["patch"][0]["path"].split("/")[-2])
+    nbf = len(before["coefficients"][row]) // 2
+    assert before["coefficients"][row][:nbf] == after["coefficients"][row][:nbf]
+    assert before["coefficientsImag"] == after["coefficientsImag"]
+
+    probe = original["checks"]["probes"]
+    measured = next(values for orbital, values in zip(probe["orbitals"], probe["values"]) if orbital["index"] == row)
+    diagnostic = next(item for item in check(perturbed)["diagnostics"] if item["code"] == "certificate-mismatch")
+    location = re.search(r"orbital (\d+), point (\d+), component (alpha|beta)", diagnostic["message"])
+    assert location is not None, diagnostic
+    failed_row, point, component = location.groups()
+    alpha = complex(*measured[int(point)][:2])
+    beta = complex(*measured[int(point)][2:])
+    print(f"Spinor beta perturbation: alpha={alpha}, beta={beta}, diagnostic={diagnostic}")
+    assert int(failed_row) == row
+    assert component == "beta"
+    assert abs(alpha) > abs(beta)
+
+
+def test_adjacent_example_remains_unchanged_and_verifies_applicable_checks():
+    example = SPEC.with_name("vibemol-results-v2-example.vibemol.json")
+    fixture = CORPUS / "documents" / "water-scf-example.vibemol.json"
+    assert fixture.read_bytes() == example.read_bytes()
+    report = check(read_json(fixture))
+    assert report["conforms"] and not report["diagnostics"], report
+    assert [item for item in report["checks"] if item["status"] != "verified"] == [{
+        "check": "ao-overlap", "path": "$.checks.aoOverlap", "status": "unverified", "reason": "missing-input",
+    }]
