@@ -247,7 +247,7 @@ def _scf_parent(method):
     return method
 
 
-def _basis_shells(system):
+def _basis_shells(system, *, require_pure=False):
     import numpy as np
 
     basis = system.basis
@@ -255,6 +255,11 @@ def _basis_shells(system):
     if serialized.get("schema_version") != 1:
         raise ValueError(f"Unsupported Forte2 basis schema {serialized.get('schema_version')!r}. Expected version 1.")
     raw_shells = serialized["shells"]
+    if require_pure and any(not shell["is_pure"] for shell in raw_shells):
+        raise NotImplementedError(
+            "Forte2 2026.12.3 cannot use Cartesian shells in an SCF or evaluate them at points, "
+            "so the results v2 document could not be certified."
+        )
     atoms_by_shell = {
         shell: atom
         for atom, (first, last) in enumerate(basis.center_first_and_last_shell)
