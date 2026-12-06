@@ -1,5 +1,8 @@
 {
   "kit": [
+    "ao-evaluation:12",
+    "ao-overlap",
+    "two-component-evaluation",
     "feature:ghost-centers",
     "block:orbitals.embeddings@1",
     "block:orbitals.spectra@1",

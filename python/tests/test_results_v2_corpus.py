@@ -19,7 +19,7 @@ CORPUS = ROOT / "tests" / "fixtures" / "results" / "v2"
 SPEC = ROOT / "docs" / "formats" / "vibemol-results-v2.md"
 CASES = sorted((CORPUS / "cases").glob("*.json"))
 PROFILES = json.loads((CORPUS / "profiles.json").read_text(encoding="utf-8"))
-AO_CODES = {"certificate-mismatch", "overlap-mismatch", "orbitals-not-orthonormal", "probe-coverage"}
+AO_CODES = {"certificate-mismatch", "overlap-mismatch"}
 DIAGNOSTIC_KEYS = ("severity", "code", "path")
 
 

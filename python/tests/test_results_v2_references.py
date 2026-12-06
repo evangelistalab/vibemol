@@ -1,14 +1,16 @@
 """Reference identity survives containment of the target."""
 
 import json
-from math import sqrt
+from math import exp, pi, sqrt
 from pathlib import Path
 from time import perf_counter
 
 import pytest
 
 from vibemol.results import KIT_CAPABILITIES, check
-from vibemol.results._containment import _ANNOTATIONS, _INTERNAL, _STRUCTURAL, contain_references, contain_structure
+from vibemol.results._containment import (
+    INVARIANTS, _ANNOTATIONS, _INTERNAL, _STRUCTURAL, contain_references, contain_structure, invariant_failure,
+)
 from vibemol.results._extensions import apply_extensions
 from vibemol.results._relations import Reference, validate_relations
 from vibemol.results._report import Report
@@ -113,7 +115,10 @@ def document():
             {"property": "charges.mulliken", "state": 0, "values": [1, 0]},
         ],
     }
-    doc["checks"] = {"probes": {"points": [[0, 0, 0]], "orbitals": [{"set": "a", "index": 0}], "values": [[1]]},
+    # The origin lies 0.7 bohr from the center of the normalized s primitive.
+    alpha, radius_squared = 1, 0.49
+    amplitude = (2 * alpha / pi)**0.75 * exp(-alpha * radius_squared)
+    doc["checks"] = {"probes": {"points": [[0, 0, 0]], "orbitals": [{"set": "a", "index": 0}], "values": [[amplitude]]},
                      "gradientProbe": {"state": 0, "direction": [1, 0, 0, 0, 0, 0], "step": 0.001, "energies": [-1, -1]}}
     return doc
 
@@ -206,8 +211,35 @@ def test_rejected_v1_state_keeps_its_reference_identity():
     original["states"][0]["label"] = None
     result = check(original)
     actual = [(item["code"], item["path"]) for item in result["diagnostics"]]
-    expected = [("invalid-type", "$.states[0].label")]
+    expected = [
+        ("orbitals-not-orthonormal", "$.orbitals.sets[0].coefficients"),
+        ("invalid-type", "$.states[0].label"),
+    ]
     print(f"Expected {expected!r}. Report {result!r}.")
     assert actual == expected
+    assert result["diagnostics"][0]["severity"] == "warning"
+    assert "$.orbitals.sets[0].coefficients" not in {item["path"] for item in result["rejected"]}
     assert {"path": "$.states[0]", "code": "invalid-type"} in result["rejected"]
     assert {"path": "$.transitions[0]", "code": "invalid-type"} in result["rejected"]
+
+
+@pytest.mark.parametrize("identifier", [name for name in INVARIANTS if name != "mode-norm"])
+def test_legacy_invariant_dispositions_are_advisory(document, identifier):
+    report = Report(document, "strict", KIT_CAPABILITIES)
+    relations = validate_relations(document, validate_shape(document, report))
+    path = SET + ("coefficients",)
+    invariant_failure(relations, identifier, path, "Test advisory only.", owner=SET, version=1)
+    contain_references(relations)
+    result = report.result()
+    assert result["conforms"]
+    assert result["diagnostics"] == [{
+        "code": INVARIANTS[identifier].code, "severity": "warning",
+        "path": "$.orbitals.sets[0].coefficients", "message": "Test advisory only.",
+    }]
+    assert result["checks"] == [{
+        "check": identifier, "path": "$.orbitals.sets[0].coefficients",
+        "status": "inconsistent", "code": INVARIANTS[identifier].code,
+    }]
+    assert result["rejected"] == result["skipped"] == []
+    assert not report.dropped
+    assert report.usable(path)

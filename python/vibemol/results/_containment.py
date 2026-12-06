@@ -99,7 +99,7 @@ def _unit(path):
     return max(matches, key=len, default=())
 
 
-def _basis(rels, cause):
+def reject_basis(rels, cause):
     rels.report.reject(("basis",), cause)
     for item in rels.entries["set"]:
         rels.report.reject(item.field("coefficients"), cause)
@@ -153,7 +153,7 @@ def contain_structure(rels):
         elif cause.severity != "error" or any(_prefix(path, skipped) for skipped in report.skipped):
             continue
         elif _prefix(path, ("basis",)):
-            _basis(rels, cause)
+            reject_basis(rels, cause)
         elif cause.code in ("undeclared-block", "missing-required-feature"):
             continue
         else:
@@ -182,15 +182,17 @@ def contain_structure(rels):
 
 def invariant_failure(rels, identifier, path, message, *, owner=None, version=2):
     disposition = INVARIANTS[identifier]
-    severity = "warning" if version == 1 and identifier != "mode-norm" else disposition.severity
+    # Legacy invariants report an inconsistency without changing what the reader displays.
+    legacy_advisory = version == 1 and identifier != "mode-norm"
+    severity = "warning" if legacy_advisory else disposition.severity
     report = rels.report
     cause = report.emit(disposition.code, path, message, severity=severity, check=identifier)
     report.invariant(identifier, path, "inconsistent", code=cause.code)
-    if severity == "warning":
+    if legacy_advisory or disposition.severity == "warning":
         return
     effect = disposition.effect
     if effect == "basis":
-        _basis(rels, cause)
+        reject_basis(rels, cause)
     elif effect == "coefficients":
         report.reject(owner + ("coefficients",), cause)
     elif effect == "unit":

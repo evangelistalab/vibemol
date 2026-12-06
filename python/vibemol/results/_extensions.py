@@ -9,6 +9,9 @@ BLOCKS = {
     "states.configurations": (("states", int, "configurations"),),
 }
 KIT_CAPABILITIES = [
+    "ao-evaluation:12",
+    "ao-overlap",
+    "two-component-evaluation",
     "feature:ghost-centers",
     *(f"block:{name}@1" for name in BLOCKS),
 ]

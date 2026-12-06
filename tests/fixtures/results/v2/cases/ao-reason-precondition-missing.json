@@ -1,0 +1,62 @@
+{
+  "description": "An explicitly nonorthogonal set skips orthonormality even if its basis has been rejected.",
+  "base": "documents/core.vibemol.json",
+  "patch": [
+    {
+      "op": "add",
+      "path": "/orbitals/sets/0/orthonormal",
+      "value": false
+    },
+    {
+      "op": "replace",
+      "path": "/basis/shells/0/coefficients",
+      "value": []
+    }
+  ],
+  "expected": {
+    "kit": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "invalid-shape",
+          "path": "$.basis.shells[0].coefficients"
+        }
+      ],
+      "rejected": [
+        {
+          "path": "$.basis",
+          "code": "invalid-shape"
+        },
+        {
+          "path": "$.orbitals.sets[0].coefficients",
+          "code": "invalid-shape"
+        }
+      ],
+      "skipped": [],
+      "checks": [
+        {
+          "check": "orthonormality",
+          "path": "$.orbitals.sets[0].coefficients",
+          "status": "unverified",
+          "reason": "precondition"
+        },
+        {
+          "check": "ao-overlap",
+          "path": "$.checks.aoOverlap",
+          "status": "unverified",
+          "reason": "missing-input"
+        },
+        {
+          "check": "probes",
+          "path": "$.orbitals.sets[0].coefficients",
+          "status": "unverified",
+          "reason": "missing-input"
+        }
+      ]
+    },
+    "browser-core": {
+      "sameAs": "kit"
+    }
+  }
+}
