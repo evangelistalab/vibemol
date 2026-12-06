@@ -275,3 +275,81 @@ def test_cli_and_public_wrappers(tmp_path):
         assert [(item["severity"], item["code"], item["path"]) for item in result["diagnostics"]] == [
             ("error", "invalid-json", "$"),
         ], result
+
+
+def test_general_solid_harmonics_through_l7():
+    from math import fsum, prod
+
+    from vibemol.results._conventions import pure_labels
+    from vibemol.results._harmonics import solid_polynomials
+
+    reference = read_json(CORPUS / "references" / "solid_harmonics.json")
+    point = reference["pointBohr"]
+    assert reference["lmax"] == 7
+    for l in range(reference["lmax"] + 1):
+        errors = {}
+        for label, polynomial in zip(pure_labels(l), solid_polynomials(l)):
+            value = fsum(coefficient * prod(coord**n for coord, n in zip(point, powers))
+                         for powers, coefficient in polynomial)
+            errors[label] = abs(value - reference["values"][str(l)][label])
+        print(f"Solid harmonics l={l}: {errors}")
+        assert max(errors.values()) <= 1e-14, (l, errors)
+
+
+@pytest.mark.parametrize("l", range(13))
+def test_normalized_pure_primitive_overlap(l):
+    import numpy as np
+
+    from vibemol.results._evaluate import Shell
+    from vibemol.results._overlap import shell_overlap
+
+    record = {"atom": 0, "l": l, "pure": True, "exponents": [0.42], "coefficients": [1.0]}
+    shell = Shell.from_record(record, [(0.1, -0.2, 0.3)])
+    deviation = np.max(np.abs(shell_overlap(shell, shell) - np.eye(2 * l + 1)))
+    print(f"Pure primitive l={l}: max |S-I| = {deviation:.6e}")
+    assert deviation <= 1e-12, (l, deviation)
+
+
+@pytest.mark.parametrize("name", ("pure-with-l7", "cartesian-axial-molden-d"))
+def test_pyscf_overlap_reference(name):
+    import numpy as np
+
+    from vibemol.results._evaluate import AOConvention, Shell
+    from vibemol.results._overlap import basis_overlap
+
+    reference = read_json(CORPUS / "references" / "pyscf_overlap.json")["cases"][name]
+    records = reference["shells"]
+    shells = [Shell.from_record(shell, reference["positions"]) for shell in records]
+    conventions = AOConvention.from_records(records, reference["conventions"])
+    expected = conventions.overlap(reference["lower"])
+    actual = basis_overlap(shells)
+    deviation = np.abs(actual - expected)
+    where = np.unravel_index(np.argmax(deviation), deviation.shape)
+    print(f"Overlap {name}: max difference = {deviation[where]:.6e} at {where}, "
+          f"kit = {actual[where]:.16g}, PySCF = {expected[where]:.16g}")
+    assert deviation[where] <= 1e-12, (name, where, actual[where], expected[where])
+
+
+def test_signed_cartesian_axial_order_in_both_spin_blocks():
+    import numpy as np
+
+    from vibemol.results._evaluate import AOConvention
+
+    convention = AOConvention.from_records(
+        [{"l": 2, "pure": False}],
+        {"cartesianNormalization": "axial", "cartesianOrder": {"2": ["xx", "yy", "zz", "-xy", "xz", "yz"]}},
+    )
+    declared = [1, 2, 3, 4, 5, 6]
+    root_three = np.sqrt(3)
+    expected = np.array([1, -4 / root_three, 5 / root_three, 2, 6 / root_three, 3])
+    actual = convention.coefficients([declared + [-value for value in declared]])[0]
+    print(f"Signed axial coefficient conversion: {actual}, expected {np.r_[expected, -expected]}")
+    np.testing.assert_allclose(actual, np.r_[expected, -expected], rtol=0, atol=1e-15)
+
+
+def test_contraction_renormalization_preserves_near_unit_input():
+    from vibemol.results._evaluate import normalized_contraction
+
+    coefficient = 1 + 5e-11
+    assert normalized_contraction(7, [0.42], [coefficient]) == (coefficient,)
+    assert normalized_contraction(7, [0.42], [-2]) == (-1,)
