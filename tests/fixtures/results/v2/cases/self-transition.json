@@ -1,0 +1,34 @@
+{
+  "description": "A v2 self-transition is invalid and contained to the transition.",
+  "base": "documents/core.vibemol.json",
+  "patch": [
+    {
+      "op": "replace",
+      "path": "/transitions/0/to",
+      "value": 0
+    }
+  ],
+  "expected": {
+    "kit": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "self-transition",
+          "path": "$.transitions[0]"
+        }
+      ],
+      "rejected": [
+        {
+          "path": "$.transitions[0]",
+          "code": "self-transition"
+        }
+      ],
+      "skipped": [],
+      "checks": []
+    },
+    "browser-core": {
+      "sameAs": "kit"
+    }
+  }
+}

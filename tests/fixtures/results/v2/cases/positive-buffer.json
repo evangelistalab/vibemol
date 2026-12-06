@@ -1,0 +1,31 @@
+{
+  "description": "Little-endian Float64 coefficients decode independently of shell annotations.",
+  "base": "documents/core.vibemol.json",
+  "patch": [
+    {
+      "op": "replace",
+      "path": "/orbitals/sets/0/coefficients",
+      "value": {
+        "type": "Float64Array",
+        "shape": [
+          1,
+          1
+        ],
+        "data": "AAAAAAAA8D8=",
+        "checksum": "8c6a9878"
+      }
+    }
+  ],
+  "expected": {
+    "kit": {
+      "conforms": true,
+      "diagnostics": [],
+      "rejected": [],
+      "skipped": [],
+      "checks": []
+    },
+    "browser-core": {
+      "sameAs": "kit"
+    }
+  }
+}

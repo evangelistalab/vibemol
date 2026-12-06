@@ -1,0 +1,31 @@
+{
+  "description": "Legacy per-orbital roles are ignored in a v2 set.",
+  "base": "documents/core.vibemol.json",
+  "patch": [
+    {
+      "op": "add",
+      "path": "/orbitals/sets/0/spaces",
+      "value": [
+        "active"
+      ]
+    }
+  ],
+  "expected": {
+    "kit": {
+      "conforms": true,
+      "diagnostics": [
+        {
+          "severity": "warning",
+          "code": "deprecated-key",
+          "path": "$.orbitals.sets[0].spaces"
+        }
+      ],
+      "rejected": [],
+      "skipped": [],
+      "checks": []
+    },
+    "browser-core": {
+      "sameAs": "kit"
+    }
+  }
+}

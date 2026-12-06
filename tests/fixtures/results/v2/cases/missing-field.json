@@ -1,0 +1,28 @@
+{
+  "description": "A missing title is a fatal shape error.",
+  "base": "documents/minimal.vibemol.json",
+  "patch": [
+    {
+      "op": "remove",
+      "path": "/title"
+    }
+  ],
+  "expected": {
+    "kit": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "missing-field",
+          "path": "$.title"
+        }
+      ],
+      "rejected": [],
+      "skipped": [],
+      "checks": []
+    },
+    "browser-core": {
+      "sameAs": "kit"
+    }
+  }
+}

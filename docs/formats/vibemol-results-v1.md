@@ -10,6 +10,8 @@ The required keys are `schema`, `version`, `title`, `source`, `units` and
 and `vibrations`. See the [JSON Schema](vibemol-results-v1.schema.json) and the
 [complete example](../../tests/fixtures/results/valid/complete.json).
 
+See the [version 2 draft](vibemol-results-v2.md) for the next format revision.
+
 ## Metadata and units
 
 `title` is a non-blank string. The `source` object records `program`,

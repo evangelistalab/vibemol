@@ -1,0 +1,43 @@
+{
+  "description": "A ghost document must declare ghost-centers.",
+  "base": "documents/ghost.vibemol.json",
+  "patch": [
+    {
+      "op": "remove",
+      "path": "/requires"
+    }
+  ],
+  "expected": {
+    "kit": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "missing-required-feature",
+          "path": "$.structure.ghost"
+        }
+      ],
+      "rejected": [],
+      "skipped": [],
+      "checks": []
+    },
+    "browser-core": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "missing-required-feature",
+          "path": "$.structure.ghost"
+        },
+        {
+          "severity": "error",
+          "code": "unsupported-feature",
+          "path": "$.structure.ghost"
+        }
+      ],
+      "rejected": [],
+      "skipped": [],
+      "checks": []
+    }
+  }
+}

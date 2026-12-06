@@ -1,0 +1,29 @@
+{
+  "description": "An invalid core field reports invalid-schema at its input path.",
+  "base": "documents/minimal.vibemol.json",
+  "patch": [
+    {
+      "op": "replace",
+      "path": "/schema",
+      "value": "not-results"
+    }
+  ],
+  "expected": {
+    "kit": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "invalid-schema",
+          "path": "$.schema"
+        }
+      ],
+      "rejected": [],
+      "skipped": [],
+      "checks": []
+    },
+    "browser-core": {
+      "sameAs": "kit"
+    }
+  }
+}

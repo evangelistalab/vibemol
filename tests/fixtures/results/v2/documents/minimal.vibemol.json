@@ -1,0 +1,39 @@
+{
+  "schema": "vibemol.results",
+  "version": 2,
+  "title": "Two hydrogen centers",
+  "source": {
+    "program": "Fixture",
+    "programVersion": "1",
+    "method": "Model",
+    "producer": "VibeMol",
+    "created": "2026-12-05T00:00:00Z"
+  },
+  "units": {
+    "length": "bohr",
+    "energy": "hartree",
+    "gradient": "hartree/bohr",
+    "dipole": "e*bohr",
+    "frequency": "cm^-1",
+    "mass": "amu"
+  },
+  "structure": {
+    "atomicNumbers": [
+      1,
+      1
+    ],
+    "coordinates": [
+      [
+        0,
+        0,
+        -0.5
+      ],
+      [
+        0,
+        0,
+        0.5
+      ]
+    ],
+    "charge": 0
+  }
+}

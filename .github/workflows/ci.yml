@@ -361,7 +361,8 @@ jobs:
             python/tests/test_viewer.py python/tests/test_widget_browser.py \
             python/tests/test_notebook_smoke.py python/tests/test_forte2_commands.py \
             python/tests/test_results.py python/tests/test_vibrations.py python/tests/test_results_panel.py \
-            python/tests/test_psi4_basis.py
+            python/tests/test_psi4_basis.py \
+            python/tests/test_results_v2_corpus.py python/tests/test_results_v2_references.py
       - name: Upload the JupyterLab screenshot
         uses: actions/upload-artifact@v4
         with:

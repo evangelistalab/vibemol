@@ -1,0 +1,29 @@
+{
+  "description": "A nonzero total gradient generates the allowed invariance warning.",
+  "base": "documents/core.vibemol.json",
+  "patch": [
+    {
+      "op": "replace",
+      "path": "/states/0/gradient/0/0",
+      "value": 0.0001
+    }
+  ],
+  "expected": {
+    "kit": {
+      "conforms": true,
+      "diagnostics": [
+        {
+          "severity": "warning",
+          "code": "gradient-not-invariant",
+          "path": "$.states[0].gradient"
+        }
+      ],
+      "rejected": [],
+      "skipped": [],
+      "checks": []
+    },
+    "browser-core": {
+      "sameAs": "kit"
+    }
+  }
+}

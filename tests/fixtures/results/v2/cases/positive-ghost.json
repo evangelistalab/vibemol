@@ -1,0 +1,39 @@
+{
+  "description": "A required ghost center contributes basis functions without a nucleus, charge or mass.",
+  "base": "documents/ghost.vibemol.json",
+  "patch": [],
+  "expected": {
+    "kit": {
+      "conforms": true,
+      "diagnostics": [],
+      "rejected": [],
+      "skipped": [],
+      "checks": [
+        {
+          "check": "ghost-modes",
+          "path": "$.vibrations.modes",
+          "status": "verified"
+        },
+        {
+          "check": "mode-rigid-motion",
+          "path": "$.vibrations.modes",
+          "status": "unverified",
+          "reason": "precondition"
+        }
+      ]
+    },
+    "browser-core": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "unsupported-feature",
+          "path": "$.requires[0]"
+        }
+      ],
+      "rejected": [],
+      "skipped": [],
+      "checks": []
+    }
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "description": "The weights in a complete ensemble must sum to one.",
+  "base": "documents/minimal.vibemol.json",
+  "patch": [
+    {
+      "op": "add",
+      "path": "/states",
+      "value": [
+        {
+          "index": 0,
+          "label": "S0",
+          "energy": -1
+        }
+      ]
+    },
+    {
+      "op": "add",
+      "path": "/stateAveraging",
+      "value": [
+        {
+          "id": "ensemble",
+          "members": [
+            {
+              "state": 0,
+              "weight": 0.2
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "kit": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "invalid-state-averaging",
+          "path": "$.stateAveraging[0].members"
+        }
+      ],
+      "rejected": [],
+      "skipped": [],
+      "checks": []
+    },
+    "browser-core": {
+      "sameAs": "kit"
+    }
+  }
+}

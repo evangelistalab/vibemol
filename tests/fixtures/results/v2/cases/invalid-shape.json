@@ -1,0 +1,45 @@
+{
+  "description": "A gradient with a missing center is the only field rejected.",
+  "base": "documents/core.vibemol.json",
+  "patch": [
+    {
+      "op": "remove",
+      "path": "/states/0/gradient/1"
+    }
+  ],
+  "expected": {
+    "kit": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "invalid-shape",
+          "path": "$.states[0].gradient"
+        }
+      ],
+      "rejected": [
+        {
+          "path": "$.states[0].gradient",
+          "code": "invalid-shape"
+        }
+      ],
+      "skipped": [],
+      "checks": [
+        {
+          "check": "gradient-probe",
+          "path": "$.states[0].gradient",
+          "status": "unverified",
+          "reason": "missing-input"
+        },
+        {
+          "check": "oscillator-strength",
+          "path": "$.transitions[0].oscillatorStrength",
+          "status": "verified"
+        }
+      ]
+    },
+    "browser-core": {
+      "sameAs": "kit"
+    }
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "description": "A malformed basis keeps the orbital set and rejects its coefficient matrix.",
+  "base": "documents/core.vibemol.json",
+  "patch": [
+    {
+      "op": "replace",
+      "path": "/basis/conventions/primitives",
+      "value": "unnormalized"
+    },
+    {
+      "op": "replace",
+      "path": "/orbitals/sets/0/coefficients/0",
+      "value": [
+        1,
+        0
+      ]
+    }
+  ],
+  "expected": {
+    "kit": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "invalid-conventions",
+          "path": "$.basis.conventions.primitives"
+        }
+      ],
+      "rejected": [
+        {
+          "path": "$.basis",
+          "code": "invalid-conventions"
+        },
+        {
+          "path": "$.orbitals.sets[0].coefficients",
+          "code": "invalid-conventions"
+        }
+      ],
+      "skipped": [],
+      "checks": [
+        {
+          "check": "electron-count-sum",
+          "path": "$.orbitals.sets[0].occupations",
+          "status": "verified"
+        }
+      ]
+    },
+    "browser-core": {
+      "sameAs": "kit"
+    }
+  }
+}

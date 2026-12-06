@@ -1,0 +1,29 @@
+{
+  "description": "An unfamiliar top-level field yields only a warning.",
+  "base": "documents/minimal.vibemol.json",
+  "patch": [
+    {
+      "op": "add",
+      "path": "/future",
+      "value": 0
+    }
+  ],
+  "expected": {
+    "kit": {
+      "conforms": true,
+      "diagnostics": [
+        {
+          "severity": "warning",
+          "code": "unknown-key",
+          "path": "$.future"
+        }
+      ],
+      "rejected": [],
+      "skipped": [],
+      "checks": []
+    },
+    "browser-core": {
+      "sameAs": "kit"
+    }
+  }
+}
