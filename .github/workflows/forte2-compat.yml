@@ -27,8 +27,8 @@ jobs:
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             files="$(git diff --name-only "$PR_BASE...$PR_HEAD" -- \
-                python/vibemol/forte2.py python/vibemol/results.py python/vibemol/vibrations.py \
-                'python/tests/test_forte2_*.py' python/tests/test_results.py python/tests/test_vibrations.py \
+                python/vibemol/forte2.py python/vibemol/results python/vibemol/vibrations.py \
+                'python/tests/test_forte2_*.py' python/tests/test_results.py 'python/tests/test_results_v2_*.py' python/tests/test_vibrations.py \
                 python/tests/test_viewer.py python/tests/test_widget_browser.py \
                 .github/workflows/forte2-compat.yml)"
             if [[ -n "$files" ]]; then
