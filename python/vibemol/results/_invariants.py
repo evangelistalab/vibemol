@@ -3,8 +3,6 @@
 from collections import defaultdict
 import math
 
-import numpy as np
-
 from ._containment import invariant_failure
 from ._relations import Entry, valid_id
 
@@ -18,12 +16,12 @@ class Invariants:
         self.document = relations.document
         self.version = version
         self.structure = self.document["structure"]
-        self.real = np.logical_not(self.structure.get("ghost", [False] * len(self.structure["atomicNumbers"])))
-        self.positions = np.asarray(self.structure["coordinates"], dtype=float)
-        self.charge = np.where(
-            self.real,
-            np.asarray(self.structure["atomicNumbers"], dtype=float) - self.structure.get("ecpElectrons", 0),
-            0.0,
+        numbers = self.structure["atomicNumbers"]
+        self.real = tuple(not ghost for ghost in self.structure.get("ghost", [False] * len(numbers)))
+        self.positions = self.structure["coordinates"]
+        core_electrons = self.structure.get("ecpElectrons", [0] * len(numbers))
+        self.charge = tuple(
+            float(number) - core if real else 0.0 for number, core, real in zip(numbers, core_electrons, self.real)
         )
 
     def ready(self, *paths):
@@ -96,7 +94,7 @@ class Invariants:
             self.unverified(name, path, "precondition")
             return
         terms = []
-        centers = np.flatnonzero(self.real)
+        centers = [index for index, real in enumerate(self.real) if real]
         for j, b in enumerate(centers):
             for a in centers[:j]:
                 product = self.charge[a] * self.charge[b]
@@ -237,8 +235,11 @@ class Invariants:
             if "gradient" not in state.values:
                 continue
             if self.ready(at):
+                import numpy as np
+
                 gradient = np.asarray(state.values["gradient"], dtype=float)
-                centered = self.positions - self.positions.mean(axis=0)
+                positions = np.asarray(self.positions, dtype=float)
+                centered = positions - positions.mean(axis=0)
                 translation = np.linalg.norm(gradient.sum(axis=0))
                 torque = np.linalg.norm(np.cross(centered, gradient).sum(axis=0))
                 self.check("gradient-invariance", at, translation <= 1e-6 and torque <= 1e-6,
@@ -340,21 +341,24 @@ class Invariants:
         modes = self.rels.shape.decoded.get(at, item["modes"])
         if not self.ready(at):
             return
-        modes = np.asarray(modes, dtype=float).reshape(len(modes), len(self.real), 3)
         if len(modes) == 0:
             return
+        import numpy as np
+
+        real = np.asarray(self.real, dtype=bool)
+        modes = np.asarray(modes, dtype=float).reshape(len(modes), len(real), 3)
         norms = np.linalg.norm(modes.reshape(len(modes), -1), axis=1)
         delta = float(np.max(np.abs(norms - 1)))
         self.check("mode-norm", at, delta <= 1e-9, f"Largest Euclidean norm deviation {delta:.17g}, limit 1e-9.")
-        ghost_max = float(np.max(np.abs(modes[:, ~self.real]), initial=0))
-        if not self.real.all():
+        if not real.all():
+            ghost_max = float(np.max(np.abs(modes[:, ~real]), initial=0))
             self.check("ghost-modes", at, ghost_max <= 1e-12, f"Largest ghost component {ghost_max:.17g}, limit 1e-12.")
         if not self.ready(("structure", "masses")):
             self.unverified("mode-orthogonality", at, "missing-input")
             self.unverified("mode-rigid-motion", at, "missing-input")
             return
-        masses = np.asarray(self.structure["masses"], dtype=float)[self.real]
-        weighted = (modes[:, self.real] * np.sqrt(masses)[None, :, None]).reshape(len(modes), -1)
+        masses = np.asarray(self.structure["masses"], dtype=float)[real]
+        weighted = (modes[:, real] * np.sqrt(masses)[None, :, None]).reshape(len(modes), -1)
         lengths = np.linalg.norm(weighted, axis=1)
         if len(masses) == 0 or np.any(lengths == 0):
             self.unverified("mode-orthogonality", at, "precondition")
@@ -365,10 +369,10 @@ class Invariants:
         largest = float(deviations.max(initial=0))
         self.check("mode-orthogonality", at, largest <= 1e-6,
                    f"Largest mass-weighted overlap {largest:.17g}, limit 1e-6.")
-        if not self.real.all() and item.get("rigidMotionsProjected") is not True:
+        if not real.all() and item.get("rigidMotionsProjected") is not True:
             self.unverified("mode-rigid-motion", at, "precondition")
             return
-        rigid = rigid_motion_basis(self.positions[self.real], masses)
+        rigid = rigid_motion_basis(np.asarray(self.positions, dtype=float)[real], masses)
         contamination = float(np.linalg.norm(normalized @ rigid, axis=1).max(initial=0))
         self.check("mode-rigid-motion", at, contamination <= 1e-6,
                    f"Largest projection norm {contamination:.17g}, limit 1e-6.")
@@ -612,6 +616,8 @@ class Invariants:
             name = field.get("property")
             values = self.rels.shape.decoded.get(at, field["values"])
             if name in ("quadrupole.traceless", "correlation.pair"):
+                import numpy as np
+
                 array = np.asarray(values, dtype=float)
                 symmetry = float(np.max(np.abs(array - array.T), initial=0))
                 is_tensor = name == "quadrupole.traceless"
@@ -635,6 +641,8 @@ class Invariants:
                 key = (field.get("state"), field.get("stage"), field.get("set"), frozenset(field.get("rows", ())), field["measure"])
                 groups[key].append((item, name, values))
         for entries in groups.values():
+            import numpy as np
+
             negative = False
             total, parts = None, []
             for item, name, values in entries:
@@ -689,7 +697,7 @@ class Invariants:
             if not self.ready(at):
                 self.unverified("embedding-coverage", at, "missing-input")
                 continue
-            real = set(np.flatnonzero(self.real))
+            real = {index for index, real in enumerate(self.real) if real}
             covered = {atom for fragment in self.rels.at(at) for atom in fragment.values["atoms"]}
             missing = sorted(real.difference(covered))
             self.check("embedding-coverage", at, not missing, f"Real centers outside all fragments: {missing!r}.")
@@ -715,6 +723,8 @@ class Invariants:
 
 def rigid_motion_basis(positions, masses):
     """Orthonormal mass-weighted translations and rotations about the COM."""
+    import numpy as np
+
     center = np.average(positions, axis=0, weights=masses)
     centered = positions - center
     weights = np.sqrt(masses)[:, None]

@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+from textwrap import dedent
 from time import perf_counter
 
 import pytest
@@ -146,6 +147,46 @@ def test_profiles_and_spec_coverage():
           f"Required checks {len(required_checks)}, covered {len(covered_checks)}.")
     assert covered_codes == required_codes, (sorted(required_codes - covered_codes), sorted(covered_codes - required_codes))
     assert covered_checks == required_checks, (sorted(required_checks - covered_checks), sorted(covered_checks - required_checks))
+
+
+def test_import_and_v1_results_without_numpy():
+    script = dedent("""\
+        import importlib.abc
+        import json
+        from pathlib import Path
+        import sys
+
+        attempted = []
+
+        class BlockOptionalPackages(importlib.abc.MetaPathFinder):
+            def find_spec(self, fullname, path=None, target=None):
+                if fullname.split('.')[0] in {'forte2', 'numpy'}:
+                    attempted.append(fullname)
+                    raise ModuleNotFoundError(fullname, name=fullname)
+
+        sys.meta_path.insert(0, BlockOptionalPackages())
+        import vibemol
+        from vibemol import results
+
+        fixtures = sorted(Path(sys.argv[1]).glob("*.json"))
+        assert fixtures
+        for path in fixtures:
+            document = json.loads(path.read_text(encoding="utf-8"))
+            results.validate(document)
+            assert json.loads(results.dumps(document)) == document, path.name
+        minimal = json.loads(Path(sys.argv[2]).read_text(encoding="utf-8"))
+        assert results.check(minimal)["conforms"]
+        print(f"Checked {len(fixtures)} v1 fixtures and a structural v2 document; import attempts: {attempted!r}")
+        assert attempted == [], attempted
+    """)
+    v1 = CORPUS.parent / "valid"
+    minimal = CORPUS / "documents" / "minimal.vibemol.json"
+    process = subprocess.run(
+        [sys.executable, "-c", script, str(v1), str(minimal)],
+        capture_output=True, text=True, check=False, timeout=20,
+    )
+    print(process.stdout, process.stderr)
+    assert process.returncode == 0, (process.returncode, process.stdout, process.stderr)
 
 
 def test_containment_table_lists_the_spec_units_references_and_dispositions():
