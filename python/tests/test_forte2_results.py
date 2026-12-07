@@ -15,8 +15,11 @@ pytestmark = [pytest.mark.forte2, pytest.mark.usefixtures("forte2_package")]
 _FIXTURES = Path(__file__).resolve().parents[2] / "tests/fixtures/results"
 
 
-def test_cyclopropene_document(cyclopropene, mc_gradient, mc_transition_properties, reference):
+def test_cyclopropene_document(
+    cyclopropene, mc_gradient, mc_transition_properties, reference, record_forte2_array,
+):
     mc, _ = cyclopropene
+    densities = record_forte2_array(mc, "make_average_rdm", key=int)
     doc = vmf.results(mc, title="Cyclopropene")
     assert validate(doc) == {"warnings": []}
     assert doc["structure"]["atomicNumbers"] == reference["atomicNumbers"]
@@ -42,7 +45,7 @@ def test_cyclopropene_document(cyclopropene, mc_gradient, mc_transition_properti
         np.testing.assert_array_equal(transition["dipole"], mc.ci_solver.transition_dipoles[pair])
     active = mc.mo_space.active_indices
     np.testing.assert_array_equal(np.asarray(orbitals["spaces"])[active], ["active"] * len(active))
-    np.testing.assert_array_equal(np.asarray(orbitals["occupations"])[active], np.clip(np.diag(mc.make_average_rdm(1)), 0, 2))
+    np.testing.assert_array_equal(np.asarray(orbitals["occupations"])[active], np.clip(np.diag(densities[1]), 0, 2))
 
 
 def test_results_selects_absolute_roots(cyclopropene, mc_transition_properties):
@@ -58,7 +61,7 @@ def test_results_selects_absolute_roots(cyclopropene, mc_transition_properties):
 
 
 def test_results_requires_transition_properties(cyclopropene_rhf):
-    rhf = cyclopropene_rhf.run()
+    rhf = cyclopropene_rhf
     with pytest.raises(ValueError, match="do_transition_dipole=True"):
         vmf.results(rhf, gradients=False)
     result = vmf.results(rhf, gradients=False, dipoles=False)
@@ -99,20 +102,10 @@ def test_results_refuses_charged_state_dipoles(light_ci):
         vmf.results(driver, gradients=False)
 
 
-def test_water_hessian_reproduces_analytic_reference(forte2_package):
+def test_water_hessian_reproduces_analytic_reference(forte2_package, water_hessian_calculation):
     reference = json.loads((_FIXTURES / "water_pyscf_hessian_reference.json").read_text())
-    system = forte2_package.System(
-        xyz="O 0 0 0.1173\nH 0 0.7572 -0.4692\nH 0 -0.7572 -0.4692",
-        basis_set="cc-pvdz", auxiliary_basis_set="def2-universal-jkfit",
-    )
-    calls = 0
-
-    def build(displaced):
-        nonlocal calls
-        calls += 1
-        return forte2_package.RHF(charge=0, e_tol=1e-12, d_tol=1e-10)(displaced).run()
-
-    matrix, asymmetry = vmf.hessian(build, system)
+    method, matrix, asymmetry, calls = water_hessian_calculation
+    system = method.system
     assert calls == 6 * len(system.atoms)
     np.testing.assert_array_equal(system.atomic_masses, reference["massesAmu"])
     np.testing.assert_array_equal(matrix, matrix.T)

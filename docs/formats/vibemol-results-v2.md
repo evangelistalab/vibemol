@@ -1757,6 +1757,9 @@ Amendments made when revision 3 was approved:
 | A | The engine comparison is stated as an absolute difference. The generator moves to `tools/fixtures/` without machine-specific paths |
 | 9.5, 14.1 | Configurations name a restricted set, a partnered alpha set, a spinor set or a general set; a beta set or an unpartnered alpha set is invalid |
 | 14.3 | How each tolerance is measured: largest absolute element for matrices, Euclidean norms for vectors, relative tolerances against the larger magnitude, the gradient torque about the centroid of all centers, and rigid-motion contamination as the norm of the projection onto an orthonormal rigid-motion basis |
+| E | DSRG ensemble records come from `relax_energies[0, 0]`, `E_relaxed_ref` and, after more than one cycle, `E_dsrg`. The mapping of `relax_reference` to the registered settings is stated |
+| E | The adapter refuses Cartesian shells, which Forte2 2026.12.3 can neither use in an SCF nor evaluate at points |
+| E | Selected-CI energies come from the solver's flat arrays, and ⟨S²⟩ from its per-state workers, as published in Forte2 2026.12.3 |
 | 14.3, 15 | A failed invariant in a v1 document is a warning with no display effect: nothing is rejected, flagged or excluded |
 | 14.2 | When several reasons for an unverified check apply, the report gives precondition, then missing-input, then capability |
 | 14.2 | A reference to a rejected unit, or to a part of one, still resolves and never produces `invalid-reference` |
@@ -1830,7 +1833,7 @@ This maps Forte2 2026.12.3 objects to v2. Items marked † need a change in Fort
 | Forte2 | v2 |
 | --- | --- |
 | `System` atoms; `use_gaussian_charges` | `structure`; `nuclearModel: "gaussian"`, with `nuclearExponents` from the Gaussian charge basis and `nuclearRepulsionInteraction: "gaussian"`. Forte2 has no ghost atoms |
-| `System.basis` | `basis` (axial Cartesian normalization, primitive normalization divided out) |
+| `System.basis` | `basis`, with primitive normalization divided out. Forte2 2026.12.3 supports only pure shells: an SCF with Cartesian shells fails, and `basis_at_points` rejects them. So the adapter refuses Cartesian shells instead of writing a document it cannot certify. Forte2's Cartesian normalization is axial, so `cartesianNormalization: "axial"` applies once Forte2 supports Cartesian shells |
 | `auxiliary_basis_set`, `minao_basis_set` | `source.basisSets` with roles `auxiliary` and `minimal` |
 | Density fitting by default; `cholesky_tei`, `cholesky_tol` | `source.integrals` |
 | Point group of the symmetry basis | `source.pointGroup`; `"C1"` without symmetry |
@@ -1847,7 +1850,7 @@ This maps Forte2 2026.12.3 objects to v2. Items marked † need a change in Fort
 | `StateAverageInfo`: state index and root within it | `states[].sector`, and `states[].root` as the zero-based root within the state, which is how Forte2 numbers roots |
 | `StateAverageInfo` weights | one ensemble with member weights |
 | `CISolver` eigenvalues per root; averaged energy | state energy records; an ensemble energy record |
-| `SelectedCISolver` `e_var`, `ept2_var`, `ept2_pt`, `e_tot`; `spin2_var` | a `total`, two `correction` records and a `total` with `components`; `spinSquared` |
+| `SelectedCISolver` `evar_flat`, `ept2_var_flat`, `ept2_pt_flat` and `etot_flat`, one value per root in the order of `sa_info.absolute_root_map`. `spin2_var` of each entry of `sub_solvers`, concatenated in the same order. The unsuffixed names `e_var`, `ept2_var`, `ept2_pt` and `e_tot` belong to those per-state workers, not to the solver | a `total`, two `correction` records and a `total` with `components`; `spinSquared` |
 | Selected-CI transition properties, computed with variational energies | `gap` naming the variational records |
 | `MCOptimizer.active_frozen_orbitals`, `freeze_inter_gas_rots` | `optimization.frozenRows` (as rows of the exported set), `interActiveRotations: false` |
 | `MCOptimizer.final_orbitals` | `kind` and the two column definitions of the exported set |
@@ -1857,9 +1860,9 @@ This maps Forte2 2026.12.3 objects to v2. Items marked † need a change in Fort
 | `transition_dipoles[(i, j)]`, `oscillator_strengths`, `vertical_transition_energies` | `transitions`, with `stage` naming the CI or MCSCF stage and `dipoleImag` for two-component CI. Forte2 orders each pair so that the gap is positive, so `from` is the lower root. Pairs Forte2 could not compute are omitted, such as two-component pairs across different states |
 | `nat_occs` per root, `nat_occs_avg` | `orbitals.spectra`, one per root and one for the ensemble |
 | `get_top_determinants` | `states[].configurations` |
-| `DSRG_MRPT2`, `DSRG_MRPT3`, `RelDSRG_MRPT2`: `flow_param`, `relax_reference` | a stage with `settings.flowParameter` and `referenceRelaxation` |
-| `E_dsrg`, `E_relaxed_ref` with state averaging | ensemble energy records labeled fixed reference and relaxed |
-| `relax_eigvals` | per-state energy records of the DSRG stage |
+| `DSRG_MRPT2`, `DSRG_MRPT3`, `RelDSRG_MRPT2`: `flow_param`, `relax_reference` | a stage with `settings.flowParameter`, `referenceRelaxation` and `relaxationIterations`. `False` or 0 maps to `"none"`, `"once"` or 1 to `"once"`, `"twice"` or 2 to `"twice"`, and `"iterate"`, `True` or an integer above 2 to `"iterate"`. `relaxationIterations` counts the rows of `relax_energies` that the run filled, which is the number of times Hbar was diagonalized |
+| `relax_energies`, whose columns are E_dsrg for a fixed reference, ⟨Ψ_n\|H̄_n\|Ψ_n⟩; E_relaxed, ⟨Ψ_{n+1}\|H̄_n\|Ψ_{n+1}⟩; and E_0, ⟨Ψ_n\|H\|Ψ_n⟩, one row per relaxation cycle n | ensemble energy records of the DSRG stage. Three records are written: `relax_energies[0, 0]`, labeled "fixed reference", the energy with the original reference, which is written always; with relaxation, `E_relaxed_ref`, labeled "relaxed", the final relaxed energy; and after more than one cycle, `E_dsrg`, labeled "fixed reference, final cycle", which is the method's `E`. After a second cycle, `E_dsrg` is no longer the original fixed-reference energy, so it never fills the "fixed reference" record |
+| `relax_eigvals` | per-state energy records of the DSRG stage, from the final relaxation |
 | `mulliken_population`, `iao_partial_charge` | `charges.mulliken`, `charges.iao` |
 | `get_1e_property(..., "quadrupole", unit="au")` | `quadrupole.traceless` |
 | `MutualCorrelationAnalysis` `total_correlation`, `M1`, `M2` (one root at a time) | `correlation.total`, `correlation.orbital`, `correlation.pair` with measure `cumulant-norm-v1`. After `optimize_orbitals`, export the rotated set C·Q (AO-major) and name it, after the orientation check of Section 8.3. Forte2 returns Q but not the rotated coefficients; a helper that returns them would remove the hazard at the source † |

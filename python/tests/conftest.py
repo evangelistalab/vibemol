@@ -1,3 +1,4 @@
+from functools import cache
 import json
 import pathlib
 import sys
@@ -87,7 +88,7 @@ C   0.000000   0.651229  -0.499559
 """
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture(scope="session")
 def forte2_package():
     return pytest.importorskip("forte2")
 
@@ -107,7 +108,7 @@ def molden_writer(forte2_package):
     return orbitals.molden_string
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture(scope="session")
 def cyclopropene_rhf(forte2_package):
     require_forte2_api(forte2_package, "System", "RHF")
     system = forte2_package.System(
@@ -115,10 +116,10 @@ def cyclopropene_rhf(forte2_package):
         basis_set="cc-pvdz",
         auxiliary_basis_set="def2-universal-jkfit",
     )
-    return forte2_package.RHF(charge=0, e_tol=1e-10, d_tol=1e-8)(system)
+    return forte2_package.RHF(charge=0, e_tol=1e-10, d_tol=1e-8)(system).run()
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture(scope="session")
 def cyclopropene(forte2_package, cyclopropene_rhf):
     require_forte2_api(forte2_package, "AVAS", "CISolver", "MCOptimizer", "State")
     rhf = cyclopropene_rhf
@@ -161,10 +162,11 @@ def mc_transition_properties(cyclopropene):
     require_forte2_api(mc.ci_solver, "transition_dipoles", "oscillator_strengths")
 
 
-@pytest.fixture
+@pytest.fixture(scope="session")
 def light_ci(forte2_package):
     require_forte2_api(forte2_package, "CI", "CISolver", "RHF", "State", "System")
 
+    @cache
     def run(charge, do_transition_dipole):
         xyz = (
             "H 0 0 0\nH 0 0 0.74"
@@ -190,3 +192,89 @@ def light_ci(forte2_package):
         return driver
 
     return run
+
+
+@pytest.fixture(scope="session")
+def water_hessian_calculation(forte2_package):
+    from tools.fixtures.make_results_v2_forte2 import AUXILIARY, WATER_HESSIAN
+    from vibemol.forte2 import hessian
+
+    system = forte2_package.System(
+        xyz=WATER_HESSIAN, basis_set="cc-pvdz", auxiliary_basis_set=AUXILIARY,
+    )
+
+    def run(displaced):
+        return forte2_package.RHF(charge=0, e_tol=1e-12, d_tol=1e-10)(displaced).run()
+
+    reference = run(system)
+    calls = 0
+
+    def build(displaced):
+        nonlocal calls
+        calls += 1
+        return run(displaced)
+
+    matrix, asymmetry = hessian(build, system)
+    return reference, matrix, asymmetry, calls
+
+
+@pytest.fixture(scope="session")
+def small_forte2_scf(forte2_package):
+    @cache
+    def run(name):
+        geometry = "H 0 0 0\nH 0 0 0.78" if name == "RHF" else "H 0 0 0"
+        system = forte2_package.System(
+            xyz=geometry, basis_set="sto-3g", auxiliary_basis_set="def2-universal-jkfit",
+        )
+        params = {} if name == "RHF" else {"ms": 0.5}
+        return getattr(forte2_package, name)(charge=0, **params)(system).run()
+
+    return run
+
+
+@pytest.fixture(scope="session")
+def methane_core_hole(forte2_package):
+    from tools.fixtures.make_results_v2_forte2 import methane
+
+    return methane(freeze_inter_gas_rots=True)
+
+
+@pytest.fixture(scope="session")
+def selected_ci_h4(forte2_package):
+    from tools.fixtures.make_results_v2_forte2 import selected_ci
+
+    return selected_ci()
+
+
+@pytest.fixture(scope="session")
+def water_dsrg_calculation(forte2_package):
+    from tools.fixtures.make_results_v2_forte2 import water_dsrg
+
+    # Relaxation mutates its reference solver, so each setting owns its chain.
+    return cache(water_dsrg)
+
+
+@pytest.fixture(scope="session")
+def hydrogen_high_l(forte2_package):
+    from tools.fixtures.make_results_v2_forte2 import high_l
+
+    return high_l()
+
+
+@pytest.fixture
+def record_forte2_array(monkeypatch):
+    """Keep a copy of arrays received from the producer during the tested call."""
+    def record(owner, name, *, key=None):
+        original = getattr(owner, name)
+        recorded = {}
+
+        def capture(*args, **kwargs):
+            value = original(*args, **kwargs)
+            call_key = key(*args, **kwargs) if key is not None else None
+            recorded[call_key] = value.copy()
+            return value
+
+        monkeypatch.setattr(owner, name, capture)
+        return recorded
+
+    return record

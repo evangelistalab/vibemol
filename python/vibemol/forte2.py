@@ -247,7 +247,7 @@ def _scf_parent(method):
     return method
 
 
-def _basis_shells(system):
+def _basis_shells(system, *, require_pure=False):
     import numpy as np
 
     basis = system.basis
@@ -255,6 +255,11 @@ def _basis_shells(system):
     if serialized.get("schema_version") != 1:
         raise ValueError(f"Unsupported Forte2 basis schema {serialized.get('schema_version')!r}. Expected version 1.")
     raw_shells = serialized["shells"]
+    if require_pure and any(not shell["is_pure"] for shell in raw_shells):
+        raise NotImplementedError(
+            "Forte2 2026.12.3 cannot use Cartesian shells in an SCF or evaluate them at points, "
+            "so the results v2 document could not be certified."
+        )
     atoms_by_shell = {
         shell: atom
         for atom, (first, last) in enumerate(basis.center_first_and_last_shell)
@@ -423,14 +428,34 @@ def _results_transitions(method, states):
     ]
 
 
-def results(method, *, roots=None, gradients=True, dipoles=True, vibrations=None, title=None) -> dict:
-    """Export an executed SCF, AVAS or active-space method as VibeMol results v1.
+def results(
+    method, *, version=1, roots=None, gradients=True, dipoles=True, vibrations=None, title=None,
+    orbital_rows="all", probes=True, ao_overlap=True, gradient_probe=False,
+) -> dict:
+    """Export an executed Forte2 calculation as VibeMol results.
+
+    Version 1 remains the default. Version 2 includes calculation stages and
+    a numerical certificate. The current viewer's browser reader rejects v2.
+
+    The v2 certificate can omit probes or analytic overlap on request.
+    Use orbital_rows="active" to export only the active rows of a partition,
+    or gradient_probe=True for an independent finite difference at one root.
 
     Roots are absolute zero-based indices. By default all states and stored
     transitions between those states are included. Set `dipoles=False` when
     the method did not compute transition dipoles, such as an SCF reference.
     """
+    if type(version) is not int or version not in (1, 2):
+        raise ValueError("Expected results version 1 or 2.")
     _require_forte2()
+    if version == 2:
+        from ._forte2_results_v2 import export_results
+
+        return export_results(
+            method, roots=roots, gradients=gradients, dipoles=dipoles, vibrations=vibrations,
+            title=title, orbital_rows=orbital_rows, probes=probes, ao_overlap=ao_overlap,
+            gradient_probe=gradient_probe,
+        )
     from forte2 import __version__ as forte_version
     from forte2.base_classes import ActiveSpaceDriver, ActiveSpaceSolver
     from forte2.orbitals import AVAS
