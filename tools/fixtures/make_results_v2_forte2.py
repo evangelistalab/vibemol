@@ -146,6 +146,43 @@ def write_relativistic():
         write(name, document)
 
 
+def hydrogen_analysis_reference():
+    from forte2 import RHF, System
+
+    system = System(xyz="H 0 0 0\nH 0 0 2.0", basis_set="cc-pVDZ", auxiliary_basis_set="cc-pVTZ-JKFIT")
+    return RHF(charge=0, e_tol=1e-12)(system).run()
+
+
+def hydrogen_analysis(reference, *, nroots=1):
+    from forte2 import CI, CISolver, State
+    from forte2.base_classes import DavidsonLiuParams
+
+    # Forte2 tests/props/test_mutcorr.py::test_mutual_correlation_h2_orbopt.
+    sector = State(system=reference.system, multiplicity=1, ms=0.0)
+    solver = CISolver(
+        sector, nroots=nroots, active_orbitals=list(range(10)),
+        davidson_liu_params=DavidsonLiuParams(e_tol=1e-10, r_tol=1e-5),
+    )
+    return CI(solver)(reference).run()
+
+
+def water_analysis():
+    from forte2 import RHF, System
+
+    system = System(xyz=WATER_HESSIAN, basis_set="cc-pvdz", auxiliary_basis_set=AUXILIARY)
+    return RHF(charge=0, e_tol=1e-12)(system).run()
+
+
+def write_analysis():
+    h2 = adapter.results(hydrogen_analysis(hydrogen_analysis_reference()), version=2, gradients=False,
+                         dipoles=False, analysis=("spectra", "configurations", "correlation"),
+                         title="Hydrogen full CI and mutual correlation")
+    write("h2-analysis", h2)
+    water = adapter.results(water_analysis(), version=2, gradients=False, dipoles=False,
+                            analysis=("charges", "quadrupole"), title="Water RHF charges and quadrupole")
+    write("water-analysis", water)
+
+
 def main():
     from forte2 import __version__ as version
 
@@ -170,6 +207,7 @@ def main():
     write("high-l", adapter.results(high_l(), version=2, gradients=False, dipoles=False,
                                    title="Hydrogen with the Forte2 l=7 regression basis"))
     write_relativistic()
+    write_analysis()
 
 
 if __name__ == "__main__":

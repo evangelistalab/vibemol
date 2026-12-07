@@ -430,7 +430,7 @@ def _results_transitions(method, states):
 
 def results(
     method, *, version=1, roots=None, gradients=True, dipoles=True, vibrations=None, title=None,
-    orbital_rows="all", probes=True, ao_overlap=True, gradient_probe=False,
+    orbital_rows="all", probes=True, ao_overlap=True, gradient_probe=False, analysis=(),
 ) -> dict:
     """Export an executed Forte2 calculation as VibeMol results.
 
@@ -440,6 +440,8 @@ def results(
     The v2 certificate can omit probes or analytic overlap on request.
     Use orbital_rows="active" to export only the active rows of a partition,
     or gradient_probe=True for an independent finite difference at one root.
+    For v2, analysis can name any of "spectra", "configurations", "charges",
+    "quadrupole" and "correlation". These blocks are opt-in.
 
     Roots are absolute zero-based indices. By default all states and stored
     transitions between those states are included. Set `dipoles=False` when
@@ -447,6 +449,8 @@ def results(
     """
     if type(version) is not int or version not in (1, 2):
         raise ValueError("Expected results version 1 or 2.")
+    if version == 1 and analysis:
+        raise ValueError("Analysis blocks require results version 2.")
     _require_forte2()
     if version == 2:
         from ._forte2_results_v2 import export_results
@@ -454,7 +458,7 @@ def results(
         return export_results(
             method, roots=roots, gradients=gradients, dipoles=dipoles, vibrations=vibrations,
             title=title, orbital_rows=orbital_rows, probes=probes, ao_overlap=ao_overlap,
-            gradient_probe=gradient_probe,
+            gradient_probe=gradient_probe, analysis=analysis,
         )
     from forte2 import __version__ as forte_version
     from forte2.base_classes import ActiveSpaceDriver, ActiveSpaceSolver
