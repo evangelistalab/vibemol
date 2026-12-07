@@ -50,10 +50,45 @@ def _v2(method, **options):
     return document
 
 
-def _assert_producer_certificate(document, system):
+def _point_key(points):
+    return tuple(map(tuple, points))
+
+
+@pytest.fixture
+def certificate_arrays(record_forte2_array):
+    from importlib import import_module
+    from forte2.lib import ints
+
+    integrals = import_module("forte2.integrals")
+    overlaps = record_forte2_array(integrals, "overlap")
+    basis_values = record_forte2_array(ints, "basis_at_points", key=lambda _basis, points: _point_key(points))
+    return overlaps, basis_values
+
+
+def _record_displaced_scf(monkeypatch):
+    from forte2.base_classes import rebuild
+
+    original = rebuild.rebuild_method_chain
+    evaluations = []
+
+    def capture(method, system):
+        rebuilt = original(method, system)
+        run = rebuilt.run
+
+        def run_and_record():
+            result = run()
+            evaluations.append((system.atomic_positions.copy(), result.E))
+            return result
+
+        monkeypatch.setattr(rebuilt, "run", run_and_record)
+        return rebuilt
+
+    monkeypatch.setattr(rebuild, "rebuild_method_chain", capture)
+    return evaluations
+
+
+def _assert_producer_certificate(document, system, certificate_arrays):
     import numpy as np
-    from forte2.integrals import overlap
-    from forte2.lib.ints import basis_at_points
 
     source, structure = document["source"], document["structure"]
     assert source["pointGroup"] == system.point_group
@@ -79,25 +114,26 @@ def _assert_producer_certificate(document, system):
     entries = {item["id"]: item for item in document["orbitals"]["sets"]}
     for name, orbital in entries.items():
         assert checks["electronCounts"][name] == fsum(orbital["occupations"])
-    metric = overlap(system)
+    overlaps, basis_values = certificate_arrays
+    metric = overlaps[None]
     np.testing.assert_array_equal(checks["aoOverlap"]["lower"], metric[np.tril_indices(len(metric))])
     probes = checks["probes"]
-    values = basis_at_points(system.basis, probes["points"])
+    values = basis_values[_point_key(probes["points"])]
     for row, reference in zip(probes["orbitals"], probes["values"], strict=True):
         coefficient = np.asarray(entries[row["set"]]["coefficients"][row["index"]])
         np.testing.assert_allclose(reference, values @ coefficient, rtol=1e-13, atol=1e-14)
 
 
 @pytest.mark.parametrize("name", ("RHF", "ROHF", "UHF"))
-def test_v2_scf_sources_and_partnered_occupations(forte2_package, name):
+def test_v2_scf_sources_and_partnered_occupations(
+    name, small_forte2_scf, monkeypatch, record_forte2_array, certificate_arrays,
+):
     import numpy as np
 
-    geometry = "H 0 0 0\nH 0 0 0.78" if name == "RHF" else "H 0 0 0"
-    system = forte2_package.System(
-        xyz=geometry, basis_set="sto-3g", auxiliary_basis_set="def2-universal-jkfit",
-    )
-    params = {} if name == "RHF" else {"ms": 0.5}
-    method = getattr(forte2_package, name)(charge=0, **params)(system).run()
+    method = small_forte2_scf(name)
+    system = method.system
+    gradients = record_forte2_array(method, "gradient") if name != "ROHF" else {}
+    displaced_scf = _record_displaced_scf(monkeypatch) if name == "RHF" else []
     document = _v2(method, dipoles=False, gradients=name != "ROHF", gradient_probe=name == "RHF")
     stage, = document["stages"]
     assert stage == {"id": name.lower(), "method": name, "converged": method.converged}
@@ -128,17 +164,17 @@ def test_v2_scf_sources_and_partnered_occupations(forte2_package, name):
         probe = document["checks"]["gradientProbe"]
         assert probe["state"] == 0 and probe["step"] == 1e-3
         direction = np.asarray(probe["direction"]).reshape(-1, 3)
-        np.testing.assert_allclose(direction, method.gradient() / np.linalg.norm(method.gradient()))
-        for sign, energy in zip((1, -1), probe["energies"], strict=True):
-            displaced = system.with_geometry(system.atomic_positions + sign * probe["step"] * direction, unit="bohr")
-            assert energy == forte2_package.RHF(charge=0)(displaced).run().E
+        np.testing.assert_array_equal(direction, gradients[None] / np.linalg.norm(gradients[None]))
+        for sign, energy, (positions, evaluated_energy) in zip((1, -1), probe["energies"], displaced_scf, strict=True):
+            np.testing.assert_array_equal(positions, system.atomic_positions + sign * probe["step"] * direction)
+            assert energy == evaluated_energy
     if name != "ROHF":
         assert state["gradientOf"] == "scf" and state["gradientMethod"] == {"kind": "analytic"}
-        np.testing.assert_array_equal(state["gradient"], method.gradient())
-    _assert_producer_certificate(document, system)
+        np.testing.assert_array_equal(state["gradient"], gradients[None])
+    _assert_producer_certificate(document, system, certificate_arrays)
 
 
-def test_v2_cholesky_and_symmetry_sources(forte2_package):
+def test_v2_cholesky_and_symmetry_sources(forte2_package, certificate_arrays):
     system = forte2_package.System(
         xyz="H 0 0 0\nH 0 0 0.78", basis_set="sto-3g", symmetry=True,
         cholesky_tei=True, cholesky_tol=1e-8,
@@ -148,18 +184,16 @@ def test_v2_cholesky_and_symmetry_sources(forte2_package):
     assert system.point_group != "C1"
     assert document["source"]["integrals"] == {"approximation": "cholesky", "threshold": system.cholesky_tol}
     assert document["orbitals"]["sets"][0]["symmetries"] == method.mos.irrep_labels[0]
-    _assert_producer_certificate(document, system)
+    _assert_producer_certificate(document, system, certificate_arrays)
 
 
-def test_v2_fd_gradient_provenance(forte2_package):
+def test_v2_fd_gradient_provenance(small_forte2_scf, record_forte2_array):
     import numpy as np
     from forte2.gradients import FDGradient
 
-    system = forte2_package.System(
-        xyz="H 0 0 0\nH 0 0 0.78", basis_set="sto-3g", auxiliary_basis_set="def2-universal-jkfit",
-    )
-    method = forte2_package.RHF(charge=0)(system).run()
+    method = small_forte2_scf("RHF")
     finite_difference = FDGradient(step=1e-3, npoints=2)(method).run()
+    gradients = record_forte2_array(finite_difference, "gradient")
     document = _v2(finite_difference, dipoles=False)
     state, = document["states"]
     assert [(stage["method"], stage.get("parent")) for stage in document["stages"]] == [
@@ -169,17 +203,19 @@ def test_v2_fd_gradient_provenance(forte2_package):
         "kind": "finite-difference", "step": finite_difference.step, "stencilPoints": finite_difference.npoints,
     }
     assert state["gradientOf"] == "scf"
-    np.testing.assert_array_equal(state["gradient"], finite_difference.gradient())
+    np.testing.assert_array_equal(state["gradient"], gradients[None])
 
 
-def test_v2_casscf_spectroscopy_and_partial_rows(cyclopropene, mc_gradient, mc_transition_properties):
+def test_v2_casscf_spectroscopy_and_partial_rows(
+    cyclopropene, mc_gradient, mc_transition_properties, record_forte2_array, certificate_arrays,
+):
     import numpy as np
     from vibemol.results import check
 
     method, _ = cyclopropene
+    gradients = record_forte2_array(method, "gradient", key=lambda root=None: root)
+    densities = record_forte2_array(method, "make_average_rdm", key=int)
     full = _v2(method)
-    partial = _v2(method, orbital_rows="active")
-    subset = _v2(method, orbital_rows="active", roots=[1], gradients=False)
     assert [stage["method"] for stage in full["stages"]] == ["RHF", "AVAS", "MCOptimizer"]
     assert [stage.get("parent") for stage in full["stages"]] == [None, "rhf", "avas"]
     solver = method.ci_solver
@@ -196,7 +232,7 @@ def test_v2_casscf_spectroscopy_and_partial_rows(cyclopropene, mc_gradient, mc_t
         assert state["root"] == solver.sa_info.absolute_root_map[index][1]
         assert state["energy"] == method.E_ci[index]
         assert state["gradientOf"] == "reference" and state["dipoleStage"] == "mcoptimizer"
-        np.testing.assert_array_equal(state["gradient"], method.gradient(root=index))
+        np.testing.assert_array_equal(state["gradient"], gradients[state["index"]])
         np.testing.assert_array_equal(state["dipole"], solver.transition_dipoles[index, index])
     pair, = full["transitions"]
     assert (pair["from"], pair["to"]) == (0, 1)
@@ -204,30 +240,37 @@ def test_v2_casscf_spectroscopy_and_partial_rows(cyclopropene, mc_gradient, mc_t
     assert pair["oscillatorStrength"] == solver.oscillator_strengths[0, 1]
     np.testing.assert_array_equal(pair["dipole"], solver.transition_dipoles[0, 1])
     final, = full["orbitals"]["sets"]
-    active, = partial["orbitals"]["sets"]
     assert method.final_orbitals == "original"
     assert final["kind"] == "other" and final["occupationDefinition"] == "density-diagonal"
     assert final["energyDefinition"] == "generalized-fock-diagonal"
     assert final["density"] == {"ensemble": "state-average"}
     indices = method.mo_space.active_indices
-    np.testing.assert_array_equal(np.asarray(final["occupations"])[indices], np.diag(method.make_average_rdm(1)))
+    np.testing.assert_array_equal(np.asarray(final["occupations"])[indices], np.diag(densities[1]))
+    _assert_producer_certificate(full, method.system, certificate_arrays)
+
+    gradients.clear()
+    densities.clear()
+    partial = _v2(method, orbital_rows="active")
+    active, = partial["orbitals"]["sets"]
     assert active["coefficients"] == [final["coefficients"][i] for i in indices]
-    assert active["occupations"] == [final["occupations"][i] for i in indices]
+    np.testing.assert_array_equal(active["occupations"], np.diag(densities[1]))
+    for state in partial["states"]:
+        np.testing.assert_array_equal(state["gradient"], gradients[state["index"]])
     space, = partial["orbitals"]["spaces"]
     assert space["omitted"] == {"core": len(method.mo_space.core_indices), "virtual": len(method.mo_space.virtual_indices)}
     assert partial["checks"]["electronCounts"]["active-space"] == pytest.approx(4)
     assert {"check": "electron-count-total", "path": "$.orbitals.sets[0].occupations", "status": "verified"} in check(partial)["checks"]
+
+    subset = _v2(method, orbital_rows="active", roots=[1], gradients=False)
     assert subset["states"][0]["root"] == 1
     assert subset["stateAveraging"][0]["members"] == [{"state": 1, "weight": 0.5}]
     assert subset["stateAveraging"][0]["complete"] is False
-    _assert_producer_certificate(full, method.system)
 
 
-def test_v2_gas_limits_frozen_rows_and_ground_sector():
-    from tools.fixtures.make_results_v2_forte2 import methane
+def test_v2_gas_limits_frozen_rows_and_ground_sector(methane_core_hole):
     from vibemol._forte2_results_v2 import _partition
 
-    method = methane(freeze_inter_gas_rots=True)
+    method = methane_core_hole
     document = _v2(method, gradients=False, dipoles=False)
     space, = document["orbitals"]["spaces"]
     assert space["type"] == "GAS"
@@ -250,10 +293,8 @@ def test_v2_gas_limits_frozen_rows_and_ground_sector():
     assert next(part["orbitals"] for part in permuted["subspaces"] if part["id"] == "gas1") == [len(rows) - 1]
 
 
-def test_v2_selected_ci_energy_components_and_variational_transition():
-    from tools.fixtures.make_results_v2_forte2 import selected_ci
-
-    method = selected_ci()
+def test_v2_selected_ci_energy_components_and_variational_transition(selected_ci_h4):
+    method = selected_ci_h4
     solver = method.ci_solver
     document = _v2(method, gradients=False)
     assert solver.E_pt2[0] != solver.E_pt2[1]
@@ -274,10 +315,8 @@ def test_v2_selected_ci_energy_components_and_variational_transition():
 
 
 @pytest.mark.parametrize("mode,setting,count", [(False, "none", 0), ("once", "once", 1), ("twice", "twice", 2)])
-def test_v2_dsrg_ensemble_and_final_energies(mode, setting, count):
-    from tools.fixtures.make_results_v2_forte2 import water_dsrg
-
-    method = water_dsrg(mode)
+def test_v2_dsrg_ensemble_and_final_energies(mode, setting, count, water_dsrg_calculation):
+    method = water_dsrg_calculation(mode)
     document = _v2(method, gradients=False)
     stage = document["stages"][-1]
     assert stage["method"] == type(method).__name__
@@ -304,12 +343,15 @@ def test_v2_dsrg_ensemble_and_final_energies(mode, setting, count):
     assert transition["gap"] == {"from": "reference", "to": "reference"}
 
 
-def test_v2_water_vibrations_use_forte2_masses():
+def test_v2_water_vibrations_use_forte2_masses(water_hessian_calculation, record_forte2_array):
     import numpy as np
-    from tools.fixtures.make_results_v2_forte2 import water_hessian
+    from vibemol.forte2 import vibrations
     from vibemol.vibrations import harmonic_analysis
 
-    method, section = water_hessian()
+    method, input_hessian, _, _ = water_hessian_calculation
+    section = vibrations(method.system, input_hessian, state=0)
+    section["hessian"] = input_hessian.tolist()
+    gradients = record_forte2_array(method, "gradient")
     document = _v2(method, dipoles=False, vibrations=section)
     reference = json.loads((Path(__file__).resolve().parents[2] /
                             "tests/fixtures/results/water_pyscf_hessian_reference.json").read_text())
@@ -319,7 +361,9 @@ def test_v2_water_vibrations_use_forte2_masses():
     assert vibration["state"] == 0
     assert "energy" not in section
     np.testing.assert_array_equal(structure["masses"], method.system.atomic_masses)
+    np.testing.assert_array_equal(document["states"][0]["gradient"], gradients[None])
     matrix = np.asarray(vibration["hessian"])
+    np.testing.assert_array_equal(matrix, input_hessian)
     finite_difference_error = np.max(np.abs(matrix - reference["hessianEhPerBohr2"]))
     recomputed, _ = harmonic_analysis(structure["coordinates"], structure["masses"], matrix)
     frequency_error = np.max(np.abs(recomputed - reference["frequenciesCm1"]))
@@ -329,13 +373,12 @@ def test_v2_water_vibrations_use_forte2_masses():
     np.testing.assert_allclose(recomputed, reference["frequenciesCm1"], rtol=0, atol=0.2)
 
 
-def test_v2_l7_forte2_evaluator_matches_independent_harmonics():
+def test_v2_l7_forte2_evaluator_matches_independent_harmonics(hydrogen_high_l, certificate_arrays):
     import numpy as np
     from forte2.lib.ints import basis_at_points
-    from tools.fixtures.make_results_v2_forte2 import high_l
     from vibemol.results._conventions import pure_labels
 
-    method = high_l()
+    method = hydrogen_high_l
     document = _v2(method, gradients=False, dipoles=False)
     reference = json.loads((Path(__file__).resolve().parents[2] /
                             "tests/fixtures/results/v2/references/solid_harmonics.json").read_text())
@@ -349,23 +392,21 @@ def test_v2_l7_forte2_evaluator_matches_independent_harmonics():
     error = np.max(np.abs(actual - expected))
     print(f"Forte2 l=7 solid harmonics max error {error:.12g}")
     np.testing.assert_allclose(actual, expected, atol=1e-14, rtol=0)
-    _assert_producer_certificate(document, method.system)
+    _assert_producer_certificate(document, method.system, certificate_arrays)
 
 
-def test_v2_natural_orbitals_and_certificate_options(forte2_package):
+def test_v2_natural_orbitals_and_certificate_options(forte2_package, small_forte2_scf, record_forte2_array):
     import numpy as np
 
-    system = forte2_package.System(
-        xyz="H 0 0 0\nH 0 0 0.78", basis_set="sto-3g", auxiliary_basis_set="def2-universal-jkfit",
-    )
-    reference = forte2_package.RHF(charge=0)(system)
+    reference = small_forte2_scf("RHF")
     solver = forte2_package.CISolver(
         forte2_package.State(nel=2, multiplicity=1, ms=0), active_orbitals=2,
     )
     method = forte2_package.CI(solver, final_orbitals="natural")(reference).run()
+    densities = record_forte2_array(method, "make_average_rdm", key=int)
     document = _v2(method, gradients=False, dipoles=False, probes=False, ao_overlap=False)
     orbital, = document["orbitals"]["sets"]
     assert method.final_orbitals == orbital["kind"] == "natural"
     assert orbital["occupationDefinition"] == "block-natural"
-    np.testing.assert_array_equal(orbital["occupations"], np.diag(method.make_average_rdm(1)))
+    np.testing.assert_array_equal(orbital["occupations"], np.diag(densities[1]))
     assert set(document["checks"]) == {"electronCounts", "nuclearRepulsion"}
