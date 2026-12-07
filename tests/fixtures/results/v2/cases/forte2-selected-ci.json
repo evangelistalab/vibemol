@@ -1,0 +1,105 @@
+{
+  "description": "Separate variational and perturbative energies preserve the variational transition gap.",
+  "base": "documents/forte2-selected-ci.vibemol.json",
+  "patch": [],
+  "expected": {
+    "kit": {
+      "conforms": true,
+      "diagnostics": [],
+      "rejected": [],
+      "skipped": [],
+      "checks": [
+        {
+          "check": "nuclear-repulsion",
+          "path": "$.checks.nuclearRepulsion",
+          "status": "verified"
+        },
+        {
+          "check": "ao-overlap",
+          "path": "$.checks.aoOverlap",
+          "status": "verified"
+        },
+        {
+          "check": "probes",
+          "path": "$.orbitals.sets[0].coefficients",
+          "status": "verified"
+        },
+        {
+          "check": "orthonormality",
+          "path": "$.orbitals.sets[0].coefficients",
+          "status": "verified"
+        },
+        {
+          "check": "electron-count-sum",
+          "path": "$.orbitals.sets[0].occupations",
+          "status": "verified"
+        },
+        {
+          "check": "energy-components",
+          "path": "$.states[0].energies[3].value",
+          "status": "verified"
+        },
+        {
+          "check": "energy-components",
+          "path": "$.states[1].energies[3].value",
+          "status": "verified"
+        },
+        {
+          "check": "oscillator-strength",
+          "path": "$.transitions[0].oscillatorStrength",
+          "status": "verified"
+        }
+      ]
+    },
+    "browser-core": {
+      "conforms": true,
+      "diagnostics": [],
+      "rejected": [],
+      "skipped": [],
+      "checks": [
+        {
+          "check": "nuclear-repulsion",
+          "path": "$.checks.nuclearRepulsion",
+          "status": "verified"
+        },
+        {
+          "check": "ao-overlap",
+          "path": "$.checks.aoOverlap",
+          "status": "unverified",
+          "reason": "capability"
+        },
+        {
+          "check": "probes",
+          "path": "$.orbitals.sets[0].coefficients",
+          "status": "verified"
+        },
+        {
+          "check": "orthonormality",
+          "path": "$.orbitals.sets[0].coefficients",
+          "status": "unverified",
+          "reason": "capability"
+        },
+        {
+          "check": "electron-count-sum",
+          "path": "$.orbitals.sets[0].occupations",
+          "status": "verified"
+        },
+        {
+          "check": "energy-components",
+          "path": "$.states[0].energies[3].value",
+          "status": "verified"
+        },
+        {
+          "check": "energy-components",
+          "path": "$.states[1].energies[3].value",
+          "status": "verified"
+        },
+        {
+          "check": "oscillator-strength",
+          "path": "$.transitions[0].oscillatorStrength",
+          "status": "verified"
+        }
+      ]
+    }
+  }
+}

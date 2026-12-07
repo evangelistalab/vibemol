@@ -39,7 +39,7 @@ def cyclopropene():
     return MCOptimizer(ci, e_tol=1e-10, g_tol=1e-7, final_orbitals="original", do_transition_dipole=True)(avas).run()
 
 
-def methane():
+def methane(*, freeze_inter_gas_rots=False):
     from forte2 import CISolver, MCOptimizer, RHF, State, System
 
     system = System(xyz=METHANE, unit="bohr", basis_set="cc-pVDZ", auxiliary_basis_set=AUXILIARY)
@@ -50,7 +50,9 @@ def methane():
         [core_hole, ground], nroots=[1, 1], weights=[[1.0], [0.0]],
         active_orbitals=[[0], list(range(1, 9))],
     )
-    return MCOptimizer(solver, active_frozen_orbitals=[0], maxiter=500)(rhf).run()
+    return MCOptimizer(
+        solver, active_frozen_orbitals=[0], freeze_inter_gas_rots=freeze_inter_gas_rots, maxiter=500,
+    )(rhf).run()
 
 
 def selected_ci():
