@@ -440,7 +440,8 @@ def results(
     The v2 certificate can omit probes or analytic overlap on request.
     Use orbital_rows="active" to export only the active rows of a partition,
     or gradient_probe=True for an independent finite difference at one root.
-    Pass analysis=("spectra",) to include natural occupation spectra in v2.
+    For v2, analysis can name any of "spectra", "configurations", "charges",
+    "quadrupole" and "correlation". These blocks are opt-in.
 
     Roots are absolute zero-based indices. By default all states and stored
     transitions between those states are included. Set `dipoles=False` when

@@ -124,6 +124,18 @@ def test_ghf_spinor_set_and_hamiltonian(spinor_hf, record_forte2_array):
     np.testing.assert_array_equal(document["states"][0]["gradient"], gradients[None])
 
 
+def test_x2c_quadrupole_has_no_picture_change(spinor_hf, record_forte2_array):
+    import numpy as np
+
+    reference, _ = spinor_hf
+    quadrupoles = record_forte2_array(import_module("forte2.props"), "get_1e_property")
+    document = _export(reference, dipoles=False, analysis=("quadrupole",))
+    quadrupole, = document["properties"]["entries"]
+    assert quadrupole["property"] == "quadrupole.traceless"
+    assert quadrupole["pictureChange"] is False
+    np.testing.assert_array_equal(quadrupole["values"], quadrupoles[None].real)
+
+
 def test_spin_free_x2c_hamiltonian(forte2_package):
     system = forte2_package.System(
         xyz="H 0 0 0\nF 0 0 2", basis_set="cc-pvdz", auxiliary_basis_set="cc-pVTZ-JKFIT", unit="bohr",

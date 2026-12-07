@@ -8,7 +8,7 @@ from operator import index
 from . import __version__
 from . import forte2 as adapter
 from ._forte2_analysis import add_analysis
-from ._forte2_certificate import add_gradient_probe, certificate, real_scalar, verify_producer
+from ._forte2_certificate import add_gradient_probe, ao_overlap_record, certificate, real_scalar, verify_producer
 from .results import _UNITS, validate
 
 
@@ -451,10 +451,11 @@ def export_results(
         doc["transitions"] = _dipoles(driver, states, stage, energy_id)
     if vibrations is not None:
         _vibrations(doc, vibrations)
-    if analysis:
-        add_analysis(doc, driver, stage, analysis)
     metric = overlap(system)
-    doc["checks"] = certificate(doc, system, metric, probes=probes, ao_overlap=ao_overlap)
+    stored_overlap = ao_overlap_record(metric) if ao_overlap else None
+    if analysis:
+        add_analysis(doc, driver, reference, stage, analysis, stored_overlap)
+    doc["checks"] = certificate(doc, system, probes=probes, ao_overlap=stored_overlap)
     if gradient_probe:
         add_gradient_probe(doc, driver, energy_id)
     verify_producer(doc, metric, expected_electrons, driver)

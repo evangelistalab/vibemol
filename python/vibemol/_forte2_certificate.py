@@ -53,7 +53,7 @@ def _basis_probes(doc, system):
         coefficients = _coefficients(orbital)
         two_component = orbital["spin"] in ("spinor", "general")
         momenta = np.tile(angular_momenta, 2) if two_component else angular_momenta
-        rows = _probed_rows(np.asarray(orbital["occupations"]), coefficients, momenta)
+        rows = _probed_rows(np.asarray(orbital.get("occupations", ())), coefficients, momenta)
         entries.extend({"set": orbital["id"], "index": row} for row in rows)
         if two_component:
             alpha, beta = np.split(coefficients[rows], 2, axis=1)
@@ -65,20 +65,25 @@ def _basis_probes(doc, system):
     return {"points": points.tolist(), "orbitals": entries, "values": values}
 
 
-def certificate(doc, system, metric, *, probes, ao_overlap):
+def certificate(doc, system, *, probes, ao_overlap):
     result = {
         "nuclearRepulsion": float(system.nuclear_repulsion),
-        "electronCounts": {orbital["id"]: fsum(orbital["occupations"]) for orbital in doc["orbitals"]["sets"]},
+        "electronCounts": {orbital["id"]: fsum(orbital["occupations"])
+                           for orbital in doc["orbitals"]["sets"] if "occupations" in orbital},
     }
     if system.use_gaussian_charges:
         result["nuclearRepulsionInteraction"] = "gaussian"
     if probes:
         result["probes"] = _basis_probes(doc, system)
-    if ao_overlap:
-        import numpy as np
-
-        result["aoOverlap"] = {"lower": metric[np.tril_indices(len(metric))].tolist()}
+    if ao_overlap is not None:
+        result["aoOverlap"] = ao_overlap
     return result
+
+
+def ao_overlap_record(metric):
+    import numpy as np
+
+    return {"lower": metric[np.tril_indices(len(metric))].tolist()}
 
 
 def add_gradient_probe(doc, method, energy_id):
@@ -138,6 +143,8 @@ def _check_orbitals(doc, metric, expected_electrons):
             raise ValueError(f"{path}.coefficients: maximum |C·S·Cᵀ − I| is {residual:.17g}.")
         capacity = 2 if orbital["spin"] == "restricted" else 1
         capacities[orbital["id"]] = capacity
+        if "occupations" not in orbital:
+            continue
         for row, value in enumerate(orbital["occupations"]):
             if not -1e-6 <= value <= capacity + 1e-6:
                 raise ValueError(f"{path}.occupations[{row}]: {value:.17g} outside the [0, {capacity}] tolerance.")
