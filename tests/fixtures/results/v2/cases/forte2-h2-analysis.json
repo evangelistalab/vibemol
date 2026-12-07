@@ -1,0 +1,175 @@
+{
+  "description": "Full CI over ten orbitals with a one-root spectrum and the original and optimized correlation sets.",
+  "base": "documents/forte2-h2-analysis.vibemol.json",
+  "patch": [],
+  "expected": {
+    "kit": {
+      "conforms": true,
+      "diagnostics": [],
+      "rejected": [],
+      "skipped": [],
+      "checks": [
+        {
+          "check": "nuclear-repulsion",
+          "path": "$.checks.nuclearRepulsion",
+          "status": "verified"
+        },
+        {
+          "check": "ao-overlap",
+          "path": "$.checks.aoOverlap",
+          "status": "verified"
+        },
+        {
+          "check": "probes",
+          "path": "$.orbitals.sets[0].coefficients",
+          "status": "verified"
+        },
+        {
+          "check": "orthonormality",
+          "path": "$.orbitals.sets[0].coefficients",
+          "status": "verified"
+        },
+        {
+          "check": "probes",
+          "path": "$.orbitals.sets[1].coefficients",
+          "status": "verified"
+        },
+        {
+          "check": "orthonormality",
+          "path": "$.orbitals.sets[1].coefficients",
+          "status": "verified"
+        },
+        {
+          "check": "electron-count-sum",
+          "path": "$.orbitals.sets[0].occupations",
+          "status": "verified"
+        },
+        {
+          "check": "spectrum",
+          "path": "$.orbitals.spectra[0].occupations",
+          "status": "verified"
+        },
+        {
+          "check": "configurations",
+          "path": "$.states[0].configurations",
+          "status": "verified"
+        },
+        {
+          "check": "correlation-pair",
+          "path": "$.properties.entries[2].values",
+          "status": "verified"
+        },
+        {
+          "check": "correlation-pair",
+          "path": "$.properties.entries[5].values",
+          "status": "verified"
+        },
+        {
+          "check": "correlation-bound",
+          "path": "$.properties.entries[0].values",
+          "status": "verified"
+        },
+        {
+          "check": "correlation-bound",
+          "path": "$.properties.entries[1].values",
+          "status": "verified"
+        },
+        {
+          "check": "correlation-bound",
+          "path": "$.properties.entries[2].values",
+          "status": "verified"
+        },
+        {
+          "check": "correlation-bound",
+          "path": "$.properties.entries[3].values",
+          "status": "verified"
+        },
+        {
+          "check": "correlation-bound",
+          "path": "$.properties.entries[4].values",
+          "status": "verified"
+        },
+        {
+          "check": "correlation-bound",
+          "path": "$.properties.entries[5].values",
+          "status": "verified"
+        }
+      ]
+    },
+    "browser-core": {
+      "conforms": true,
+      "diagnostics": [
+        {
+          "severity": "warning",
+          "code": "unsupported-block",
+          "path": "$.orbitals.spectra"
+        },
+        {
+          "severity": "warning",
+          "code": "unsupported-block",
+          "path": "$.states[0].configurations"
+        },
+        {
+          "severity": "warning",
+          "code": "unsupported-block",
+          "path": "$.properties.entries"
+        }
+      ],
+      "rejected": [],
+      "skipped": [
+        {
+          "path": "$.orbitals.spectra",
+          "code": "unsupported-block"
+        },
+        {
+          "path": "$.states[0].configurations",
+          "code": "unsupported-block"
+        },
+        {
+          "path": "$.properties.entries",
+          "code": "unsupported-block"
+        }
+      ],
+      "checks": [
+        {
+          "check": "nuclear-repulsion",
+          "path": "$.checks.nuclearRepulsion",
+          "status": "verified"
+        },
+        {
+          "check": "ao-overlap",
+          "path": "$.checks.aoOverlap",
+          "status": "unverified",
+          "reason": "capability"
+        },
+        {
+          "check": "probes",
+          "path": "$.orbitals.sets[0].coefficients",
+          "status": "verified"
+        },
+        {
+          "check": "orthonormality",
+          "path": "$.orbitals.sets[0].coefficients",
+          "status": "unverified",
+          "reason": "capability"
+        },
+        {
+          "check": "probes",
+          "path": "$.orbitals.sets[1].coefficients",
+          "status": "verified"
+        },
+        {
+          "check": "orthonormality",
+          "path": "$.orbitals.sets[1].coefficients",
+          "status": "unverified",
+          "reason": "capability"
+        },
+        {
+          "check": "electron-count-sum",
+          "path": "$.orbitals.sets[0].occupations",
+          "status": "verified"
+        }
+      ]
+    }
+  }
+}

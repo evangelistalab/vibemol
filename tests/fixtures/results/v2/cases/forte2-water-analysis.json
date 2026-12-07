@@ -1,0 +1,101 @@
+{
+  "description": "Water RHF with Mulliken and IAO charges and a traceless total quadrupole.",
+  "base": "documents/forte2-water-analysis.vibemol.json",
+  "patch": [],
+  "expected": {
+    "kit": {
+      "conforms": true,
+      "diagnostics": [],
+      "rejected": [],
+      "skipped": [],
+      "checks": [
+        {
+          "check": "nuclear-repulsion",
+          "path": "$.checks.nuclearRepulsion",
+          "status": "verified"
+        },
+        {
+          "check": "ao-overlap",
+          "path": "$.checks.aoOverlap",
+          "status": "verified"
+        },
+        {
+          "check": "probes",
+          "path": "$.orbitals.sets[0].coefficients",
+          "status": "verified"
+        },
+        {
+          "check": "orthonormality",
+          "path": "$.orbitals.sets[0].coefficients",
+          "status": "verified"
+        },
+        {
+          "check": "electron-count-sum",
+          "path": "$.orbitals.sets[0].occupations",
+          "status": "verified"
+        },
+        {
+          "check": "charge-sum",
+          "path": "$.properties.entries[0].values",
+          "status": "verified"
+        },
+        {
+          "check": "charge-sum",
+          "path": "$.properties.entries[1].values",
+          "status": "verified"
+        },
+        {
+          "check": "quadrupole",
+          "path": "$.properties.entries[2].values",
+          "status": "verified"
+        }
+      ]
+    },
+    "browser-core": {
+      "conforms": true,
+      "diagnostics": [
+        {
+          "severity": "warning",
+          "code": "unsupported-block",
+          "path": "$.properties.entries"
+        }
+      ],
+      "rejected": [],
+      "skipped": [
+        {
+          "path": "$.properties.entries",
+          "code": "unsupported-block"
+        }
+      ],
+      "checks": [
+        {
+          "check": "nuclear-repulsion",
+          "path": "$.checks.nuclearRepulsion",
+          "status": "verified"
+        },
+        {
+          "check": "ao-overlap",
+          "path": "$.checks.aoOverlap",
+          "status": "unverified",
+          "reason": "capability"
+        },
+        {
+          "check": "probes",
+          "path": "$.orbitals.sets[0].coefficients",
+          "status": "verified"
+        },
+        {
+          "check": "orthonormality",
+          "path": "$.orbitals.sets[0].coefficients",
+          "status": "unverified",
+          "reason": "capability"
+        },
+        {
+          "check": "electron-count-sum",
+          "path": "$.orbitals.sets[0].occupations",
+          "status": "verified"
+        }
+      ]
+    }
+  }
+}
