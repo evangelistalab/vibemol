@@ -1,0 +1,114 @@
+{
+  "description": "A changed beta coefficient fails the beta probe while the large alpha amplitude is unchanged.",
+  "base": "documents/forte2-hf-spinor-ci.vibemol.json",
+  "patch": [
+    {
+      "op": "replace",
+      "path": "/orbitals/sets/0/coefficients/13/19",
+      "value": 0.25
+    }
+  ],
+  "expected": {
+    "kit": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "certificate-mismatch",
+          "path": "$.orbitals.sets[0].coefficients"
+        },
+        {
+          "severity": "error",
+          "code": "orbitals-not-orthonormal",
+          "path": "$.orbitals.sets[0].coefficients"
+        }
+      ],
+      "rejected": [
+        {
+          "path": "$.orbitals.sets[0].coefficients",
+          "code": "certificate-mismatch"
+        }
+      ],
+      "skipped": [],
+      "checks": [
+        {
+          "check": "nuclear-repulsion",
+          "path": "$.checks.nuclearRepulsion",
+          "status": "verified"
+        },
+        {
+          "check": "ao-overlap",
+          "path": "$.checks.aoOverlap",
+          "status": "verified"
+        },
+        {
+          "check": "probes",
+          "path": "$.orbitals.sets[0].coefficients",
+          "status": "inconsistent"
+        },
+        {
+          "check": "orthonormality",
+          "path": "$.orbitals.sets[0].coefficients",
+          "status": "inconsistent"
+        },
+        {
+          "check": "electron-count-sum",
+          "path": "$.orbitals.sets[0].occupations",
+          "status": "verified"
+        },
+        {
+          "check": "oscillator-strength",
+          "path": "$.transitions[0].oscillatorStrength",
+          "status": "verified"
+        }
+      ]
+    },
+    "browser-core": {
+      "conforms": true,
+      "diagnostics": [
+        {
+          "severity": "warning",
+          "code": "two-component-not-rendered",
+          "path": "$.orbitals.sets[0].spin"
+        }
+      ],
+      "rejected": [],
+      "skipped": [],
+      "checks": [
+        {
+          "check": "nuclear-repulsion",
+          "path": "$.checks.nuclearRepulsion",
+          "status": "verified"
+        },
+        {
+          "check": "ao-overlap",
+          "path": "$.checks.aoOverlap",
+          "status": "unverified",
+          "reason": "capability"
+        },
+        {
+          "check": "probes",
+          "path": "$.orbitals.sets[0].coefficients",
+          "status": "unverified",
+          "reason": "capability"
+        },
+        {
+          "check": "orthonormality",
+          "path": "$.orbitals.sets[0].coefficients",
+          "status": "unverified",
+          "reason": "capability"
+        },
+        {
+          "check": "electron-count-sum",
+          "path": "$.orbitals.sets[0].occupations",
+          "status": "verified"
+        },
+        {
+          "check": "oscillator-strength",
+          "path": "$.transitions[0].oscillatorStrength",
+          "status": "verified"
+        }
+      ]
+    }
+  }
+}
