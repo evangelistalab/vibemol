@@ -7,6 +7,7 @@ from operator import index
 
 from . import __version__
 from . import forte2 as adapter
+from ._forte2_analysis import add_analysis
 from ._forte2_certificate import add_gradient_probe, certificate, real_scalar, verify_producer
 from .results import _UNITS, validate
 
@@ -382,7 +383,7 @@ def _vibrations(document, section):
 
 def export_results(
     method, *, roots, gradients, dipoles, vibrations, title, orbital_rows, probes, ao_overlap,
-    gradient_probe: bool,
+    gradient_probe: bool, analysis,
 ):
     from forte2.base_classes import ActiveSpaceDriver
     from forte2.dsrg import DSRG_MRPT2
@@ -450,6 +451,8 @@ def export_results(
         doc["transitions"] = _dipoles(driver, states, stage, energy_id)
     if vibrations is not None:
         _vibrations(doc, vibrations)
+    if analysis:
+        add_analysis(doc, driver, stage, analysis)
     metric = overlap(system)
     doc["checks"] = certificate(doc, system, metric, probes=probes, ao_overlap=ao_overlap)
     if gradient_probe:
