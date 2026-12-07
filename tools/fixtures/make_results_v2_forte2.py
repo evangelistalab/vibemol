@@ -26,6 +26,29 @@ H -1.690971530149  1.143552334703  0.040997211401
 H -0.436869468885 -2.014192012525  0.039431679323"""
 
 
+def hydrogen_fluoride_reference(*, gaussian=False, skip_picture_change=False, snso_type=None):
+    from forte2 import GHF, System, X2CParams
+
+    # Forte2 tests/ci/test_rel_ci.py::test_rel_ci_hf_transition_dipole_ghf.
+    system = System(
+        xyz="H 0 0 0\nF 0 0 2", basis_set="cc-pvdz", auxiliary_basis_set="cc-pVTZ-JKFIT",
+        unit="bohr", use_gaussian_charges=gaussian,
+        x2c=X2CParams(x2c_type="so", x2c_model="1e", snso_type=snso_type, skip_picture_change=skip_picture_change),
+    )
+    return GHF(charge=0, e_tol=1e-12, d_tol=1e-10)(system).run()
+
+
+def hydrogen_fluoride_ci(reference):
+    from forte2 import CI, RelCISolver
+    from forte2.base_classes import DavidsonLiuParams
+
+    solver = RelCISolver(
+        nel=10, nroots=5, core_orbitals=2, active_orbitals=12, do_test_rdms=True,
+        davidson_liu_params=DavidsonLiuParams(r_tol=1e-9),
+    )
+    return CI(solver, do_transition_dipole=True)(reference).run()
+
+
 def cyclopropene():
     from forte2 import AVAS, CISolver, MCOptimizer, RHF, State, System
     from tools.fixtures.make_cyclopropene_sa2cas43 import XYZ
@@ -115,6 +138,14 @@ def write(name, document):
     print(path, flush=True)
 
 
+def write_relativistic():
+    for gaussian, name in ((False, "hf-spinor-ci"), (True, "hf-spinor-ci-gaussian")):
+        reference = hydrogen_fluoride_reference(gaussian=gaussian)
+        document = adapter.results(hydrogen_fluoride_ci(reference), version=2, gradients=False,
+                                   title="Hydrogen fluoride spin–orbit X2C spinor CI")
+        write(name, document)
+
+
 def main():
     from forte2 import __version__ as version
 
@@ -138,6 +169,7 @@ def main():
                                          vibrations=vibrations, gradient_probe=True, title="Water finite-difference Hessian"))
     write("high-l", adapter.results(high_l(), version=2, gradients=False, dipoles=False,
                                    title="Hydrogen with the Forte2 l=7 regression basis"))
+    write_relativistic()
 
 
 if __name__ == "__main__":
