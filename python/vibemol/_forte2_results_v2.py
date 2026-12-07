@@ -1,4 +1,4 @@
-"""Map executed nonrelativistic Forte2 calculations to Results v2."""
+"""Map executed Forte2 calculations to Results v2."""
 
 from collections import Counter
 from datetime import datetime, timezone
@@ -7,7 +7,7 @@ from operator import index
 
 from . import __version__
 from . import forte2 as adapter
-from ._forte2_certificate import add_gradient_probe, certificate, verify_producer
+from ._forte2_certificate import add_gradient_probe, certificate, real_scalar, verify_producer
 from .results import _UNITS, validate
 
 
@@ -55,6 +55,13 @@ def _stages(leaf):
             record["parent"] = records[-1]["id"]
         if hasattr(method, "converged"):
             record["converged"] = bool(method.converged)
+        params = method.system.x2c
+        if params.x2c_type is not None:
+            hamiltonian = {"relativistic": "X2C", "spin": {"sf": "spin-free", "so": "spin-orbit"}[params.x2c_type],
+                           "decoupling": params.x2c_model}
+            if params.snso_type is not None:
+                hamiltonian["twoElectronSpinOrbit"] = params.snso_type
+            record["hamiltonian"] = hamiltonian
         if isinstance(method, DSRG_MRPT2):
             record["settings"] = _relaxation_settings(method)
         elif hasattr(method, "ci_solver"):
@@ -85,7 +92,7 @@ def _source(method):
 
 
 def _total(record_id, stage, value, *, label=None, components=None):
-    record = {"id": record_id, "stage": stage, "kind": "total", "value": float(value)}
+    record = {"id": record_id, "stage": stage, "kind": "total", "value": real_scalar(value)}
     if label is not None:
         record["label"] = label
     if components is not None:
@@ -108,11 +115,14 @@ def _roots(requested, count):
 
 
 def _scf_sets(method, stage):
-    from forte2.scf import ROHF, UHF
+    from forte2.scf import GHF, ROHF, UHF
 
     if isinstance(method, UHF):
         occupations = ([1] * method.aocc + [0] * method.auocc, [1] * method.bocc + [0] * method.buocc)
         spins = ("alpha", "beta")
+    elif isinstance(method, GHF):
+        occupations = ([1] * method.nocc + [0] * method.nuocc,)
+        spins = ("spinor",)
     else:
         occupations = ([2] * method.ndocc + [1] * getattr(method, "nsocc", 0) + [0] * method.nuocc,)
         spins = ("restricted",)
@@ -122,11 +132,13 @@ def _scf_sets(method, stage):
     ):
         record = {
             "id": spin, "kind": "canonical", "spin": spin, "stage": stage, "reference": type(method).__name__,
-            "coefficients": c.T.tolist(), "energies": eps.tolist(), "occupations": occ, "symmetries": list(symmetry),
+            "coefficients": c.T.real.tolist(), "energies": eps.tolist(), "occupations": occ, "symmetries": list(symmetry),
             "occupationDefinition": "determinant", "energyDefinition": "fock-eigenvalue",
         }
-        if spin != "restricted":
+        if spin in ("alpha", "beta"):
             record.update(group="unrestricted", partner="beta" if spin == "alpha" else "alpha")
+        elif spin == "spinor":
+            record["coefficientsImag"] = c.T.imag.tolist()
         if isinstance(method, ROHF):
             record["label"] = "ROHF effective Fock eigenvalues"
         sets.append(record)
@@ -172,27 +184,30 @@ def _active_set(driver, perturbation, reference, stage, orbital_rows):
     space = provider.mo_space
     c, = provider.mos.C
     density = driver.make_average_rdm(1)
+    two_component = driver.ci_solver.two_component
     occupations = np.zeros(c.shape[1], dtype=float)
-    occupations[space.docc_indices] = 2
-    occupations[space.active_indices] = np.diag(density)
+    occupations[space.docc_indices] = 1 if two_component else 2
+    occupations[space.active_indices] = np.diag(density).real
     fock = provider.system.fock_builder.build_generalized_fock(
         C_core=c[:, space.docc_indices], C_act=c[:, space.active_indices],
         g1=density, hcore=provider.system.ints_hcore(),
     )
-    energies = adapter._fock_diagonal(c, fock)
+    energies = np.einsum("mi,mn,ni->i", c.conj(), fock, c).real
     retained = sorted(space.active_indices) if orbital_rows == "active" else list(range(c.shape[1]))
     kind, definition = _FINAL_ORBITALS[driver.final_orbitals]
     if perturbation is not None and _relaxation_settings(perturbation)["relaxationIterations"]:
         kind, definition = "other", "density-diagonal"
     record = {
-        "id": "active-space", "kind": kind, "spin": "restricted", "stage": stage,
+        "id": "active-space", "kind": kind, "spin": "spinor" if two_component else "restricted", "stage": stage,
         "reference": type(reference).__name__, "label": "Generalized Fock diagonal",
-        "coefficients": c[:, retained].T.tolist(), "energies": energies[retained].tolist(),
+        "coefficients": c[:, retained].T.real.tolist(), "energies": energies[retained].tolist(),
         "occupations": occupations[retained].tolist(),
         "symmetries": [provider.mos.irrep_labels[0][row] for row in retained],
         "density": {"ensemble": "state-average"},
         "occupationDefinition": definition, "energyDefinition": "generalized-fock-diagonal",
     }
+    if two_component:
+        record["coefficientsImag"] = c[:, retained].T.imag.tolist()
     if len(retained) < c.shape[1]:
         record["partial"] = True
     limits = any(item.gas_min or item.gas_max for item in driver.ci_solver.sa_info.states)
@@ -200,13 +215,14 @@ def _active_set(driver, perturbation, reference, stage, orbital_rows):
     return record, partition
 
 
-def _sectors(info, stage):
+def _sectors(info, stage, *, two_component):
     sectors = []
     for i, state in enumerate(info.states):
         record = {
             "id": f"sector-{i + 1}", "space": "active-space", "stage": stage, "electrons": state.nel,
-            "multiplicity": state.multiplicity, "twiceMs": state.twice_ms,
         }
+        if not two_component:
+            record.update(multiplicity=state.multiplicity, twiceMs=state.twice_ms)
         if state.symmetry_label is not None:
             record["symmetry"] = state.symmetry_label
         limits = []
@@ -226,7 +242,7 @@ def _sectors(info, stage):
 def _selected_records(solver, root, stage):
     variational = _total("variational", stage, solver.evar_flat[root])
     corrections = [
-        {"id": name, "stage": stage, "kind": "correction", "value": float(value)}
+        {"id": name, "stage": stage, "kind": "correction", "value": real_scalar(value)}
         for name, value in (("pt2-variational", solver.ept2_var_flat[root]), ("pt2-perturbative", solver.ept2_pt_flat[root]))
     ]
     return [variational, *corrections, _total(
@@ -246,14 +262,19 @@ def _dsrg_ensemble_records(method, stage):
 
 def _correlated_records(driver, stage, roots, perturbation, perturbation_stage):
     from forte2 import SelectedCISolver
+    from forte2.base_classes.active_space_solver import RelActiveSpaceSolver
 
     solver = driver.ci_solver
     info = solver.sa_info
     selected = isinstance(solver, SelectedCISolver)
+    two_component = isinstance(solver, RelActiveSpaceSolver)
     ids = _roots(roots, len(info.absolute_root_map))
-    sectors = _sectors(info, stage)
-    labels = adapter._result_state_labels([info.states[k].multiplicity for k, _ in info.absolute_root_map])
-    spin_squared = [value for worker in solver.sub_solvers for value in worker.spin2_var] if selected else None
+    sectors = _sectors(info, stage, two_component=two_component)
+    if two_component:
+        labels = [f"Root {root}" for root in range(len(info.absolute_root_map))]
+    else:
+        labels = adapter._result_state_labels([info.states[k].multiplicity for k, _ in info.absolute_root_map])
+    spin_squared = [value for worker in solver.sub_solvers for value in worker.spin2_var] if selected and not two_component else None
     relaxed = perturbation is not None and _relaxation_settings(perturbation)["relaxationIterations"] > 0
     states = []
     for root in ids:
@@ -289,7 +310,7 @@ def _annotate_gradients(states, driver, finite_difference, energy_id, atom_count
         ]
         for state in selected:
             record = next(item for item in state["energies"] if item["id"] == energy_id)
-            if float(finite_difference.E) != record["value"]:
+            if real_scalar(finite_difference.E) != record["value"]:
                 raise ValueError(f"The finite-difference energy does not match root {state['index']}'s record.")
             state.update(gradient=adapter._gradient_array(finite_difference.gradient(), atom_count).tolist(),
                          gradientOf=energy_id, gradientMethod={
@@ -306,15 +327,42 @@ def _annotate_gradients(states, driver, finite_difference, energy_id, atom_count
 def _dipoles(method, states, stage, energy_id):
     solver = adapter._transition_solver(method)
     roots = {state["index"] for state in states}
+    params = method.system.x2c
     for state in states:
-        state.update(dipole=adapter.state_dipole(method, state["index"]).tolist(), dipoleStage=stage)
-    return [
-        {"from": i, "to": j, "stage": stage, "dipole": vector.tolist(),
-         "gap": {"from": energy_id, "to": energy_id},
-         "oscillatorStrength": float(solver.oscillator_strengths[i, j])}
-        for (i, j), vector in sorted(solver.transition_dipoles.items())
-        if i != j and i in roots and j in roots
-    ]
+        # The expectation value of a Hermitian dipole operator is real.
+        state.update(dipole=adapter.state_dipole(method, state["index"]).real.tolist(), dipoleStage=stage)
+        if params.x2c_type is not None:
+            state["dipolePictureChange"] = not params.skip_picture_change
+    transitions = []
+    for (i, j), vector in sorted(solver.transition_dipoles.items()):
+        if i == j or i not in roots or j not in roots:
+            continue
+        row = {"from": i, "to": j, "stage": stage, "dipole": vector.real.tolist(),
+               "gap": {"from": energy_id, "to": energy_id},
+               "oscillatorStrength": real_scalar(solver.oscillator_strengths[i, j])}
+        if solver.two_component:
+            row["dipoleImag"] = vector.imag.tolist()
+        if params.x2c_type is not None:
+            row["pictureChange"] = not params.skip_picture_change
+        transitions.append(row)
+    return transitions
+
+
+def _structure(model, reference):
+    system = model.system
+    record = {"atomicNumbers": adapter.atomic_numbers(model), "coordinates": system.atomic_positions.tolist(),
+              "charge": int(reference.charge), "masses": system.atomic_masses.tolist()}
+    if system.use_gaussian_charges:
+        basis = system.gaussian_charge_basis
+        shells = basis.serialize()["shells"]
+        exponents = []
+        for first, last in basis.center_first_and_last_shell:
+            shell = shells[first]
+            if last - first != 1 or shell["l"] != 0 or shell["nprim"] != 1:
+                raise ValueError("A Forte2 Gaussian nucleus must have one uncontracted s shell.")
+            exponents.append(shell["exponents"][0])
+        record.update(nuclearModel="gaussian", nuclearExponents=exponents)
+    return record
 
 
 def _vibrations(document, section):
@@ -340,7 +388,7 @@ def export_results(
     from forte2.dsrg import DSRG_MRPT2
     from forte2.gradients import FDGradient
     from forte2.integrals import overlap
-    from forte2.scf import RHF, ROHF, UHF
+    from forte2.scf import GHF, RHF, ROHF, UHF
 
     if orbital_rows not in ("all", "active"):
         raise ValueError("orbital_rows must be 'all' or 'active'.")
@@ -350,31 +398,32 @@ def export_results(
     model = method.parent_method if finite_difference is not None else method
     perturbation = model if isinstance(model, DSRG_MRPT2) else None
     driver = model.parent_method if perturbation is not None else model
-    if not isinstance(driver, (RHF, ROHF, UHF, ActiveSpaceDriver)):
-        raise TypeError("Forte2 Results v2 requires an SCF or nonrelativistic active-space driver.")
+    if not isinstance(driver, (GHF, RHF, ROHF, UHF, ActiveSpaceDriver)):
+        raise TypeError("Forte2 Results v2 requires an SCF or an active-space driver.")
     system = getattr(model, "system", None)
     shells = adapter._basis_shells(system, require_pure=True) if system is not None else None
     if not method.executed:
         raise ValueError(f"{type(method).__name__} has not run.")
     reference = adapter._scf_parent(driver)
-    if system.x2c.x2c_type is not None or system.use_gaussian_charges or not isinstance(reference, (RHF, ROHF, UHF)):
-        raise NotImplementedError("Forte2 Results v2 currently requires nonrelativistic RHF, ROHF or UHF.")
+    if not isinstance(reference, (GHF, RHF, ROHF, UHF)):
+        raise NotImplementedError("Forte2 Results v2 requires an RHF, ROHF, UHF or GHF reference.")
     stages, ids = _stages(method)
     doc = {
         "schema": "vibemol.results", "version": 2, "title": title or type(method).__name__,
         "source": _source(method), "units": dict(_UNITS), "stages": stages,
-        "structure": {"atomicNumbers": adapter.atomic_numbers(model), "coordinates": system.atomic_positions.tolist(),
-                      "charge": int(reference.charge), "masses": system.atomic_masses.tolist()},
+        "structure": _structure(model, reference),
         "basis": {"conventions": {"primitives": "normalized"}, "shells": shells},
     }
 
     stage = ids[id(driver)]
-    if isinstance(driver, (RHF, ROHF, UHF)):
+    if isinstance(driver, (GHF, RHF, ROHF, UHF)):
         if orbital_rows == "active":
             raise ValueError("Active-only export requires a Forte2 active space.")
         _roots(roots, 1)
         state = _state(0, "SCF", [_total("scf", stage, driver.E)], "scf")
-        state.update(twiceMs=int(driver.na - driver.nb), spinSquared=float(driver.S2))
+        state["spinSquared"] = float(driver.S2)
+        if not driver.two_component:
+            state["twiceMs"] = int(driver.na - driver.nb)
         states = [state]
         energy_id = "scf"
         doc["orbitals"] = {"sets": _scf_sets(driver, stage)}

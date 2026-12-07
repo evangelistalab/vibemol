@@ -7,6 +7,12 @@ from sys import float_info
 _PROBE_SEED = 84729
 
 
+def real_scalar(value):
+    if value.imag != 0:
+        raise ValueError(f"Expected a real Forte2 energy or strength, got {value!r}.")
+    return float(value.real)
+
+
 def _probe_points(positions):
     import numpy as np
 
@@ -27,7 +33,7 @@ def _probed_rows(occupations, coefficients, angular_momenta):
     virtual = np.flatnonzero(occupations <= 1e-6)
     rows = set(occupied[-8:]) | set(virtual[:4])
     for l in np.unique(angular_momenta):
-        weights = (coefficients[:, angular_momenta == l] ** 2).sum(axis=1)
+        weights = (abs(coefficients[:, angular_momenta == l]) ** 2).sum(axis=1)
         rows.add(np.argmax(weights))
     return sorted(map(int, rows))
 
@@ -44,10 +50,18 @@ def _basis_probes(doc, system):
     )
     entries, values = [], []
     for orbital in doc["orbitals"]["sets"]:
-        coefficients = np.asarray(orbital["coefficients"])
-        rows = _probed_rows(np.asarray(orbital["occupations"]), coefficients, angular_momenta)
+        coefficients = _coefficients(orbital)
+        two_component = orbital["spin"] in ("spinor", "general")
+        momenta = np.tile(angular_momenta, 2) if two_component else angular_momenta
+        rows = _probed_rows(np.asarray(orbital["occupations"]), coefficients, momenta)
         entries.extend({"set": orbital["id"], "index": row} for row in rows)
-        values.extend((coefficients[rows] @ ao_values.T).tolist())
+        if two_component:
+            alpha, beta = np.split(coefficients[rows], 2, axis=1)
+            alpha, beta = alpha @ ao_values.T, beta @ ao_values.T
+            components = (alpha.real, alpha.imag, beta.real, beta.imag) if orbital["spin"] == "spinor" else (alpha, beta)
+            values.extend(np.stack(components, axis=-1).tolist())
+        else:
+            values.extend((coefficients[rows] @ ao_values.T).tolist())
     return {"points": points.tolist(), "orbitals": entries, "values": values}
 
 
@@ -56,6 +70,8 @@ def certificate(doc, system, metric, *, probes, ao_overlap):
         "nuclearRepulsion": float(system.nuclear_repulsion),
         "electronCounts": {orbital["id"]: fsum(orbital["occupations"]) for orbital in doc["orbitals"]["sets"]},
     }
+    if system.use_gaussian_charges:
+        result["nuclearRepulsionInteraction"] = "gaussian"
     if probes:
         result["probes"] = _basis_probes(doc, system)
     if ao_overlap:
@@ -89,31 +105,46 @@ def add_gradient_probe(doc, method, energy_id):
         value = rebuilt.E_ci[state["index"]] if energy_id == "reference" else rebuilt.E
         if energy_id == "variational":
             value = rebuilt.ci_solver.evar_flat[state["index"]]
-        energies.append(float(value))
+        energies.append(real_scalar(value))
     doc["checks"]["gradientProbe"] = {
         "state": state["index"], "direction": direction.ravel().tolist(), "step": step, "energies": energies,
     }
+
+
+def _coefficients(orbital):
+    import numpy as np
+
+    coefficients = np.asarray(orbital["coefficients"])
+    if orbital["spin"] == "spinor":
+        coefficients = coefficients + 1j * np.asarray(orbital["coefficientsImag"])
+    return coefficients
 
 
 def _check_orbitals(doc, metric, expected_electrons):
     import numpy as np
 
     count = 0
+    capacities = {}
     for i, orbital in enumerate(doc["orbitals"]["sets"]):
-        coefficients = np.asarray(orbital["coefficients"])
-        gram = coefficients @ metric @ coefficients.T
+        coefficients = _coefficients(orbital)
+        if orbital["spin"] in ("spinor", "general"):
+            alpha, beta = np.split(coefficients, 2, axis=1)
+            gram = alpha.conj() @ metric @ alpha.T + beta.conj() @ metric @ beta.T
+        else:
+            gram = coefficients @ metric @ coefficients.T
         residual = abs(gram - np.eye(len(gram))).max()
         path = f"$.orbitals.sets[{i}]"
         if not residual <= 1e-8:
             raise ValueError(f"{path}.coefficients: maximum |C·S·Cᵀ − I| is {residual:.17g}.")
         capacity = 2 if orbital["spin"] == "restricted" else 1
+        capacities[orbital["id"]] = capacity
         for row, value in enumerate(orbital["occupations"]):
             if not -1e-6 <= value <= capacity + 1e-6:
                 raise ValueError(f"{path}.occupations[{row}]: {value:.17g} outside the [0, {capacity}] tolerance.")
         count += doc["checks"]["electronCounts"][orbital["id"]]
     for space in doc["orbitals"].get("spaces", ()):
         omitted = space.get("omitted", {})
-        count += 2 * (omitted.get("core", 0) + omitted.get("frozen_core", 0))
+        count += capacities[space["set"]] * (omitted.get("core", 0) + omitted.get("frozen_core", 0))
     if abs(count - expected_electrons) > 1e-6:
         raise ValueError(f"$.checks.electronCounts: reconstructed {count:.17g}; Forte2 expects {expected_electrons:.17g}.")
 
@@ -141,8 +172,9 @@ def _check_transition_gaps(doc, driver):
     for i, row in enumerate(transitions):
         pair = (row["from"], row["to"])
         gap = abs(energies[pair[1]][row["gap"]["to"]] - energies[pair[0]][row["gap"]["from"]])
-        source_gap = float(solver.vertical_transition_energies[pair])
-        source_strength = (2 / 3) * source_gap * fsum(value**2 for value in row["dipole"])
+        source_gap = real_scalar(solver.vertical_transition_energies[pair])
+        components = (*row["dipole"], *row.get("dipoleImag", ()))
+        source_strength = (2 / 3) * source_gap * fsum(value**2 for value in components)
         strength = row["oscillatorStrength"]
         tolerance = 1e-6 * max(source_strength, strength) if max(source_strength, strength) >= 1e-8 else 1e-14
         if abs(source_strength - strength) > tolerance or gap != source_gap:
