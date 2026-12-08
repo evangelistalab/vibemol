@@ -4,14 +4,18 @@ import test from 'node:test';
 import { loadGlobalModule } from './load-global-module.mjs';
 
 const { VibeMolResultsReport } = loadGlobalModule('assets/app/js/results-v2-report.js');
-const { Report, BROWSER_CORE_CAPABILITIES, unverifiedReason } = VibeMolResultsReport;
+const { Report, BROWSER_CORE_CAPABILITIES } = VibeMolResultsReport;
 
 test('Results v2 resolves unavailable checks in §14.2 order', () => {
   for (const applies of [false, true]) {
     for (const hasInput of [false, true]) {
       for (const capable of [false, true]) {
         const expected = !applies ? 'precondition' : !hasInput ? 'missing-input' : !capable ? 'capability' : null;
-        assert.equal(unverifiedReason({ applies, hasInput, capable }), expected, { applies, hasInput, capable });
+        const report = new Report({});
+        const unavailable = report.unverifiedIf('probes', ['checks'], { applies, hasInput, capable });
+        const [receipt] = report.result().checks;
+        assert.equal(unavailable, expected !== null, { applies, hasInput, capable });
+        assert.equal(receipt?.reason ?? null, expected);
       }
     }
   }

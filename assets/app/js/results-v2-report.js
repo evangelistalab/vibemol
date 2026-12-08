@@ -152,5 +152,5 @@
     }
   }
 
-  global.VibeMolResultsReport = Object.freeze({ Report, BROWSER_CORE_CAPABILITIES, unverifiedReason });
+  global.VibeMolResultsReport = Object.freeze({ Report, BROWSER_CORE_CAPABILITIES });
 })(typeof window !== 'undefined' ? window : globalThis);
