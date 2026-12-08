@@ -1213,6 +1213,8 @@ Every other error is contained, as described below.
 
   Reasons that depend only on the document therefore never differ between readers. A missing AO overlap is `missing-input` even for a reader without `ao-overlap`. A set whose `orthonormal` is false is `precondition` for every reader.
 
+  Only the rules of Section 14.1 and the containment rules of this section make a value missing, by its absence or by rejecting or dropping it. Every invariant of Section 14.3 reads the values that survive those rules, and none reads the outcome of another. When a failed invariant rejects a field, the other invariants on that field still evaluate it and report their own outcomes. A set whose probes fail is still checked for orthonormality, modes that fail the norm check are still checked for orthogonality, and a gradient rejected by its gradient probe is still checked for invariance.
+
   `code` names the diagnostic of a check that ran and failed.
 - `rejected` lists the fields and units the reader does not display as results. A rejected value stays in the report, where a user can inspect it. Each path appears in `rejected` at most once.
   - Its code is that of the first diagnostic, in report order, among the causes that reject it.
@@ -1765,6 +1767,7 @@ Amendments made when revision 3 was approved:
 | E | Selected-CI energies come from the solver's flat arrays, and ⟨S²⟩ from its per-state workers, as published in Forte2 2026.12.3 |
 | 14.3, 15 | A failed invariant in a v1 document is a warning with no display effect: nothing is rejected, flagged or excluded |
 | 14.2 | When several reasons for an unverified check apply, the report gives precondition, then missing-input, then capability |
+| 14.2 | Only the rules of Section 14.1 and containment make a value missing. Invariants of Section 14.3 evaluate the surviving values independently, so a field rejected by one failed invariant is still evaluated by the others on it |
 | 14.2 | A reference to a rejected unit, or to a part of one, still resolves and never produces `invalid-reference` |
 | 10, 14.2 | Rejected surfaces are recorded at `$.orbitals.sets[k].coefficients`; a basis error or a failed AO-overlap check also rejects `$.basis`. Each rejected path appears once, with the code of its first cause in report order. A v1 self-transition is validated for keys and references, then warned, rejected and not examined further |
 | 11, 14.1 | Value constraints on computed floating-point values get tolerances: Hessian symmetry, custom orbital-pair symmetry, occupation bounds, ⟨S²⟩ ≥ 0, configuration weights and the unit norm of the gradient-probe direction. Producers write a symmetrized Hessian. Every other numerical constraint is exact |
