@@ -1,0 +1,86 @@
+{
+  "description": "Section 14.2: the bound needs the omitted total correlation, so available orbital and pair values are marked missing input.",
+  "base": "documents/analysis.vibemol.json",
+  "patch": [
+    {
+      "op": "remove",
+      "path": "/properties/entries/2"
+    }
+  ],
+  "expected": {
+    "kit": {
+      "conforms": true,
+      "diagnostics": [],
+      "rejected": [],
+      "skipped": [],
+      "checks": [
+        {
+          "check": "correlation-bound",
+          "path": "$.properties.entries[2].values",
+          "status": "unverified",
+          "reason": "missing-input"
+        },
+        {
+          "check": "correlation-bound",
+          "path": "$.properties.entries[3].values",
+          "status": "unverified",
+          "reason": "missing-input"
+        }
+      ]
+    },
+    "browser-core": {
+      "conforms": true,
+      "diagnostics": [
+        {
+          "severity": "warning",
+          "code": "unsupported-block",
+          "path": "$.orbitals.embeddings"
+        },
+        {
+          "severity": "warning",
+          "code": "unsupported-block",
+          "path": "$.orbitals.spectra"
+        },
+        {
+          "severity": "warning",
+          "code": "unsupported-block",
+          "path": "$.states[0].configurations"
+        },
+        {
+          "severity": "warning",
+          "code": "unsupported-block",
+          "path": "$.properties.definitions"
+        },
+        {
+          "severity": "warning",
+          "code": "unsupported-block",
+          "path": "$.properties.entries"
+        }
+      ],
+      "rejected": [],
+      "skipped": [
+        {
+          "path": "$.orbitals.embeddings",
+          "code": "unsupported-block"
+        },
+        {
+          "path": "$.orbitals.spectra",
+          "code": "unsupported-block"
+        },
+        {
+          "path": "$.states[0].configurations",
+          "code": "unsupported-block"
+        },
+        {
+          "path": "$.properties.definitions",
+          "code": "unsupported-block"
+        },
+        {
+          "path": "$.properties.entries",
+          "code": "unsupported-block"
+        }
+      ],
+      "checks": []
+    }
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "description": "Section 14.2: when no sector supplies its electron count, a density needs the absent molecular charge for the sum check.",
+  "base": "documents/forte2-water-analysis.vibemol.json",
+  "patch": [
+    {
+      "op": "remove",
+      "path": "/structure/charge"
+    }
+  ],
+  "expected": {
+    "kit": {
+      "conforms": true,
+      "diagnostics": [],
+      "rejected": [],
+      "skipped": [],
+      "checks": [
+        {
+          "check": "charge-sum",
+          "path": "$.properties.entries[0].values",
+          "status": "unverified",
+          "reason": "missing-input"
+        },
+        {
+          "check": "charge-sum",
+          "path": "$.properties.entries[1].values",
+          "status": "unverified",
+          "reason": "missing-input"
+        }
+      ]
+    },
+    "browser-core": {
+      "conforms": true,
+      "diagnostics": [
+        {
+          "severity": "warning",
+          "code": "unsupported-block",
+          "path": "$.properties.entries"
+        }
+      ],
+      "rejected": [],
+      "skipped": [
+        {
+          "path": "$.properties.entries",
+          "code": "unsupported-block"
+        }
+      ],
+      "checks": []
+    }
+  }
+}

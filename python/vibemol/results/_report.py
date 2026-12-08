@@ -14,6 +14,15 @@ CHECK_IDS = (
 )
 
 
+def unverified_reason(*, applies=True, has_input=True, capable=True):
+    """Resolve unavailable checks in the document-first order of §14.2."""
+    if not applies:
+        return "precondition"
+    if not has_input:
+        return "missing-input"
+    return None if capable else "capability"
+
+
 @dataclass(frozen=True)
 class Diagnostic:
     severity: str

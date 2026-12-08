@@ -1,0 +1,50 @@
+{
+  "description": "Section 14.2: a known Gaussian interaction without exponents takes precedence over the absent stored repulsion.",
+  "base": "documents/forte2-hf-spinor-ci-gaussian.vibemol.json",
+  "patch": [
+    {
+      "op": "remove",
+      "path": "/structure/nuclearExponents"
+    },
+    {
+      "op": "remove",
+      "path": "/checks/nuclearRepulsion"
+    }
+  ],
+  "expected": {
+    "kit": {
+      "conforms": true,
+      "diagnostics": [],
+      "rejected": [],
+      "skipped": [],
+      "checks": [
+        {
+          "check": "nuclear-repulsion",
+          "path": "$.checks.nuclearRepulsion",
+          "status": "unverified",
+          "reason": "precondition"
+        }
+      ]
+    },
+    "browser-core": {
+      "conforms": true,
+      "diagnostics": [
+        {
+          "severity": "warning",
+          "code": "two-component-not-rendered",
+          "path": "$.orbitals.sets[0].spin"
+        }
+      ],
+      "rejected": [],
+      "skipped": [],
+      "checks": [
+        {
+          "check": "nuclear-repulsion",
+          "path": "$.checks.nuclearRepulsion",
+          "status": "unverified",
+          "reason": "precondition"
+        }
+      ]
+    }
+  }
+}

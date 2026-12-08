@@ -1,0 +1,51 @@
+{
+  "description": "Section 14.2: a rejected projection flag is missing input, so the reader cannot conclude that the check does not apply.",
+  "base": "documents/ghost.vibemol.json",
+  "patch": [
+    {
+      "op": "add",
+      "path": "/vibrations/rigidMotionsProjected",
+      "value": "unknown"
+    }
+  ],
+  "expected": {
+    "kit": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "invalid-type",
+          "path": "$.vibrations.rigidMotionsProjected"
+        }
+      ],
+      "rejected": [
+        {
+          "path": "$.vibrations.rigidMotionsProjected",
+          "code": "invalid-type"
+        }
+      ],
+      "skipped": [],
+      "checks": [
+        {
+          "check": "mode-rigid-motion",
+          "path": "$.vibrations.modes",
+          "status": "unverified",
+          "reason": "missing-input"
+        }
+      ]
+    },
+    "browser-core": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "unsupported-feature",
+          "path": "$.requires[0]"
+        }
+      ],
+      "rejected": [],
+      "skipped": [],
+      "checks": []
+    }
+  }
+}

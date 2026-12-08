@@ -1,0 +1,139 @@
+{
+  "description": "Section 14.2: sector bookkeeping still verifies the occupations when a separate spin check rejects the same sector.",
+  "base": "documents/core.vibemol.json",
+  "patch": [
+    {
+      "op": "replace",
+      "path": "/orbitals/sets/0",
+      "value": {
+        "id": "scf",
+        "kind": "canonical",
+        "spin": "alpha",
+        "coefficients": [
+          [
+            1
+          ]
+        ],
+        "energies": [
+          -1
+        ],
+        "occupations": [
+          1
+        ],
+        "occupationDefinition": "determinant",
+        "partner": "beta"
+      }
+    },
+    {
+      "op": "add",
+      "path": "/orbitals/sets/-",
+      "value": {
+        "id": "beta",
+        "kind": "canonical",
+        "spin": "beta",
+        "coefficients": [
+          [
+            1
+          ]
+        ],
+        "energies": [
+          -1
+        ],
+        "occupations": [
+          1
+        ],
+        "occupationDefinition": "determinant",
+        "partner": "scf"
+      }
+    },
+    {
+      "op": "add",
+      "path": "/orbitals/spaces",
+      "value": [
+        {
+          "id": "up",
+          "set": "scf",
+          "type": "GAS",
+          "subspaces": [
+            {
+              "id": "active",
+              "role": "active",
+              "orbitals": [
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "id": "down",
+          "set": "beta",
+          "type": "GAS",
+          "subspaces": [
+            {
+              "id": "active",
+              "role": "active",
+              "orbitals": [
+                0
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "op": "replace",
+      "path": "/checks/electronCounts/scf",
+      "value": 1
+    },
+    {
+      "op": "add",
+      "path": "/checks/electronCounts/beta",
+      "value": 1
+    },
+    {
+      "op": "add",
+      "path": "/sectors",
+      "value": [
+        {
+          "id": "paired",
+          "space": {
+            "alpha": "up",
+            "beta": "down"
+          },
+          "electrons": 2,
+          "twiceMs": 0,
+          "multiplicity": 2
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "kit": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "invalid-spin-sector",
+          "path": "$.sectors[0].twiceMs"
+        }
+      ],
+      "rejected": [
+        {
+          "path": "$.sectors[0]",
+          "code": "invalid-spin-sector"
+        }
+      ],
+      "skipped": [],
+      "checks": [
+        {
+          "check": "sector-bookkeeping",
+          "path": "$.sectors[0].electrons",
+          "status": "verified"
+        }
+      ]
+    },
+    "browser-core": {
+      "sameAs": "kit"
+    }
+  }
+}
