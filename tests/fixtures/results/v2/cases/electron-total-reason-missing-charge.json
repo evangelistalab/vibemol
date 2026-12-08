@@ -1,0 +1,29 @@
+{
+  "description": "Section 14.2: without density bookkeeping the total needs a molecular charge, and its absence is missing input.",
+  "base": "documents/core.vibemol.json",
+  "patch": [
+    {
+      "op": "remove",
+      "path": "/structure/charge"
+    }
+  ],
+  "expected": {
+    "kit": {
+      "conforms": true,
+      "diagnostics": [],
+      "rejected": [],
+      "skipped": [],
+      "checks": [
+        {
+          "check": "electron-count-total",
+          "path": "$.orbitals.sets[0].occupations",
+          "status": "unverified",
+          "reason": "missing-input"
+        }
+      ]
+    },
+    "browser-core": {
+      "sameAs": "kit"
+    }
+  }
+}

@@ -15,15 +15,6 @@ _PROBES = ("checks", "probes")
 _TWO_COMPONENT = ("spinor", "general")
 
 
-def _unavailable(*, applies=True, has_input=True, capable=True):
-    """Resolve simultaneous reasons in the document-first order of §14.2."""
-    if not applies:
-        return "precondition"
-    if not has_input:
-        return "missing-input"
-    return None if capable else "capability"
-
-
 def probe_comparison(coefficients, ao, expected):
     """Return per-spin amplitude, float32 storage bound and error ratio."""
     import numpy as np
@@ -110,11 +101,10 @@ class AOCertificate:
 
     def check_overlap(self):
         name = "ao-overlap"
-        reason = _unavailable(has_input=self.ready(_BASIS, _OVERLAP), capable=self.can_overlap)
-        if reason is None and self.shells is None:
-            reason = "missing-input"
-        if reason is not None:
-            self.invariants.unverified(name, _OVERLAP, reason)
+        has_input = self.ready(_BASIS, _OVERLAP)
+        if has_input and self.can_overlap:
+            has_input = self.shells is not None
+        if self.invariants.unverified_if(name, _OVERLAP, has_input=has_input, capable=self.can_overlap):
             return
 
         import numpy as np
@@ -210,22 +200,19 @@ class AOCertificate:
         has_input = self.ready(_BASIS, path) and (
             spin != "spinor" or self.ready(orbital.field("coefficientsImag"))
         )
-        probe = _unavailable(has_input=has_input and bool(probes), capable=self.can_evaluate and not lacks_spin)
-        orthonormality = _unavailable(applies=orbital.values.get("orthonormal", True),
-                                      has_input=has_input, capable=self.can_overlap)
-        if probe is None or orthonormality is None:
-            if self.shells is None:
-                probe = probe or "missing-input"
-                orthonormality = orthonormality or "missing-input"
-            else:
+        orthonormal_input = self.rels.valid(orbital.field("orthonormal"))
+        orthonormal_applies = not (orthonormal_input and orbital.values.get("orthonormal") is False)
+        probe_capable = self.can_evaluate and not lacks_spin
+        evaluate = probes and probe_capable
+        overlap = orthonormal_applies and orthonormal_input and self.can_overlap
+        if has_input and (evaluate or overlap):
+            has_input = self.shells is not None
+            if has_input:
                 coefficients = self.coefficients(orbital, 2 if two_component else 1)
-        if probe:
-            self.invariants.unverified("probes", path, probe)
-        else:
+        if not self.invariants.unverified_if("probes", path, has_input=has_input and bool(probes), capable=probe_capable):
             self.check_probes(orbital, coefficients, probes)
-        if orthonormality:
-            self.invariants.unverified("orthonormality", path, orthonormality)
-        else:
+        if not self.invariants.unverified_if("orthonormality", path, applies=orthonormal_applies,
+                                             has_input=has_input and orthonormal_input, capable=self.can_overlap):
             self.check_orthonormality(orbital, coefficients)
 
     def run(self):

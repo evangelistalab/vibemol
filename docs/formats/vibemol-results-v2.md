@@ -1213,6 +1213,10 @@ Every other error is contained, as described below.
 
   Reasons that depend only on the document therefore never differ between readers. A missing AO overlap is `missing-input` even for a reader without `ao-overlap`. A set whose `orthonormal` is false is `precondition` for every reader.
 
+  A value is missing when it is absent, or when the rules of Section 14.1 or the containment rules below reject or drop it. A rejection by a failed invariant (rule 5) counts too, with one exception: the other invariants that test that same field still evaluate it and report their own outcomes. A set whose probes fail is still checked for orthonormality, modes that fail the norm check are still checked for orthogonality, and a gradient rejected by its gradient probe is still checked for invariance.
+
+  Through references, a rejection by a failed invariant acts like any other rejection. Rule 3 rejects the objects that reference the unit structurally. Rule 4 drops the annotations that name it, and a check that would read the rejected value in order to test a different value is unverified with reason `missing-input`. A sector rejected by its bookkeeping check is therefore dropped from its states, and their spectra, configurations, charges and expected electron counts are never compared with its electron count.
+
   `code` names the diagnostic of a check that ran and failed.
 - `rejected` lists the fields and units the reader does not display as results. A rejected value stays in the report, where a user can inspect it. Each path appears in `rejected` at most once.
   - Its code is that of the first diagnostic, in report order, among the causes that reject it.
@@ -1268,7 +1272,7 @@ Rules:
    - the vibrations object.
 2. An error in an optional value field rejects that field alone, and its unit stays. A `gradient` of the wrong shape, a `dipole` with two components or a negative `spinSquared` removes that field from its state. The state, its energies and its transitions remain. Checks that need the removed field become unverified with reason `missing-input`, for example the state's gradient probe.
 3. When a unit is rejected, every object that references it structurally is rejected too, transitively. Nothing else is. A reference to a rejected unit still resolves: it is never reported as `invalid-reference`, which is only for ids and indices that do not exist in the document. This includes references to the parts of a rejected unit, such as the subspaces of a rejected space.
-4. A broken annotation, whose target is missing, rejected or skipped, is dropped. Checks that need it become unverified with reason `missing-input`. The value it qualified stays. For example:
+4. A broken annotation, whose target is missing, rejected or skipped, is dropped. Checks that need it become unverified with reason `missing-input`. No fallback replaces the target: an owner whose annotation was dropped is not treated as one that never had it. The expected electron number of a state whose sector was dropped is unverified, and the molecular charge is not used in its place. The value the annotation qualified stays. For example:
    - a state with a broken `sector` keeps its energy, gradient and dipole, and loses its sector label and bookkeeping;
    - a set with a broken `density` keeps its orbitals; its occupation column is labeled generically and its expected total is unverified;
    - a transition with a broken `gap` keeps its dipole, and its strength is unverified.
@@ -1282,7 +1286,7 @@ Rules:
 
 Surfaces have no field of their own, so the report records their rejection at the coefficients that define them, `$.orbitals.sets[k].coefficients`:
 
-- For the second cause, `$.basis` and the coefficients of every set are rejected. Rules that need the basis, such as the row length of coefficients, are not evaluated.
+- For the second cause, `$.basis` and the coefficients of every set are rejected. After an error in `basis`, the rules that need the basis, such as the row length of coefficients, are not evaluated, and the probes and orthonormality checks are unverified with reason `missing-input`. A failed AO-overlap check is an invariant, so the probes and orthonormality checks still evaluate the basis and report their own outcomes (Section 14.2). Passing probes then point to an error in the stored overlap, while the surfaces stay unavailable either way.
 - For the third cause, the coefficients of that set are rejected.
 - For the first cause nothing is rejected. The warning names the shell, and the probes are unverified with reason `capability`.
 
@@ -1765,6 +1769,7 @@ Amendments made when revision 3 was approved:
 | E | Selected-CI energies come from the solver's flat arrays, and ⟨S²⟩ from its per-state workers, as published in Forte2 2026.12.3 |
 | 14.3, 15 | A failed invariant in a v1 document is a warning with no display effect: nothing is rejected, flagged or excluded |
 | 14.2 | When several reasons for an unverified check apply, the report gives precondition, then missing-input, then capability |
+| 14.2 | A field rejected by a failed invariant is still evaluated by the other invariants on that same field. A failed AO-overlap check still rejects the basis and every set's surfaces, while the probes and orthonormality checks report their own outcomes. Through references, such a rejection acts like any other: structural referrers are rejected, annotations are dropped, and checks that would read the rejected value to test another value are unverified with reason `missing-input`. A dropped annotation has no fallback, such as the molecular charge in place of a dropped sector |
 | 14.2 | A reference to a rejected unit, or to a part of one, still resolves and never produces `invalid-reference` |
 | 10, 14.2 | Rejected surfaces are recorded at `$.orbitals.sets[k].coefficients`; a basis error or a failed AO-overlap check also rejects `$.basis`. Each rejected path appears once, with the code of its first cause in report order. A v1 self-transition is validated for keys and references, then warned, rejected and not examined further |
 | 11, 14.1 | Value constraints on computed floating-point values get tolerances: Hessian symmetry, custom orbital-pair symmetry, occupation bounds, ⟨S²⟩ ≥ 0, configuration weights and the unit norm of the gradient-probe direction. Producers write a symmetrized Hessian. Every other numerical constraint is exact |

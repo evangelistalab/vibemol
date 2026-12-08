@@ -1,0 +1,59 @@
+{
+  "description": "Section 14.2: two usable spaces rule out reconstructing the partial total even with no stored count.",
+  "base": "documents/forte2-cyclopropene-sa2-active.vibemol.json",
+  "patch": [
+    {
+      "op": "add",
+      "path": "/orbitals/spaces/-",
+      "value": {
+        "id": "second-partition",
+        "set": "active-space",
+        "type": "CAS",
+        "subspaces": [
+          {
+            "id": "gas1",
+            "role": "active",
+            "orbitals": [
+              0,
+              1,
+              2
+            ]
+          }
+        ],
+        "omitted": {
+          "core": 9,
+          "virtual": 50
+        }
+      }
+    },
+    {
+      "op": "remove",
+      "path": "/checks/electronCounts/active-space"
+    }
+  ],
+  "expected": {
+    "kit": {
+      "conforms": true,
+      "diagnostics": [],
+      "rejected": [],
+      "skipped": [],
+      "checks": [
+        {
+          "check": "electron-count-sum",
+          "path": "$.orbitals.sets[0].occupations",
+          "status": "unverified",
+          "reason": "missing-input"
+        },
+        {
+          "check": "electron-count-total",
+          "path": "$.orbitals.sets[0].occupations",
+          "status": "unverified",
+          "reason": "precondition"
+        }
+      ]
+    },
+    "browser-core": {
+      "sameAs": "kit"
+    }
+  }
+}

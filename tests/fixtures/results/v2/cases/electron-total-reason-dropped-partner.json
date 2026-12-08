@@ -1,0 +1,68 @@
+{
+  "description": "Section 14.2: a declared partner whose reference is dropped supplies no input for a paired total.",
+  "base": "documents/forte2-high-l.vibemol.json",
+  "patch": [
+    {
+      "op": "replace",
+      "path": "/orbitals/sets/0/partner",
+      "value": "missing"
+    }
+  ],
+  "expected": {
+    "kit": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "invalid-partner",
+          "path": "$.orbitals.sets[0].partner"
+        },
+        {
+          "severity": "error",
+          "code": "invalid-partner",
+          "path": "$.orbitals.sets[1].partner"
+        }
+      ],
+      "rejected": [],
+      "skipped": [],
+      "checks": [
+        {
+          "check": "electron-count-total",
+          "path": "$.orbitals.sets[0].occupations",
+          "status": "unverified",
+          "reason": "missing-input"
+        }
+      ]
+    },
+    "browser-core": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "severity": "warning",
+          "code": "unsupported-angular-momentum",
+          "path": "$.basis.shells[1].l"
+        },
+        {
+          "severity": "error",
+          "code": "invalid-partner",
+          "path": "$.orbitals.sets[0].partner"
+        },
+        {
+          "severity": "error",
+          "code": "invalid-partner",
+          "path": "$.orbitals.sets[1].partner"
+        }
+      ],
+      "rejected": [],
+      "skipped": [],
+      "checks": [
+        {
+          "check": "electron-count-total",
+          "path": "$.orbitals.sets[0].occupations",
+          "status": "unverified",
+          "reason": "missing-input"
+        }
+      ]
+    }
+  }
+}

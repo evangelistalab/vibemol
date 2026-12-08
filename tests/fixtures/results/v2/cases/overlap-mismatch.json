@@ -38,14 +38,12 @@
         {
           "check": "probes",
           "path": "$.orbitals.sets[0].coefficients",
-          "status": "unverified",
-          "reason": "missing-input"
+          "status": "verified"
         },
         {
           "check": "orthonormality",
           "path": "$.orbitals.sets[0].coefficients",
-          "status": "unverified",
-          "reason": "missing-input"
+          "status": "verified"
         }
       ]
     },

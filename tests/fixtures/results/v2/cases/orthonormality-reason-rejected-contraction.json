@@ -1,0 +1,51 @@
+{
+  "description": "Section 14.2: a basis rejected during numerical validation is missing input even when analytic overlap is unavailable.",
+  "base": "documents/core.vibemol.json",
+  "patch": [
+    {
+      "op": "replace",
+      "path": "/basis/shells/0/coefficients/0",
+      "value": 0
+    }
+  ],
+  "expected": {
+    "kit": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "invalid-value",
+          "path": "$.basis.shells[0].coefficients"
+        }
+      ],
+      "rejected": [
+        {
+          "path": "$.basis",
+          "code": "invalid-value"
+        },
+        {
+          "path": "$.orbitals.sets[0].coefficients",
+          "code": "invalid-value"
+        }
+      ],
+      "skipped": [],
+      "checks": [
+        {
+          "check": "orthonormality",
+          "path": "$.orbitals.sets[0].coefficients",
+          "status": "unverified",
+          "reason": "missing-input"
+        },
+        {
+          "check": "probes",
+          "path": "$.orbitals.sets[0].coefficients",
+          "status": "unverified",
+          "reason": "missing-input"
+        }
+      ]
+    },
+    "browser-core": {
+      "sameAs": "kit"
+    }
+  }
+}

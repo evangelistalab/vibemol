@@ -1,0 +1,41 @@
+{
+  "description": "Section 14.2: a rejected gauge is missing input; the reader has no usable declaration that length-gauge verification applies.",
+  "base": "documents/core.vibemol.json",
+  "patch": [
+    {
+      "op": "add",
+      "path": "/transitions/0/gauge",
+      "value": "other"
+    }
+  ],
+  "expected": {
+    "kit": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "invalid-value",
+          "path": "$.transitions[0].gauge"
+        }
+      ],
+      "rejected": [
+        {
+          "path": "$.transitions[0].gauge",
+          "code": "invalid-value"
+        }
+      ],
+      "skipped": [],
+      "checks": [
+        {
+          "check": "oscillator-strength",
+          "path": "$.transitions[0].oscillatorStrength",
+          "status": "unverified",
+          "reason": "missing-input"
+        }
+      ]
+    },
+    "browser-core": {
+      "sameAs": "kit"
+    }
+  }
+}

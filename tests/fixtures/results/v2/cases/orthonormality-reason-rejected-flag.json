@@ -1,0 +1,41 @@
+{
+  "description": "Section 14.2: a rejected orthonormal flag is missing input, taking precedence over unavailable overlap computation.",
+  "base": "documents/core.vibemol.json",
+  "patch": [
+    {
+      "op": "add",
+      "path": "/orbitals/sets/0/orthonormal",
+      "value": 0
+    }
+  ],
+  "expected": {
+    "kit": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "invalid-type",
+          "path": "$.orbitals.sets[0].orthonormal"
+        }
+      ],
+      "rejected": [
+        {
+          "path": "$.orbitals.sets[0].orthonormal",
+          "code": "invalid-type"
+        }
+      ],
+      "skipped": [],
+      "checks": [
+        {
+          "check": "orthonormality",
+          "path": "$.orbitals.sets[0].coefficients",
+          "status": "unverified",
+          "reason": "missing-input"
+        }
+      ]
+    },
+    "browser-core": {
+      "sameAs": "kit"
+    }
+  }
+}

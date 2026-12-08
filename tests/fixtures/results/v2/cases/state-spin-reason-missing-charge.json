@@ -1,0 +1,39 @@
+{
+  "description": "Section 14.2: without molecular charge the parity check is missing input even when the multiplicity bound passes.",
+  "base": "documents/core.vibemol.json",
+  "patch": [
+    {
+      "op": "remove",
+      "path": "/structure/charge"
+    },
+    {
+      "op": "add",
+      "path": "/states/0/twiceMs",
+      "value": 0
+    },
+    {
+      "op": "add",
+      "path": "/states/0/multiplicity",
+      "value": 1
+    }
+  ],
+  "expected": {
+    "kit": {
+      "conforms": true,
+      "diagnostics": [],
+      "rejected": [],
+      "skipped": [],
+      "checks": [
+        {
+          "check": "state-spin",
+          "path": "$.states[0].twiceMs",
+          "status": "unverified",
+          "reason": "missing-input"
+        }
+      ]
+    },
+    "browser-core": {
+      "sameAs": "kit"
+    }
+  }
+}

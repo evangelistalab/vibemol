@@ -1,0 +1,56 @@
+{
+  "description": "Section 14.2: ghost centers without a projected rigid-motion analysis make the check inapplicable even when masses are absent.",
+  "base": "documents/ghost.vibemol.json",
+  "patch": [
+    {
+      "op": "remove",
+      "path": "/structure/masses"
+    }
+  ],
+  "expected": {
+    "kit": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "missing-field",
+          "path": "$.structure.masses"
+        }
+      ],
+      "rejected": [
+        {
+          "path": "$.structure.masses",
+          "code": "missing-field"
+        }
+      ],
+      "skipped": [],
+      "checks": [
+        {
+          "check": "mode-orthogonality",
+          "path": "$.vibrations.modes",
+          "status": "unverified",
+          "reason": "missing-input"
+        },
+        {
+          "check": "mode-rigid-motion",
+          "path": "$.vibrations.modes",
+          "status": "unverified",
+          "reason": "precondition"
+        }
+      ]
+    },
+    "browser-core": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "unsupported-feature",
+          "path": "$.requires[0]"
+        }
+      ],
+      "rejected": [],
+      "skipped": [],
+      "checks": []
+    }
+  }
+}

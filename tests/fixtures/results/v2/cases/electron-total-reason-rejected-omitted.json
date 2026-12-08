@@ -1,0 +1,41 @@
+{
+  "description": "Section 14.2: a rejected omitted count on the covering space supplies no input to the partial-total check.",
+  "base": "documents/forte2-cyclopropene-sa2-active.vibemol.json",
+  "patch": [
+    {
+      "op": "replace",
+      "path": "/orbitals/spaces/0/omitted/core",
+      "value": -1
+    }
+  ],
+  "expected": {
+    "kit": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "out-of-range",
+          "path": "$.orbitals.spaces[0].omitted.core"
+        }
+      ],
+      "rejected": [
+        {
+          "path": "$.orbitals.spaces[0].omitted",
+          "code": "out-of-range"
+        }
+      ],
+      "skipped": [],
+      "checks": [
+        {
+          "check": "electron-count-total",
+          "path": "$.orbitals.sets[0].occupations",
+          "status": "unverified",
+          "reason": "missing-input"
+        }
+      ]
+    },
+    "browser-core": {
+      "sameAs": "kit"
+    }
+  }
+}

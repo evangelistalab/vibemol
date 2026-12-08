@@ -4,8 +4,9 @@ from collections import defaultdict
 import math
 
 from ._certificate import AOCertificate
-from ._containment import invariant_failure
+from ._containment import contain_references, invariant_failure
 from ._relations import Entry, valid_id
+from ._report import unverified_reason
 
 _OCCUPIED = ("frozen_core", "core")
 
@@ -16,6 +17,7 @@ class Invariants:
         self.report = relations.report
         self.document = relations.document
         self.version = version
+        self.failures = []
         self.structure = self.document["structure"]
         numbers = self.structure["atomicNumbers"]
         self.real = tuple(not ghost for ghost in self.structure.get("ghost", [False] * len(numbers)))
@@ -32,10 +34,13 @@ class Invariants:
         if condition:
             self.report.invariant(name, path, "verified")
         else:
-            invariant_failure(self.rels, name, path, message, owner=owner, version=self.version)
+            self.failures.append((name, path, message, owner))
 
-    def unverified(self, name, path, reason):
-        self.report.invariant(name, path, "unverified", reason=reason)
+    def unverified_if(self, name, path, *, applies=True, has_input=True, capable=True):
+        reason = unverified_reason(applies=applies, has_input=has_input, capable=capable)
+        if reason is not None:
+            self.report.invariant(name, path, "unverified", reason=reason)
+        return reason is not None
 
     def indexed(self, namespace, identity):
         return self.rels.indices[namespace].get(identity) if valid_id(identity) else None
@@ -62,38 +67,57 @@ class Invariants:
             members.append((state, member.values["weight"]))
         return members
 
+    def _missing_sector(self, state):
+        return state is not None and "sector" in state.values and self.state_sector(state) is None
+
     def expected_electrons(self, state, ensemble):
-        """Return the total and spin difference, when uniquely defined (§13.2)."""
+        """Return the expected total, spin difference and whether a total applies (§13.2)."""
         molecular = None
-        if "charge" in self.structure:
+        if self.ready(("structure", "charge")):
             molecular = math.fsum(self.charge) - self.structure["charge"]
         if ensemble is not None:
+            complete = ensemble.field("complete")
+            if self.ready(complete) and ensemble.values["complete"] is False:
+                return None, None, False
             members = self.density_members(ensemble)
-            if members is None:
-                return None, None
+            if members is None or not self.rels.valid(complete):
+                return None, None, True
             sectors = [(self.state_sector(member), weight) for member, weight in members]
-            if sectors and all(sector is not None and self.ready(sector.field("electrons")) for sector, _ in sectors):
-                return math.fsum(sector.values["electrons"] * weight for sector, weight in sectors), None
-            if any(sector is not None for sector, _ in sectors):
-                return None, None
-            return molecular, None
+            has_sector = any(sector is not None for sector, _ in sectors)
+            has_sectorless_member = any("sector" not in member.values for member, _ in members)
+            if has_sector and has_sectorless_member:
+                return None, None, False
+            if any(self._missing_sector(member) for member, _ in members):
+                return None, None, True
+            if sectors and all(sector is not None for sector, _ in sectors):
+                if not all(self.ready(sector.field("electrons")) for sector, _ in sectors):
+                    return None, None, True
+                return math.fsum(sector.values["electrons"] * weight for sector, weight in sectors), None, True
+            return molecular, None, True
         sector = self.state_sector(state)
-        if sector is not None and self.ready(sector.field("electrons")):
-            return sector.values["electrons"], sector.values.get("twiceMs")
-        return molecular, None if state is None else state.values.get("twiceMs")
+        if self._missing_sector(state):
+            return None, None, True
+        if sector is not None:
+            total = self.rels.read(sector.field("electrons")) if self.ready(sector.field("electrons")) else None
+            spin = self.rels.read(sector.field("twiceMs")) if self.ready(sector.field("twiceMs")) else None
+            return total, spin, True
+        spin = state.values["twiceMs"] if state is not None and self.ready(state.field("twiceMs")) else None
+        return molecular, spin, True
 
     def nucleus(self):
         name = "nuclear-repulsion"
         path = ("checks", "nuclearRepulsion")
-        record = self.document.get("checks")
-        if not isinstance(record, dict) or not self.ready(path):
-            self.unverified(name, path, "missing-input")
+        interaction_path = ("checks", "nuclearRepulsionInteraction")
+        model_path = ("structure", "nuclearModel")
+        interaction = self.rels.read(interaction_path, self.rels.read(model_path, "point"))
+        interaction_usable = self.rels.valid(interaction_path)
+        exponents_path = ("structure", "nuclearExponents")
+        gaussian = interaction_usable and interaction == "gaussian"
+        applies = not (gaussian and self.rels.read(exponents_path) is None)
+        has_input = interaction_usable and self.ready(path) and (not gaussian or self.ready(exponents_path))
+        if self.unverified_if(name, path, applies=applies, has_input=has_input):
             return
-        interaction = record.get("nuclearRepulsionInteraction", self.structure.get("nuclearModel", "point"))
-        exponents = self.structure.get("nuclearExponents")
-        if interaction == "gaussian" and exponents is None:
-            self.unverified(name, path, "precondition")
-            return
+        exponents = self.rels.read(exponents_path)
         terms = []
         centers = [index for index, real in enumerate(self.real) if real]
         for j, b in enumerate(centers):
@@ -110,7 +134,7 @@ class Invariants:
                     factor = 1 / distance if distance else math.inf
                 terms.append(product * factor)
         calculated = math.fsum(terms)
-        stored = record["nuclearRepulsion"]
+        stored = self.rels.read(path)
         tolerance = 1e-8 * max(1, abs(stored))
         self.check(name, path, abs(stored - calculated) <= tolerance,
                    f"Stored {stored:.17g}, recomputed {calculated:.17g}, tolerance {tolerance:.17g}.")
@@ -120,29 +144,54 @@ class Invariants:
                 if item.values.get("set") == orbital.values.get("id") and self.report.usable(item.path)]
 
     def _space_stage_matches(self, orbital, space, state):
+        """Return None when a dropped annotation prevents a comparison."""
         sector = self.state_sector(state)
         if sector is None:
-            return False
-        value = sector.values.get("space")
+            return None if self._missing_sector(state) else False
+        value = sector.values["space"]
         matches = space.values["id"] in value.values() if isinstance(value, dict) else value == space.values["id"]
-        return matches and (not self.rels.multistage or sector.values.get("stage") == orbital.values.get("stage"))
+        if not matches or not self.rels.multistage:
+            return matches
+        if not self.ready(sector.field("stage"), orbital.field("stage")):
+            return None
+        return sector.values["stage"] == orbital.values["stage"]
 
-    def _omitted_count(self, orbital, state, ensemble):
+    def _omitted_count(self, orbital, state, ensemble, *, density_ready):
+        """Return the reconstruction offset and whether reconstruction applies."""
+        if not self.rels.valid(orbital.field("partial")):
+            return None, True
         if orbital.values.get("partial") is not True:
-            return 0
+            return 0, True
         spaces = self._coverage(orbital)
-        if len(spaces) != 1:
-            return None
+        if len(spaces) > 1:
+            return None, False
+        if not spaces:
+            return None, True
         space = spaces[0]
-        omitted = space.values.get("omitted")
-        if not isinstance(omitted, dict) or not self.ready(space.field("omitted")) or "active" in omitted:
-            return None
+        omitted_field = space.field("omitted")
+        omitted = self.rels.read(omitted_field) if self.ready(omitted_field) else None
+        if omitted is not None and "active" in omitted:
+            return None, False
+        if not self.rels.valid(orbital.field("occupationDefinition")):
+            return None, True
         if orbital.values.get("occupationDefinition") != "determinant":
-            members = self.density_members(ensemble) if ensemble is not None else None
-            states = [item for item, _ in members] if members is not None else [state] if state is not None else []
-            if not states or not all(self._space_stage_matches(orbital, space, item) for item in states):
-                return None
-        return self.capacity(orbital) * sum(omitted.get(role, 0) for role in _OCCUPIED)
+            if not density_ready:
+                return None, True
+            if ensemble is not None:
+                members = self.density_members(ensemble)
+                if members is None or not self.rels.valid(ensemble.field("complete")):
+                    return None, True
+                states = [member for member, _ in members]
+            else:
+                states = [state] if state is not None else []
+            matches = [self._space_stage_matches(orbital, space, item) for item in states]
+            if not matches or False in matches:
+                return None, False
+            if None in matches:
+                return None, True
+        if omitted is None:
+            return None, True
+        return self.capacity(orbital) * sum(omitted.get(role, 0) for role in _OCCUPIED), True
 
     @staticmethod
     def capacity(orbital):
@@ -154,50 +203,49 @@ class Invariants:
                 continue
             at = orbital.field("occupations")
             certificate = ("checks", "electronCounts", orbital.values.get("id"))
-            if not self.ready(at, certificate):
-                self.unverified("electron-count-sum", at, "missing-input")
-                self.unverified("electron-count-total", at, "missing-input")
-                continue
-            visible = math.fsum(orbital.values["occupations"])
+            count_ready = self.ready(at, certificate)
             stored = self.rels.read(certificate)
-            self.check("electron-count-sum", at, abs(stored - visible) <= 1e-6,
-                       f"Stored {stored:.17g}, occupation sum {visible:.17g}.")
-            density = orbital.values.get("density")
-            if density is not None and (
-                not self.ready(orbital.field("density"))
-                or any(not self.report.usable(reference.field) for reference in self.rels.references
-                       if reference.kind == "set-density" and reference.source == orbital.path)
-            ):
-                self.unverified("electron-count-total", at, "missing-input")
-                continue
-            state, ensemble = self.density(density)
-            total, spin_difference = self.expected_electrons(state, ensemble)
-            omitted = self._omitted_count(orbital, state, ensemble)
+            if not self.unverified_if("electron-count-sum", at, has_input=count_ready):
+                visible = math.fsum(orbital.values["occupations"])
+                self.check("electron-count-sum", at, abs(stored - visible) <= 1e-6,
+                           f"Stored {stored:.17g}, occupation sum {visible:.17g}.")
             spin = orbital.values.get("spin")
-            if spin == "beta":
-                continue  # The paired total is checked on the alpha set.
-            if total is None or omitted is None:
-                self.unverified("electron-count-total", at, "precondition")
+            if self.version == 1 or spin == "beta":
+                # Legacy certificates have no inputs. Paired totals are checked on alpha.
+                self.unverified_if("electron-count-total", at, has_input=count_ready)
+                continue
+            density_path = orbital.field("density")
+            density_ready = self.rels.valid(density_path, subtree=True) and all(
+                self.report.usable(reference.field) for reference in self.rels.references
+                if reference.kind == "set-density" and reference.source == orbital.path
+            )
+            state, ensemble = self.density(self.rels.read(density_path) if density_ready else None)
+            total, spin_difference, total_applies = self.expected_electrons(state, ensemble)
+            omitted, omitted_applies = self._omitted_count(orbital, state, ensemble, density_ready=density_ready)
+            applies = total_applies and omitted_applies
+            has_input = count_ready and density_ready and total is not None and omitted is not None
+            partner_count = 0
+            if spin == "alpha":
+                partner_field = orbital.field("partner")
+                partner = self.indexed("set", orbital.values.get("partner")) if self.ready(partner_field) else None
+                if partner is None:
+                    applies = applies and "partner" in orbital.values
+                    has_input = False
+                else:
+                    partner_omitted, partner_applies = self._omitted_count(
+                        partner, state, ensemble, density_ready=density_ready,
+                    )
+                    count_path = ("checks", "electronCounts", partner.values["id"])
+                    applies = applies and partner_applies
+                    partner_ready = self.ready(partner.field("occupations"), count_path) and partner_omitted is not None
+                    has_input = has_input and partner_ready
+                    if partner_ready:
+                        partner_count = self.rels.read(count_path) + partner_omitted
+            if self.unverified_if("electron-count-total", at, applies=applies, has_input=has_input):
                 continue
             actual = stored + omitted
-            difference_ok = True
-            if spin == "alpha":
-                partner = self.indexed("set", orbital.values.get("partner"))
-                if partner is None or not self.ready(orbital.field("partner")):
-                    self.unverified("electron-count-total", at, "precondition")
-                    continue
-                count_path = ("checks", "electronCounts", partner.values["id"])
-                if not self.ready(partner.field("occupations"), count_path):
-                    self.unverified("electron-count-total", at, "missing-input")
-                    continue
-                partner_omitted = self._omitted_count(partner, state, ensemble)
-                if partner_omitted is None:
-                    self.unverified("electron-count-total", at, "precondition")
-                    continue
-                beta = self.rels.read(count_path) + partner_omitted
-                if spin_difference is not None:
-                    difference_ok = abs(actual - beta - spin_difference) <= 1e-6
-                actual += beta
+            difference_ok = spin_difference is None or spin != "alpha" or abs(actual - partner_count - spin_difference) <= 1e-6
+            actual += partner_count
             self.check("electron-count-total", at, abs(total - actual) <= 1e-6 and difference_ok,
                        f"Expected {total:.17g}, reconstructed {actual:.17g}, spin difference agrees: {difference_ok}.")
 
@@ -221,7 +269,7 @@ class Invariants:
             if not isinstance(probe, dict) or probe.get("state") != state.values.get("index")                     or not self.ready(certificate, at) or (
                         "energies" in state.values and not self.ready(state.field("gradientOf"))
                     ):
-                self.unverified("gradient-probe", at, "missing-input")
+                self.unverified_if("gradient-probe", at, has_input=False)
                 continue
             energy_plus, energy_minus = probe["energies"]
             derivative = (energy_plus - energy_minus) / (2 * probe["step"])
@@ -239,7 +287,7 @@ class Invariants:
                 value = records.get(display)
                 at = item.field("energy")
                 if value is None or not self.ready(item.field("displayEnergy"), at, value.field("value")):
-                    self.unverified("display-energy", at, "missing-input")
+                    self.unverified_if("display-energy", at, has_input=False)
                 else:
                     stored, expected = item.values["energy"], value.values["value"]
                     self.check("display-energy", at, stored == expected,
@@ -249,11 +297,11 @@ class Invariants:
                     continue
                 at = total.field("value")
                 if not self.ready(total.field("components"), at):
-                    self.unverified("energy-components", at, "missing-input")
+                    self.unverified_if("energy-components", at, has_input=False)
                     continue
                 ids = total.values["components"]
                 if not all(key in records and self.ready(records[key].field("value")) for key in ids):
-                    self.unverified("energy-components", at, "missing-input")
+                    self.unverified_if("energy-components", at, has_input=False)
                     continue
                 values = [records[key].values["value"] for key in ids]
                 recomputed, stored = math.fsum(values), total.values["value"]
@@ -287,18 +335,19 @@ class Invariants:
             if not self.report.usable(item.path):
                 continue
             at = item.field("oscillatorStrength")
-            if item.values.get("gauge", "length") in ("velocity", "mixed"):
-                self.unverified("oscillator-strength", at, "precondition")
+            gauge_valid = self.rels.valid(item.field("gauge"))
+            applies = not (gauge_valid and item.values.get("gauge") in ("velocity", "mixed"))
+            if self.unverified_if("oscillator-strength", at, applies=applies, has_input=gauge_valid):
                 continue
             left, right = (self.indexed("state", item.values.get(key)) for key in ("from", "to"))
             if left is None or right is None or not self.ready(at, item.field("dipole")) or (
                 "dipoleImag" in item.values and not self.ready(item.field("dipoleImag"))
             ):
-                self.unverified("oscillator-strength", at, "missing-input")
+                self.unverified_if("oscillator-strength", at, has_input=False)
                 continue
             gap = self._transition_gap(item, left, right)
             if gap is None:
-                self.unverified("oscillator-strength", at, "missing-input")
+                self.unverified_if("oscillator-strength", at, has_input=False)
                 continue
             magnitude = math.fsum(x * x for x in (*item.values["dipole"], *item.values.get("dipoleImag", ())))
             computed, stored = (2 / 3) * gap * magnitude, item.values["oscillatorStrength"]
@@ -327,24 +376,26 @@ class Invariants:
         if not real.all():
             ghost_max = float(np.max(np.abs(modes[:, ~real]), initial=0))
             self.check("ghost-modes", at, ghost_max <= 1e-12, f"Largest ghost component {ghost_max:.17g}, limit 1e-12.")
+        projected_usable = self.rels.valid(("vibrations", "rigidMotionsProjected"))
+        rigid_applies = real.all() or not projected_usable or item.get("rigidMotionsProjected") is True
         if not self.ready(("structure", "masses")):
-            self.unverified("mode-orthogonality", at, "missing-input")
-            self.unverified("mode-rigid-motion", at, "missing-input")
+            self.unverified_if("mode-orthogonality", at, has_input=False)
+            self.unverified_if("mode-rigid-motion", at, applies=rigid_applies, has_input=False)
             return
         masses = np.asarray(self.structure["masses"], dtype=float)[real]
         weighted = (modes[:, real] * np.sqrt(masses)[None, :, None]).reshape(len(modes), -1)
         lengths = np.linalg.norm(weighted, axis=1)
         if len(masses) == 0 or np.any(lengths == 0):
-            self.unverified("mode-orthogonality", at, "precondition")
-            self.unverified("mode-rigid-motion", at, "precondition")
+            self.unverified_if("mode-orthogonality", at, applies=False)
+            self.unverified_if("mode-rigid-motion", at, applies=False)
             return
         normalized = weighted / lengths[:, None]
         deviations = np.triu(np.abs(normalized @ normalized.T), 1)
         largest = float(deviations.max(initial=0))
         self.check("mode-orthogonality", at, largest <= 1e-6,
                    f"Largest mass-weighted overlap {largest:.17g}, limit 1e-6.")
-        if not real.all() and item.get("rigidMotionsProjected") is not True:
-            self.unverified("mode-rigid-motion", at, "precondition")
+        if self.unverified_if("mode-rigid-motion", at, applies=rigid_applies,
+                              has_input=real.all() or projected_usable):
             return
         rigid = rigid_motion_basis(np.asarray(self.positions, dtype=float)[real], masses)
         contamination = float(np.linalg.norm(normalized @ rigid, axis=1).max(initial=0))
@@ -416,7 +467,7 @@ class Invariants:
         at = item.field("electrons")
         data = self._sector_data(item)
         if data is None:
-            self.unverified("sector-bookkeeping", at, "missing-input")
+            self.unverified_if("sector-bookkeeping", at, has_input=False)
             return
         channels, electrons = data
         capacities = [capacity * sum(active.values()) for _, capacity, _, active in channels]
@@ -436,9 +487,6 @@ class Invariants:
             spin_path = item.field("twiceMs" if has_spin else "multiplicity")
             self.check("sector-spin", spin_path, spin_ok,
                        f"Sector electrons {n}, twiceMs {spins}, multiplicity {multiplicity}.", owner=item.path)
-        if paired and not spin_ok:
-            self.unverified("sector-bookkeeping", at, "precondition")
-            return
         self.check("sector-bookkeeping", at, all(0 <= n <= cap for n, cap in zip(electrons, capacities)),
                    f"Active electrons {electrons!r}, active capacities {capacities!r}.", owner=item.path)
         if "limits" in item.values and self.ready(item.field("limits")):
@@ -475,6 +523,9 @@ class Invariants:
         for item in self.rels.entries["state"]:
             if "twiceMs" not in item.values or not self.ready(item.field("twiceMs")) or self.state_sector(item) is not None:
                 continue
+            if self._missing_sector(item):
+                self.unverified_if("state-spin", item.field("twiceMs"), has_input=False)
+                continue
             spin = item.values["twiceMs"]
             multiplicity = item.values.get("multiplicity")
             n = math.fsum(self.charge) - self.structure["charge"] if "charge" in self.structure else None
@@ -482,8 +533,8 @@ class Invariants:
                 not self.ready(item.field("multiplicity")) or abs(spin) <= multiplicity - 1
             )
             at = item.field("twiceMs")
-            if n is None and not self.ready(item.field("multiplicity")):
-                self.unverified("state-spin", at, "precondition")
+            if valid and n is None:
+                self.unverified_if("state-spin", at, has_input=False)
             else:
                 self.check("state-spin", at, valid,
                            f"Structure electrons {n}, twiceMs {spin}, multiplicity {multiplicity}.")
@@ -492,11 +543,11 @@ class Invariants:
         for item in self.rels.entries["ensemble"]:
             at = item.field("members")
             if not self.ready(at):
-                self.unverified("ensemble-weights", at, "missing-input")
+                self.unverified_if("ensemble-weights", at, has_input=False)
                 continue
             members = self.rels.at(at)
             if any(not self.ready(member.field("weight"), member.field("state")) for member in members):
-                self.unverified("ensemble-weights", at, "missing-input")
+                self.unverified_if("ensemble-weights", at, has_input=False)
                 continue
             weights = [member.values["weight"] for member in members]
             total = math.fsum(weights)
@@ -512,16 +563,37 @@ class Invariants:
         data = self._sector_data(sector)
         return None if data is None else sum(data[1])
 
+    def _spectrum_total(self, state, ensemble, space):
+        if state is not None:
+            return self._active_total(state), "sector" in state.values
+        if ensemble is None:
+            return None, True
+        complete = ensemble.field("complete")
+        if self.ready(complete) and ensemble.values["complete"] is False:
+            return None, False
+        members = self.density_members(ensemble)
+        if members is None or not self.rels.valid(complete):
+            return None, True
+        terms = []
+        for state, weight in members:
+            sector = self.state_sector(state)
+            if "sector" not in state.values or (sector is not None and sector.values.get("space") != space):
+                return None, False
+            terms.append((self._active_total(state, space), weight))
+        if any(total is None for total, _ in terms):
+            return None, True
+        return math.fsum(total * weight for total, weight in terms), True
+
     def spectra(self):
         for item in self.rels.entries["spectrum"]:
             at = item.field("occupations")
             space = self.indexed("space", item.values.get("space"))
             if not self.ready(at, item.field("density")) or space is None:
-                self.unverified("spectrum", at, "missing-input")
+                self.unverified_if("spectrum", at, has_input=False)
                 continue
             orbital = self.indexed("set", space.values.get("set"))
             if orbital is None:
-                self.unverified("spectrum", at, "missing-input")
+                self.unverified_if("spectrum", at, has_input=False)
                 continue
             cap = self.capacity(orbital)
             values = item.values["occupations"]
@@ -529,25 +601,21 @@ class Invariants:
                 a + 1e-6 >= b for a, b in zip(values, values[1:])
             )
             state, ensemble = self.density(item.values["density"])
-            total = self._active_total(state)
-            members = self.density_members(ensemble)
-            if members is not None:
-                terms = [(self._active_total(member, space.values.get("id")), w) for member, w in members]
-                if all(active is not None for active, _ in terms):
-                    total = math.fsum(active * w for active, w in terms)
+            total, applies = self._spectrum_total(state, ensemble, space.values.get("id"))
             summed = math.fsum(values)
             if not valid or (total is not None and abs(summed - total) > 1e-6):
                 self.check("spectrum", at, False, f"Occupations {values!r}, capacity {cap}, sum {summed:.17g}, expected {total}.",
                            owner=item.path)
-            elif total is None:
-                self.unverified("spectrum", at, "precondition")
-            else:
+            elif not self.unverified_if("spectrum", at, applies=applies, has_input=total is not None):
                 self.check("spectrum", at, True)
 
     def configurations(self):
         for state in self.rels.entries["state"]:
             at = state.field("configurations")
             if not self.ready(at):
+                continue
+            if self._missing_sector(state):
+                self.unverified_if("configurations", at, has_input=False)
                 continue
             config = state.values["configurations"]
             entries = self.rels.at(at + ("entries",))
@@ -604,10 +672,11 @@ class Invariants:
                 state = self.indexed("state", field.get("state"))
                 ensemble = self.indexed("ensemble", field.get("ensemble"))
                 reference = item.field("state") if "state" in field else item.field("ensemble")
-                expected, _ = self.expected_electrons(state, ensemble)
-                if not self.ready(reference) or expected is None:
-                    self.unverified("charge-sum", at, "precondition" if self.ready(reference) else "missing-input")
-                else:
+                if not self.ready(reference):
+                    self.unverified_if("charge-sum", at, has_input=False)
+                    continue
+                expected, _, applies = self.expected_electrons(state, ensemble)
+                if not self.unverified_if("charge-sum", at, applies=applies, has_input=expected is not None):
                     actual, total = math.fsum(values), math.fsum(self.charge) - expected
                     self.check("charge-sum", at, abs(actual - total) <= 1e-6,
                                f"Atomic charge sum {actual:.17g}, expected {total:.17g}.")
@@ -635,7 +704,7 @@ class Invariants:
                     self.check("correlation-bound", at, False,
                                f"Negative value: {negative}, sum of one- and two-orbital terms {subtotal:.17g}, total {total}.")
                 elif total is None:
-                    self.unverified("correlation-bound", at, "precondition")
+                    self.unverified_if("correlation-bound", at, has_input=False)
                 else:
                     self.check("correlation-bound", at, True)
 
@@ -652,7 +721,7 @@ class Invariants:
             ):
                 continue
             if not self.ready(at, space.field("subspaces")):
-                self.unverified("role-occupations", at, "missing-input")
+                self.unverified_if("role-occupations", at, has_input=False)
                 continue
             occupations = orbital.values["occupations"]
             violations = []
@@ -669,14 +738,27 @@ class Invariants:
         for item in self.rels.entries["embedding"]:
             at = item.field("fragments")
             if not self.ready(at):
-                self.unverified("embedding-coverage", at, "missing-input")
+                self.unverified_if("embedding-coverage", at, has_input=False)
                 continue
             real = {index for index, real in enumerate(self.real) if real}
             covered = {atom for fragment in self.rels.at(at) for atom in fragment.values["atoms"]}
             missing = sorted(real.difference(covered))
             self.check("embedding-coverage", at, not missing, f"Real centers outside all fragments: {missing!r}.")
 
+    def _apply_failures(self):
+        for name, path, message, owner in self.failures:
+            invariant_failure(self.rels, name, path, message, owner=owner, version=self.version)
+        self.failures.clear()
+
     def run(self):
+        self.spaces()
+        for item in self.rels.entries["sector"]:
+            self.sector(item)
+        # The sector checks share the same inputs. Their rejections take
+        # effect before checks on values that refer to those sectors.
+        self._apply_failures()
+        contain_references(self.rels)
+
         self.nucleus()
         self.electron_counts()
         AOCertificate(self).run()
@@ -684,9 +766,6 @@ class Invariants:
         self.energies()
         self.transitions()
         self.modes()
-        self.spaces()
-        for item in self.rels.entries["sector"]:
-            self.sector(item)
         self.state_spins()
         self.ensembles()
         self.spectra()
@@ -694,6 +773,9 @@ class Invariants:
         self.properties()
         self.occupation_roles()
         self.embeddings()
+        # Keep same-field checks independent, including those on AO data
+        # and vibration modes. Display containment follows their outcomes.
+        self._apply_failures()
 
 def rigid_motion_basis(positions, masses):
     """Orthonormal mass-weighted translations and rotations about the COM."""
