@@ -5,7 +5,7 @@ import test from 'node:test';
 
 import { loadGlobalModules } from './load-global-module.mjs';
 
-const { VibeMolResultsCore } = loadGlobalModules([
+const { VibeMolResultsFormat } = loadGlobalModules([
   'assets/app/js/results-format.js',
   'assets/app/js/results-v2-report.js',
   'assets/app/js/results-v2-numerics.js',
@@ -16,7 +16,7 @@ const { VibeMolResultsCore } = loadGlobalModules([
   'assets/app/js/results-v2-invariants.js',
   'assets/app/js/results-v2-core.js',
 ], { globals: { atob } });
-const { check } = VibeMolResultsCore;
+const { check, validate } = VibeMolResultsFormat;
 const corpus = new URL('../fixtures/results/v2/', import.meta.url);
 const read = file => JSON.parse(readFileSync(new URL(file, corpus), 'utf8'));
 const profiles = read('profiles.json');
@@ -129,7 +129,22 @@ for (const folder of ['cases', 'documents']) {
 
 test('all corpus cases and documents are recorded under the fixed browser-core capability profile', () => {
   assert.deepEqual(captures.sort(), Object.keys(reference).sort());
-  assert.deepEqual(Array.from(VibeMolResultsCore.BROWSER_CORE_CAPABILITIES), profiles['browser-core']);
+  assert.deepEqual(Array.from(VibeMolResultsFormat.BROWSER_CORE_CAPABILITIES), profiles['browser-core']);
+});
+
+test('v2 validate publishes the first error and only the report warnings', () => {
+  const document = read('documents/high-l.vibemol.json');
+  const report = check(document);
+  assert.equal(report.conforms, true);
+  assert.ok(report.diagnostics.some(({ code }) => code === 'unsupported-angular-momentum'));
+  assert.deepEqual(structuredClone(validate(document).warnings),
+    structuredClone(report.diagnostics.map(({ code, path, message }) => ({ code, path, message }))));
+
+  const rejected = read('documents/ghost.vibemol.json');
+  const { code, path, message } = check(rejected).diagnostics.find(({ severity }) => severity === 'error');
+  assert.throws(() => validate(rejected), { name: 'ResultsError', code, path, message });
+  assert.throws(() => check(document, { capabilities: ['ao-overlap'] }), { name: 'RangeError' });
+  assert.ok(Object.isFrozen(VibeMolResultsFormat.BROWSER_CORE_CAPABILITIES));
 });
 
 test.after(() => {

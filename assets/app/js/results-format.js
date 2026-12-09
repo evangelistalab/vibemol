@@ -203,7 +203,7 @@
     }
   }
 
-  function validate(doc) {
+  function validateV1(doc) {
     const warnings = [];
     fields(doc, '$', ['schema', 'version', 'title', 'source', 'units', 'structure'],
       ['basis', 'orbitals', 'states', 'transitions', 'vibrations'], warnings);
@@ -222,6 +222,18 @@
     if (own(doc, 'transitions')) validateTransitions(doc.transitions, indices, warnings);
     if (own(doc, 'vibrations')) validateVibrations(doc.vibrations, atomCount, indices, warnings);
     return { warnings };
+  }
+
+  function check(doc, options) {
+    return global.VibeMolResultsCore.check(doc, options);
+  }
+
+  function validate(doc) {
+    if (doc?.version !== 2) return validateV1(doc);
+    const { diagnostics } = check(doc);
+    const firstError = diagnostics.find(item => item.severity === 'error');
+    if (firstError) throw new ResultsError(firstError.code, firstError.path, firstError.message);
+    return { warnings: diagnostics.map(({ code, path, message }) => ({ code, path, message })) };
   }
 
   // Each list gives the CCA indices in the order used by the Molden evaluator.
@@ -319,7 +331,7 @@
   }
 
   function toRecords(doc) {
-    const { warnings } = validate(doc);
+    const { warnings } = validateV1(doc);
     const { structure, orbitals } = doc;
     const atoms = structure.coordinates.map(([x, y, z], i) => ({ Z: structure.atomicNumbers[i], x, y, z, formalCharge: 0 }));
     const volume = {
@@ -332,5 +344,12 @@
     return { volume, vibrationPayload: vibrationInput(doc.vibrations, atoms.length), warnings };
   }
 
-  global.VibeMolResultsFormat = Object.freeze({ validate, toRecords });
+  global.VibeMolResultsFormat = Object.freeze({
+    validate,
+    toRecords,
+    check,
+    get BROWSER_CORE_CAPABILITIES() {
+      return global.VibeMolResultsCore.BROWSER_CORE_CAPABILITIES;
+    },
+  });
 })(typeof window !== 'undefined' ? window : globalThis);
