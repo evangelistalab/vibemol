@@ -1,82 +1,24 @@
 {
   "schemaVersion": 2,
-  "baseCommit": "e0cee2c9a94527a3c4c0ab9f999180819da2a5fd",
-  "baselineGzipSha256": "26995838de3eb3bb9f0592cef4a92165a8a81f5cfc77fc5aac12188056c118ef",
+  "baseCommit": "0d28ff6551964a6907c4c5cf0dad876097490377",
+  "baselineGzipSha256": "fc17b95a8cbcd7f4f23de2cacce4ca49199e6389be144b7fffd8ada8038945b3",
   "captures": 102,
   "delta": [
     {
-      "operation": "add-api-namespace",
-      "namespace": "VibeMolResultsReport",
-      "members": [
-        "BROWSER_CORE_CAPABILITIES",
-        "Report"
-      ]
-    },
-    {
-      "operation": "add-api-namespace",
-      "namespace": "VibeMolResultsNumerics",
-      "members": [
-        "cross",
-        "decodeBase64",
-        "dot",
-        "erf",
-        "fnv1a",
-        "fsum",
-        "readFloat64",
-        "rigidMotionBasis"
-      ]
-    },
-    {
-      "operation": "add-api-namespace",
-      "namespace": "VibeMolResultsBasis",
-      "members": [
-        "AOConvention",
-        "evaluateBasis",
-        "prepareShell",
-        "shellWidth",
-        "validateOrders"
-      ]
-    },
-    {
-      "operation": "add-api-namespace",
-      "namespace": "VibeMolResultsShape",
-      "members": [
-        "validateLegacyShape",
-        "validateShape"
-      ]
-    },
-    {
-      "operation": "add-api-namespace",
-      "namespace": "VibeMolResultsRelations",
-      "members": [
-        "validateRelations"
-      ]
-    },
-    {
-      "operation": "add-api-namespace",
-      "namespace": "VibeMolResultsContainment",
-      "members": [
-        "containReferences",
-        "containStructure",
-        "rejectBasis",
-        "rejectInvariant"
-      ]
-    },
-    {
-      "operation": "add-api-namespace",
-      "namespace": "VibeMolResultsInvariants",
-      "members": [
-        "evaluateInvariants"
-      ]
-    },
-    {
-      "operation": "add-api-namespace",
+      "operation": "add-api-member",
       "namespace": "VibeMolResultsCore",
-      "members": [
-        "BROWSER_CORE_CAPABILITIES",
-        "check"
-      ]
+      "member": "read"
+    },
+    {
+      "operation": "add-api-member",
+      "namespace": "VibeMolResultsFormat",
+      "member": "BROWSER_CORE_CAPABILITIES"
+    },
+    {
+      "operation": "add-api-member",
+      "namespace": "VibeMolResultsFormat",
+      "member": "check"
     }
   ],
-  "authority": "Francesco authorized the results v2 browser reader: VibeMolResultsReport.BROWSER_CORE_CAPABILITIES, VibeMolResultsReport.Report, VibeMolResultsNumerics.cross, VibeMolResultsNumerics.decodeBase64, VibeMolResultsNumerics.dot, VibeMolResultsNumerics.erf, VibeMolResultsNumerics.fnv1a, VibeMolResultsNumerics.fsum, VibeMolResultsNumerics.readFloat64, VibeMolResultsNumerics.rigidMotionBasis, VibeMolResultsBasis.AOConvention, VibeMolResultsBasis.evaluateBasis, VibeMolResultsBasis.prepareShell, VibeMolResultsBasis.shellWidth, VibeMolResultsBasis.validateOrders, VibeMolResultsShape.validateLegacyShape, VibeMolResultsShape.validateShape, VibeMolResultsRelations.validateRelations, VibeMolResultsContainment.containReferences, VibeMolResultsContainment.containStructure, VibeMolResultsContainment.rejectBasis, VibeMolResultsContainment.rejectInvariant, VibeMolResultsInvariants.evaluateInvariants, VibeMolResultsCore.BROWSER_CORE_CAPABILITIES, VibeMolResultsCore.check"
+  "authority": "Francesco authorized the results v2 browser reader: VibeMolResultsCore.read, VibeMolResultsFormat.BROWSER_CORE_CAPABILITIES, VibeMolResultsFormat.check"
 }

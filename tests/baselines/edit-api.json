@@ -2113,8 +2113,8 @@
     },
     "requestMoldenOrbitalRender": {
       "before": "6389d73db2539f11f5d0e3085061de303547e6e58b04a9ae3b923748c2434517",
-      "after": "6389d73db2539f11f5d0e3085061de303547e6e58b04a9ae3b923748c2434517",
-      "reason": "Move the camera only on new content or explicit user actions (0.10.17)",
+      "after": "0ee40f076f11d5a5504d93eaf99f0252887ceb767f0fcb2c32d3f9fc4b3e075d",
+      "reason": "Integrate validated v2 Results readbacks and orbital surfaces through the existing controls.",
       "units": []
     },
     "createAutoHydrogenGeometryResolver": {
@@ -2251,8 +2251,8 @@
     },
     "buildMoldenOrbitalItems": {
       "before": "4c752bbfc2be84847dadd3f03d2b85f774440239e6f25b10d9db229358800a92",
-      "after": "2f58f88819c5e30ed23edbd2e4ea12fe9e1264648995107d4565229bebf1cfc6",
-      "reason": "Classify fractional Molden occupations into core, active and virtual groups (Step 3b).",
+      "after": "c45cf41f15ea9686abf600ddff8b285845deeb9af1db9237699fe62e86b8d6fb",
+      "reason": "Integrate validated v2 Results readbacks and orbital surfaces through the existing controls.",
       "units": [
         {
           "file": "app.js",
@@ -2266,8 +2266,8 @@
     },
     "getMoldenOrbitalDividerLabel": {
       "before": "d38b313f269568d2aa5fca2af3a4b326ec02f0a54819e54ae17fedc654e7add4",
-      "after": "61119495573ca2bc3e0e78a79e352483ca1be030187ffd8a2386659425fa89df",
-      "reason": "Classify fractional Molden occupations into core, active and virtual groups (Step 3b).",
+      "after": "8ae13c2ce2721f8655daa46e070c766c497ee439b4ecfaad7d348d0db2829141",
+      "reason": "Integrate validated v2 Results readbacks and orbital surfaces through the existing controls.",
       "units": [
         {
           "file": "app.js",
@@ -2279,8 +2279,8 @@
     },
     "syncMoldenOccupationDividers": {
       "before": null,
-      "after": "59325d1581e80963ee9ccb1bb76642bd9fbf086fdc5d6bc573b11dbeb9f30bcb",
-      "reason": "Classify fractional Molden occupations into core, active and virtual groups (Step 3b).",
+      "after": "3cce94befe380e08ecf4647096fd1b837744d062fda8167d9df0169196810cd0",
+      "reason": "Integrate validated v2 Results readbacks and orbital surfaces through the existing controls.",
       "units": [
         {
           "file": "app.js",
@@ -2668,8 +2668,8 @@
     },
     "listProductOrbitals": {
       "before": null,
-      "after": "2d085ffa2892bf4d4396d4615fed4c658cc5ca5b6a54790858d81122bfc48b5f",
-      "reason": "Construct the VibeMolOrbitals and VibeMolVectors product APIs (Step 3b).",
+      "after": "fb904f05498d11cf22627a203e57e36a2918e552546ade96292d0092e3555764",
+      "reason": "Integrate validated v2 Results readbacks and orbital surfaces through the existing controls.",
       "units": [
         {
           "file": "app.js",
@@ -2766,8 +2766,8 @@
     },
     "showProductOrbitals": {
       "before": null,
-      "after": "402c376ca0c054f38034a08aac6f3ed4c34f905f64f6a71d125ba3d257616e0b",
-      "reason": "Commands reply once their state is applied; display timing is the caller's concern. Waiting for a painted frame stalled cross-origin embeds scrolled out of view.",
+      "after": "a7764ffed872754bdf73da6398eda8f711e9051bfb2e4c20738f78a4c982e656",
+      "reason": "Integrate validated v2 Results readbacks and orbital surfaces through the existing controls.",
       "units": [
         {
           "file": "app.js",
@@ -3553,8 +3553,8 @@
     },
     "readProductResults": {
       "before": null,
-      "after": "fd3afe8880ac7514c86090c8caa24497ba12b986e68fd74b51105851e12acdc5",
-      "reason": "Expose Results file vectors, whole-file scales and transition observables through shared vector commands (0.10.21).",
+      "after": "7d9c231a3a01309ef33052aef85685e42ba6aad0018807318b18d3b28b9707b4",
+      "reason": "Integrate validated v2 Results readbacks and orbital surfaces through the existing controls.",
       "units": [
         {
           "file": "app.js",
@@ -3566,15 +3566,17 @@
     },
     "resolveResultVector": {
       "before": null,
-      "after": "97c391e41971f711c6eed4c35fc1040b7ab2cf262c5d209d6eb3b95a8e15e138",
-      "reason": "Expose Results file vectors, whole-file scales and transition observables through shared vector commands (0.10.21).",
+      "after": "875691f430036b6784096e5d626905c9cf21a08518c9976c421ecf1b3f793220",
+      "reason": "Integrate validated v2 Results readbacks and orbital surfaces through the existing controls.",
       "units": [
         {
           "file": "app.js",
           "name": "resolveResultVector",
-          "count": 1,
+          "count": 3,
           "inputs": [
-            "editApiFault"
+            "currentIndex",
+            "editApiFault",
+            "volumes"
           ]
         }
       ]
@@ -3705,6 +3707,18 @@
       "before": "f2cfdca06fa9452f119635f80864ac5d71d014260c4537e1f0a7f8ec9ee66395",
       "after": "ca397f66cf45b9ba1f555412a81fb2c65e58fffa57cb2ee5560ef70410469916",
       "reason": "Connect the Results panel to the active file, shared vector actions, and existing Frequencies panel (0.10.21).",
+      "units": []
+    },
+    "getVisibleMoldenOrbitalIndices": {
+      "before": "a6978e408092be0d1107257a4f0b87b785882393335124a5aaca5fc218b097eb",
+      "after": "be2d9e3a71151fc3900e22ef87dfadd4c5fe238f6508a43ef529e598dd3648ef",
+      "reason": "Integrate validated v2 Results readbacks and orbital surfaces through the existing controls.",
+      "units": []
+    },
+    "ensureListPopovers": {
+      "before": "6b11fea59a18bfa600ad796f400b320a7f5fed914319622febbbe7bb98d6df76",
+      "after": "6ecf2662dd0bc10b9190d1c36f3b9b9ebc1e6e114a86a85fec00d1c4eb7fbbd5",
+      "reason": "Integrate validated v2 Results readbacks and orbital surfaces through the existing controls.",
       "units": []
     }
   },
@@ -4193,7 +4207,7 @@
   "singleHistoryChanges": {
     "app.js": {
       "before": "949b9a347a3ddb1c6754337f1f5c7ea95b74f4bd7035dbfba0c17e339359c268",
-      "after": "e2d87d9a312707b68e76f6195eb2231efda3bcd86f67cc0dcbca586002dcfafb",
+      "after": "0f38e4704bb671fd41d85ad3cc342fcb7c6d43632840a73c23a8a5e3c065ed5b",
       "functions": {
         "runAppearanceEdit": {
           "before": "b1bb311b3fe80686d50457e63737d33876c51cab3142208091799eb000faa020",

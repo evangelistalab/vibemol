@@ -1,6 +1,6 @@
 # VibeMol results format, version 2: complete draft specification
 
-Status: draft, implemented by the Python conformance kit (`python -m vibemol.results check`). Version 1 remains in force.
+Status: the Python conformance kit implements v2. VibeMol 0.10.25 reads the v2 core blocks with the `browser-core` profile. Version 1 remains supported.
 
 This document is self-contained. It specifies every field of a v2 document, not only the changes from v1. It also explains the design choices that a reviewer is most likely to question. A complete example document generated from a real calculation sits next to this file: `vibemol-results-v2-example.vibemol.json`.
 
@@ -1413,9 +1413,7 @@ Notes:
 - The oscillator-strength check reads the Hermitian norm, so it is invariant under a common phase of the transition vector.
 - The component tolerance is an absolute floor plus an allowance for rounding in a sum of n + 1 numbers of the given magnitudes. At 2·10⁴ Eh with three components it is about 2.4e-10 Eh. A relative tolerance such as 1e-10·|E| would allow 2e-6 Eh there.
 
-### 14.4 The conformance kit and the programming interface (planned)
-
-Neither exists yet. The plan:
+### 14.4 The conformance kit and the programming interface
 
 - **Command line.** `python -m vibemol.results check FILE [--strict] [--json] [--interactive]` prints the report of Section 14.2, as JSON with `--json`. It validates in strict mode; `--interactive` prints the interactive report instead, with its rejected and skipped paths, and does not change the exit status.
   - Exit status 0 means the document conforms.

@@ -224,8 +224,8 @@
     return { warnings };
   }
 
-  function check(doc, options) {
-    return global.VibeMolResultsCore.check(doc, options);
+  function check(doc, options, readRecords) {
+    return global.VibeMolResultsCore.check(doc, options, readRecords);
   }
 
   function validate(doc) {
@@ -330,26 +330,99 @@
     return structuredClone(metadata);
   }
 
-  function toRecords(doc) {
-    const { warnings } = validateV1(doc);
-    const { structure, orbitals } = doc;
+  function structureVolume(doc) {
+    const { structure } = doc;
     const atoms = structure.coordinates.map(([x, y, z], i) => ({ Z: structure.atomicNumbers[i], x, y, z, formalCharge: 0 }));
-    const volume = {
+    return {
       title: doc.title, comment: 'VibeMol results', natoms: atoms.length, atoms,
       origin: [0, 0, 0], nxyz: [0, 0, 0], axes: [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
-      data: new Float32Array(0), idx: () => 0, units: 'bohr',
-      kind: orbitals ? 'molden' : 'xyz', results: resultsMetadata(doc),
+      data: new Float32Array(0), idx: () => 0, units: 'bohr', kind: 'xyz',
     };
-    if (orbitals) volume.molden = makeOrbitalRecord(doc.basis, orbitals);
-    return { volume, vibrationPayload: vibrationInput(doc.vibrations, atoms.length), warnings };
+  }
+
+  function toRecordsV1(doc) {
+    const { warnings } = validateV1(doc);
+    const volume = structureVolume(doc);
+    volume.kind = doc.orbitals ? 'molden' : 'xyz';
+    volume.results = resultsMetadata(doc);
+    if (doc.orbitals) volume.molden = makeOrbitalRecord(doc.basis, doc.orbitals);
+    return { volume, vibrationPayload: vibrationInput(doc.vibrations, volume.natoms), warnings };
+  }
+
+  function diagnosticPath(path) {
+    return '$' + path.map(item => typeof item === 'number' ? `[${item}]` : `.${item}`).join('');
+  }
+
+  function readResultsFields(value, path, fields, reader) {
+    return Object.fromEntries(fields.filter(field => own(value, field) && reader.usable(path.concat(field)))
+      .map(field => [field, reader.decode(value[field], path.concat(field))]));
+  }
+
+  function readResultsRows(values, path, reader, project) {
+    if (!Array.isArray(values) || !reader.usable(path)) return [];
+    return values.flatMap((value, i) => {
+      const at = path.concat(i);
+      return reader.usable(at) ? [project(value, at, i)] : [];
+    });
+  }
+
+  function makeV2OrbitalRecord(doc, reader, report) {
+    const commonFault = report.rejected.find(({ path }) => path === '$.basis')?.code
+      ?? report.diagnostics.find(({ code }) => code === 'unsupported-angular-momentum')?.code;
+    const shellList = commonFault ? [] : doc.basis?.shells ?? [];
+    const layout = shellLayout(shellList);
+    const { angularFlags, aoCount, atomBlocks, order } = layout;
+    const convention = shellList.length ? new global.VibeMolResultsBasis.AOConvention(shellList, doc.basis.conventions) : null;
+    const mos = readResultsRows(doc.orbitals?.sets, ['orbitals', 'sets'], reader, (set, path) => {
+      const at = path.concat('coefficients');
+      const fault = report.rejected.find(entry => entry.path === diagnosticPath(at))?.code
+        ?? commonFault ?? (['spinor', 'general'].includes(set.spin) ? 'two-component-not-rendered' : undefined);
+      const count = Array.isArray(set.coefficients) ? set.coefficients.length : set.coefficients?.shape?.[0];
+      const canonical = fault ? null : convention.coefficients(reader.decode(set.coefficients, at));
+      const rows = readResultsFields(set, path,
+        ['energies', 'occupations', 'symmetries', 'energyDefinition', 'occupationDefinition'], reader);
+      return Array.from({ length: count }, (_, row) => {
+        const coefficients = canonical ? Float32Array.from(order, i => canonical[row][i]) : new Float32Array(0);
+        if (canonical) requireValue(coefficients.every(Number.isFinite), 'out-of-range',
+          diagnosticPath(at.concat(row)), 'Coefficient exceeds the app orbital storage range.');
+        return { set: set.id, row, symmetry: rows.symmetries?.[row] ?? '', energy: rows.energies?.[row] ?? null,
+          occupation: rows.occupations?.[row] ?? null, energyDefinition: rows.energyDefinition,
+          occupationDefinition: rows.occupationDefinition, spin: set.spin, coefficients,
+          surface: fault ? { available: false, code: fault } : { available: true } };
+      });
+    }).flat();
+    return { atomUnit: 'AU', angularFlags, basis: { atomBlocks, aoCount }, basisCount: aoCount, moCount: mos.length, mos };
+  }
+
+  function toRecordsV2(doc) {
+    const { reader, report, display } = global.VibeMolResultsCore.read(doc);
+    if (reader.fatal) {
+      const error = report.diagnostics.find(({ severity }) => severity === 'error');
+      throw new ResultsError(error.code, error.path, error.message);
+    }
+    const volume = structureVolume(doc);
+    volume.results = structuredClone(doc);
+    const molden = makeV2OrbitalRecord(doc, reader, report);
+    if (molden.moCount) {
+      volume.kind = 'molden';
+      volume.molden = molden;
+    }
+    volume.resultsDisplay = structuredClone(display);
+    const at = ['vibrations'];
+    const vibrations = doc.vibrations && reader.usable(at) ? readResultsFields(doc.vibrations, at,
+      ['method', 'state', 'frequencies', 'modes', 'reducedMasses', 'irIntensities'], reader) : null;
+    const vibrationPayload = vibrations?.modes && vibrations.frequencies ? vibrationInput(vibrations, volume.natoms) : null;
+    return { volume, vibrationPayload, warnings: report.diagnostics };
+  }
+
+  function toRecords(doc) {
+    return doc?.version === 2 ? toRecordsV2(doc) : toRecordsV1(doc);
   }
 
   global.VibeMolResultsFormat = Object.freeze({
     validate,
     toRecords,
     check,
-    get BROWSER_CORE_CAPABILITIES() {
-      return global.VibeMolResultsCore.BROWSER_CORE_CAPABILITIES;
-    },
+    BROWSER_CORE_CAPABILITIES: global.VibeMolResultsCore?.BROWSER_CORE_CAPABILITIES,
   });
 })(typeof window !== 'undefined' ? window : globalThis);

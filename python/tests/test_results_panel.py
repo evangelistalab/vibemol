@@ -333,3 +333,141 @@ def test_results_opens_existing_frequencies_panel(page, app_url):
     panel.get_by_role("button", name="Open Frequencies").click()
     compare("existing Frequencies panel opened", page.locator("#vibrationPanel").is_visible(), True)
     compare("Results closes before opening Frequencies", panel.is_visible(), False)
+
+
+V2_FIXTURES = FIXTURES / "v2"
+
+
+def open_v2_document(page, name, document=None):
+    if document is None:
+        document = json.loads((V2_FIXTURES / "documents" / f"{name}.vibemol.json").read_text())
+    filename = f"{name}.vibemol.json"
+    receipt = value(page, "files.load", files=[{"name": filename, "text": json.dumps(document)}])
+    description = value(page, "results.describe")
+    compare(f"{name} format", description["version"], 2)
+    compare(f"{name} load diagnostics", receipt.get("warnings", []),
+            [{**row, "filename": filename} for row in description["report"]["diagnostics"]])
+    return document, description
+
+
+@pytest.mark.parametrize("name", ["water-scf-example", "forte2-cyclopropene-sa2"])
+def test_v2_results_load_panel_and_session(page, app_url, name):
+    page.goto(app_url + "?appearanceStudy=1", wait_until="commit")
+    page.wait_for_function("() => window.VibeMolCommands && document.querySelector('#canvas')")
+    document, first = open_v2_document(page, name)
+    panel = open_results(page)
+    compare("v2 stages", [stage["id"] for stage in first["stages"]],
+            [stage["id"] for stage in document.get("stages", [])])
+    compare("v2 state energies", [state["energy"] for state in first["states"]],
+            [state["energy"] for state in document.get("states", [])])
+    compare("v2 stage text and report details", panel.locator("summary").first.is_visible(), True)
+    for row, state in zip(panel.get_by_role("table", name="States").locator("tbody tr").all(),
+                          document.get("states", []), strict=True):
+        if state.get("energies"):
+            details = row.get_by_text("Energy records", exact=True)
+            details.click()
+            compare("display record label", row.locator("li").filter(has_text=" · display").count(), 1)
+    compare("v2 listed transitions", [(item["from"], item["to"]) for item in first["transitions"]],
+            [(item["from"], item["to"]) for item in document.get("transitions", [])])
+    orbitals = value(page, "orbitals.list")["orbitals"]
+    compare("v2 listed orbitals", len(orbitals), first["orbitalCount"])
+    compare("v2 set and row identities", [(item["set"], item["row"]) for item in orbitals],
+            [(item["id"], row) for item in document["orbitals"]["sets"] for row in range(len(item["energies"]))])
+    shown = value(page, "orbitals.show", indices=[1])
+    compare("one v2 orbital is rendered", shown["visibleIndices"], [1])
+
+    saved = value(page, "session.export")
+    envelope = json.loads(saved)
+    compare("session version for v2", envelope["sessionVersion"], 3)
+    volume, = [source["volume"] for source in envelope["sources"]]
+    canonical = "document => JSON.stringify(document)"
+    compare("original results document", page.evaluate(canonical, volume["results"]), page.evaluate(canonical, document))
+    compare("derived records omitted", sorted(set(volume) & {"molden", "resultsDisplay", "report"}), [])
+    value(page, "session.import", text=saved)
+    compare("v2 session restores the identical Results report and readbacks", value(page, "results.describe"), first)
+    compare("v2 session restores the same list and availability", value(page, "orbitals.list")["orbitals"], orbitals)
+
+
+@pytest.mark.parametrize(("case", "code", "switch"), [
+    ("combined-containment-broken-energy-reference", "missing-energy-reference", True),
+    ("combined-containment-malformed-gradient", "invalid-shape", False),
+    ("combined-containment-negated-gradient", "gradient-probe-mismatch", False),
+])
+def test_v2_contained_gradient(page, app_url, case, code, switch):
+    from tools.fixtures.make_results_v2_browser_reports import case_document
+
+    path = V2_FIXTURES / "cases" / f"{case}.json"
+    document = case_document(json.loads(path.read_text()), V2_FIXTURES)
+    page.goto(app_url + "?appearanceStudy=1", wait_until="commit")
+    page.wait_for_function("() => window.VibeMolCommands && document.querySelector('#canvas')")
+    _, result = open_v2_document(page, case, document)
+    compare("contained gradient diagnostic", [row["code"] for row in result["report"]["diagnostics"]], [code])
+    compare("surviving transitions", len(result["transitions"]), 3)
+    state = next(row for row in result["states"] if row["index"] == 1)
+    panel = open_results(page)
+    row = panel.get_by_role("row").filter(has=page.get_by_role("rowheader", name=state["label"], exact=True))
+    compare("the marked state is still displayed", row.count(), 1)
+    compare("contained gradient toggle", row.get_by_role("checkbox", name=f"{state['label']} forces").count(), int(switch))
+    if switch:
+        compare("gradient energy qualifier is omitted", "gradientOf" in state, False)
+        compare("gradient verification reason", state["marks"]["gradient"]["reason"], "missing-input")
+        compare("gradient energy target is unknown in the panel",
+                row.get_by_text("energy target unknown", exact=False).count(), 1)
+    else:
+        compare("field rejection mark", state["marks"]["gradient"], {"status": "rejected", "code": code})
+        compare("rejected gradient omitted", "gradient" in state, False)
+        refused = command(page, "results.show", quantity="forces", state=1)
+        compare("rejected forces cannot be shown", refused["error"]["code"], "not-available")
+        compare("refusal names the diagnostic", refused["error"]["details"]["details"]["actual"], code)
+
+
+@pytest.mark.parametrize(("name", "code"), [
+    ("certificate-mismatch", "certificate-mismatch"),
+    ("high-l", "unsupported-angular-momentum"),
+    ("forte2-hf-spinor-ci", "two-component-not-rendered"),
+])
+def test_v2_unavailable_surfaces_stay_listed(page, app_url, name, code):
+    from tools.fixtures.make_results_v2_browser_reports import case_document
+
+    path = V2_FIXTURES / "cases" / f"{name}.json"
+    document = case_document(json.loads(path.read_text()), V2_FIXTURES) if path.is_file() else None
+    if code == "certificate-mismatch":
+        # The corpus case has one set. Add an independent set with no probe
+        # record to test that rejection stays local to the certified set.
+        original, = document["orbitals"]["sets"]
+        document["orbitals"]["sets"].append({**original, "id": "control"})
+    page.goto(app_url + "?appearanceStudy=1", wait_until="commit")
+    page.wait_for_function("() => window.VibeMolCommands && document.querySelector('#canvas')")
+    _, result = open_v2_document(page, name, document)
+    rows = value(page, "orbitals.list")["orbitals"]
+    compare("unavailable orbitals retained", len(rows) == result["orbitalCount"] and bool(rows), True)
+    unavailable = [row for row in rows if not row["surface"]["available"]]
+    assert unavailable
+    compare("unavailable surface code", {row["surface"]["code"] for row in unavailable} == {code}, True)
+    if code == "certificate-mismatch":
+        compare("only one set is rejected", len({row["set"] for row in unavailable}), 1)
+        compare("another set remains renderable", any(row["surface"]["available"] for row in rows), True)
+    receipt = command(page, "orbitals.show", indices=[unavailable[0]["index"]])
+    compare("unavailable surface fault code", receipt["error"]["code"], "not-available")
+    compare("surface fault retains reader diagnostic", receipt["error"]["details"]["details"]["actual"], code)
+    if code == "two-component-not-rendered":
+        transition = next(item for item in result["transitions"] if item.get("dipoleImag"))
+        compare_number("complex transition magnitude", transition["dipoleMagnitude"],
+                       hypot(*transition["dipole"], *transition["dipoleImag"]))
+        panel = open_results(page)
+        states = {row["index"]: row["label"] for row in result["states"]}
+        label = f"{states[transition['from']]} → {states[transition['to']]} transition dipole"
+        compare("complex transition control disabled", panel.get_by_role("checkbox", name=label, exact=True).is_disabled(), True)
+
+
+
+def test_v2_skips_analysis_and_rejects_ghost_before_replacing_workspace(page, app_url):
+    page.goto(app_url + "?appearanceStudy=1", wait_until="commit")
+    page.wait_for_function("() => window.VibeMolCommands && document.querySelector('#canvas')")
+    _, describable = open_v2_document(page, "analysis")
+    compare("analysis is skipped", any(row["code"] == "unsupported-block" for row in describable["report"]["skipped"]), True)
+    compare("analysis document's core orbitals still load", describable["orbitalCount"] > 0, True)
+    ghost = V2_FIXTURES / "documents" / "ghost.vibemol.json"
+    refusal = command(page, "files.load", files=[{"name": ghost.name, "text": ghost.read_text()}])
+    compare("fatal ghost load reports feature code", refusal["error"]["code"], "unsupported-feature")
+    compare("rejected file leaves the existing workspace", value(page, "results.describe"), describable)

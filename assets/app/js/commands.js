@@ -223,7 +223,12 @@
   });
   async function run(id, params) {
     const result = await runCommand(id, params);
-    if (result.ok || result.error.code !== 'rejected' || !productEnvelopeIds.has(id)) return result;
+    if (result.ok || result.error.code !== 'rejected') return result;
+    if (id === 'files.load') {
+      const failure = result.error.details?.resultsFailure;
+      if (failure) return { ...result, error: { code: failure.code, message: failure.message, details: failure } };
+    }
+    if (!productEnvelopeIds.has(id)) return result;
     // These reviewed product envelopes distinguish validation, availability,
     // and execution failures. The older commands keep their rejection shapes.
     const productError = result.error.details;

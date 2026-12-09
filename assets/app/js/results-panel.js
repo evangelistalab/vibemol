@@ -37,11 +37,67 @@ let vmResultsPanel;
     return row;
   }
 
+  function markField(cell, mark) {
+    if (!mark) return;
+    const details = [mark.status, mark.code ?? mark.reason].filter(Boolean).join(' · ');
+    cell.title = details;
+    cell.dataset.tooltip = details;
+    if (mark.status !== 'rejected') cell.append(element('small', ` · ${mark.status}`));
+  }
+
+  function addDiagnostics(body, description) {
+    const stages = element('ul');
+    for (const stage of description.stages) stages.append(element('li', `${stage.id} · ${stage.method}`));
+    if (stages.childElementCount) body.append(stages);
+    const { report } = description;
+    const counts = { verified: 0, unverified: 0, inconsistent: 0 };
+    for (const { status } of report.checks) counts[status]++;
+    const details = element('details');
+    details.append(element('summary', [
+      `${counts.verified} verified`, `${counts.unverified} unverified`, `${counts.inconsistent} inconsistent`,
+      `${report.rejected.length} rejected`,
+    ].join(' · ')));
+    const diagnostics = element('ul');
+    for (const { severity, code, path, message } of report.diagnostics) {
+      diagnostics.append(element('li', `${severity} · ${code} · ${path} · ${message}`));
+    }
+    if (!diagnostics.childElementCount) diagnostics.append(element('li', 'No diagnostics'));
+    details.append(diagnostics);
+    body.append(details);
+    const nuclear = report.diagnostics.find(item => item.code === 'nuclear-repulsion-mismatch');
+    if (nuclear) body.append(element('p', nuclear.message));
+  }
+
+  function appendEnergyRecords(cell, state, hasMultipleStages) {
+    if (!state.energies?.length) return;
+    const details = element('details');
+    details.append(element('summary', 'Energy records'));
+    const groups = new Map();
+    for (const energy of state.energies) {
+      const stage = energy.stage ?? (hasMultipleStages || energy.marks?.stage ? 'Unavailable stage' : 'Energy');
+      if (!groups.has(stage)) groups.set(stage, element('ul'));
+      const display = energy.id === state.displayEnergy ? ' · display' : '';
+      const line = element('li', `${energy.label ?? energy.id} · ${energy.kind} · ${energy.value ?? '—'} Eh${display}`);
+      markField(line, energy.marks?.value);
+      groups.get(stage).append(line);
+    }
+    for (const [stage, values] of groups) details.append(element('p', stage), values);
+    cell.append(details);
+  }
+
   function addSwitch(row, panelState, vector, text, params, reason) {
     const cell = row.insertCell();
     if (!vector) {
-      cell.textContent = '—';
-      return;
+      if (reason) {
+        const control = element('input');
+        control.type = 'checkbox';
+        control.disabled = true;
+        control.setAttribute('aria-label', text);
+        cell.title = reason;
+        cell.dataset.tooltip = reason;
+        cell.append(control);
+      } else cell.textContent = '—';
+      return cell;
     }
     const input = element('input');
     input.type = 'checkbox';
@@ -61,34 +117,51 @@ let vmResultsPanel;
       if (!result.ok) input.checked = panelState.visibility.get(vector.name) ?? false;
     };
     panelState.switches.push({ input, name: vector.name });
+    return cell;
   }
 
-  function addStates(body, panelState, states, charge) {
+  function addStates(body, panelState, states, charge, stageCount, version) {
     if (!states.length) return;
     const { figure, body: rows } = table('States', ['State', 'Energy (Eh)', 'Excitation (eV)', 'Multiplicity', 'Forces', 'Dipole']);
-    const ground = states.reduce((lowest, state) => Math.min(lowest, state.energy), Infinity);
+    const ground = states.reduce((lowest, state) => state.marks?.energy?.status === 'inconsistent'
+      ? lowest : Math.min(lowest, state.energy), Infinity);
     for (const state of states) {
-      const label = window.VibeMolResultsModel.label(state);
-      const row = rowWithValues(rows, label, [String(state.energy),
-        format((state.energy - ground) * window.VibeMolResultsModel.hartreeEv, 14), state.multiplicity ?? '—']);
-      addSwitch(row, panelState, state.vectors.forces, `${label} forces`, { quantity: 'forces', state: state.index });
-      addSwitch(row, panelState, state.vectors.dipole, `${label} dipole`, { quantity: 'dipole', state: state.index },
-        charge ? window.VibeMolResultsModel.chargedDipole : null);
+      const label = window.VibeMolResultsModel.label(state, version);
+      const energyMark = state.marks?.energy;
+      const excitation = energyMark?.status === 'inconsistent' || !Number.isFinite(ground) ? null
+        : (state.energy - ground) * window.VibeMolResultsModel.hartreeEv;
+      const row = rowWithValues(rows, label, [String(state.energy), format(excitation, 14), state.multiplicity ?? '—']);
+      markField(row.cells[1], energyMark);
+      appendEnergyRecords(row.cells[1], state, stageCount > 1);
+      const forces = addSwitch(row, panelState, state.vectors.forces, `${label} forces`, { quantity: 'forces', state: state.index });
+      markField(forces, state.marks?.gradient);
+      if (state.marks?.gradientOf) {
+        forces.append(element('small', ' · energy target unknown'));
+        markField(forces, state.marks.gradientOf);
+      }
+      const dipole = addSwitch(row, panelState, state.vectors.dipole, `${label} dipole`, { quantity: 'dipole', state: state.index },
+        charge && state.vectors.dipole ? window.VibeMolResultsModel.chargedDipole : null);
+      markField(dipole, state.marks?.dipole);
+      if (state.marks?.dipoleStage) dipole.append(element('small', ' · stage unavailable'));
     }
     body.append(figure);
   }
 
-  function addTransitions(body, panelState, states, transitions) {
+  function addTransitions(body, panelState, states, transitions, version) {
     if (!transitions.length) return;
-    const labels = new Map(states.map(state => [state.index, window.VibeMolResultsModel.label(state)]));
+    const labels = new Map(states.map(state => [state.index, window.VibeMolResultsModel.label(state, version)]));
     const { figure, body: rows } = table('Transitions', ['Transition', 'Excitation (eV)', 'Wavelength (nm)', 'f', 'Transition dipole']);
     for (const transition of transitions) {
       const { from, to } = transition;
       const label = `${labels.get(from)} → ${labels.get(to)}`;
       const row = rowWithValues(rows, label, [format(transition.excitationEnergyEv, 14),
-        format(transition.wavelengthNm, 14), String(transition.oscillatorStrength)]);
-      addSwitch(row, panelState, transition.vectors.transitionDipole, `${label} transition dipole`,
-        { quantity: 'transitionDipole', from, to });
+        format(transition.wavelengthNm, 14), transition.oscillatorStrength == null ? '—' : String(transition.oscillatorStrength)]);
+      markField(row.cells[3], transition.marks?.oscillatorStrength);
+      const dipole = addSwitch(row, panelState, transition.vectors.transitionDipole, `${label} transition dipole`,
+        { quantity: 'transitionDipole', from, to }, transition.dipoleUnavailableReason);
+      if (transition.dipoleMagnitude !== undefined) dipole.append(element('span', ` ${format(transition.dipoleMagnitude, 14)} e·bohr`));
+      markField(dipole, transition.marks?.dipole);
+      if (transition.marks?.stage) dipole.append(element('small', ' · stage unavailable'));
     }
     body.append(figure);
   }
@@ -97,7 +170,7 @@ let vmResultsPanel;
     const visibleScales = [
       ['Forces', 'Eₕ/bohr', 'forces', description.states.some(row => row.vectors.forces)],
       ['Dipoles', 'e·bohr', 'dipole', description.states.some(row => row.vectors.dipole)],
-      ['Transition dipoles', 'e·bohr', 'transitionDipole', description.transitions.length > 0],
+      ['Transition dipoles', 'e·bohr', 'transitionDipole', description.transitions.some(row => row.vectors.transitionDipole)],
     ];
     const scales = element('ul', undefined, 'resultsScales');
     for (const [label, unit, key, available] of visibleScales) {
@@ -117,8 +190,9 @@ let vmResultsPanel;
       element('p', [source.program, source.programVersion, source.method].filter(Boolean).join(' · '), 'resultsSource'),
       panelState.message,
     );
-    addStates(body, panelState, description.states, vol.results.structure.charge);
-    addTransitions(body, panelState, description.states, description.transitions);
+    if (description.version === 2) addDiagnostics(body, description);
+    addStates(body, panelState, description.states, vol.results.structure.charge, description.stages?.length ?? 0, description.version);
+    addTransitions(body, panelState, description.states, description.transitions, description.version);
     addScales(body, description);
     if (panelState.hasVibrations) {
       const button = element('button', 'Open Frequencies');

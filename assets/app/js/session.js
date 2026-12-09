@@ -54,8 +54,10 @@
     }
     if (vol.vibration) out.vibration = captureVibration(vol.vibration);
     else if (disabledVibrations.has(vol)) out.disabledVibration = disabledVibrations.get(vol);
+    const resultsV2 = out.results?.version === 2;
+    if (resultsV2) copies.set(out.results, structuredClone(out.results));
     if (vol.kind === 'molden') {
-      out.molden = pick(vol.molden, ['atomUnit', 'angularFlags', 'basis', 'basisCount', 'moCount', 'mos']);
+      if (!resultsV2) out.molden = pick(vol.molden, ['atomUnit', 'angularFlags', 'basis', 'basisCount', 'moCount', 'mos']);
       // The selected orbital's compatibility grid is a disposable cache.
       Object.assign(out, { data: new Float32Array(0), nxyz: [0, 0, 0], origin: [0, 0, 0], axes: [[1, 0, 0], [0, 1, 0], [0, 0, 1]] });
     }
@@ -115,9 +117,10 @@
     const state = graph.getState();
     const context = activeContext(graph);
     activeRecord = context.record || activeRecord;
+    const sessionVersion = entries.some(entry => entry.volume.results?.version === 2) ? 3
+      : entries.some(entry => entry.volume.results !== undefined) ? FORMAT.RESULTS_VERSION : FORMAT.VERSION;
     const captured = {
-      kind: FORMAT.KIND,
-      sessionVersion: entries.some(entry => entry.volume.results !== undefined) ? FORMAT.RESULTS_VERSION : FORMAT.VERSION, appVersion,
+      kind: FORMAT.KIND, sessionVersion, appVersion,
       name: sessionName(graph), savedAt: new Date().toISOString(),
       sources: entries, records: Array.from(recordsToSave, record => ids.get(record)), activeSourceId: ids.get(activeRecord) || null,
       graph: Object.assign(pick(state, ['activeSceneId', 'activeLayerId', 'focusedSceneId', 'selectedLayerIds']), {
@@ -158,7 +161,11 @@
       })
     );
     const affected = atomOrderMismatch || disabledVibration;
-    const restored = affected ? structure : vol;
+    let restored = affected ? structure : vol;
+    if (vol.results?.version === 2) {
+      const { molden, resultsDisplay } = global.VibeMolResultsFormat.toRecords(vol.results).volume;
+      restored = { ...restored, ...(molden ? { molden } : {}), resultsDisplay };
+    }
     restored.idx = (i, j, k) => (i * restored.nxyz[1] + j) * restored.nxyz[2] + k;
     const prepared = prepareVolume(restored);
     if (affected) {
