@@ -28,7 +28,7 @@ def main():
     rhf = RHF(charge=0, e_tol=1e-10)(system).run()
     if not rhf.converged:
         raise RuntimeError("Neon RHF did not converge.")
-    doc = results(rhf, gradients=False, dipoles=False, title="Ne RHF/cc-pVQZ (spherical)")
+    doc = results(rhf, version=1, gradients=False, dipoles=False, title="Ne RHF/cc-pVQZ (spherical)")
     save(doc, OUTPUT / "ne_sph_qz_forte2.vibemol.json")
     points = json.loads((FIXTURES / "molden-g/molden_g_reference.json").read_text())["points_bohr"]
     record("ne_sph_qz_forte2", "cc-pvqz", points, args.forte2_commit)

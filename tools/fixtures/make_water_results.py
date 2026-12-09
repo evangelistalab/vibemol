@@ -25,7 +25,7 @@ def main():
         raise RuntimeError("Water RHF did not converge.")
     matrix, asymmetry = hessian(build, system)
     normal_modes = vibrations(system, matrix, state=0)
-    doc = results(rhf, dipoles=False, vibrations=normal_modes, title="Water RHF/cc-pVDZ")
+    doc = results(rhf, version=1, dipoles=False, vibrations=normal_modes, title="Water RHF/cc-pVDZ")
     path = save(doc, OUTPUT / "water_rhf_ccpvdz.vibemol.json")
     print(json.dumps({
         "path": str(path), "energyHartree": float(rhf.E), "frequenciesCm1": normal_modes["frequencies"],

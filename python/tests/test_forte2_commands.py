@@ -55,8 +55,9 @@ def test_orbitals_command_stream(monkeypatch, recording_viewer, indices):
     method = object()
     document = {"schema": "vibemol.results", "title": "Cyclopropene"}
 
-    def results(actual, *, gradients, dipoles, title):
+    def results(actual, *, version, gradients, dipoles, title):
         assert actual is method
+        assert version == 1
         assert gradients is dipoles is False
         assert title == "Cyclopropene"
         return document

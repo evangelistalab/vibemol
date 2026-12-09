@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 
+from vibemol import __version__
 from vibemol.forte2 import _basis_shells, results
 
 pytestmark = [pytest.mark.forte2, pytest.mark.usefixtures("forte2_package")]
@@ -38,6 +39,21 @@ def test_v2_basis_refuses_cartesian_shells(forte2_package, tmp_path):
     method = forte2_package.RHF(charge=0)(cartesian)
     with pytest.raises(NotImplementedError, match=reason):
         results(method, version=2, probes=False)
+
+
+def test_default_results_has_a_conformant_v2_certificate(small_forte2_scf):
+    from vibemol.results import check
+
+    method = small_forte2_scf("RHF")
+    document = results(method, gradients=False, dipoles=False)
+    assert document["version"] == 2
+    assert document["source"]["producer"] == f"vibemol-widget {__version__}"
+    report = check(document)
+    assert report["conforms"] and not report["diagnostics"], report
+    checks = {item["check"]: item["status"] for item in report["checks"]}
+    assert {name: checks.get(name) for name in ("ao-overlap", "orthonormality", "probes")} == {
+        "ao-overlap": "verified", "orthonormality": "verified", "probes": "verified",
+    }, report
 
 
 def _v2(method, **options):
@@ -341,6 +357,34 @@ def test_v2_dsrg_ensemble_and_final_energies(mode, setting, count, water_dsrg_ca
     transition, = document["transitions"]
     assert transition["stage"] == "mcoptimizer"
     assert transition["gap"] == {"from": "reference", "to": "reference"}
+
+
+def test_cyclopropene_notebook_combines_casscf_results_with_rhf_vibrations(cyclopropene):
+    import numpy as np
+    from vibemol.forte2 import vibrations
+    from vibemol.results import check
+
+    method, rhf = cyclopropene
+    document = _v2(method, gradients=False, dipoles=False)
+    # Use a small synthetic Hessian to exercise the notebook's document assembly
+    # without repeating every displaced RHF calculation in the compatibility job.
+    modes = vibrations(rhf.system, np.eye(rhf.system.atomic_positions.size))
+    notebook = Path(__file__).resolve().parents[1] / "examples/forte2_cyclopropene.ipynb"
+    cell, = [cell for cell in json.loads(notebook.read_text())["cells"] if cell["id"] == "vibrations-snapshot"]
+    _, start, assembly = "".join(cell["source"]).partition("scf_energy = ")
+    assembly, finish, _ = assembly.partition("\n_ = viewer.load_results(complete_results)")
+    assert start and finish
+    namespace = {"results": document, "rhf": rhf, "modes": modes}
+    exec(compile(start + assembly, str(notebook), "exec"), namespace)
+    combined = namespace["complete_results"]
+
+    report = check(combined)
+    assert report["conforms"] and not report["diagnostics"], report
+    state = combined["states"][0]
+    assert state["energies"][-1] == {"id": "scf", "stage": "rhf", "kind": "total", "value": rhf.E}
+    assert state["displayEnergy"] == document["states"][0]["displayEnergy"]
+    assert state["energy"] == document["states"][0]["energy"]
+    assert combined["vibrations"] == {**modes, "state": 0, "energy": "scf"}
 
 
 def test_v2_water_vibrations_use_forte2_masses(water_hessian_calculation, record_forte2_array):

@@ -4,7 +4,7 @@ Explore molecular structures, orbitals, and vibrations in your browser or from a
 
 ## Forte2 and Psi4 integrations
 
-Turn a completed Forte2 or Psi4 calculation into a VibeMol results document. Load it into a notebook viewer or save it as a `.vibemol.json` file to open in the browser. The viewer can show orbital surfaces, forces, state and transition dipoles, and animated normal modes with displacement arrows when those data are available. [Results file format](docs/formats/vibemol-results-v1.md)
+Turn a completed Forte2 or Psi4 calculation into a VibeMol results document. Load it into a notebook viewer or save it as a `.vibemol.json` file to open in the browser. The viewer can show orbital surfaces, forces, state and transition dipoles, and animated normal modes with displacement arrows when those data are available. Forte2 exports v2 by default. Psi4 exports v1. [Results v2 format](docs/formats/vibemol-results-v2.md) · [Results v1 format](docs/formats/vibemol-results-v1.md)
 
 ### Example notebooks
 

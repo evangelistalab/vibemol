@@ -195,12 +195,19 @@ class Viewer(anywidget.AnyWidget):
         return self.run("files.load", files=records, options=options)
 
     def load_results(self, doc, *, clear_first=True) -> CommandFuture:
-        """Validate and load a results document through the file command."""
+        """Validate and load a v1 or v2 results document through the file command.
+
+        Loading v2 requires VibeMol 0.10.25 or later.
+        """
         text = dumps(doc)
         return self.load((f"{doc['title']}.vibemol.json", text), clear_first=clear_first)
 
     def describe_results(self) -> CommandFuture:
-        """Read states, transitions, and vector visibility for the active results file."""
+        """Read states, transitions, and vector visibility for the active results file.
+
+        For v2 files, the readback also includes stages, energy records and
+        the browser validation report.
+        """
         return self.run("results.describe")
 
     def _result_vector(self, command, quantity, state, transition) -> CommandFuture:

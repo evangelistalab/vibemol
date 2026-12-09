@@ -6,6 +6,15 @@ This targets [forte2 PR283](https://github.com/evangelistalab/forte2/pull/283), 
 
 For the same upstream target, negative-ms ROHF separate counts now use the absolute singly occupied count. The old signed-ms rejection is obsolete. Generated GHF input supplies `System(x2c=X2CParams(x2c_type="so"))`; it does not change the speed of light or add an SNSO approximation. Francesco explicitly approved these conventions, the signed-ms rejection removal and the GHF System argument before PR #90 merged. These are intended target-compatibility changes, not claims that old forte2 behaved incorrectly.
 
+## Read completed calculations from Python
+
+`vibemol.forte2.results(method)` exports a [Results v2 document](formats/vibemol-results-v2.md)
+with calculation stages, energy records, and a numerical certificate. This is
+the default in vibemol-widget 0.8.0 and requires VibeMol 0.10.25 or later.
+Use `viewer.load_results(document)` from a notebook or save the document and
+open it in the browser. Pass `version=1` to export the earlier format for an
+older viewer. [Forte2 cyclopropene notebook](../python/examples/forte2_cyclopropene.ipynb)
+
 ## Export-only product API
 
 `VibeMolForte2.export(request)` returns `{ok, value, mutation: {state: 'none'}}`, or `{ok: false, error, mutation: {state: 'none'}}`. Errors include a code, path and actual/expected comparands. Results and their nested arrays are frozen, owned copies. No selection, structure, MINAO assignment, source buffer or session setting is written. There is no import or calculation execution.
