@@ -1,8 +1,8 @@
 {
   "baseline": {
-    "commit": "0b19b96064d1bcf9d94a4e20a0ab575ddc8d4575",
+    "commit": "6e4b94016793078672d58278e5d352156ae60d9b",
     "tag": "declared-api-delta",
-    "appSha256": "3166040a50bc4334a9ec4a9cf7f8617ccec5a2e0449c61a793e3f590a920e912",
+    "appSha256": "e2d87d9a312707b68e76f6195eb2231efda3bcd86f67cc0dcbca586002dcfafb",
     "viewport": {
       "width": 1512,
       "height": 1000
@@ -18,20 +18,20 @@
       0
     ],
     "metrics": {
-      "lines": 34703,
+      "lines": 34705,
       "functionDeclarations": 1323,
       "letDeclarations": 248,
       "constDeclarations": 597
     },
     "captureProvenance": {
       "os": "Linux",
-      "osRelease": "7.0.0-1020-azure",
+      "osRelease": "7.0.0-1018-aws",
       "architecture": "x86_64",
       "browserName": "chromium",
       "browserVersion": "156.0.8078.4",
       "ci": {
         "provider": "GitHub Actions",
-        "runUrl": "https://github.com/evangelistalab/vibemol/actions/runs/47481795851",
+        "runUrl": "https://github.com/evangelistalab/vibemol/actions/runs/48229705878",
         "runAttempt": "1",
         "runnerImage": "ubuntu24"
       }
@@ -60,8 +60,8 @@
     "identical": true,
     "exact": true,
     "captureSha256PerRun": [
-      "98f30c334e4e33f615c80b4c5dd023292201231860ba7ab7464ed0104e275e2d",
-      "98f30c334e4e33f615c80b4c5dd023292201231860ba7ab7464ed0104e275e2d"
+      "2fade8f4fd21a4032e1361a4357f1758248556d86fc73c275c432121f9da4e54",
+      "2fade8f4fd21a4032e1361a4357f1758248556d86fc73c275c432121f9da4e54"
     ]
   },
   "api": {
@@ -557,9 +557,29 @@
       "setVibration",
       "show"
     ],
+    "VibeMolResultsBasis": [
+      "AOConvention",
+      "evaluateBasis",
+      "prepareShell",
+      "shellWidth",
+      "validateOrders"
+    ],
+    "VibeMolResultsContainment": [
+      "containReferences",
+      "containStructure",
+      "rejectBasis",
+      "rejectInvariant"
+    ],
+    "VibeMolResultsCore": [
+      "BROWSER_CORE_CAPABILITIES",
+      "check"
+    ],
     "VibeMolResultsFormat": [
       "toRecords",
       "validate"
+    ],
+    "VibeMolResultsInvariants": [
+      "evaluateInvariants"
     ],
     "VibeMolResultsModel": [
       "chargedDipole",
@@ -568,6 +588,27 @@
       "label",
       "matches",
       "resolve"
+    ],
+    "VibeMolResultsNumerics": [
+      "cross",
+      "decodeBase64",
+      "dot",
+      "erf",
+      "fnv1a",
+      "fsum",
+      "readFloat64",
+      "rigidMotionBasis"
+    ],
+    "VibeMolResultsRelations": [
+      "validateRelations"
+    ],
+    "VibeMolResultsReport": [
+      "BROWSER_CORE_CAPABILITIES",
+      "Report"
+    ],
+    "VibeMolResultsShape": [
+      "validateLegacyShape",
+      "validateShape"
     ],
     "VibeMolSceneExport": [
       "activateTarget",
@@ -900,7 +941,7 @@
       "resolveId"
     ]
   },
-  "goldenSha256": "9a9e30da3e8cd250f066c5320f2d04e4c2c8aa96ba789b6f8359dafa466c0674",
+  "goldenSha256": "30884b046a5ad6f5f9db2a57234b4a8ba620a09660c8ac19ced9213386a7068d",
   "pixelDiagnostic": {
     "hashesPerRun": 64,
     "changedSnapshots": []
