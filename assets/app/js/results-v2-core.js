@@ -1,23 +1,119 @@
 (function (global) {
   'use strict';
 
-  function check(document, options) {
+  function check(document, options, readRecords) {
     const report = new global.VibeMolResultsReport.Report(document, options);
     const validation = global.VibeMolResultsShape;
     const { shape, model } = document?.version === 1 ? validation.validateLegacyShape(document, report)
       : { shape: validation.validateShape(document, report), model: document };
+    const transitionGaps = readRecords ? new Map() : undefined;
     if (!report.fatal) {
       const relations = global.VibeMolResultsRelations.validateRelations(model, shape);
       const containment = global.VibeMolResultsContainment;
       containment.containStructure(relations);
-      global.VibeMolResultsInvariants.evaluateInvariants(relations);
+      global.VibeMolResultsInvariants.evaluateInvariants(relations, transitionGaps);
       containment.containReferences(relations);
     }
+    // The report remains the public contract. Record construction also needs the
+    // containment decisions, decoded buffers and the gaps the checks actually used.
+    if (readRecords) readRecords({
+      fatal: report.fatal,
+      usable: path => report.usable(path),
+      decode: (value, path) => shape.value(path, value),
+      transitionGaps,
+    });
     return report.result();
+  }
+
+  const own = (value, field) => Object.hasOwn(value, field);
+  const diagnosticPath = path => '$' + path.map(item => typeof item === 'number' ? `[${item}]` : `.${item}`).join('');
+
+  function readResultsFields(value, path, fields, reader) {
+    return Object.fromEntries(fields.filter(field => own(value, field) && reader.usable(path.concat(field)))
+      .map(field => [field, reader.decode(value[field], path.concat(field))]));
+  }
+
+  function readResultsRows(values, path, reader, project) {
+    if (!Array.isArray(values) || !reader.usable(path)) return [];
+    return values.flatMap((value, i) => {
+      const at = path.concat(i);
+      return reader.usable(at) ? [project(value, at, i)] : [];
+    });
+  }
+
+  function resultsMarks(report) {
+    const marks = new Map();
+    for (const { path, status, reason, code } of report.checks) {
+      if (status === 'verified') continue;
+      if (status === 'unverified' && marks.has(path)) continue;
+      marks.set(path, { status, ...(reason ? { reason } : {}), ...(code ? { code } : {}) });
+    }
+    for (const { path, code } of report.rejected) marks.set(path, { status: 'rejected', code });
+    return marks;
+  }
+
+  function displayFieldMarks(value, path, fields, reader, marks) {
+    const output = {};
+    for (const field of fields) {
+      const at = path.concat(field);
+      const mark = marks.get(diagnosticPath(at));
+      if (mark) output[field] = mark;
+      else if (own(value, field) && !reader.usable(at)) output[field] = { status: 'unverified', reason: 'missing-input' };
+    }
+    return output;
+  }
+
+  function readResultState(value, path, reader, marks, sectors) {
+    const fields = ['index', 'label', 'energy', 'multiplicity', 'sector', 'displayEnergy', 'gradient', 'gradientOf', 'dipole', 'dipoleStage'];
+    const row = readResultsFields(value, path, fields, reader);
+    const sector = sectors.get(row.sector);
+    if (row.multiplicity === undefined && sector?.multiplicity !== undefined) row.multiplicity = sector.multiplicity;
+    if (Array.isArray(value.energies) && reader.usable(path.concat('energies'))) {
+      row.energies = readResultsRows(value.energies, path.concat('energies'), reader, (entry, at) => ({
+        ...readResultsFields(entry, at, ['id', 'stage', 'kind', 'value', 'label', 'components'], reader),
+        marks: displayFieldMarks(entry, at, ['stage', 'value', 'components'], reader, marks),
+      }));
+    }
+    row.marks = displayFieldMarks(value, path, fields, reader, marks);
+    return row;
+  }
+
+  function readResultTransition(value, path, index, reader, marks) {
+    const fields = ['from', 'to', 'dipole', 'dipoleImag', 'oscillatorStrength', 'gap', 'stage', 'gauge'];
+    const row = readResultsFields(value, path, fields, reader);
+    const excitationEh = reader.transitionGaps.get(index) ?? null;
+    row.gap = excitationEh === null ? null : row.gap ?? { value: excitationEh };
+    row.excitationEh = excitationEh;
+    row.marks = displayFieldMarks(value, path, fields, reader, marks);
+    return row;
+  }
+
+  function readResultDisplay(doc, reader, report) {
+    const marks = resultsMarks(report);
+    const sectors = new Map(readResultsRows(doc.sectors, ['sectors'], reader,
+      (value, path) => [value.id, readResultsFields(value, path, ['multiplicity'], reader)]));
+    const stages = readResultsRows(doc.stages, ['stages'], reader,
+      (value, path) => readResultsFields(value, path, ['id', 'method', 'label'], reader));
+    const states = readResultsRows(doc.states, ['states'], reader,
+      (value, path) => readResultState(value, path, reader, marks, sectors));
+    const transitions = readResultsRows(doc.transitions, ['transitions'], reader,
+      (value, path, index) => readResultTransition(value, path, index, reader, marks));
+    return { version: 2, report, stages, states, transitions,
+      structure: readResultsFields(doc.structure, ['structure'], ['atomicNumbers', 'coordinates', 'charge'], reader) };
+  }
+
+  function read(document) {
+    let reader;
+    const report = global.VibeMolResultsFormat.check(document, {
+      mode: 'interactive', capabilities: global.VibeMolResultsFormat.BROWSER_CORE_CAPABILITIES,
+    }, result => { reader = result; });
+    const display = reader.fatal ? null : readResultDisplay(document, reader, report);
+    return { reader, report, display };
   }
 
   global.VibeMolResultsCore = Object.freeze({
     check,
+    read,
     BROWSER_CORE_CAPABILITIES: global.VibeMolResultsReport.BROWSER_CORE_CAPABILITIES,
   });
 })(typeof window !== 'undefined' ? window : globalThis);

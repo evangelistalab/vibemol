@@ -1,8 +1,8 @@
 {
   "baseline": {
-    "commit": "6e4b94016793078672d58278e5d352156ae60d9b",
-    "tag": "declared-api-delta",
-    "appSha256": "e2d87d9a312707b68e76f6195eb2231efda3bcd86f67cc0dcbca586002dcfafb",
+    "commit": "0d7c29c5af58071579572d963e979a197f55d969",
+    "tag": "v0.10.25",
+    "appSha256": "0f38e4704bb671fd41d85ad3cc342fcb7c6d43632840a73c23a8a5e3c065ed5b",
     "viewport": {
       "width": 1512,
       "height": 1000
@@ -18,7 +18,7 @@
       0
     ],
     "metrics": {
-      "lines": 34705,
+      "lines": 34773,
       "functionDeclarations": 1323,
       "letDeclarations": 248,
       "constDeclarations": 597
@@ -31,11 +31,12 @@
       "browserVersion": "156.0.8078.4",
       "ci": {
         "provider": "GitHub Actions",
-        "runUrl": "https://github.com/evangelistalab/vibemol/actions/runs/48229705878",
+        "runUrl": "https://github.com/evangelistalab/vibemol/actions/runs/48336746988",
         "runAttempt": "1",
         "runnerImage": "ubuntu24"
       }
-    }
+    },
+    "recordingMode": "version-projection"
   },
   "captures": 102,
   "comparison": {
@@ -60,8 +61,8 @@
     "identical": true,
     "exact": true,
     "captureSha256PerRun": [
-      "2fade8f4fd21a4032e1361a4357f1758248556d86fc73c275c432121f9da4e54",
-      "2fade8f4fd21a4032e1361a4357f1758248556d86fc73c275c432121f9da4e54"
+      "90bcb59c8abac2e7321f6bd1964a90f866e5f62a0600619307b08890fb17de57",
+      "90bcb59c8abac2e7321f6bd1964a90f866e5f62a0600619307b08890fb17de57"
     ]
   },
   "api": {
@@ -572,9 +573,12 @@
     ],
     "VibeMolResultsCore": [
       "BROWSER_CORE_CAPABILITIES",
-      "check"
+      "check",
+      "read"
     ],
     "VibeMolResultsFormat": [
+      "BROWSER_CORE_CAPABILITIES",
+      "check",
       "toRecords",
       "validate"
     ],
@@ -941,7 +945,7 @@
       "resolveId"
     ]
   },
-  "goldenSha256": "30884b046a5ad6f5f9db2a57234b4a8ba620a09660c8ac19ced9213386a7068d",
+  "goldenSha256": "99e0ba89f7d401c426e2f7f13f62ca118ae24f2c39d6d90df89dba0a7425703f",
   "pixelDiagnostic": {
     "hashesPerRun": 64,
     "changedSnapshots": []

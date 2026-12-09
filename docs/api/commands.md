@@ -144,6 +144,27 @@ zero-energy transition has a null wavelength. Energies and wavelengths use
 CODATA 2018 constants. State gradients remain in the document and session.
 Counts are totals across spin sets and all vibrational modes.
 
+For [v2 Results](../formats/vibemol-results-v2.md), `files.load` includes
+interactive diagnostics in `warnings`, with `severity`, `code`, `path`,
+`message` and `filename`. A fatal result returns its diagnostic code and
+message and preserves the workspace, including on a replacement load.
+
+`results.describe` also returns `version: 2`, `stages`, the full interactive
+`report`, and each state's surviving `energies`, `displayEnergy` and
+`sector`. States and transitions include `marks` by field, with a
+`status` of `unverified`, `inconsistent` or `rejected` and an optional
+`reason` or `code`. Rejected values are omitted. A v2 transition's
+`excitationEnergyEv` and `wavelengthNm` use the same non-negative gap
+that verifies its strength. A missing or broken required gap yields null
+for those two fields. The v1 excitation retains its sign.
+
+`orbitals.list` adds `set`, `row` (zero-based within the set), and
+`surface: {available, code?}` to v2 orbital rows. Unavailable surface
+rows keep their valid energies and occupations. `orbitals.show` returns
+`not-available` with the underlying diagnostic code when a selected
+surface is unavailable. `results.show` returns the same fault type for a
+rejected value. Complex transition dipoles have a magnitude and no arrow.
+
 `results.show({quantity, state})` and `results.hide({quantity, state})` accept
 `forces` or `dipole`. For `transitionDipole`, supply `from` and `to` in
 place of `state`. All three commands return the same description.

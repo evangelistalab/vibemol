@@ -13,7 +13,7 @@
   const capacity = orbitals => orbitals.values.spin === 'restricted' ? 2 : 1;
 
   class Invariants {
-    constructor(relations) {
+    constructor(relations, transitionGaps) {
       this.relations = relations;
       this.entries = relations.entries;
       this.report = relations.report;
@@ -22,6 +22,7 @@
       this.positions = this.document.structure.coordinates;
       this.charges = this.document.structure.atomicNumbers.map((number, i) => number - (this.document.structure.ecpElectrons?.[i] ?? 0));
       this.failures = [];
+      this.transitionGaps = transitionGaps;
     }
 
     ready(...paths) {
@@ -308,6 +309,7 @@
         const left = this.indexed('state', item.values.from);
         const right = this.indexed('state', item.values.to);
         const gap = left && right ? this.transitionGap(item, left, right) : undefined;
+        if (this.transitionGaps && Number.isFinite(gap)) this.transitionGaps.set(item.path[1], gap);
         const hasInput = gaugeValid && gap !== undefined && this.ready(at, item.field('dipole'))
           && (!has(item.values, 'dipoleImag') || this.ready(item.field('dipoleImag')));
         if (this.report.unverifiedIf('oscillator-strength', at, { applies, hasInput })) continue;
@@ -636,8 +638,8 @@
     }
   }
 
-  function evaluateInvariants(relations) {
-    new Invariants(relations).run();
+  function evaluateInvariants(relations, transitionGaps) {
+    new Invariants(relations, transitionGaps).run();
   }
 
   global.VibeMolResultsInvariants = Object.freeze({ evaluateInvariants });

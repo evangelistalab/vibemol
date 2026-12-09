@@ -9030,6 +9030,35 @@
     const vol = record && record.vol;
     const molden = vol && vol.kind === 'molden' && vol.molden ? vol.molden : null;
     if (!molden || !Array.isArray(molden.mos) || molden.mos.length === 0) return [];
+    if (vol.results?.version === 2) {
+      const mos = molden.mos;
+      const channels = new Map();
+      mos.forEach((mo, i) => {
+        if (!channels.has(mo.set)) channels.set(mo.set, []);
+        channels.get(mo.set).push({ mo, index: i + 1 });
+      });
+      const rows = [];
+      const tolerance = 1e-6;
+      for (const [set, channel] of channels) {
+        const fractional = channel.some(({ mo }) => mo.occupation != null
+          && Math.abs(mo.occupation - Math.round(mo.occupation)) > tolerance);
+        const homo = fractional ? null : channel.findLast(({ mo }) => mo.occupation > 0);
+        const lumo = fractional ? null : channel.find(({ mo }) => mo.occupation === 0);
+        for (const entry of channel) {
+          const { mo, index } = entry;
+          const isOccupied = mo.occupation > 0;
+          const full = mo.spin === 'restricted' ? 2 : 1;
+          const orbitalClass = mo.occupation === null ? null
+            : fractional ? (mo.occupation >= full - tolerance ? 'core' : mo.occupation <= tolerance ? 'virtual' : 'active')
+              : isOccupied ? 'occupied' : 'virtual';
+          rows.push({ index, set, row: mo.row, occ: mo.occupation, occValue: mo.occupation, energyEh: mo.energy,
+            fractional, isOccupied, orbitalClass, surface: mo.surface, sym: mo.symmetry.trim() || '—',
+            spinGlyph: formatOrbitalSpinGlyph(mo.spin), frontier: entry === homo ? 'HOMO' : entry === lumo ? 'LUMO' : null,
+            setLabel: channels.size > 1 ? set : null });
+        }
+      }
+      return rows;
+    }
     const rows = molden.mos.map((mo, index) => {
       const energyEh = Number.isFinite(Number(mo && mo.energy)) ? Number(mo.energy) : 0;
       const occValue = Number.isFinite(Number(mo && mo.occupation)) ? Number(mo.occupation) : 0;
@@ -9066,7 +9095,7 @@
     const rows = Array.isArray(items) ? items : [];
     const out = [];
     for (let index = 0; index < rows.length; index += 1) {
-      if (passesOrbitalEnergyThreshold(rows[index] && rows[index].energyEh, moldenEnergyThresholdEh)) out.push(index);
+      if (rows[index]?.energyEh === null || passesOrbitalEnergyThreshold(rows[index] && rows[index].energyEh, moldenEnergyThresholdEh)) out.push(index);
     }
     return out;
   }
@@ -9081,6 +9110,14 @@
   function getMoldenOrbitalDividerLabel(rowIndex, items, visibleRowIndices) {
     const visible = Array.isArray(visibleRowIndices) ? visibleRowIndices : [];
     const row = items[rowIndex];
+    if (row?.set !== undefined) {
+      const inSet = visible.filter(index => items[index]?.set === row.set);
+      if (row.fractional) {
+        const label = { active: 'Core / Active', virtual: 'Active / Virtual' }[row.orbitalClass];
+        return label && inSet.find(index => items[index].orbitalClass === row.orbitalClass) === rowIndex ? label : '';
+      }
+      return row.frontier === 'LUMO' && inSet.some(index => items[index].frontier === 'HOMO') ? 'HOMO / LUMO' : '';
+    }
     if (row?.fractional) {
       const label = { active: 'Core / Active', virtual: 'Active / Virtual' }[row.orbitalClass];
       if (!label) return '';
@@ -9099,6 +9136,15 @@
   // The shared popover places the first divider. Molden adds any remaining
   // occupation boundaries after the table render or energy filter update.
   function syncMoldenOccupationDividers(items) {
+    if (items[0]?.surface) {
+      for (const row of moldenInspectorBody.querySelectorAll('tr[data-row-index]')) {
+        const item = items[Number(row.dataset.rowIndex)];
+        if (!item || item.surface.available) continue;
+        row.setAttribute('aria-disabled', 'true');
+        row.title = `Orbital surface unavailable (${item.surface.code}).`;
+        row.dataset.tooltip = row.title;
+      }
+    }
     if (!items.some(row => row.fractional)) return;
     const tbody = moldenInspectorBody.querySelector('tbody');
     if (!tbody) return;
@@ -9157,6 +9203,14 @@
    * Ensure the shared list-popover controllers exist.
    */
   function ensureListPopovers() {
+    function resultsOrbitalHeading(column, definition, label, fallback) {
+      const vol = volumes[currentIndex]?.vol;
+      if (vol?.results?.version !== 2) return fallback;
+      const mos = vol.molden?.mos ?? [];
+      const defined = mos.filter(mo => mo[column] !== null);
+      return defined.length && defined.every(mo => mo[definition] === label)
+        ? (column === 'energy' ? 'Fock eigenvalue' : 'Natural occupation') : fallback;
+    }
     if (!coordsListPopover && coordsContent) {
       coordsListPopover = createListPopoverController({
         rootEl: coordsPanel,
@@ -9321,25 +9375,26 @@
             align: 'right',
             mono: true,
             width: 42,
-            renderCell: (value, _item, _rowIndex, _items, context) => (
-              context && context.isPending ? createMoldenPendingSpinner() : String(value)
+            renderCell: (value, item, _rowIndex, _items, context) => (
+              context && context.isPending ? createMoldenPendingSpinner()
+                : item.setLabel ? `${value} · ${item.setLabel}` : String(value)
             ),
           },
           {
             key: 'energyEh',
-            label: 'Energy',
+            get label() { return resultsOrbitalHeading('energy', 'energyDefinition', 'fock-eigenvalue', 'Energy'); },
             align: 'right',
             mono: true,
             width: 96,
-            format: (value) => (Number.isFinite(Number(value)) ? Number(value).toFixed(4) : '—'),
+            format: (value) => (value !== null && Number.isFinite(Number(value)) ? Number(value).toFixed(4) : '—'),
           },
           {
             key: 'occ',
-            label: 'Occ',
+            get label() { return resultsOrbitalHeading('occupation', 'occupationDefinition', 'natural', 'Occ'); },
             align: 'right',
             mono: true,
             width: 74,
-            format: (value) => (Number.isFinite(Number(value)) ? Number(value).toFixed(2) : '0.00'),
+            format: (value) => (value === null ? '—' : Number.isFinite(Number(value)) ? Number(value).toFixed(2) : '0.00'),
           },
           {
             key: 'sym',
@@ -9444,6 +9499,11 @@
     const items = buildMoldenOrbitalItems(record);
     if (!record || !vol || vol.kind !== 'molden' || !items.length) return;
     if (!Number.isInteger(rowIndex) || rowIndex < 0 || rowIndex >= items.length) return;
+    const surface = items[rowIndex].surface;
+    if (surface?.available === false) {
+      setHintMessage(`Orbital surface unavailable (${surface.code}).`);
+      return false;
+    }
     record.moldenMoIndex = rowIndex;
     ensureMoldenGridForRecord(record, vol);
     const layer = sceneSources.addOrbital(record, rowIndex);
@@ -34168,7 +34228,7 @@
       step3bRequest(input, []);
       const { record, items, source } = moldenProductSource();
       const frontier = new Map();
-      if (!items.some(item => item.fractional)) {
+      if (record.vol.results?.version !== 2 && !items.some(item => item.fractional)) {
         for (const spin of new Set(items.map(item => item.spinGlyph))) {
           const channel = items.filter(item => item.spinGlyph === spin);
           const homo = channel.findLast(item => item.isOccupied);
@@ -34180,7 +34240,8 @@
       const orbitals = items.map((item, offset) => ({
         index: item.index, energyEh: item.energyEh, occupation: item.occValue,
         spin: record.vol.molden.mos[offset].spin, symmetry: record.vol.molden.mos[offset].symmetry,
-        class: item.orbitalClass, frontier: frontier.get(item.index) || null,
+        class: item.orbitalClass, frontier: item.frontier ?? frontier.get(item.index) ?? null,
+        ...(item.set !== undefined ? { set: item.set, row: item.row, surface: item.surface } : {}),
       }));
       return { value: { source, orbitals } };
     });
@@ -34239,6 +34300,12 @@
       step3bRequireIdle();
       if (!showSurfaces) {
         editApiFault('not-available', 'surfaces', 'hidden', 'visible', 'Orbital surfaces are hidden in the current view.');
+      }
+      const unavailable = indices.find(index => target.items[index].surface?.available === false);
+      if (unavailable !== undefined) {
+        const { code } = target.items[unavailable].surface;
+        editApiFault('not-available', 'indices', code, unavailable + 1,
+          `Orbital ${unavailable + 1} surface is unavailable (${code}).`);
       }
       for (const index of indices) {
         if (!evaluateMoldenGrid(target.record, index)) {
@@ -34484,7 +34551,7 @@
       structure: { atomicNumbers: results.structure.atomicNumbers },
       orbitalCount: vol.molden?.mos?.length ?? 0,
       modeCount: vol.vibration?.modes?.length ?? 0,
-      ...window.VibeMolResultsModel.describe(results, window.VibeMolVectorsModel.describe(vol)),
+      ...window.VibeMolResultsModel.describe(vol.resultsDisplay ?? results, window.VibeMolVectorsModel.describe(vol)),
     };
   }
 
@@ -34497,10 +34564,11 @@
 
   function resolveResultVector(results, input) {
     try {
-      return window.VibeMolResultsModel.resolve(results, input);
+      const vol = volumes[currentIndex]?.vol;
+      return window.VibeMolResultsModel.resolve(vol?.results === results ? vol.resultsDisplay ?? results : results, input);
     } catch (error) {
       if (!error.field) throw error;
-      editApiFault(error.code, error.field, input[error.field], null, error.message);
+      editApiFault(error.code, error.field, error.resultCode ?? input[error.field], null, error.message);
     }
   }
 

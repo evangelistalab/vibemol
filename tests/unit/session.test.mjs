@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { loadGlobalModules, evaluateInContext } from './load-global-module.mjs';
 
-function setup() {
+function setup(extraModules = []) {
   const ctx = loadGlobalModules(['assets/app/js/appearance-model.js', 'assets/app/js/appearance-looks.js',
     'assets/app/js/scene-graph.js', 'assets/app/js/scene-sources.js',
-    'assets/app/js/structure.js', 'assets/app/js/parsers.js', 'assets/app/js/results-format.js', 'assets/app/js/session-format.js', 'assets/app/js/measurements.js', 'assets/app/js/forte2-format.js','assets/app/js/calculations-model.js', 'assets/app/js/session.js'], { globals: { btoa, atob, structuredClone } });
+    'assets/app/js/structure.js', 'assets/app/js/parsers.js', ...extraModules, 'assets/app/js/results-format.js', 'assets/app/js/session-format.js', 'assets/app/js/measurements.js', 'assets/app/js/forte2-format.js','assets/app/js/calculations-model.js', 'assets/app/js/session.js'], { globals: { btoa, atob, structuredClone } });
   const fixture = evaluateInContext(ctx, `(() => {
     const graph = VibeMolSceneGraph.createSceneGraphController();
     const sources = VibeMolSceneSources.createSceneSources({ graph, hasGrid: v => !!v.data.length,
@@ -295,4 +295,34 @@ test('results metadata survives capture and restore in a version 2 session', asy
   assert.deepEqual(JSON.parse(JSON.stringify(restored.records[0].vol.results)), JSON.parse(JSON.stringify(volume.results)));
   const downgraded = await format.encode({ ...snapshot, sessionVersion: 1 });
   await assert.rejects(format.decode(downgraded), /results require session version 2/);
+});
+
+test('session version 3 stores the original document and rebuilds the report and orbital record', async () => {
+  const modules = ['report', 'numerics', 'basis', 'shape', 'relations', 'containment', 'invariants', 'core']
+    .map(part => `assets/app/js/results-v2-${part}.js`);
+  const { ctx, fixture, format } = setup(modules);
+  const document = JSON.parse(readFileSync(new URL('../fixtures/results/v2/documents/core.vibemol.json', import.meta.url)));
+  document.extension = JSON.parse('{"$array":"an opaque producer key","__proto__":{"example":true}}');
+  const { volume } = ctx.VibeMolResultsFormat.toRecords(document);
+  volume.atoms.forEach((atom, index) => { atom.id = `atom-${index + 1}`; });
+  volume.bonds = [];
+  const record = { name: 'core.vibemol.json', vol: volume, _sceneGraphSceneKey: 'results-key', moldenMoIndex: 0 };
+  const graph = ctx.VibeMolSceneGraph.createSceneGraphController();
+  const sources = ctx.VibeMolSceneSources.createSceneSources({ graph, hasGrid: vol => !!vol.data.length,
+    getDefaults: () => ({}), getSceneKey: item => item._sceneGraphSceneKey,
+    getSceneName: records => records[0].name, getSourceKind: item => item.vol.kind });
+  sources.reconcile([record], { activeRecord: record, preferActiveRecord: true });
+  const snapshot = ctx.VibeMolSessionModule.capture({ ...fixture, graph, sources, records: [record], activeRecord: record });
+  const text = await format.encode(snapshot);
+  const encoded = JSON.parse(text);
+  const payload = encoded.sources[0].volume;
+  assert.equal(encoded.sessionVersion, 3);
+  assert.deepEqual(payload.results, document);
+  assert.equal(Object.hasOwn(payload, 'molden'), false);
+  assert.equal(Object.hasOwn(payload, 'resultsDisplay'), false);
+  const restored = ctx.VibeMolSessionModule.hydrate(await format.decode(text)).activeRecord.vol;
+  assert.deepEqual(structuredClone(restored.results), document);
+  assert.deepEqual(structuredClone(restored.molden), structuredClone(volume.molden));
+  assert.deepEqual(structuredClone(restored.resultsDisplay), structuredClone(volume.resultsDisplay));
+  await assert.rejects(format.decode(JSON.stringify({ ...encoded, sessionVersion: 2 })), /v2 results require session version 3/);
 });

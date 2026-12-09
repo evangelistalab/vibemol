@@ -375,12 +375,6 @@ function loadUnits(root) {
   return {units, skippedSnippets};
 }
 
-const RESULTS_V2_READER_UNWIRED = Object.freeze([
-  'VibeMolResultsCore.BROWSER_CORE_CAPABILITIES',
-  'VibeMolResultsCore.check',
-]);
-const RESULTS_V2_READER_AUTHORITY = 'Francesco authorized temporary built-but-unwired entries for the results v2 browser reader in PR 3a; PR 3b wires them and removes them.';
-
 function checkBaseline(report, baseline, predecessor) {
   const actual = report.entries.filter(e => e.bucket === 'unreached').map(e => e.id).sort();
   const allowed = baseline.unreached;
@@ -397,15 +391,7 @@ function checkBaseline(report, baseline, predecessor) {
   assert.deepEqual(growth, [], 'New unreached exports require human disposition/authorization');
   assert.deepEqual(baselineGrowth, [], 'Unreached baseline may shrink; growth requires new human authorization');
   assert.deepEqual(unwiredGrowth, [], 'New built-but-unwired exports require human disposition/authorization');
-  const readerAuthorized = baseline.authority?.split('\n').includes(RESULTS_V2_READER_AUTHORITY);
-  const temporaryEntries = (baseline.builtButUnwired || []).filter(id => RESULTS_V2_READER_UNWIRED.includes(id));
-  const allowedGrowth = readerAuthorized ? temporaryEntries.filter(id => actualUnwired.includes(id)) : [];
-  const unauthorizedGrowth = unwiredBaselineGrowth.filter(id => !allowedGrowth.includes(id));
-  assert.deepEqual(unauthorizedGrowth, [], 'Built-but-unwired baseline may shrink; growth requires new human authorization');
-  if (readerAuthorized) {
-    assert.deepEqual(temporaryEntries.filter(id => !actualUnwired.includes(id)), [],
-      'Remove temporary Results v2 entries when their exports are wired');
-  }
+  assert.deepEqual(unwiredBaselineGrowth, [], 'Built-but-unwired baseline may shrink; growth requires new human authorization');
   const calibration = report.entries.find(e => e.id === baseline.calibration.id);
   assert(calibration && calibration.bucket === baseline.calibration.expectedBucket,
     'Calibration disposition changed; inspect the actual external call before changing expectations');

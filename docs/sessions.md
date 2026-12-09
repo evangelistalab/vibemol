@@ -37,13 +37,19 @@ Browser storage belongs to the current browser profile and origin, including the
 
 Portable sessions allow up to 256 MiB of numeric data; browser recovery allows 64 MiB per snapshot. JSON metadata/text is also bounded. Browser quotas may impose a smaller recovery limit. Only two snapshots are retained. A recent-session browser is a separate future feature.
 
-## Version 1 contract
+## Session versions
 
-The file is JSON with `kind: "vibemol.session"`. Sessions that contain
-structures imported from [VibeMol results](formats/vibemol-results-v1.md)
-use `sessionVersion: 2` and retain the results metadata. Opening one in
-0.10.19 produces an unsupported-version error and preserves the current
-workspace. Other sessions use `sessionVersion: 1`. Each session contains:
+The file is JSON with `kind: "vibemol.session"`. Sessions without Results sources
+use `sessionVersion: 1`. Sessions with [v1 Results](formats/vibemol-results-v1.md)
+use version 2 and retain their Results metadata. Sessions with any
+[v2 Results](formats/vibemol-results-v2.md) source use version 3.
+
+Version 3 stores each original v2 Results document in `volume.results`. On
+open, VibeMol runs the interactive browser-core reader again to rebuild the
+orbital record, display values and diagnostic report. Derived records and
+reports are omitted from the saved file. Opening a version 3 session in
+VibeMol 0.10.24 or earlier reports an unsupported version and preserves the
+current workspace. Each session contains:
 
 | Field | Contents |
 | --- | --- |

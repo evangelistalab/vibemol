@@ -4,6 +4,7 @@
   const KIND = 'vibemol.session';
   const VERSION = 1;
   const RESULTS_VERSION = 2;
+  const RESULTS_V2_VERSION = 3;
   const MAX_BYTES = 256 * 1024 * 1024;
   const TYPES = { Float32Array, Float64Array, Int32Array, Uint32Array, Uint8Array };
   const LAYER_KINDS = new Set(['molecule', 'orbitals_group', 'cube', 'arithmetic', 'measurements_group', 'measurement']);
@@ -48,11 +49,19 @@
     }
   }
 
-  function validateVolume(vol, label) {
+  function validateVolume(vol, label, orbitalRecords) {
     requireValue(object(vol) && Array.isArray(vol.atoms), `${label}: missing molecular data.`);
     requireValue(vol.units === 'angstrom' || vol.units === 'bohr' || vol.units == null, `${label}: unsupported units.`);
     const atoms = uniqueMap(vol.atoms, `${label} atoms`);
-    if (vol.results !== undefined) global.VibeMolResultsFormat.validate(vol.results);
+    const resultsV2 = vol.results?.version === 2;
+    let molden = vol.molden;
+    if (resultsV2) {
+      requireValue(!Object.hasOwn(vol, 'molden') && !Object.hasOwn(vol, 'resultsDisplay'),
+        `${label}: v2 results sessions store only the original results document.`);
+      const result = global.VibeMolResultsFormat.toRecords(vol.results).volume;
+      requireValue(result.kind === vol.kind, `${label}: mismatched results volume kind.`);
+      molden = result.molden;
+    } else if (vol.results !== undefined) global.VibeMolResultsFormat.validate(vol.results);
     if (vol.xyzVectors !== undefined) validateXyzVectors(vol.xyzVectors, label);
     if (vol.arrows !== undefined) {
       try {
@@ -119,10 +128,12 @@
         && finite(vib.speed) && vib.speed >= 0.1 && vib.speed <= 30, `${label}: invalid vibration controls.`);
     }
     if (vol.kind === 'molden') {
-      const mo = vol.molden;
+      const mo = molden;
       requireValue(object(mo) && Array.isArray(mo.mos) && object(mo.basis) && Array.isArray(mo.basis.atomBlocks), `${label}: missing Molden basis or orbitals.`);
       requireValue(integer(mo.basisCount) && count === 0, `${label}: invalid Molden metadata.`);
-      mo.mos.forEach(orbital => numericArray(orbital.coefficients, mo.basisCount, 'MO coefficients'));
+      mo.mos.forEach(orbital => numericArray(orbital.coefficients,
+        resultsV2 && orbital.surface.available === false ? 0 : mo.basisCount, 'MO coefficients'));
+      if (orbitalRecords) orbitalRecords.set(vol, mo);
       for (const block of mo.basis.atomBlocks) {
         requireValue(integer(block.atomIndex) && block.atomIndex < vol.atoms.length && Array.isArray(block.shells), `${label}: invalid basis atom.`);
         for (const shell of block.shells) {
@@ -142,12 +153,16 @@
     requireValue(object(session) && session.kind === KIND, 'unexpected file kind.');
     requireSupportedVersion(session.sessionVersion);
     const sources = uniqueMap(session.sources, 'sources');
-    if (Array.from(sources.values()).some(source => source.volume?.results !== undefined)) {
+    const results = Array.from(sources.values()).map(source => source.volume?.results).filter(value => value !== undefined);
+    if (results.some(value => value?.version === 2)) {
+      requireValue(session.sessionVersion === RESULTS_V2_VERSION, 'v2 results require session version 3.');
+    } else if (results.length) {
       requireValue(session.sessionVersion === RESULTS_VERSION, 'results require session version 2.');
     }
+    const orbitalRecords = new Map();
     sources.forEach(source => {
       requireValue(typeof source.name === 'string' && id(source.sceneKey) && object(source.recordState), 'invalid source metadata.');
-      validateVolume(source.volume, source.name || source.id);
+      validateVolume(source.volume, source.name || source.id, orbitalRecords);
       const calculations = source.recordState.calculations;
       if (calculations !== undefined) {
         requireValue(object(calculations) && object(calculations.options)
@@ -180,7 +195,9 @@
       }
       if (source.volume.kind === 'molden') {
         const s = source.recordState;
-        requireValue(integer(s.moldenMoIndex, -1) && s.moldenMoIndex < source.volume.molden.mos.length, 'invalid selected MO.');
+        const { mos } = orbitalRecords.get(source.volume);
+        requireValue(integer(s.moldenMoIndex, -1) && s.moldenMoIndex < mos.length
+          && mos[s.moldenMoIndex]?.surface?.available !== false, 'invalid selected MO.');
         requireValue(finite(s.moldenGridStepAng) && s.moldenGridStepAng >= 0.12 && s.moldenGridStepAng <= 1.2
           && finite(s.moldenGridPaddingAng) && s.moldenGridPaddingAng >= 0.5 && s.moldenGridPaddingAng <= 8, 'invalid Molden grid settings.');
       }
@@ -227,7 +244,9 @@
           const source = sources.get(layer.sourceId);
           requireValue(!!source || !!layer.volume, 'missing cube data.');
           if (source && source.volume.kind === 'molden') {
-            requireValue(integer(layer.moldenMoIndex) && layer.moldenMoIndex < source.volume.molden.mos.length, 'invalid orbital reference.');
+            const { mos } = orbitalRecords.get(source.volume);
+            requireValue(integer(layer.moldenMoIndex) && layer.moldenMoIndex < mos.length
+              && mos[layer.moldenMoIndex]?.surface?.available !== false, 'invalid orbital reference.');
           } else requireValue((layer.volume || source.volume).data.length > 0, 'missing scalar grid.');
         }
         if (layer.volume) validateVolume(layer.volume, layer.name || layer.id);
@@ -284,14 +303,20 @@
   }
 
   function requireSupportedVersion(version) {
-    requireValue(version === VERSION || version === RESULTS_VERSION,
-      `unsupported version ${version}; expected ${VERSION} or ${RESULTS_VERSION}.`);
+    requireValue(version === VERSION || version === RESULTS_VERSION || version === RESULTS_V2_VERSION,
+      `unsupported version ${version}; expected ${VERSION}, ${RESULTS_VERSION} or ${RESULTS_V2_VERSION}.`);
   }
 
   function hashBytes(bytes) {
     let hash = 2166136261;
     for (let i = 0; i < bytes.length; i++) hash = Math.imul(hash ^ bytes[i], 16777619);
     return (hash >>> 0).toString(16).padStart(8, '0');
+  }
+
+  function isOriginalResults(value, path) {
+    return path?.length === 4 && path[0] === 'sources' && Number.isInteger(path[1])
+      && path[2] === 'volume' && path[3] === 'results'
+      && value?.schema === 'vibemol.results' && value.version === 2;
   }
 
   // Snapshot metadata and copy each distinct numeric buffer before the first yield.
@@ -301,8 +326,11 @@
     const seen = new Map();
     const pending = [];
     let bytes = 0;
-    function pack(value, depth = 0) {
+    function pack(value, depth = 0, path) {
       requireValue(depth < 100, 'metadata is nested too deeply.');
+      // The v2 document is its own JSON format, including unknown data keys.
+      // Session buffer markers and metadata rules apply to the envelope.
+      if (isOriginalResults(value, path)) return structuredClone(value);
       if (value == null || typeof value === 'string' || typeof value === 'boolean') return value;
       if (typeof value === 'number') return Number.isFinite(value) ? value : null;
       if (ArrayBuffer.isView(value)) {
@@ -318,16 +346,16 @@
         pending.push({ id: key, type, length: copy.length, bytes: new Uint8Array(copy.buffer) });
         return { $array: key };
       }
-      if (Array.isArray(value)) return value.map(item => pack(item, depth + 1));
+      if (Array.isArray(value)) return value.map((item, index) => pack(item, depth + 1, path?.concat(index)));
       requireValue(object(value), 'unsupported metadata value.');
       const out = {};
       for (const [key, child] of Object.entries(value)) {
         requireValue(!FORBIDDEN_KEYS.has(key), 'unsupported metadata key.');
-        if (child !== undefined) out[key] = pack(child, depth + 1);
+        if (child !== undefined) out[key] = pack(child, depth + 1, path?.concat(key));
       }
       return out;
     }
-    const envelope = pack(snapshot);
+    const envelope = pack(snapshot, 0, snapshot.sessionVersion === RESULTS_V2_VERSION ? [] : undefined);
     envelope.buffers = [];
     for (const buffer of pending) {
       if (!littleEndian) {
@@ -356,6 +384,9 @@
     try { envelope = JSON.parse(text); } catch { throw new Error('Invalid session: the file is not valid JSON.'); }
     requireValue(object(envelope) && envelope.kind === KIND, 'unexpected file kind.');
     requireSupportedVersion(envelope.sessionVersion);
+    if (Array.isArray(envelope.sources) && envelope.sources.some(source => source?.volume?.results?.version === 2)) {
+      requireValue(envelope.sessionVersion === RESULTS_V2_VERSION, 'v2 results require session version 3.');
+    }
     const buffers = uniqueMap(envelope.buffers, 'buffers');
     const decoded = new Map();
     let bytes = 0;
@@ -381,9 +412,10 @@
       decoded.set(buffer.id, array);
     }
     delete envelope.buffers;
-    function unpack(value, depth = 0) {
+    function unpack(value, depth = 0, path) {
       requireValue(depth < 100, 'metadata is nested too deeply.');
-      if (Array.isArray(value)) return value.map(item => unpack(item, depth + 1));
+      if (isOriginalResults(value, path)) return value;
+      if (Array.isArray(value)) return value.map((item, index) => unpack(item, depth + 1, path?.concat(index)));
       if (!object(value)) return value;
       if (Object.hasOwn(value, '$array')) {
         requireValue(Object.keys(value).length === 1 && decoded.has(value.$array), 'missing numeric buffer.');
@@ -392,11 +424,11 @@
       const out = {};
       for (const [key, child] of Object.entries(value)) {
         requireValue(!FORBIDDEN_KEYS.has(key), 'unsupported metadata key.');
-        out[key] = unpack(child, depth + 1);
+        out[key] = unpack(child, depth + 1, path?.concat(key));
       }
       return out;
     }
-    return validate(unpack(envelope));
+    return validate(unpack(envelope, 0, envelope.sessionVersion === RESULTS_V2_VERSION ? [] : undefined));
   }
 
   global.VibeMolSessionFormat = Object.freeze({ KIND, VERSION, RESULTS_VERSION, MAX_BYTES, encode, decode, validate, validateVolume });

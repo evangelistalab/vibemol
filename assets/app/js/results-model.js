@@ -13,9 +13,10 @@
   // brand positive/negative, tool active and accent palette tokens.
   const laterColors = ['#3b5bd9', '#ffc53a', '#087e8b', '#0c3575'];
   const chargedDipole = 'State dipoles depend on the origin for charged structures.';
+  const complexDipole = 'complex transition dipole: no single direction';
 
-  function label(state) {
-    return state.label === `Root ${state.index}` ? `S${state.index}` : state.label;
+  function label(state, version) {
+    return version !== 2 && state.label === `Root ${state.index}` ? `S${state.index}` : state.label;
   }
 
   function magnitude(vector) {
@@ -41,7 +42,7 @@
       dipole = Math.max(dipole, magnitude(state.dipole));
     }
     for (const transition of fileTransitions(results)) {
-      transitionDipole = Math.max(transitionDipole, magnitude(transition.dipole));
+      if (!hasComplexDipole(transition)) transitionDipole = Math.max(transitionDipole, magnitude(transition.dipole));
     }
     return {
       forces: maximumScale('forces', force),
@@ -56,7 +57,7 @@
   }
 
   function setForState(results, state, quantity, scale) {
-    const name = `${label(state).trim()} ${quantity}`;
+    const name = `${label(state, results.version).trim()} ${quantity}`;
     const color = stateColor(quantity, state.index);
     if (quantity === 'forces') {
       if (!state.gradient) return undefined;
@@ -67,8 +68,13 @@
     return { name, color, scale, vector: state.dipole, anchor: 'centerOfMass', heads: 'tip' };
   }
 
-  function setForTransition(transition, from, to, scale) {
-    return { name: `${label(from).trim()}→${label(to).trim()} transition dipole`, color: '#208375', scale,
+  function hasComplexDipole(transition) {
+    return transition.dipoleImag?.some(value => value !== 0) ?? false;
+  }
+
+  function setForTransition(transition, from, to, scale, version) {
+    if (!transition.dipole || hasComplexDipole(transition)) return undefined;
+    return { name: `${label(from, version).trim()}→${label(to, version).trim()} transition dipole`, color: '#208375', scale,
       vector: transition.dipole, anchor: 'centerOfMass', heads: 'both' };
   }
 
@@ -97,7 +103,9 @@
     const sourceStates = results.states ?? [];
     const byIndex = new Map(sourceStates.map(state => [state.index, state]));
     const fileScales = scales(results);
+    const v2 = results.version === 2;
     return {
+      ...(v2 ? { version: 2, stages: results.stages, report: results.report } : {}),
       states: sourceStates.map(({ gradient, ...state }) => {
         const forces = setForState(results, { ...state, gradient }, 'forces', fileScales.forces);
         const dipole = setForState(results, state, 'dipole', fileScales.dipole);
@@ -109,10 +117,16 @@
       transitions: fileTransitions(results).map(transition => {
         const from = byIndex.get(transition.from);
         const to = byIndex.get(transition.to);
-        const excitationEnergyEv = (to.energy - from.energy) * hartreeEv;
-        const request = setForTransition(transition, from, to, fileScales.transitionDipole);
-        return { ...transition, excitationEnergyEv, wavelengthNm: excitationEnergyEv ? hcEvNm / Math.abs(excitationEnergyEv) : null,
-          vectors: { transitionDipole: readVector(request, vectors) } };
+        const { excitationEh, ...row } = transition;
+        const gap = v2 ? excitationEh : to.energy - from.energy;
+        const excitationEnergyEv = gap == null ? null : gap * hartreeEv;
+        const request = setForTransition(transition, from, to, fileScales.transitionDipole, results.version);
+        return { ...row, excitationEnergyEv, wavelengthNm: excitationEnergyEv ? hcEvNm / Math.abs(excitationEnergyEv) : null,
+          vectors: request ? { transitionDipole: readVector(request, vectors) } : {},
+          ...(v2 && hasComplexDipole(transition) ? {
+            dipoleMagnitude: Math.hypot(...(transition.dipole ?? []), ...transition.dipoleImag),
+            dipoleUnavailableReason: complexDipole,
+          } : {}) };
       }),
       scales: fileScales,
     };
@@ -120,6 +134,14 @@
 
   function invalid(field, reason, code = 'invalid-params') {
     throw Object.assign(new Error(reason), { field, code });
+  }
+
+  function requireResultField(row, field) {
+    const mark = row.marks?.[field];
+    if (mark?.status === 'rejected') {
+      throw Object.assign(new Error(`This ${field} is unavailable (${mark.code}).`),
+        { field: 'quantity', code: 'not-available', resultCode: mark.code });
+    }
   }
 
   function resolve(results, input) {
@@ -136,14 +158,17 @@
       }
       const transition = fileTransitions(results).find(item => item.from === from && item.to === to);
       if (!transition) invalid('to', 'This transition has no dipole.');
+      if (hasComplexDipole(transition)) invalid('quantity', complexDipole, 'not-available');
+      requireResultField(transition, 'dipole');
       return setForTransition(transition, states.find(item => item.index === from), states.find(item => item.index === to),
-        fileScales.transitionDipole);
+        fileScales.transitionDipole, results.version);
     }
     if (from !== undefined) invalid('from', 'Use state for forces or a state dipole.');
     if (to !== undefined) invalid('to', 'Use state for forces or a state dipole.');
     const row = states.find(item => item.index === state);
     if (!row) invalid('state', 'Unknown state.');
     if (quantity === 'dipole' && results.structure.charge) invalid('quantity', chargedDipole, 'not-available');
+    requireResultField(row, quantity === 'forces' ? 'gradient' : 'dipole');
     const requested = setForState(results, row, quantity, fileScales[quantity]);
     if (!requested) invalid('quantity', quantity === 'forces' ? 'This state has no gradient.' : 'This state has no dipole.');
     return requested;

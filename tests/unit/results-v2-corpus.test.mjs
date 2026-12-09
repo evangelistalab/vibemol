@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
 import { performance } from 'node:perf_hooks';
 import test from 'node:test';
 
 import { loadGlobalModules } from './load-global-module.mjs';
+import { caseDocument, read } from './results-v2-fixtures.mjs';
 
-const { VibeMolResultsCore } = loadGlobalModules([
-  'assets/app/js/results-format.js',
+const { VibeMolResultsFormat } = loadGlobalModules([
   'assets/app/js/results-v2-report.js',
   'assets/app/js/results-v2-numerics.js',
   'assets/app/js/results-v2-basis.js',
@@ -15,51 +15,13 @@ const { VibeMolResultsCore } = loadGlobalModules([
   'assets/app/js/results-v2-containment.js',
   'assets/app/js/results-v2-invariants.js',
   'assets/app/js/results-v2-core.js',
+  'assets/app/js/results-format.js',
 ], { globals: { atob } });
-const { check } = VibeMolResultsCore;
+const { check, validate } = VibeMolResultsFormat;
 const corpus = new URL('../fixtures/results/v2/', import.meta.url);
-const read = file => JSON.parse(readFileSync(new URL(file, corpus), 'utf8'));
 const profiles = read('profiles.json');
 const reference = read('reports/browser-core.json');
 const identity = row => JSON.stringify([row.path, row.code]);
-
-function arrayIndex(token, length, append = false) {
-  if (token === '-' && append) return length;
-  assert.match(token, /^(0|[1-9][0-9]*)$/);
-  const index = Number(token);
-  assert.ok(index < length || (append && index === length), { index, length });
-  return index;
-}
-
-function caseDocument(input) {
-  assert.notEqual(Object.hasOwn(input, 'document'), Object.hasOwn(input, 'base'));
-  let document = Object.hasOwn(input, 'document') ? input.document : read(input.base);
-  for (const { op, path, value } of input.patch) {
-    assert.ok(['add', 'replace', 'remove'].includes(op));
-    if (path === '' && op !== 'remove') {
-      document = value;
-      continue;
-    }
-    assert.ok(path.startsWith('/'));
-    const fields = path.slice(1).split('/').map(token => token.replace(/~1/g, '/').replace(/~0/g, '~'));
-    const last = fields.pop();
-    const parent = fields.reduce((owner, field) => Array.isArray(owner)
-      ? owner[arrayIndex(field, owner.length)] : owner[field], document);
-    if (Array.isArray(parent)) {
-      const index = arrayIndex(last, parent.length, op === 'add');
-      if (op === 'add') parent.splice(index, 0, value);
-      else if (op === 'remove') parent.splice(index, 1);
-      else parent[index] = value;
-    } else if (op === 'remove') {
-      assert.ok(Object.hasOwn(parent, last));
-      delete parent[last];
-    } else {
-      if (op === 'replace') assert.ok(Object.hasOwn(parent, last));
-      Object.defineProperty(parent, last, { value, configurable: true, writable: true, enumerable: true });
-    }
-  }
-  return document;
-}
 
 function reportView(report) {
   const view = structuredClone(report);
@@ -129,7 +91,22 @@ for (const folder of ['cases', 'documents']) {
 
 test('all corpus cases and documents are recorded under the fixed browser-core capability profile', () => {
   assert.deepEqual(captures.sort(), Object.keys(reference).sort());
-  assert.deepEqual(Array.from(VibeMolResultsCore.BROWSER_CORE_CAPABILITIES), profiles['browser-core']);
+  assert.deepEqual(Array.from(VibeMolResultsFormat.BROWSER_CORE_CAPABILITIES), profiles['browser-core']);
+});
+
+test('v2 validate publishes the first error and only the report warnings', () => {
+  const document = read('documents/high-l.vibemol.json');
+  const report = check(document);
+  assert.equal(report.conforms, true);
+  assert.ok(report.diagnostics.some(({ code }) => code === 'unsupported-angular-momentum'));
+  assert.deepEqual(structuredClone(validate(document).warnings),
+    structuredClone(report.diagnostics.map(({ code, path, message }) => ({ code, path, message }))));
+
+  const rejected = read('documents/ghost.vibemol.json');
+  const { code, path, message } = check(rejected).diagnostics.find(({ severity }) => severity === 'error');
+  assert.throws(() => validate(rejected), { name: 'ResultsError', code, path, message });
+  assert.throws(() => check(document, { capabilities: ['ao-overlap'] }), { name: 'RangeError' });
+  assert.ok(Object.isFrozen(VibeMolResultsFormat.BROWSER_CORE_CAPABILITIES));
 });
 
 test.after(() => {

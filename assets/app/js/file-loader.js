@@ -257,6 +257,7 @@
       const plan = { primaries: [], sidecars: [], presets: [], sessions: [], failures: [] };
       for (const file of Array.from(fileList || [])) {
         const inputName = String(file && file.name || 'Unknown file');
+        let resultsV2 = false;
         try {
           if (/\.vibemol-session$/i.test(inputName) && file.size > 512 * 1024 * 1024) {
             throw new Error('Session file exceeds the 512 MiB import limit.');
@@ -266,6 +267,7 @@
           const item = { name: inputName, inputName, fileKind, sourceStem: normalizeFileStem(inputName) };
           const json = sniffStructuredInput(text, fileKind);
           if (json?.schema === 'vibemol.results') {
+            resultsV2 = json.version === 2;
             Object.assign(item, parseResultsInput(json, inputName, deps.parseVibrationPayload));
           } else if (fileKind === 'session' || (json && json.kind === 'vibemol.session')) {
             plan.sessions.push(Object.assign(item, { text }));
@@ -313,6 +315,9 @@
           }
         } catch (err) {
           plan.failures.push(`${inputName}: ${err && err.message || err}`);
+          if (resultsV2 && err?.name === 'ResultsError' && !plan.resultsFailure) {
+            plan.resultsFailure = { code: err.code, path: err.path, message: err.message, filename: inputName };
+          }
         }
       }
       const xyzStems = new Set(plan.primaries.filter(item => item.fileKind === 'xyz').map(item => item.sourceStem));
@@ -325,7 +330,12 @@
     }
 
     async function commitFilePlan(plan, options = {}) {
-      const { primaries, sidecars, presets, sessions = [], failures } = plan;
+      const { primaries, sidecars, presets, sessions = [], failures, resultsFailure } = plan;
+      if (resultsFailure) {
+        deps.setHintMessage(failures[0]);
+        return { ok: false, loadedCount: 0, loadedNames: [], error: failures.join('\n'),
+          failures: failures.slice(), resultsFailure };
+      }
       const successful = new Set();
       let vibrationWarning = '';
       const attempt = async (item, callback) => {
