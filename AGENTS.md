@@ -1,5 +1,39 @@
 # AGENTS.md
 
+## 0.10.25 release — 2026-12-09
+
+- **VibeMol 0.10.25** shipped in [PR #144](https://github.com/evangelistalab/vibemol/pull/144).
+  Release merge `56a8324145eaa292fdd8f7e4e0cb6519deea0365` and tested head
+  `5895aa2eb36266893ee091925907ea21ae38a485` share tree
+  `1dda31d0799d215afe4ac3b7e9ee96d2eb0ac2c7`. Annotated tag object
+  `2c76c12a2bc57363f209a42d0745686e03de8429` points to the release merge.
+- [Acceptance run 48392058514](https://github.com/evangelistalab/vibemol/actions/runs/48392058514)
+  passed on attempt 1 at 39/0/39 with an empty accepted set, both exporters,
+  the 115/26 Edit API matrix, 68 Forte2 cases and all completion records.
+  It passed 102 captures twice with an exact repeat, eight identity contexts
+  with all minima, 34 construction stages, 833 Node and 265 Python units,
+  WebKit, and 422 widget tests. The original candidate's
+  [run 48342798392](https://github.com/evangelistalab/vibemol/actions/runs/48342798392)
+  remains failed on attempt 1 after the
+  [Ubuntu mirror incident](https://github.com/evangelistalab/vibemol/issues/43#issuecomment-7563936225).
+- [Recording 48336746988](https://github.com/evangelistalab/vibemol/actions/runs/48336746988)
+  produced four identical serializations of 102 captures. The only recorded
+  additions were `VibeMolResultsCore.read`, `VibeMolResultsFormat.check` and
+  `VibeMolResultsFormat.BROWSER_CORE_CAPABILITIES`. The release projection
+  changed exactly 204 version leaves and preserved capture provenance.
+- [Pages run 48396762938](https://github.com/evangelistalab/vibemol/actions/runs/48396762938)
+  deployed the release merge. Both index routes and 113 versioned runtime assets
+  matched the merge byte-for-byte. Embed ready and `app.info` reported 0.10.25
+  and command version 1. The automatic
+  [main run 48396764244](https://github.com/evangelistalab/vibemol/actions/runs/48396764244)
+  is monitored separately under the merge rule.
+- Live cyclopropene Results v2 showed all 62 renderable orbitals and returned
+  a 320 × 240 PNG with 7,709 non-background pixels. Reversing the transition
+  kept 8.808266721258109 eV, 140.75890564709337 nm and verified strength.
+  Session version 3 preserved the original v2 document and rebuilt the same
+  Results readback. The v1 control saved a version 2 session.
+  [Release notes](docs/releases/v0.10.25.md) · [Format](docs/formats/vibemol-results-v2.md)
+
 ## 0.10.22 release — 2026-12-04
 
 - **VibeMol 0.10.22** and **vibemol-widget 0.7.0** shipped in

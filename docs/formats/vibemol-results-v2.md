@@ -1,6 +1,6 @@
-# VibeMol results format, version 2: complete draft specification
+# VibeMol results format, version 2
 
-Status: the Python conformance kit implements v2. VibeMol 0.10.25 reads the v2 core blocks with the `browser-core` profile. Version 1 remains supported.
+Status: the core blocks are stable from VibeMol 0.10.25 (Section 18.2); analysis block revisions remain provisional (Section 2.2). The Python conformance kit implements every check, and VibeMol reads the core blocks with the browser-core profile. Version 1 remains supported.
 
 This document is self-contained. It specifies every field of a v2 document, not only the changes from v1. It also explains the design choices that a reviewer is most likely to question. A complete example document generated from a real calculation sits next to this file: `vibemol-results-v2-example.vibemol.json`.
 
