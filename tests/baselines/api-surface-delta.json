@@ -1,45 +1,82 @@
 {
-  "schemaVersion": 5,
-  "baseCommit": "b85a14429dc10ebe6cb27abce69f099ce5dbc40f",
-  "baselineGzipSha256": "59750c4f127313d6efc4705169654b07b9e66f941b032b301423a685b2433b47",
+  "schemaVersion": 2,
+  "baseCommit": "e0cee2c9a94527a3c4c0ab9f999180819da2a5fd",
+  "baselineGzipSha256": "26995838de3eb3bb9f0592cef4a92165a8a81f5cfc77fc5aac12188056c118ef",
   "captures": 102,
   "delta": [
     {
-      "operation": "replace-session-app-version",
-      "before": "0.10.23",
-      "after": "0.10.24"
-    },
-    {
-      "operation": "add-dom-id",
-      "id": "undoBtn"
-    },
-    {
-      "operation": "add-dom-id",
-      "id": "redoBtn"
-    },
-    {
-      "operation": "remove-dom-id",
-      "id": "lookUndo"
-    },
-    {
-      "operation": "remove-api-member",
-      "namespace": "VibeMolMeasurements",
-      "member": "canUndo"
-    },
-    {
-      "operation": "remove-api-member",
-      "namespace": "VibeMolMeasurements",
-      "member": "undo"
+      "operation": "add-api-namespace",
+      "namespace": "VibeMolResultsReport",
+      "members": [
+        "BROWSER_CORE_CAPABILITIES",
+        "Report"
+      ]
     },
     {
       "operation": "add-api-namespace",
-      "namespace": "VibeMolHistory",
+      "namespace": "VibeMolResultsNumerics",
       "members": [
-        "redo",
-        "state",
-        "undo"
+        "cross",
+        "decodeBase64",
+        "dot",
+        "erf",
+        "fnv1a",
+        "fsum",
+        "readFloat64",
+        "rigidMotionBasis"
+      ]
+    },
+    {
+      "operation": "add-api-namespace",
+      "namespace": "VibeMolResultsBasis",
+      "members": [
+        "AOConvention",
+        "evaluateBasis",
+        "prepareShell",
+        "shellWidth",
+        "validateOrders"
+      ]
+    },
+    {
+      "operation": "add-api-namespace",
+      "namespace": "VibeMolResultsShape",
+      "members": [
+        "validateLegacyShape",
+        "validateShape"
+      ]
+    },
+    {
+      "operation": "add-api-namespace",
+      "namespace": "VibeMolResultsRelations",
+      "members": [
+        "validateRelations"
+      ]
+    },
+    {
+      "operation": "add-api-namespace",
+      "namespace": "VibeMolResultsContainment",
+      "members": [
+        "containReferences",
+        "containStructure",
+        "rejectBasis",
+        "rejectInvariant"
+      ]
+    },
+    {
+      "operation": "add-api-namespace",
+      "namespace": "VibeMolResultsInvariants",
+      "members": [
+        "evaluateInvariants"
+      ]
+    },
+    {
+      "operation": "add-api-namespace",
+      "namespace": "VibeMolResultsCore",
+      "members": [
+        "BROWSER_CORE_CAPABILITIES",
+        "check"
       ]
     }
   ],
-  "authority": "Francesco authorized the single History toolbar, the retired local controls and measurement methods, the three History methods, and app version 0.10.24."
+  "authority": "Francesco authorized the results v2 browser reader: VibeMolResultsReport.BROWSER_CORE_CAPABILITIES, VibeMolResultsReport.Report, VibeMolResultsNumerics.cross, VibeMolResultsNumerics.decodeBase64, VibeMolResultsNumerics.dot, VibeMolResultsNumerics.erf, VibeMolResultsNumerics.fnv1a, VibeMolResultsNumerics.fsum, VibeMolResultsNumerics.readFloat64, VibeMolResultsNumerics.rigidMotionBasis, VibeMolResultsBasis.AOConvention, VibeMolResultsBasis.evaluateBasis, VibeMolResultsBasis.prepareShell, VibeMolResultsBasis.shellWidth, VibeMolResultsBasis.validateOrders, VibeMolResultsShape.validateLegacyShape, VibeMolResultsShape.validateShape, VibeMolResultsRelations.validateRelations, VibeMolResultsContainment.containReferences, VibeMolResultsContainment.containStructure, VibeMolResultsContainment.rejectBasis, VibeMolResultsContainment.rejectInvariant, VibeMolResultsInvariants.evaluateInvariants, VibeMolResultsCore.BROWSER_CORE_CAPABILITIES, VibeMolResultsCore.check"
 }

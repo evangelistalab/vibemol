@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "authority": "Direct human dead-capability audit request and corrected home-object taxonomy; initial enumerated snapshot at 58b9e15b47ea3b5cedfa527548a845ca63a2c2f9. No removal authorized.",
+  "authority": "Direct human dead-capability audit request and corrected home-object taxonomy; initial enumerated snapshot at 58b9e15b47ea3b5cedfa527548a845ca63a2c2f9. No removal authorized.\nFrancesco authorized temporary built-but-unwired entries for the results v2 browser reader in PR 3a; PR 3b wires them and removes them.",
   "policy": "Both enumerated sets may shrink freely. Growth, including changes to this baseline, requires explicit human authorization; CI compares against the predecessor baseline.",
   "sourceCommit": "58b9e15b47ea3b5cedfa527548a845ca63a2c2f9",
   "initialCounts": {
@@ -62,6 +62,8 @@
     "VibeMolMinaoRenderer.normalizeContour",
     "VibeMolMinaoRenderer.radial",
     "VibeMolRendering.maxAbs",
+    "VibeMolResultsCore.BROWSER_CORE_CAPABILITIES",
+    "VibeMolResultsCore.check",
     "VibeMolSceneGraph.isCubeLikeLayer",
     "VibeMolSessionFormat.validateVolume",
     "VibeMolSessionModule.capture",

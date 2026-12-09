@@ -313,7 +313,12 @@ if __name__=='__main__':unittest.main()
 
 class SingleHistoryReleaseDelta(unittest.TestCase):
     def test_declared_new_and_retired_history_surface(self):
-        spec = json.loads((ROOT / 'tests/baselines/api-surface-delta.json').read_text())
+        # Verify the historical declaration independently of the active recording.
+        fixture = ROOT / 'tests/fixtures/recordings/api-surface-delta-0.10.24.json'
+        raw = fixture.read_bytes()
+        self.assertEqual(hashlib.sha256(raw).hexdigest(),
+                         '76ddf12d0214c59c49b54ff225511e9761c28b1cfc9dbf01b99d63733c361712')
+        spec = json.loads(raw)
         self.assertEqual(spec['schemaVersion'], 5)
         old = {str(i): {
             'api': {'VibeMolMeasurements': ['canUndo', 'rows', 'undo']},

@@ -99,3 +99,24 @@ test('destructured, renamed and defaulted dependency parameters retain their inv
     create({action:window.VibeMolExample.dep});`);
   assert.equal(r.entries.find(e => e.id.endsWith('.dep')).bucket, 'deps-passed');
 });
+
+test('the temporary browser reader authorization admits only its two observed entry points', () => {
+  const authority = 'Francesco authorized temporary built-but-unwired entries for the results v2 browser reader in PR 3a; PR 3b wires them and removes them.';
+  const readers = ['VibeMolResultsCore.BROWSER_CORE_CAPABILITIES', 'VibeMolResultsCore.check'];
+  const calibration = {id:'VibeMolExample.live',expectedBucket:'live'};
+  const live = {id:calibration.id,bucket:'live'};
+  const unwired = id => ({id,bucket:'built-but-unwired'});
+  const old = {unreached:[],builtButUnwired:[],calibration};
+  const baseline = {...old,authority,builtButUnwired:readers};
+  const report = {counts:{},entries:[live,...readers.map(unwired)]};
+  checkBaseline(report, baseline, old);
+  assert.throws(()=>checkBaseline(report, {...baseline,authority:''}, old), /growth requires new human authorization/);
+  const other = 'VibeMolExample.extra';
+  assert.throws(()=>checkBaseline(
+    {...report,entries:[...report.entries,unwired(other)]},
+    {...baseline,builtButUnwired:[...readers,other]},old,
+  ), /growth requires new human authorization/);
+  const wired = {...report,entries:[live,...readers.map(id=>({id,bucket:'live'}))]};
+  assert.throws(()=>checkBaseline(wired, baseline, baseline), /Remove temporary Results v2 entries/);
+  checkBaseline(wired, old, baseline);
+});
