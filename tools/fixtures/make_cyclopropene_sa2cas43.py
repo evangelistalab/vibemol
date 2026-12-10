@@ -34,7 +34,7 @@ def main():
     )(avas).run()
     if not mc.converged:
         raise RuntimeError("Cyclopropene CASSCF did not converge.")
-    doc = results(mc, title="Cyclopropene SA2-CASSCF(4,3)")
+    doc = results(mc, version=1, title="Cyclopropene SA2-CASSCF(4,3)")
     print(save(doc, OUTPUT / "cyclopropene_sa2cas43.vibemol.json"))
 
 

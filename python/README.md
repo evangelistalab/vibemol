@@ -68,15 +68,17 @@ with the same readback as `vectors.list`. Visibility is saved with the session.
 
 ## Forte2
 
-vibemol-widget 0.6.0 reads results directly from Forte2 2026.12.3 or later.
-Install Forte2 in the same environment as the notebook kernel.
+vibemol-widget 0.8.0 exports [Results v2](../docs/formats/vibemol-results-v2.md)
+by default from Forte2 2026.12.3 or later. Open these files in VibeMol
+0.10.25 or later. Pass `version=1` to `vibemol.forte2.results()` for an
+older viewer. Install Forte2 in the same environment as the notebook kernel.
 
 ```bash
 conda install -c conda-forge forte2
 ```
 
 Given an executed two-state CASSCF calculation `mc` with
-`do_transition_dipole=True`, create a [results document](../docs/formats/vibemol-results-v1.md)
+`do_transition_dipole=True`, create a results document
 and show its second active orbital. Reuse the document to visualize forces
 and dipoles and to save a file you can drop onto VibeMol.
 
@@ -98,11 +100,14 @@ vmf.show_transition_dipole(viewer, document, 0, 1)
 ```
 
 Use `Viewer.load_results(document)` to load a document directly.
+Pass the exported document to `vmf.show_orbitals` to use v2. Passing an
+executed Forte2 method to that helper still loads a v1 document.
 `viewer.show_result("forces", state=1)` and
 `viewer.show_result("transitionDipole", transition=(0, 1))` use the same
 scales and actions as the Results panel. Inspect the available quantities
 with `viewer.describe_results()` and hide a set with `viewer.hide_result(...)`.
-These methods return command futures. Use `Viewer.list_vibrations()` or
+For v2 files, the description includes the calculation stages, energy
+records, and validation report. These methods return command futures. Use `Viewer.list_vibrations()` or
 `Viewer.set_vibration(mode=0, arrows=True)` to inspect normal modes. `vmf.show_vibration(viewer, mode=0)` selects
 the mode and shows displacement arrows. `vmf.orbitals_molden` is an optional
 export helper for builds with the [Molden writer](https://github.com/evangelistalab/forte2/pull/227).
@@ -116,7 +121,8 @@ tutorial runs a live Forte2 calculation.
 ## Psi4
 
 vibemol-widget 0.7.0 exports RHF, UHF, ROHF, and their DFT equivalents
-directly from Psi4 wavefunctions. Install Psi4 in the notebook kernel.
+directly from Psi4 wavefunctions. `vibemol.psi4.results()` continues to
+export v1. Install Psi4 in the notebook kernel.
 
 ```bash
 conda install -c conda-forge psi4

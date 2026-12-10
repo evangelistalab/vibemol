@@ -429,13 +429,14 @@ def _results_transitions(method, states):
 
 
 def results(
-    method, *, version=1, roots=None, gradients=True, dipoles=True, vibrations=None, title=None,
+    method, *, version=2, roots=None, gradients=True, dipoles=True, vibrations=None, title=None,
     orbital_rows="all", probes=True, ao_overlap=True, gradient_probe=False, analysis=(),
 ) -> dict:
     """Export an executed Forte2 calculation as VibeMol results.
 
-    Version 1 remains the default. Version 2 includes calculation stages and
-    a numerical certificate. The current viewer's browser reader rejects v2.
+    Version 2 is the default. It includes calculation stages and a numerical
+    certificate and opens in VibeMol 0.10.25 or later. Pass version=1 to
+    export the earlier format.
 
     The v2 certificate can omit probes or analytic overlap on request.
     Use orbital_rows="active" to export only the active rows of a partition,
@@ -573,7 +574,7 @@ def show_orbitals(viewer, method, *, indices=None, title=None) -> Shown:
     viewer : object
         Notebook viewer supporting sequential commands.
     method : Method or dict
-        Executed Forte2 method or a VibeMol results document.
+        Executed Forte2 method (loaded as v1) or a v1 or v2 results document.
     indices : iterable of int, optional
         One-based orbital indices to show in the current viewer mode.
     title : str, optional
@@ -587,7 +588,7 @@ def show_orbitals(viewer, method, *, indices=None, title=None) -> Shown:
     if isinstance(method, dict):
         document = {**method, "title": title} if title else method
     else:
-        document = results(method, gradients=False, dipoles=False, title=title)
+        document = results(method, version=1, gradients=False, dipoles=False, title=title)
     future = viewer.load_results(document, clear_first=True)
     if indices is not None:
         future = viewer.show_orbitals(indices)

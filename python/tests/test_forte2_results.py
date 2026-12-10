@@ -7,6 +7,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
+from vibemol import __version__
 from vibemol import forte2 as vmf
 from vibemol.results import validate
 
@@ -20,8 +21,9 @@ def test_cyclopropene_document(
 ):
     mc, _ = cyclopropene
     densities = record_forte2_array(mc, "make_average_rdm", key=int)
-    doc = vmf.results(mc, title="Cyclopropene")
+    doc = vmf.results(mc, version=1, title="Cyclopropene")
     assert validate(doc) == {"warnings": []}
+    assert doc["source"]["producer"] == f"vibemol-widget {__version__}"
     assert doc["structure"]["atomicNumbers"] == reference["atomicNumbers"]
     np.testing.assert_array_equal(doc["structure"]["coordinates"], mc.system.atomic_positions)
     orbitals, = doc["orbitals"]["sets"]
@@ -50,21 +52,21 @@ def test_cyclopropene_document(
 
 def test_results_selects_absolute_roots(cyclopropene, mc_transition_properties):
     mc, _ = cyclopropene
-    doc = vmf.results(mc, roots=[1], gradients=False)
+    doc = vmf.results(mc, version=1, roots=[1], gradients=False)
     assert [state["index"] for state in doc["states"]] == [1]
     state, = doc["states"]
     assert (state["label"], state["multiplicity"]) == ("S1", 1), state
     assert "gradient" not in state
     assert doc["transitions"] == [], doc["transitions"]
     with pytest.raises(ValueError, match="distinct roots"):
-        vmf.results(mc, roots=[0, 0], gradients=False, dipoles=False)
+        vmf.results(mc, version=1, roots=[0, 0], gradients=False, dipoles=False)
 
 
 def test_results_requires_transition_properties(cyclopropene_rhf):
     rhf = cyclopropene_rhf
     with pytest.raises(ValueError, match="do_transition_dipole=True"):
-        vmf.results(rhf, gradients=False)
-    result = vmf.results(rhf, gradients=False, dipoles=False)
+        vmf.results(rhf, version=1, gradients=False)
+    result = vmf.results(rhf, version=1, gradients=False, dipoles=False)
     state, = result["states"]
     assert (state["label"], state["multiplicity"]) == ("S0", 1), state
     assert "dipole" not in state
@@ -91,7 +93,7 @@ def test_scf_results_use_the_reference_spin_population(forte2_package):
         xyz="H 0 0 0", basis_set="sto-3g", auxiliary_basis_set="def2-universal-jkfit",
     )
     reference = forte2_package.UHF(charge=0, ms=-0.5)(system).run()
-    doc = vmf.results(reference, gradients=False, dipoles=False)
+    doc = vmf.results(reference, version=1, gradients=False, dipoles=False)
     state, = doc["states"]
     assert (state["label"], state["multiplicity"]) == ("D0", 2), state
 
@@ -99,7 +101,7 @@ def test_scf_results_use_the_reference_spin_population(forte2_package):
 def test_results_refuses_charged_state_dipoles(light_ci):
     driver = light_ci(charge=1, do_transition_dipole=True)
     with pytest.raises(ValueError, match="charged system depends on the origin"):
-        vmf.results(driver, gradients=False)
+        vmf.results(driver, version=1, gradients=False)
 
 
 def test_water_hessian_reproduces_analytic_reference(forte2_package, water_hessian_calculation):
