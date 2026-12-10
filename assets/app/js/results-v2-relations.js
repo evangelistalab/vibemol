@@ -9,6 +9,7 @@
     state: [['states'], 'index'],
     ensemble: [['stateAveraging'], 'id'],
     transition: [['transitions'], null],
+    spectrum: [['orbitals', 'spectra'], 'id'],
   };
   const pathKey = path => JSON.stringify(path);
   const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -125,15 +126,15 @@
       return stages.length === 0 && this.entries.set.some(item => item.values.relativistic != null && item.values.relativistic !== 'none');
     }
 
-    density(item) {
+    density(item, kind = 'set-density') {
       const field = item.field('density');
       const value = item.values.density;
       if (!isRecord(value)) {
-        this.references.push({ kind: 'set-density', source: item.path, field });
+        this.references.push({ kind, source: item.path, field });
       } else if (has(value, 'state')) {
-        this.link('set-density', item.path, field.concat('state'), this.indices.state);
+        this.link(kind, item.path, field.concat('state'), this.indices.state);
       } else if (has(value, 'ensemble')) {
-        this.link('set-density', item.path, field.concat('ensemble'), this.indices.ensemble);
+        this.link(kind, item.path, field.concat('ensemble'), this.indices.ensemble);
       }
     }
   }
@@ -402,6 +403,21 @@
     }
   }
 
+  function validateSpectra(relations) {
+    for (const item of relations.entries.spectrum) {
+      relations.stage(item, 'stage', true);
+      const space = relations.link('spectrum-space', item.path, item.field('space'), relations.indices.space);
+      relations.density(item, 'spectrum-density');
+      if (!space || !relations.valid(space.field('subspaces'), true)) continue;
+      const active = relations.at(space.field('subspaces')).filter(row => row.values.role === 'active');
+      const activeCount = active.reduce((count, row) => count + row.values.orbitals.length, 0);
+      const occupations = item.values.occupations;
+      if (Array.isArray(occupations) && occupations.length !== activeCount) {
+        relations.error(item.field('occupations'), 'invalid-spectrum', 'Expected one occupation per active orbital.');
+      }
+    }
+  }
+
   function validateVibrations(relations, records) {
     const value = relations.document.vibrations;
     if (!isRecord(value)) return;
@@ -499,6 +515,7 @@
     validateSectors(relations);
     const records = validateStatesAndEnsembles(relations);
     validateTransitions(relations, records);
+    validateSpectra(relations);
     validateVibrations(relations, records);
     validateCertificate(relations);
     return relations;

@@ -9,5 +9,6 @@
     "block:properties.entries@1",
     "block:states.configurations@1"
   ],
-  "browser-core": ["ao-evaluation:4"]
+  "browser-core": ["ao-evaluation:4"],
+  "browser": ["ao-evaluation:4", "block:orbitals.spectra@1"]
 }

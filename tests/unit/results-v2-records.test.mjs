@@ -109,6 +109,35 @@ for (const file of readdirSync(documents).filter(file => file.endsWith('.json'))
   });
 }
 
+test('Results v2 reads state and ensemble spectra with full-precision occupations', () => {
+  for (const name of ['forte2-h2-analysis', 'analysis']) {
+    const document = load(name);
+    const { volume } = format.toRecords(document);
+    const expected = document.orbitals.spectra.map(row => ({ ...row, marks: {} }));
+    assert.deepEqual(volume.resultsDisplay.spectra, expected, name);
+    assert.deepEqual(structuredClone(describe(document).spectra), expected, name);
+    const checks = volume.resultsDisplay.report.checks.filter(row => row.check === 'spectrum');
+    assert.deepEqual(checks.map(({ status }) => status), expected.map(() => 'verified'), name);
+  }
+});
+
+test('a rejected spectrum is omitted from Results and retains its diagnostic', () => {
+  const document = caseDocument(read('cases/invalid-spectrum.json'));
+  const description = describe(document);
+  assert.deepEqual(structuredClone(description.spectra), []);
+  const path = '$.orbitals.spectra[0]';
+  assert.ok(description.report.rejected.some(row => row.path === path && row.code === 'invalid-spectrum'));
+  assert.ok(description.report.diagnostics.some(row => row.path === path + '.occupations' && row.code === 'invalid-spectrum'));
+});
+
+test('an unverified spectrum keeps its occupations and marks the unavailable total', () => {
+  const document = caseDocument(read('cases/analysis-reasons-rejected-sector.json'));
+  const [record] = document.orbitals.spectra;
+  assert.deepEqual(structuredClone(describe(document).spectra), [{
+    ...record, marks: { occupations: { status: 'unverified', reason: 'missing-input' } },
+  }]);
+});
+
 function coefficientRows(coefficients) {
   if (Array.isArray(coefficients)) return coefficients;
   const flat = numerics.readFloat64(numerics.decodeBase64(coefficients.data));

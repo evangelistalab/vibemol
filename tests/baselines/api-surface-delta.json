@@ -1,24 +1,24 @@
 {
   "schemaVersion": 2,
-  "baseCommit": "0d28ff6551964a6907c4c5cf0dad876097490377",
-  "baselineGzipSha256": "fc17b95a8cbcd7f4f23de2cacce4ca49199e6389be144b7fffd8ada8038945b3",
+  "baseCommit": "4c78abbe9dcc5df733b1abd62319b5f15e6f6358",
+  "baselineGzipSha256": "afe6c6f86c6368757bbdfe26c3071e94d56975c20a84c46acf2ba5aa7434d98b",
   "captures": 102,
   "delta": [
     {
       "operation": "add-api-member",
+      "namespace": "VibeMolResultsReport",
+      "member": "BROWSER_CAPABILITIES"
+    },
+    {
+      "operation": "add-api-member",
       "namespace": "VibeMolResultsCore",
-      "member": "read"
+      "member": "BROWSER_CAPABILITIES"
     },
     {
       "operation": "add-api-member",
       "namespace": "VibeMolResultsFormat",
-      "member": "BROWSER_CORE_CAPABILITIES"
-    },
-    {
-      "operation": "add-api-member",
-      "namespace": "VibeMolResultsFormat",
-      "member": "check"
+      "member": "BROWSER_CAPABILITIES"
     }
   ],
-  "authority": "Francesco authorized the results v2 browser reader: VibeMolResultsCore.read, VibeMolResultsFormat.BROWSER_CORE_CAPABILITIES, VibeMolResultsFormat.check"
+  "authority": "Francesco authorized the results v2 analysis displays: VibeMolResultsReport.BROWSER_CAPABILITIES, VibeMolResultsCore.BROWSER_CAPABILITIES, VibeMolResultsFormat.BROWSER_CAPABILITIES"
 }

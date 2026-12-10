@@ -111,6 +111,9 @@
           "status": "verified"
         }
       ]
+    },
+    "browser": {
+      "sameAs": "browser-core"
     }
   }
 }

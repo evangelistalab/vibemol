@@ -94,6 +94,63 @@
           "reason": "missing-input"
         }
       ]
+    },
+    "browser": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "severity": "warning",
+          "code": "unsupported-block",
+          "path": "$.orbitals.embeddings"
+        },
+        {
+          "severity": "error",
+          "code": "missing-energy-reference",
+          "path": "$.states[0].gradientOf"
+        },
+        {
+          "severity": "warning",
+          "code": "unsupported-block",
+          "path": "$.states[0].configurations"
+        },
+        {
+          "severity": "warning",
+          "code": "unsupported-block",
+          "path": "$.properties.definitions"
+        },
+        {
+          "severity": "warning",
+          "code": "unsupported-block",
+          "path": "$.properties.entries"
+        }
+      ],
+      "rejected": [],
+      "skipped": [
+        {
+          "path": "$.orbitals.embeddings",
+          "code": "unsupported-block"
+        },
+        {
+          "path": "$.states[0].configurations",
+          "code": "unsupported-block"
+        },
+        {
+          "path": "$.properties.definitions",
+          "code": "unsupported-block"
+        },
+        {
+          "path": "$.properties.entries",
+          "code": "unsupported-block"
+        }
+      ],
+      "checks": [
+        {
+          "check": "gradient-probe",
+          "path": "$.states[0].gradient",
+          "status": "unverified",
+          "reason": "missing-input"
+        }
+      ]
     }
   }
 }

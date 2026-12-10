@@ -4,7 +4,7 @@ import argparse
 import json
 from pathlib import Path
 
-from . import BROWSER_CORE_CAPABILITIES, KIT_CAPABILITIES, check
+from . import BROWSER_CAPABILITIES, BROWSER_CORE_CAPABILITIES, KIT_CAPABILITIES, check
 from ._report import Report
 
 
@@ -30,10 +30,11 @@ def main(argv=None):
     command.add_argument("--strict", action="store_true", help="fail on actionable warnings")
     command.add_argument("--json", action="store_true", help="print the complete report as JSON")
     command.add_argument("--interactive", action="store_true", help="print the interactive report")
-    command.add_argument("--profile", choices=("kit", "browser-core"), default="kit")
+    profiles = {"kit": KIT_CAPABILITIES, "browser-core": BROWSER_CORE_CAPABILITIES, "browser": BROWSER_CAPABILITIES}
+    command.add_argument("--profile", choices=tuple(profiles), default="kit")
     args = parser.parse_args(argv)
     mode = "interactive" if args.interactive else "strict"
-    caps = KIT_CAPABILITIES if args.profile == "kit" else BROWSER_CORE_CAPABILITIES
+    caps = profiles[args.profile]
     result = _read(args.file, mode, caps)
     if args.json:
         print(json.dumps(result, indent=2))

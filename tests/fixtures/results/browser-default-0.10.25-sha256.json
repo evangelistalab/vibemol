@@ -1,0 +1,121 @@
+{
+  "commit": "56a8324145eaa292fdd8f7e4e0cb6519deea0365",
+  "reports": {
+    "cases/ignored-self-transition": {
+      "check": "0264a72c2bfadfbb9cfb505a2aa57458bfbd73838e3429486006db8a63075b3c",
+      "read": "4c80bd8f7e53003c6f965dde3db08736c2b5145fb11ab8623f7c9e584b25b108"
+    },
+    "cases/unsupported-version": {
+      "check": "b14ab7cd6ee4860f40a3c9f082b81464a97bf4cf35ec92b1448bd5f2f6c56bc1",
+      "read": "1a2b046ad53f9c94e35f4109f8f6571b11791925dc20a0314cd43b5eb3374de7"
+    },
+    "cases/v1-nonorthonormal-surfaces": {
+      "check": "9cf45aebc5290981599bd9c97c5bef441df8dfb8918ff1eb40dcc28c7d8afc3b",
+      "read": "d8b715b6fed73b3b535a3098b315daa26c42bc614811a2e0ca23fd47a7083070"
+    },
+    "missing-version": {
+      "check": "e5e1178cad140f495a55cf9b80befbce16fdcadc7553eed4baa469f1befda09b",
+      "read": "6ff3dcf727e8181f11ec1427d3c0bab4602a800da2768c23d886d1f9211af672"
+    },
+    "unsupported-version": {
+      "check": "b14ab7cd6ee4860f40a3c9f082b81464a97bf4cf35ec92b1448bd5f2f6c56bc1",
+      "read": "1a2b046ad53f9c94e35f4109f8f6571b11791925dc20a0314cd43b5eb3374de7"
+    },
+    "v1-fixtures/cyclopropene_sa2cas43.vibemol.json": {
+      "check": "6123fbaff123682c61d9104d7d906c89a923021a017f128c72a7ded26dc870f3",
+      "read": "4d1af68f9c11f91d63faa4bab69310606b30c8146fa7743a8e0f1f1e00fd0f5d"
+    },
+    "v1-fixtures/invalid/basis-order.json": {
+      "check": "3bb708c87b2d1c8fe72edb0d5f108cb257731e606256bb814ffc57673764fb56",
+      "read": "c2eb91bd380a6e1b8cfef832cc496b7eaaf8c5b41ca1134b2260bf734d9824af"
+    },
+    "v1-fixtures/invalid/basis-required.json": {
+      "check": "3bb708c87b2d1c8fe72edb0d5f108cb257731e606256bb814ffc57673764fb56",
+      "read": "c2eb91bd380a6e1b8cfef832cc496b7eaaf8c5b41ca1134b2260bf734d9824af"
+    },
+    "v1-fixtures/invalid/coordinate-count.json": {
+      "check": "3bb708c87b2d1c8fe72edb0d5f108cb257731e606256bb814ffc57673764fb56",
+      "read": "c2eb91bd380a6e1b8cfef832cc496b7eaaf8c5b41ca1134b2260bf734d9824af"
+    },
+    "v1-fixtures/invalid/non-finite.json": {
+      "check": "3bb708c87b2d1c8fe72edb0d5f108cb257731e606256bb814ffc57673764fb56",
+      "read": "c2eb91bd380a6e1b8cfef832cc496b7eaaf8c5b41ca1134b2260bf734d9824af"
+    },
+    "v1-fixtures/invalid/non-normalized-mode.json": {
+      "check": "3bb708c87b2d1c8fe72edb0d5f108cb257731e606256bb814ffc57673764fb56",
+      "read": "c2eb91bd380a6e1b8cfef832cc496b7eaaf8c5b41ca1134b2260bf734d9824af"
+    },
+    "v1-fixtures/invalid/numeric-string.json": {
+      "check": "3bb708c87b2d1c8fe72edb0d5f108cb257731e606256bb814ffc57673764fb56",
+      "read": "c2eb91bd380a6e1b8cfef832cc496b7eaaf8c5b41ca1134b2260bf734d9824af"
+    },
+    "v1-fixtures/invalid/orbital-width.json": {
+      "check": "3bb708c87b2d1c8fe72edb0d5f108cb257731e606256bb814ffc57673764fb56",
+      "read": "c2eb91bd380a6e1b8cfef832cc496b7eaaf8c5b41ca1134b2260bf734d9824af"
+    },
+    "v1-fixtures/invalid/schema.json": {
+      "check": "3bb708c87b2d1c8fe72edb0d5f108cb257731e606256bb814ffc57673764fb56",
+      "read": "c2eb91bd380a6e1b8cfef832cc496b7eaaf8c5b41ca1134b2260bf734d9824af"
+    },
+    "v1-fixtures/invalid/shell-atom.json": {
+      "check": "3bb708c87b2d1c8fe72edb0d5f108cb257731e606256bb814ffc57673764fb56",
+      "read": "c2eb91bd380a6e1b8cfef832cc496b7eaaf8c5b41ca1134b2260bf734d9824af"
+    },
+    "v1-fixtures/invalid/state-duplicate.json": {
+      "check": "3bb708c87b2d1c8fe72edb0d5f108cb257731e606256bb814ffc57673764fb56",
+      "read": "c2eb91bd380a6e1b8cfef832cc496b7eaaf8c5b41ca1134b2260bf734d9824af"
+    },
+    "v1-fixtures/invalid/transition-target.json": {
+      "check": "3bb708c87b2d1c8fe72edb0d5f108cb257731e606256bb814ffc57673764fb56",
+      "read": "c2eb91bd380a6e1b8cfef832cc496b7eaaf8c5b41ca1134b2260bf734d9824af"
+    },
+    "v1-fixtures/invalid/units.json": {
+      "check": "3bb708c87b2d1c8fe72edb0d5f108cb257731e606256bb814ffc57673764fb56",
+      "read": "c2eb91bd380a6e1b8cfef832cc496b7eaaf8c5b41ca1134b2260bf734d9824af"
+    },
+    "v1-fixtures/invalid/version.json": {
+      "check": "3bb708c87b2d1c8fe72edb0d5f108cb257731e606256bb814ffc57673764fb56",
+      "read": "c2eb91bd380a6e1b8cfef832cc496b7eaaf8c5b41ca1134b2260bf734d9824af"
+    },
+    "v1-fixtures/ne_cart_qz.vibemol.json": {
+      "check": "9cf45aebc5290981599bd9c97c5bef441df8dfb8918ff1eb40dcc28c7d8afc3b",
+      "read": "d8b715b6fed73b3b535a3098b315daa26c42bc614811a2e0ca23fd47a7083070"
+    },
+    "v1-fixtures/ne_cart_qz_psi4.vibemol.json": {
+      "check": "44b054be7e398cba4a9bdc171231a0c2f9b91f806ebf8d028c589a2e734cb534",
+      "read": "25e6e78825ba60e4c02c5ea3d2ab1ccd6ece8d3372b0f177ffb908bfdadf6fd3"
+    },
+    "v1-fixtures/ne_sph_qz_forte2.vibemol.json": {
+      "check": "9cf45aebc5290981599bd9c97c5bef441df8dfb8918ff1eb40dcc28c7d8afc3b",
+      "read": "d8b715b6fed73b3b535a3098b315daa26c42bc614811a2e0ca23fd47a7083070"
+    },
+    "v1-fixtures/ne_sph_qz_psi4.vibemol.json": {
+      "check": "44b054be7e398cba4a9bdc171231a0c2f9b91f806ebf8d028c589a2e734cb534",
+      "read": "25e6e78825ba60e4c02c5ea3d2ab1ccd6ece8d3372b0f177ffb908bfdadf6fd3"
+    },
+    "v1-fixtures/valid/charged.json": {
+      "check": "c287872160c235de46183a991db04264bca4bfd41d4655753d2ae5dd8770e8d4",
+      "read": "ac99e6aae3a108f8a45c5177a14a2a62c82764d3b70eb6f68160e335c9eb1a14"
+    },
+    "v1-fixtures/valid/complete.json": {
+      "check": "c03b72eac53f4ee18870b984b4bc0d342d52136f7b78d0aec33afaec85922ea2",
+      "read": "036648cb71513fc84e13f0d4b435684abe5b91350e124a0157da7cc93aab29ab"
+    },
+    "v1-fixtures/valid/structure.json": {
+      "check": "bb29d2ac59b86cd7dddbd6e4bbcc1ce726d131ca4f272865c1c1cf9f52a2af4b",
+      "read": "fae5f65669d9ad251390630f88a8011db62d5baa5b6cb53dd49c098b70db7bec"
+    },
+    "v1-fixtures/valid/unknown-keys.json": {
+      "check": "eedf1c902933dfa492a0073ce1189421ed863cc9448e6ad5e9909d2d618d5df9",
+      "read": "a64fe6dcdbee88c258d8aafc7b2b24dceb4c5fddec9ac83fc05deb45143e78b2"
+    },
+    "v1-fixtures/water_rhf_ccpvdz.vibemol.json": {
+      "check": "0d3fa3459c2a70422d2bf73d1b82c2f7535c6cefbd3ef651c80e2dd2661a6637",
+      "read": "3d4e61c0181bce522397f4778297208d3a4de8dc7c6f1584176855146a9e335f"
+    },
+    "v1-fixtures/water_rhf_ccpvdz_psi4.vibemol.json": {
+      "check": "44b054be7e398cba4a9bdc171231a0c2f9b91f806ebf8d028c589a2e734cb534",
+      "read": "25e6e78825ba60e4c02c5ea3d2ab1ccd6ece8d3372b0f177ffb908bfdadf6fd3"
+    }
+  }
+}

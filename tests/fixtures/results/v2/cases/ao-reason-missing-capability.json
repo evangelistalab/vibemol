@@ -79,6 +79,9 @@
           "reason": "missing-input"
         }
       ]
+    },
+    "browser": {
+      "sameAs": "browser-core"
     }
   }
 }

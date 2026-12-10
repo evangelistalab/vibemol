@@ -134,6 +134,9 @@
     },
     "browser-core": {
       "sameAs": "kit"
+    },
+    "browser": {
+      "sameAs": "browser-core"
     }
   }
 }

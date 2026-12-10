@@ -105,7 +105,7 @@
     const fileScales = scales(results);
     const v2 = results.version === 2;
     return {
-      ...(v2 ? { version: 2, stages: results.stages, report: results.report } : {}),
+      ...(v2 ? { version: 2, stages: results.stages, report: results.report, spectra: results.spectra ?? [] } : {}),
       states: sourceStates.map(({ gradient, ...state }) => {
         const forces = setForState(results, { ...state, gradient }, 'forces', fileScales.forces);
         const dipole = setForState(results, state, 'dipole', fileScales.dipole);

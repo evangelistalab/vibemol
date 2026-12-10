@@ -166,6 +166,28 @@ let vmResultsPanel;
     body.append(figure);
   }
 
+  function addSpectra(body, description) {
+    if (!description.spectra?.length) return;
+    const labels = new Map(description.states.map(state => [state.index, window.VibeMolResultsModel.label(state, description.version)]));
+    const multistage = description.stages.length > 1;
+    const { figure, body: rows } = table('Natural occupations', [
+      'Density', 'Space', ...(multistage ? ['Stage'] : []), 'Label', 'K', 'Occupations', 'Status',
+    ]);
+    figure.append(element('p', 'Eigenvalues of the active density block, in descending order. Spectra do not identify orbital rows.'));
+    for (const spectrum of description.spectra) {
+      const { density, space, stage, label, occupations, marks } = spectrum;
+      const owner = Object.hasOwn(density, 'state') ? labels.get(density.state) : `ensemble ${density.ensemble}`;
+      const row = rowWithValues(rows, owner, [space, ...(multistage ? [stage ?? '—'] : []), label ?? '—',
+        String(occupations.length), occupations.map(value => value.toFixed(4)).join(', ')]);
+      if (multistage) markField(row.cells[2], marks.stage);
+      const values = row.cells[row.cells.length - 1];
+      values.title = occupations.join(', ');
+      values.dataset.tooltip = values.title;
+      markField(row.insertCell(), marks.occupations);
+    }
+    body.append(figure);
+  }
+
   function addScales(body, description) {
     const visibleScales = [
       ['Forces', 'Eₕ/bohr', 'forces', description.states.some(row => row.vectors.forces)],
@@ -193,6 +215,7 @@ let vmResultsPanel;
     if (description.version === 2) addDiagnostics(body, description);
     addStates(body, panelState, description.states, vol.results.structure.charge, description.stages?.length ?? 0, description.version);
     addTransitions(body, panelState, description.states, description.transitions, description.version);
+    addSpectra(body, description);
     addScales(body, description);
     if (panelState.hasVibrations) {
       const button = element('button', 'Open Frequencies');

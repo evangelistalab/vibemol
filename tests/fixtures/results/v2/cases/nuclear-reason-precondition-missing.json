@@ -45,6 +45,9 @@
           "reason": "precondition"
         }
       ]
+    },
+    "browser": {
+      "sameAs": "browser-core"
     }
   }
 }

@@ -45,6 +45,9 @@
         }
       ],
       "checks": []
+    },
+    "browser": {
+      "sameAs": "browser-core"
     }
   }
 }
