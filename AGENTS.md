@@ -1,5 +1,37 @@
 # AGENTS.md
 
+## 0.10.26 release — 2026-12-11
+
+- **VibeMol 0.10.26** shipped in [PR #146](https://github.com/evangelistalab/vibemol/pull/146).
+  The release merge `f52d4e2d9d5e196281dd6cef89f4b75086bb514c` and tested head
+  `6f30f258da2a72f043471768f2b79cc15d46e0dc` share tree
+  `831cdc117d72957e50319606810c9ea6c541ddfa`. Annotated tag object
+  `fb44c18671b4c95fb5b4c3e8e677c11bbad9e6a3` points to the release merge.
+- [Acceptance run 48625772059](https://github.com/evangelistalab/vibemol/actions/runs/48625772059)
+  passed on attempt 1 at 39/0/39 with an empty accepted set, both exporters,
+  the 115/26 Edit API matrix, all 68 Forte2 cases and every completion record.
+  It passed 102 captures twice with an exact repeat, eight identity contexts
+  with all minima, units, 34 construction stages, WebKit and 536 widget tests.
+  Published Forte2 passed 59 tests with two skips. Published Psi4 passed eight.
+- [Recording 48620545633](https://github.com/evangelistalab/vibemol/actions/runs/48620545633)
+  produced four identical serializations of 102 captures. Each added exactly
+  `BROWSER_CAPABILITIES` to ResultsReport, ResultsCore and ResultsFormat.
+  The projection changed exactly 204 version leaves and retained capture provenance.
+- [Pages run 48848229749](https://github.com/evangelistalab/vibemol/actions/runs/48848229749)
+  deployed the release merge. Both index routes and all 113 versioned runtime
+  assets matched it byte-for-byte. The embed's ready and `app.info` reported
+  0.10.26 and command version 1. The live H₂ fixture returned ten full-precision
+  occupations and a verified spectrum check. Version 3 session restore
+  reproduced the same readback. The automatic
+  [main run 48848232092](https://github.com/evangelistalab/vibemol/actions/runs/48848232092)
+  is monitored separately under the merge rule.
+- `orbitals.spectra` revision 1 is stable from 0.10.26. The published Forte2
+  compatibility suite exercises `vibemol.forte2.results(..., analysis=("spectra",))`.
+  The kit and Browser profile agree on `forte2-h2-analysis`,
+  `invalid-spectrum` and `spectrum-active-total-mismatch`. The Browser profile
+  is the default for v2 reports. Other versions keep the core profile.
+  [Release notes](docs/releases/v0.10.26.md) · [Format](docs/formats/vibemol-results-v2.md)
+
 ## 0.10.25 release — 2026-12-09
 
 - **VibeMol 0.10.25** shipped in [PR #144](https://github.com/evangelistalab/vibemol/pull/144).

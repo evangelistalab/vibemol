@@ -1,6 +1,6 @@
 # VibeMol results format, version 2
 
-Status: the core blocks are stable from VibeMol 0.10.25 (Section 18.2); analysis block revisions remain provisional (Section 2.2). The Python conformance kit implements every check, and VibeMol reads the core blocks, and the analysis blocks it displays, with its browser profile; a reader without analysis displays uses the browser-core profile. Version 1 remains supported.
+Status: the core blocks are stable from VibeMol 0.10.25, and `orbitals.spectra` revision 1 from VibeMol 0.10.26 (Section 18.2); the other analysis block revisions remain provisional (Section 2.2). The Python conformance kit implements every check, and VibeMol reads the core blocks, and the analysis blocks it displays, with its browser profile; a reader without analysis displays uses the browser-core profile. Version 1 remains supported.
 
 This document is self-contained. It specifies every field of a v2 document, not only the changes from v1. It also explains the design choices that a reviewer is most likely to question. A complete example document generated from a real calculation sits next to this file: `vibemol-results-v2-example.vibemol.json`.
 
@@ -87,7 +87,7 @@ A document in which any `structure.ghost` entry is `true` must list `ghost-cente
 | Block | Sections | Revision 1 |
 | --- | --- | --- |
 | `orbitals.embeddings` | 7.3 | provisional |
-| `orbitals.spectra` | 7.4 | provisional |
+| `orbitals.spectra` | 7.4 | stable from VibeMol 0.10.26 |
 | `properties.entries`, with `properties.definitions` | 8.2 and 8.3 | provisional |
 | `states.configurations` | 9.5 | provisional |
 
@@ -602,7 +602,7 @@ Example, with ASET on cyclopropene and the carbon ring embedded:
 
 ### 7.4 Occupation spectra
 
-*Analysis block; revision 1, provisional (Section 2.2).*
+*Analysis block; revision 1, stable from VibeMol 0.10.26 (Section 2.2).*
 
 `orbitals.spectra` is an optional array. A spectrum carries the natural occupation numbers of one density within the active orbitals of a space, without the corresponding orbital coefficients. It lets a document report per-root natural occupations for many roots without storing a coefficient matrix for each.
 
@@ -1773,6 +1773,7 @@ Amendments made when revision 3 was approved:
 | 11, 14.1 | Value constraints on computed floating-point values get tolerances: Hessian symmetry, custom orbital-pair symmetry, occupation bounds, ⟨S²⟩ ≥ 0, configuration weights and the unit norm of the gradient-probe direction. Producers write a symmetrized Hessian. Every other numerical constraint is exact |
 | 14.2, 14.3, 14.4 | Diagnostic order is pinned for paths that do not exist, check identifiers are listed, `check` accepts a capability list, and the command line gains `--interactive` |
 | 14.5, 6.6, 8.2, 15 | Codes shared with v1 keep the names of the shipped validators (`missing-field`, `invalid-type`, `invalid-shape`, `non-finite`, `duplicate`, `invalid-reference`, `invalid-conventions`, `non-normalized`). The v1 conventions object and limits are stated, and `validate` returns exactly what it does today for v1 documents |
+| 2.2, 7.4 | `orbitals.spectra` revision 1 is stable from VibeMol 0.10.26. Producer: `vibemol.forte2.results(..., analysis=("spectra",))`; reader: VibeMol 0.10.26 (browser profile); acceptance fixture: `forte2-h2-analysis`, with `invalid-spectrum` and `spectrum-active-total-mismatch` |
 
 ### C.2 From revision 1 to revision 2
 
