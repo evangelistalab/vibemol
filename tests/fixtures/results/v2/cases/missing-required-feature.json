@@ -38,6 +38,9 @@
       "rejected": [],
       "skipped": [],
       "checks": []
+    },
+    "browser": {
+      "sameAs": "browser-core"
     }
   }
 }

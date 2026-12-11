@@ -314,12 +314,21 @@
     });
   }
 
+  function spectrum(value, path, shape) {
+    if (!shape.record(value, path, ['id', 'density', 'space', 'occupations'], ['stage', 'label'])) return;
+    shape.fields(value, path, { ...strings('id space stage label'), density, occupations: arrayOf(number) });
+  }
+
   function orbitals(value, path, shape, nbf) {
     if (!shape.record(value, path, ['sets'], ['spaces', 'embeddings', 'spectra'])) return;
     shape.fields(value, path, {
       sets: arrayOf((entry, at, s) => orbitalSet(entry, at, s, nbf), { nonempty: true }),
       spaces: arrayOf(space),
     });
+    const spectra = path.concat('spectra');
+    if (Object.hasOwn(value, 'spectra') && !shape.report.skipped.has(JSON.stringify(spectra))) {
+      arrayOf(spectrum)(value.spectra, spectra, shape);
+    }
   }
 
   function stage(value, path, shape) {
@@ -521,6 +530,8 @@
     const revisions = isRecord(document.blockRevisions) ? document.blockRevisions : {};
     for (const [name, patterns] of Object.entries(BLOCKS)) {
       const declaredRevision = Object.hasOwn(revisions, name);
+      const revision = revisions[name];
+      if (declaredRevision && Number.isInteger(revision) && report.capabilities.includes(`block:${name}@${revision}`)) continue;
       const code = declaredRevision ? 'unsupported-block' : 'undeclared-block';
       const severity = declaredRevision ? 'warning' : 'error';
       for (const pattern of patterns) {

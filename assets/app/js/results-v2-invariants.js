@@ -501,6 +501,57 @@
       }
     }
 
+    activeTotal(state, space) {
+      const sector = this.stateSector(state);
+      if (!sector || (space !== undefined && sector.values.space !== space)) return undefined;
+      const data = this.sectorData(sector);
+      return data ? sum(data.electrons) : undefined;
+    }
+
+    spectrumTotal(state, ensemble, space) {
+      if (state) return { total: this.activeTotal(state), applies: has(state.values, 'sector') };
+      if (!ensemble) return {};
+      const complete = ensemble.field('complete');
+      if (this.ready(complete) && ensemble.values.complete === false) return { applies: false };
+      const members = this.densityMembers(ensemble);
+      if (!members || !this.relations.valid(complete)) return {};
+      const terms = [];
+      for (const { state, weight } of members) {
+        const sector = this.stateSector(state);
+        if (!has(state.values, 'sector') || (sector && sector.values.space !== space)) return { applies: false };
+        terms.push({ total: this.activeTotal(state, space), weight });
+      }
+      if (terms.some(({ total }) => total === undefined)) return {};
+      return { total: global.VibeMolResultsNumerics.fsum(terms.map(({ total, weight }) => total * weight)) };
+    }
+
+    spectra() {
+      for (const item of this.entries.spectrum) {
+        const at = item.field('occupations');
+        const space = this.indexed('space', item.values.space);
+        const orbital = this.indexed('set', space?.values.set);
+        if (!this.ready(at, item.field('density')) || !orbital) {
+          this.report.unverifiedIf('spectrum', at, { hasInput: false });
+          continue;
+        }
+        const cap = capacity(orbital);
+        const values = item.values.occupations;
+        const valid = values.every((value, i) => value >= -1e-6 && value <= cap + 1e-6
+          && (i === 0 || values[i - 1] + 1e-6 >= value));
+        const density = item.values.density;
+        const state = this.indexed('state', density.state);
+        const ensemble = this.indexed('ensemble', density.ensemble);
+        const { total, applies } = this.spectrumTotal(state, ensemble, space.values.id);
+        const summed = global.VibeMolResultsNumerics.fsum(values);
+        if (!valid || (total !== undefined && Math.abs(summed - total) > 1e-6)) {
+          this.check('spectrum', at, false,
+            `Occupations [${values}], capacity ${cap}, sum ${summed}, expected ${total ?? 'unavailable'}.`, item.path);
+        } else if (!this.report.unverifiedIf('spectrum', at, { applies, hasInput: total !== undefined })) {
+          this.check('spectrum', at, true);
+        }
+      }
+    }
+
     occupationRoles() {
       for (const space of this.entries.space) {
         const orbital = this.indexed('set', space.values.set);
@@ -633,6 +684,7 @@
       this.modes();
       this.stateSpins();
       this.ensembles();
+      this.spectra();
       this.occupationRoles();
       this.applyFailures();
     }

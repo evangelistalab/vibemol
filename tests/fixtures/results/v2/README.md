@@ -9,8 +9,9 @@ byte as `water-scf-example`.
 Each file in `cases/` contains a description, either a `base` path relative to
 this directory or an inline `document`, and a `patch` array. Patches use
 [RFC 6902](https://www.rfc-editor.org/rfc/rfc6902) `add`, `remove`, and `replace`.
-Every case supplies an expectation for both profiles in `profiles.json`.
-Use `{"sameAs": "kit"}` when both profiles expect the same report.
+Every case supplies an expectation for every profile in `profiles.json`.
+`{"sameAs": "kit"}` or `{"sameAs": "browser-core"}` shares an expectation
+with the named profile.
 
 The runner compares `conforms` and the ordered diagnostics by severity, code,
 and path. It compares the rejected and skipped path/code pairs as sets. Each
@@ -40,9 +41,10 @@ its energy reference. The legacy case pins an orthonormality warning with
 an empty rejected list.
 
 The `kit` profile checks numerical certificates through l=12. Under
-`browser-core`, the AO evaluator checks real orbitals through l=4.
+`browser-core` and `browser`, the AO evaluator checks real orbitals through l=4.
+The `browser` profile also validates revision 1 occupation spectra.
 Analytic overlap and two-component evaluation are unavailable in that
-profile. Both profiles apply the specification's
+profile. Every profile applies the specification's
 `precondition`, `missing-input`, `capability` precedence.
 
 ## Regenerating references and base documents

@@ -1,8 +1,12 @@
 (function (global) {
   'use strict';
 
-  function check(document, options, readRecords) {
-    const report = new global.VibeMolResultsReport.Report(document, options);
+  function check(document, { mode, capabilities } = {}, readRecords) {
+    const format = global.VibeMolResultsFormat;
+    const defaultProfile = document?.version === 2 ? format.BROWSER_CAPABILITIES : format.BROWSER_CORE_CAPABILITIES;
+    const report = new global.VibeMolResultsReport.Report(document, {
+      mode, capabilities: capabilities === undefined ? defaultProfile : capabilities,
+    });
     const validation = global.VibeMolResultsShape;
     const { shape, model } = document?.version === 1 ? validation.validateLegacyShape(document, report)
       : { shape: validation.validateShape(document, report), model: document };
@@ -98,15 +102,19 @@
       (value, path) => readResultState(value, path, reader, marks, sectors));
     const transitions = readResultsRows(doc.transitions, ['transitions'], reader,
       (value, path, index) => readResultTransition(value, path, index, reader, marks));
-    return { version: 2, report, stages, states, transitions,
+    const spectrumFields = ['id', 'density', 'space', 'stage', 'label', 'occupations'];
+    const spectra = doc.version === 2 ? { spectra: readResultsRows(doc.orbitals?.spectra, ['orbitals', 'spectra'], reader,
+      (value, path) => ({
+        ...readResultsFields(value, path, spectrumFields, reader),
+        marks: displayFieldMarks(value, path, ['stage', 'occupations'], reader, marks),
+      })) } : {};
+    return { version: 2, report, stages, states, transitions, ...spectra,
       structure: readResultsFields(doc.structure, ['structure'], ['atomicNumbers', 'coordinates', 'charge'], reader) };
   }
 
   function read(document) {
     let reader;
-    const report = global.VibeMolResultsFormat.check(document, {
-      mode: 'interactive', capabilities: global.VibeMolResultsFormat.BROWSER_CORE_CAPABILITIES,
-    }, result => { reader = result; });
+    const report = global.VibeMolResultsFormat.check(document, { mode: 'interactive' }, result => { reader = result; });
     const display = reader.fatal ? null : readResultDisplay(document, reader, report);
     return { reader, report, display };
   }
@@ -115,5 +123,6 @@
     check,
     read,
     BROWSER_CORE_CAPABILITIES: global.VibeMolResultsReport.BROWSER_CORE_CAPABILITIES,
+    BROWSER_CAPABILITIES: global.VibeMolResultsReport.BROWSER_CAPABILITIES,
   });
 })(typeof window !== 'undefined' ? window : globalThis);

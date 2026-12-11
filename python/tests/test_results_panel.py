@@ -471,3 +471,66 @@ def test_v2_skips_analysis_and_rejects_ghost_before_replacing_workspace(page, ap
     refusal = command(page, "files.load", files=[{"name": ghost.name, "text": ghost.read_text()}])
     compare("fatal ghost load reports feature code", refusal["error"]["code"], "unsupported-feature")
     compare("rejected file leaves the existing workspace", value(page, "results.describe"), describable)
+
+
+def test_v2_natural_occupations_show_the_state_spectrum(page, app_url):
+    page.goto(app_url + "?appearanceStudy=1", wait_until="commit")
+    page.wait_for_function("() => window.VibeMolCommands && document.querySelector('#canvas')")
+    document, description = open_v2_document(page, "forte2-h2-analysis")
+    spectrum, = document["orbitals"]["spectra"]
+    compare("full-precision state spectrum", description["spectra"], [{**spectrum, "marks": {}}])
+    panel = open_results(page)
+    table = panel.get_by_role("table", name="Natural occupations")
+    row = table.locator("tbody tr")
+    compare("spectrum table heading and placement", table.is_visible(), True)
+    compare("state label matches the States table",
+            row.get_by_role("rowheader").inner_text(),
+            panel.get_by_role("table", name="States").locator("tbody tr").get_by_role("rowheader").inner_text())
+    values = spectrum["occupations"]
+    compare("state spectrum cells", row.get_by_role("cell").all_inner_texts(),
+            [spectrum["space"], spectrum["stage"], "—", "10", ", ".join(f"{item:.4f}" for item in values), ""])
+    full_precision = row.get_by_role("cell").nth(4).get_attribute("title")
+    compare("spectrum hover precision", [float(item) for item in full_precision.split(", ")], values)
+    compare("spectrum contains no orbital links or controls", table.locator("a, button").count(), 0)
+    compare("caption identifies eigenvalues of the active density block",
+            panel.get_by_text("Eigenvalues of the active density block", exact=False).is_visible(), True)
+
+
+def test_v2_analysis_session_preserves_spectra_and_skips_other_blocks(page, app_url):
+    page.goto(app_url + "?appearanceStudy=1", wait_until="commit")
+    page.wait_for_function("() => window.VibeMolCommands && document.querySelector('#canvas')")
+    document, description = open_v2_document(page, "analysis")
+    compare("still skipped analysis blocks", description["report"]["skipped"], [
+        {"path": "$.orbitals.embeddings", "code": "unsupported-block"},
+        {"path": "$.states[0].configurations", "code": "unsupported-block"},
+        {"path": "$.properties.definitions", "code": "unsupported-block"},
+        {"path": "$.properties.entries", "code": "unsupported-block"},
+    ])
+    spectrum, = document["orbitals"]["spectra"]
+    compare("full-precision ensemble spectrum", description["spectra"], [{**spectrum, "marks": {}}])
+    panel = open_results(page)
+    captions = panel.locator("table caption").all_inner_texts()
+    compare("spectrum follows transitions", captions[captions.index("Transitions") + 1], "Natural occupations")
+    table = panel.get_by_role("table", name="Natural occupations")
+    compare("ensemble row label", table.get_by_role("rowheader").inner_text(), "ensemble " + spectrum["density"]["ensemble"])
+
+    saved = value(page, "session.export")
+    value(page, "session.import", text=saved)
+    compare("analysis report and spectrum survive a session round trip", value(page, "results.describe"), description)
+
+
+def test_version_3_session_saved_by_0_10_25_displays_its_spectrum(page, app_url):
+    page.goto(app_url + "?appearanceStudy=1", wait_until="commit")
+    page.wait_for_function("() => window.VibeMolCommands && document.querySelector('#canvas')")
+    path = Path(__file__).parent / "data" / "results-v2-analysis-0.10.25.session.json"
+    saved = path.read_text()
+    original = json.loads(saved)
+    compare("historical session identity", [original["appVersion"], original["sessionVersion"]], ["0.10.25", 3])
+    document, description = open_v2_document(page, "analysis")
+    compare("historical session stores the original analysis document", original["sources"][0]["volume"]["results"], document)
+
+    value(page, "session.import", text=saved)
+    compare("historical session revalidates with the Browser profile", value(page, "results.describe"), description)
+    table = open_results(page).get_by_role("table", name="Natural occupations")
+    compare("historical session shows its ensemble spectrum",
+            table.get_by_role("rowheader").inner_text(), "ensemble ensemble")

@@ -79,6 +79,9 @@
           "reason": "capability"
         }
       ]
+    },
+    "browser": {
+      "sameAs": "browser-core"
     }
   }
 }

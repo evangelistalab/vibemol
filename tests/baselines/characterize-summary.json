@@ -1,7 +1,7 @@
 {
   "baseline": {
-    "commit": "0d7c29c5af58071579572d963e979a197f55d969",
-    "tag": "v0.10.25",
+    "commit": "fa623e6d9e0b6214eb3032e5dccffb02748b3d83",
+    "tag": "v0.10.26",
     "appSha256": "0f38e4704bb671fd41d85ad3cc342fcb7c6d43632840a73c23a8a5e3c065ed5b",
     "viewport": {
       "width": 1512,
@@ -31,7 +31,7 @@
       "browserVersion": "156.0.8078.4",
       "ci": {
         "provider": "GitHub Actions",
-        "runUrl": "https://github.com/evangelistalab/vibemol/actions/runs/48336746988",
+        "runUrl": "https://github.com/evangelistalab/vibemol/actions/runs/48620545633",
         "runAttempt": "1",
         "runnerImage": "ubuntu24"
       }
@@ -61,8 +61,8 @@
     "identical": true,
     "exact": true,
     "captureSha256PerRun": [
-      "90bcb59c8abac2e7321f6bd1964a90f866e5f62a0600619307b08890fb17de57",
-      "90bcb59c8abac2e7321f6bd1964a90f866e5f62a0600619307b08890fb17de57"
+      "bb618f8025dae1064557580e887d456f0a2d2efee4cde91c8ae40d2f9ce32bec",
+      "bb618f8025dae1064557580e887d456f0a2d2efee4cde91c8ae40d2f9ce32bec"
     ]
   },
   "api": {
@@ -572,11 +572,13 @@
       "rejectInvariant"
     ],
     "VibeMolResultsCore": [
+      "BROWSER_CAPABILITIES",
       "BROWSER_CORE_CAPABILITIES",
       "check",
       "read"
     ],
     "VibeMolResultsFormat": [
+      "BROWSER_CAPABILITIES",
       "BROWSER_CORE_CAPABILITIES",
       "check",
       "toRecords",
@@ -607,6 +609,7 @@
       "validateRelations"
     ],
     "VibeMolResultsReport": [
+      "BROWSER_CAPABILITIES",
       "BROWSER_CORE_CAPABILITIES",
       "Report"
     ],
@@ -945,7 +948,7 @@
       "resolveId"
     ]
   },
-  "goldenSha256": "99e0ba89f7d401c426e2f7f13f62ca118ae24f2c39d6d90df89dba0a7425703f",
+  "goldenSha256": "1deb3f9d323c24f21e4e3699003d1220b9ef04a25b4685b6bc0e73016ec793c0",
   "pixelDiagnostic": {
     "hashesPerRun": 64,
     "changedSnapshots": []

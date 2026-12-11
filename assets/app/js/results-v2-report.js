@@ -2,6 +2,7 @@
   'use strict';
 
   const BROWSER_CORE_CAPABILITIES = Object.freeze(['ao-evaluation:4']);
+  const BROWSER_CAPABILITIES = Object.freeze([...BROWSER_CORE_CAPABILITIES, 'block:orbitals.spectra@1']);
 
   // §14.3 uses this order to break diagnostic ties at a single path.
   const checkIds = Object.freeze([
@@ -66,7 +67,7 @@
   class Report {
     constructor(document, { mode = 'strict', capabilities = BROWSER_CORE_CAPABILITIES } = {}) {
       if (mode !== 'strict' && mode !== 'interactive') throw new RangeError('Invalid validation mode.');
-      if (!Array.isArray(capabilities) || capabilities.some(capability => !BROWSER_CORE_CAPABILITIES.includes(capability))) {
+      if (!Array.isArray(capabilities) || capabilities.some(capability => !BROWSER_CAPABILITIES.includes(capability))) {
         throw new RangeError('Capability list exceeds the browser Results reader profile.');
       }
       this.mode = mode;
@@ -152,5 +153,5 @@
     }
   }
 
-  global.VibeMolResultsReport = Object.freeze({ Report, BROWSER_CORE_CAPABILITIES });
+  global.VibeMolResultsReport = Object.freeze({ Report, BROWSER_CORE_CAPABILITIES, BROWSER_CAPABILITIES });
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -98,6 +98,61 @@
         }
       ],
       "checks": []
+    },
+    "browser": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "severity": "warning",
+          "code": "unsupported-block",
+          "path": "$.orbitals.embeddings"
+        },
+        {
+          "severity": "warning",
+          "code": "unsupported-block",
+          "path": "$.states[0].configurations"
+        },
+        {
+          "severity": "error",
+          "code": "sector-electron-mismatch",
+          "path": "$.sectors[0].electrons"
+        },
+        {
+          "severity": "warning",
+          "code": "unsupported-block",
+          "path": "$.properties.definitions"
+        },
+        {
+          "severity": "warning",
+          "code": "unsupported-block",
+          "path": "$.properties.entries"
+        }
+      ],
+      "rejected": [
+        {
+          "path": "$.sectors[0]",
+          "code": "sector-electron-mismatch"
+        }
+      ],
+      "skipped": [
+        {
+          "path": "$.orbitals.embeddings",
+          "code": "unsupported-block"
+        },
+        {
+          "path": "$.states[0].configurations",
+          "code": "unsupported-block"
+        },
+        {
+          "path": "$.properties.definitions",
+          "code": "unsupported-block"
+        },
+        {
+          "path": "$.properties.entries",
+          "code": "unsupported-block"
+        }
+      ],
+      "checks": []
     }
   }
 }

@@ -158,6 +158,21 @@ message and preserves the workspace, including on a replacement load.
 that verifies its strength. A missing or broken required gap yields null
 for those two fields. The v1 excitation retains its sign.
 
+For v2 documents, `results.describe` includes `spectra` in document order.
+Each spectrum has `{id, density, space, stage?, label?, occupations, marks}`.
+The occupations are full-precision eigenvalues of the active density block.
+They do not identify rows in `orbitals.list`. A rejected spectrum is omitted,
+and its diagnostic is in `report`.
+
+The browser's JavaScript validation interface is
+`VibeMolResultsFormat.check(doc, {mode, capabilities})`. The mode defaults to
+`"strict"`. With no capability list, version 2 uses `BROWSER_CAPABILITIES`.
+Version 1, a missing version, and unsupported versions use
+`BROWSER_CORE_CAPABILITIES`. An explicit subset of `BROWSER_CAPABILITIES`
+overrides the default for any version. An unsupported capability throws
+`RangeError`. `VibeMolResultsCore.read` uses the same version-based profile in
+interactive mode.
+
 `orbitals.list` adds `set`, `row` (zero-based within the set), and
 `surface: {available, code?}` to v2 orbital rows. Unavailable surface
 rows keep their valid energies and occupations. `orbitals.show` returns

@@ -424,5 +424,6 @@
     toRecords,
     check,
     BROWSER_CORE_CAPABILITIES: global.VibeMolResultsCore?.BROWSER_CORE_CAPABILITIES,
+    BROWSER_CAPABILITIES: global.VibeMolResultsCore?.BROWSER_CAPABILITIES,
   });
 })(typeof window !== 'undefined' ? window : globalThis);

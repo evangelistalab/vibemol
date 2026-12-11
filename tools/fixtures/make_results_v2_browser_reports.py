@@ -1,15 +1,16 @@
-"""Record the kit reports that serve as the browser-core differential oracle."""
+"""Record the kit reports that serve as the browser differential oracle."""
 
 import json
 from pathlib import Path
 import re
 
-from vibemol.results import BROWSER_CORE_CAPABILITIES, check
+from vibemol.results import BROWSER_CAPABILITIES, BROWSER_CORE_CAPABILITIES, check
 
 
 ROOT = Path(__file__).resolve().parents[2]
 CORPUS = ROOT / "tests" / "fixtures" / "results" / "v2"
-OUTPUT = CORPUS / "reports" / "browser-core.json"
+PROFILES = {"browser-core": BROWSER_CORE_CAPABILITIES, "browser": BROWSER_CAPABILITIES}
+OUTPUTS = {profile: CORPUS / "reports" / f"{profile}.json" for profile in PROFILES}
 
 
 def read_json(path):
@@ -65,27 +66,28 @@ def case_document(case, corpus):
     return _patch(base, case["patch"])
 
 
-def browser_report(document):
-    report = check(document, capabilities=BROWSER_CORE_CAPABILITIES)
+def browser_report(document, profile):
+    report = check(document, capabilities=PROFILES[profile])
     for diagnostic in report["diagnostics"]:
         diagnostic.pop("message")
     return report
 
 
-def browser_reports(corpus=CORPUS):
+def browser_reports(profile, corpus=CORPUS):
     reports = {}
     for path in sorted((corpus / "cases").glob("*.json")):
-        reports[f"cases/{path.stem}"] = browser_report(case_document(read_json(path), corpus))
+        reports[f"cases/{path.stem}"] = browser_report(case_document(read_json(path), corpus), profile)
     for path in sorted((corpus / "documents").glob("*.json")):
-        reports[f"documents/{path.stem}"] = browser_report(read_json(path))
+        reports[f"documents/{path.stem}"] = browser_report(read_json(path), profile)
     return reports
 
 
 def main():
-    reports = browser_reports()
-    OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-    OUTPUT.write_text(json.dumps(reports, indent=2, ensure_ascii=False, allow_nan=False) + "\n", encoding="utf-8")
-    print(f"Recorded {len(reports)} strict browser-core reports in {OUTPUT.relative_to(ROOT)}")
+    for profile, output in OUTPUTS.items():
+        reports = browser_reports(profile)
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_text(json.dumps(reports, indent=2, ensure_ascii=False, allow_nan=False) + "\n", encoding="utf-8")
+        print(f"Recorded {len(reports)} strict {profile} reports in {output.relative_to(ROOT)}")
 
 
 if __name__ == "__main__":

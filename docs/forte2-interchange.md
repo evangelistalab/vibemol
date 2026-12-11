@@ -15,6 +15,23 @@ Use `viewer.load_results(document)` from a notebook or save the document and
 open it in the browser. Pass `version=1` to export the earlier format for an
 older viewer. [Forte2 cyclopropene notebook](../python/examples/forte2_cyclopropene.ipynb)
 
+## Analysis blocks
+
+`vibemol.forte2.results(method, analysis=(...))` can include the following
+optional v2 data. By default it leaves all analysis blocks out.
+
+| `analysis` choice | Data written | Display in VibeMol 0.10.26 |
+| --- | --- | --- |
+| `"spectra"` | Natural occupation spectra | Results → Natural occupations |
+| `"configurations"` | Leading configurations | Skipped |
+| `"charges"` | Atomic charges | Skipped |
+| `"quadrupole"` | Quadrupole tensors | Skipped |
+| `"correlation"` | Orbital-pair correlation measures | Skipped |
+
+The [conformance kit](formats/vibemol-results-v2.md#144-the-conformance-kit-and-the-programming-interface)
+can validate all exported blocks. To reproduce the browser report from Python,
+run `python -m vibemol.results check FILE --profile browser`.
+
 ## Export-only product API
 
 `VibeMolForte2.export(request)` returns `{ok, value, mutation: {state: 'none'}}`, or `{ok: false, error, mutation: {state: 'none'}}`. Errors include a code, path and actual/expected comparands. Results and their nested arrays are frozen, owned copies. No selection, structure, MINAO assignment, source buffer or session setting is written. There is no import or calculation execution.

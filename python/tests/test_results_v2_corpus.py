@@ -11,10 +11,9 @@ from time import perf_counter
 
 import pytest
 
-from vibemol.results import BROWSER_CORE_CAPABILITIES, KIT_CAPABILITIES, ResultsError, check, validate
+from vibemol.results import BROWSER_CAPABILITIES, BROWSER_CORE_CAPABILITIES, KIT_CAPABILITIES, ResultsError, check, validate
 from vibemol.results._containment import INVARIANTS, _ANNOTATIONS, _STRUCTURAL, _UNITS
-from tools.fixtures.make_results_v2_browser_reports import OUTPUT as BROWSER_REPORTS
-from tools.fixtures.make_results_v2_browser_reports import browser_reports, case_document, read_json
+from tools.fixtures.make_results_v2_browser_reports import OUTPUTS, browser_reports, case_document, read_json
 
 ROOT = Path(__file__).resolve().parents[2]
 CORPUS = ROOT / "tests" / "fixtures" / "results" / "v2"
@@ -28,17 +27,24 @@ def _document(case):
     return case_document(case, CORPUS)
 
 
-def test_browser_core_differential_fixture():
-    expected = read_json(BROWSER_REPORTS)
-    actual = browser_reports(CORPUS)
+@pytest.mark.parametrize("profile", OUTPUTS)
+def test_browser_differential_fixture(profile):
+    expected = read_json(OUTPUTS[profile])
+    actual = browser_reports(profile, CORPUS)
     assert set(actual) == set(expected)
     for name, report in actual.items():
         assert report == expected[name], (name, report, expected[name])
 
 
 def _expected(case, profile):
-    expected = case["expected"][profile]
-    return case["expected"]["kit"] if expected == {"sameAs": "kit"} else expected
+    seen = set()
+    while profile not in seen:
+        seen.add(profile)
+        expected = case["expected"][profile]
+        if set(expected) != {"sameAs"}:
+            return expected
+        profile = expected["sameAs"]
+    raise ValueError(f"Cyclic profile expectation: {profile!r}")
 
 
 def _pairs(items):
@@ -89,7 +95,8 @@ def test_corpus_case(path, profile, timings):
 
 
 def test_profiles_and_spec_coverage():
-    expected_profiles = {"kit": KIT_CAPABILITIES, "browser-core": BROWSER_CORE_CAPABILITIES}
+    expected_profiles = {"kit": KIT_CAPABILITIES, "browser-core": BROWSER_CORE_CAPABILITIES,
+                         "browser": BROWSER_CAPABILITIES}
     assert PROFILES == expected_profiles, (PROFILES, expected_profiles)
     spec = SPEC.read_text(encoding="utf-8")
     invariants = spec.split("**Check identifiers.**", 1)[1].split("For v1 documents", 1)[0]
@@ -213,6 +220,10 @@ def test_cli_and_public_wrappers(tmp_path):
     assert cli(source, status=0) == first
     assert cli(source, "--profile", "browser-core", "--interactive", status=0) == check(
         document, mode="interactive", capabilities=BROWSER_CORE_CAPABILITIES,
+    )
+    analysis = CORPUS / "documents" / "analysis.vibemol.json"
+    assert cli(analysis, "--profile", "browser", status=0) == check(
+        read_json(analysis), capabilities=BROWSER_CAPABILITIES,
     )
     warning = tmp_path / "warning.json"
     document["future"] = 0

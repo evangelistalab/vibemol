@@ -6,7 +6,7 @@ import warnings
 
 from . import _v1
 from ._containment import contain_references, contain_structure
-from ._extensions import BROWSER_CORE_CAPABILITIES, KIT_CAPABILITIES, apply_extensions
+from ._extensions import BROWSER_CAPABILITIES, BROWSER_CORE_CAPABILITIES, KIT_CAPABILITIES, apply_extensions
 from ._invariants import Invariants
 from ._relations import validate_legacy_relations, validate_relations
 from ._report import Report
@@ -15,7 +15,8 @@ from ._v1 import _CONVENTIONS as _CONVENTIONS
 from ._v1 import _UNITS as _UNITS
 from ._v1 import ResultsError
 
-__all__ = ["ResultsError", "validate", "check", "dumps", "save", "KIT_CAPABILITIES", "BROWSER_CORE_CAPABILITIES"]
+__all__ = ["ResultsError", "validate", "check", "dumps", "save", "KIT_CAPABILITIES",
+           "BROWSER_CORE_CAPABILITIES", "BROWSER_CAPABILITIES"]
 
 
 def _version(doc):
