@@ -16,7 +16,7 @@ KIT_CAPABILITIES = [
     *(f"block:{name}@1" for name in BLOCKS),
 ]
 BROWSER_CORE_CAPABILITIES = ["ao-evaluation:4"]
-BROWSER_CAPABILITIES = [*BROWSER_CORE_CAPABILITIES, "block:orbitals.spectra@1"]
+BROWSER_CAPABILITIES = [*BROWSER_CORE_CAPABILITIES, "block:orbitals.spectra@1", "block:states.configurations@1"]
 
 
 def _expand(document, pattern, path=()):

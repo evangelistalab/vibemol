@@ -418,6 +418,43 @@
     }
   }
 
+  function validateConfigurations(relations) {
+    for (const state of relations.entries.state) {
+      const path = state.field('configurations');
+      const values = state.values.configurations;
+      if (!isRecord(values) || relations.report.skipped.has(pathKey(path))) continue;
+      const item = new Entry(path, values);
+      const target = relations.link('configurations-set', path, item.field('set'), relations.indices.set);
+      if (!target || !relations.report.usable(target.path)) continue;
+      const rows = checkedRows(relations, item.field('rows'), relations.rows(target), false, 'invalid-configurations');
+      const { spin, partner } = target.values;
+      const pairedAlpha = spin === 'alpha' && typeof partner === 'string' && relations.valid(target.field('partner'));
+      let alphabet;
+      if (spin === 'restricted' || pairedAlpha) alphabet = '2ab0';
+      else if (spin === 'spinor' || spin === 'general') alphabet = '10';
+      else {
+        relations.error(item.field('set'), 'invalid-configurations',
+          'Configurations require a restricted set, partnered alpha set, spinor set, or general set.');
+        continue;
+      }
+      let previous;
+      for (const entry of relations.at(item.field('entries'))) {
+        const { occupation, weight } = entry.values;
+        if (typeof occupation === 'string' && rows
+          && (occupation.length !== rows.length || [...occupation].some(symbol => !alphabet.includes(symbol)))) {
+          relations.error(entry.field('occupation'), 'invalid-configurations', 'Occupation characters must match the set and rows.');
+        }
+        const weightPath = entry.field('weight');
+        if (relations.valid(weightPath) && typeof weight === 'number') {
+          if (previous !== undefined && weight > previous) {
+            relations.error(weightPath, 'invalid-configurations', 'Configuration weights must descend.');
+          }
+          previous = weight;
+        }
+      }
+    }
+  }
+
   function validateVibrations(relations, records) {
     const value = relations.document.vibrations;
     if (!isRecord(value)) return;
@@ -516,6 +553,7 @@
     const records = validateStatesAndEnsembles(relations);
     validateTransitions(relations, records);
     validateSpectra(relations);
+    validateConfigurations(relations);
     validateVibrations(relations, records);
     validateCertificate(relations);
     return relations;

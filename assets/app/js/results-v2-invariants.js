@@ -552,6 +552,49 @@
       }
     }
 
+    configurationActiveTotal(state, sector, config) {
+      const space = sector?.values.space;
+      const partition = this.indexed('space', isRecord(space) ? space.alpha : space);
+      if (!partition || partition.values.set !== config.set) return undefined;
+      const active = new Set(this.relations.at(partition.field('subspaces'))
+        .filter(row => row.values.role === 'active').flatMap(row => row.values.orbitals));
+      const rows = new Set(config.rows);
+      if (rows.size !== active.size || ![...rows].every(row => active.has(row))) return undefined;
+      return this.activeTotal(state);
+    }
+
+    configurations() {
+      for (const state of this.entries.state) {
+        const path = state.field('configurations');
+        if (!this.ready(path)) continue;
+        if (this.missingSector(state)) {
+          this.report.unverifiedIf('configurations', path, { hasInput: false });
+          continue;
+        }
+        const config = state.values.configurations;
+        const entries = this.relations.at(path.concat('entries'));
+        const counts = new Set();
+        const spins = new Set();
+        for (const entry of entries) {
+          const characters = Array.from(entry.values.occupation);
+          const count = symbol => characters.filter(character => character === symbol).length;
+          counts.add(2 * count('2') + count('a') + count('b') + count('1'));
+          spins.add(count('a') - count('b'));
+        }
+        const sector = this.stateSector(state);
+        const spin = sector ? sector.values.twiceMs : state.values.twiceMs;
+        const expected = this.configurationActiveTotal(state, sector, config);
+        const weights = global.VibeMolResultsNumerics.fsum(entries.map(entry => entry.values.weight));
+        const stored = config.representedWeight;
+        const orbital = this.indexed('set', config.set);
+        const countsAgree = counts.size <= 1 && (expected === undefined || !counts.size || counts.has(expected));
+        const spinsAgree = missing(spin) || !orbital || ['spinor', 'general'].includes(orbital.values.spin)
+          || !spins.size || (spins.size === 1 && spins.has(spin));
+        this.check('configurations', path, countsAgree && spinsAgree && Math.abs(weights - stored) <= 1e-8 && stored <= 1 + 1e-8,
+          `Counts [${[...counts]}], expected ${expected}, twiceMs [${[...spins]}], expected ${spin}, weight sum ${weights}, represented weight ${stored}.`, path);
+      }
+    }
+
     occupationRoles() {
       for (const space of this.entries.space) {
         const orbital = this.indexed('set', space.values.set);
@@ -685,6 +728,7 @@
       this.stateSpins();
       this.ensembles();
       this.spectra();
+      if (this.version === 2) this.configurations();
       this.occupationRoles();
       this.applyFailures();
     }

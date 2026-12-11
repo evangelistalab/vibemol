@@ -1349,6 +1349,354 @@
     ],
     "skipped": []
   },
+  "cases/configurations-spinor": {
+    "conforms": true,
+    "mode": "strict",
+    "capabilities": [
+      "ao-evaluation:4"
+    ],
+    "diagnostics": [
+      {
+        "severity": "warning",
+        "code": "two-component-not-rendered",
+        "path": "$.orbitals.sets[0].spin"
+      },
+      {
+        "severity": "warning",
+        "code": "unsupported-block",
+        "path": "$.states[0].configurations"
+      }
+    ],
+    "checks": [
+      {
+        "check": "orthonormality",
+        "path": "$.orbitals.sets[0].coefficients",
+        "status": "unverified",
+        "reason": "capability"
+      },
+      {
+        "check": "probes",
+        "path": "$.orbitals.sets[0].coefficients",
+        "status": "unverified",
+        "reason": "capability"
+      },
+      {
+        "check": "electron-count-sum",
+        "path": "$.orbitals.sets[0].occupations",
+        "status": "verified"
+      },
+      {
+        "check": "electron-count-total",
+        "path": "$.orbitals.sets[0].occupations",
+        "status": "verified"
+      },
+      {
+        "check": "space-type",
+        "path": "$.orbitals.spaces[0].type",
+        "status": "verified"
+      },
+      {
+        "check": "sector-bookkeeping",
+        "path": "$.sectors[0].electrons",
+        "status": "verified"
+      },
+      {
+        "check": "ensemble-weights",
+        "path": "$.stateAveraging[0].members",
+        "status": "verified"
+      },
+      {
+        "check": "display-energy",
+        "path": "$.states[0].energy",
+        "status": "verified"
+      },
+      {
+        "check": "display-energy",
+        "path": "$.states[1].energy",
+        "status": "verified"
+      },
+      {
+        "check": "display-energy",
+        "path": "$.states[2].energy",
+        "status": "verified"
+      },
+      {
+        "check": "display-energy",
+        "path": "$.states[3].energy",
+        "status": "verified"
+      },
+      {
+        "check": "display-energy",
+        "path": "$.states[4].energy",
+        "status": "verified"
+      },
+      {
+        "check": "oscillator-strength",
+        "path": "$.transitions[0].oscillatorStrength",
+        "status": "verified"
+      },
+      {
+        "check": "oscillator-strength",
+        "path": "$.transitions[1].oscillatorStrength",
+        "status": "verified"
+      },
+      {
+        "check": "oscillator-strength",
+        "path": "$.transitions[2].oscillatorStrength",
+        "status": "verified"
+      },
+      {
+        "check": "oscillator-strength",
+        "path": "$.transitions[3].oscillatorStrength",
+        "status": "verified"
+      },
+      {
+        "check": "oscillator-strength",
+        "path": "$.transitions[4].oscillatorStrength",
+        "status": "verified"
+      },
+      {
+        "check": "oscillator-strength",
+        "path": "$.transitions[5].oscillatorStrength",
+        "status": "verified"
+      },
+      {
+        "check": "oscillator-strength",
+        "path": "$.transitions[6].oscillatorStrength",
+        "status": "verified"
+      },
+      {
+        "check": "oscillator-strength",
+        "path": "$.transitions[7].oscillatorStrength",
+        "status": "verified"
+      },
+      {
+        "check": "oscillator-strength",
+        "path": "$.transitions[8].oscillatorStrength",
+        "status": "verified"
+      },
+      {
+        "check": "oscillator-strength",
+        "path": "$.transitions[9].oscillatorStrength",
+        "status": "verified"
+      },
+      {
+        "check": "nuclear-repulsion",
+        "path": "$.checks.nuclearRepulsion",
+        "status": "verified"
+      },
+      {
+        "check": "ao-overlap",
+        "path": "$.checks.aoOverlap",
+        "status": "unverified",
+        "reason": "capability"
+      }
+    ],
+    "rejected": [],
+    "skipped": [
+      {
+        "path": "$.states[0].configurations",
+        "code": "unsupported-block"
+      }
+    ]
+  },
+  "cases/configurations-unrestricted": {
+    "conforms": true,
+    "mode": "strict",
+    "capabilities": [
+      "ao-evaluation:4"
+    ],
+    "diagnostics": [
+      {
+        "severity": "warning",
+        "code": "unsupported-block",
+        "path": "$.states[0].configurations"
+      }
+    ],
+    "checks": [
+      {
+        "check": "ao-overlap",
+        "path": "$.checks.aoOverlap",
+        "status": "unverified",
+        "reason": "missing-input"
+      },
+      {
+        "check": "nuclear-repulsion",
+        "path": "$.checks.nuclearRepulsion",
+        "status": "unverified",
+        "reason": "missing-input"
+      },
+      {
+        "check": "electron-count-sum",
+        "path": "$.orbitals.sets[0].occupations",
+        "status": "unverified",
+        "reason": "missing-input"
+      },
+      {
+        "check": "electron-count-total",
+        "path": "$.orbitals.sets[0].occupations",
+        "status": "unverified",
+        "reason": "missing-input"
+      },
+      {
+        "check": "orthonormality",
+        "path": "$.orbitals.sets[0].coefficients",
+        "status": "unverified",
+        "reason": "capability"
+      },
+      {
+        "check": "probes",
+        "path": "$.orbitals.sets[0].coefficients",
+        "status": "unverified",
+        "reason": "missing-input"
+      },
+      {
+        "check": "electron-count-sum",
+        "path": "$.orbitals.sets[1].occupations",
+        "status": "unverified",
+        "reason": "missing-input"
+      },
+      {
+        "check": "electron-count-total",
+        "path": "$.orbitals.sets[1].occupations",
+        "status": "unverified",
+        "reason": "missing-input"
+      },
+      {
+        "check": "orthonormality",
+        "path": "$.orbitals.sets[1].coefficients",
+        "status": "unverified",
+        "reason": "capability"
+      },
+      {
+        "check": "probes",
+        "path": "$.orbitals.sets[1].coefficients",
+        "status": "unverified",
+        "reason": "missing-input"
+      },
+      {
+        "check": "state-spin",
+        "path": "$.states[0].twiceMs",
+        "status": "verified"
+      }
+    ],
+    "rejected": [],
+    "skipped": [
+      {
+        "path": "$.states[0].configurations",
+        "code": "unsupported-block"
+      }
+    ]
+  },
+  "cases/configurations-weight-sum-mismatch": {
+    "conforms": true,
+    "mode": "strict",
+    "capabilities": [
+      "ao-evaluation:4"
+    ],
+    "diagnostics": [
+      {
+        "severity": "warning",
+        "code": "unsupported-block",
+        "path": "$.orbitals.spectra"
+      },
+      {
+        "severity": "warning",
+        "code": "unsupported-block",
+        "path": "$.states[0].configurations"
+      },
+      {
+        "severity": "warning",
+        "code": "unsupported-block",
+        "path": "$.properties.entries"
+      }
+    ],
+    "checks": [
+      {
+        "check": "orthonormality",
+        "path": "$.orbitals.sets[0].coefficients",
+        "status": "unverified",
+        "reason": "capability"
+      },
+      {
+        "check": "probes",
+        "path": "$.orbitals.sets[0].coefficients",
+        "status": "verified"
+      },
+      {
+        "check": "electron-count-sum",
+        "path": "$.orbitals.sets[0].occupations",
+        "status": "verified"
+      },
+      {
+        "check": "electron-count-total",
+        "path": "$.orbitals.sets[0].occupations",
+        "status": "verified"
+      },
+      {
+        "check": "orthonormality",
+        "path": "$.orbitals.sets[1].coefficients",
+        "status": "unverified",
+        "reason": "capability"
+      },
+      {
+        "check": "probes",
+        "path": "$.orbitals.sets[1].coefficients",
+        "status": "verified"
+      },
+      {
+        "check": "space-type",
+        "path": "$.orbitals.spaces[0].type",
+        "status": "verified"
+      },
+      {
+        "check": "sector-bookkeeping",
+        "path": "$.sectors[0].electrons",
+        "status": "verified"
+      },
+      {
+        "check": "sector-spin",
+        "path": "$.sectors[0].twiceMs",
+        "status": "verified"
+      },
+      {
+        "check": "ensemble-weights",
+        "path": "$.stateAveraging[0].members",
+        "status": "verified"
+      },
+      {
+        "check": "display-energy",
+        "path": "$.states[0].energy",
+        "status": "verified"
+      },
+      {
+        "check": "nuclear-repulsion",
+        "path": "$.checks.nuclearRepulsion",
+        "status": "verified"
+      },
+      {
+        "check": "ao-overlap",
+        "path": "$.checks.aoOverlap",
+        "status": "unverified",
+        "reason": "capability"
+      }
+    ],
+    "rejected": [],
+    "skipped": [
+      {
+        "path": "$.orbitals.spectra",
+        "code": "unsupported-block"
+      },
+      {
+        "path": "$.states[0].configurations",
+        "code": "unsupported-block"
+      },
+      {
+        "path": "$.properties.entries",
+        "code": "unsupported-block"
+      }
+    ]
+  },
   "cases/correlation-reason-missing-total": {
     "conforms": true,
     "mode": "strict",

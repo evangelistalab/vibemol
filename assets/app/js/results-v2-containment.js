@@ -7,12 +7,13 @@
     [['orbitals', 'spaces', null], ['id', 'set', 'type', 'subspaces'], []],
     [['orbitals', 'spectra', null], ['id', 'space', 'density', 'occupations'], ['stage']],
     [['sectors', null], ['id', 'space', 'electrons'], ['stage']],
+    [['states', null, 'configurations'], ['set', 'rows', 'basis', 'entries', 'representedWeight', 'truncation'], []],
     [['states', null], ['index', 'label', 'energy', 'root'], ['sector', 'displayEnergy', 'gradientOf', 'dipoleStage']],
     [['stateAveraging', null], ['id', 'members'], ['stage', 'displayEnergy', 'members']],
     [['transitions', null], ['from', 'to', 'dipole', 'oscillatorStrength'], ['gap', 'stage']],
     [['vibrations'], ['method', 'frequencies', 'modes', 'state'], ['energy']],
   ];
-  const structural = new Set(['space-set', 'sector-space', 'limit-subspace', 'spectrum-space', 'spectrum-density', 'transition-state', 'vibrations-state', 'probe-set']);
+  const structural = new Set(['space-set', 'sector-space', 'limit-subspace', 'spectrum-space', 'spectrum-density', 'configurations-set', 'transition-state', 'vibrations-state', 'probe-set']);
   const annotations = new Set([
     'set-density', 'partner', 'stage', 'state-sector', 'ensemble-member', 'energy', 'component', 'gradient-probe-state',
   ]);
@@ -39,6 +40,7 @@
     'state-spin': ['invalid-spin-sector'],
     'ensemble-weights': ['invalid-state-averaging'],
     spectrum: ['invalid-spectrum', 'error', 'unit'],
+    configurations: ['invalid-configurations', 'error', 'unit'],
     'role-occupations': ['unexpected-occupation', 'warning'],
   };
 

@@ -2,7 +2,9 @@
   'use strict';
 
   const BROWSER_CORE_CAPABILITIES = Object.freeze(['ao-evaluation:4']);
-  const BROWSER_CAPABILITIES = Object.freeze([...BROWSER_CORE_CAPABILITIES, 'block:orbitals.spectra@1']);
+  const BROWSER_CAPABILITIES = Object.freeze([
+    ...BROWSER_CORE_CAPABILITIES, 'block:orbitals.spectra@1', 'block:states.configurations@1',
+  ]);
 
   // §14.3 uses this order to break diagnostic ties at a single path.
   const checkIds = Object.freeze([

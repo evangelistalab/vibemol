@@ -120,7 +120,85 @@ let vmResultsPanel;
     return cell;
   }
 
-  function addStates(body, panelState, states, charge, stageCount, version) {
+  function configurationOrbital(index, set, context, message) {
+    const button = element('button', String(index));
+    button.type = 'button';
+    const name = context.sets.length > 1 ? `Orbital ${index} in ${set}` : `Orbital ${index}`;
+    button.setAttribute('aria-label', name);
+    const surface = context.orbitals.get(index)?.surface;
+    if (!surface?.available) {
+      const reason = surface?.code ? `Orbital surface unavailable (${surface.code}).` : 'Orbital surface unavailable.';
+      button.disabled = true;
+      button.title = reason;
+      button.dataset.tooltip = reason;
+    } else {
+      button.onclick = async () => {
+        const result = await window.VibeMolOrbitals.show({ indices: [index], exclusive: true });
+        message.textContent = result.ok ? '' : result.error.message;
+      };
+    }
+    return button;
+  }
+
+  function configurationCoefficient({ coefficient, coefficientImag }) {
+    if (coefficientImag === undefined) return coefficient === undefined ? '—' : String(coefficient);
+    if (coefficient === undefined) return `${coefficientImag}i`;
+    const sign = coefficientImag < 0 ? '−' : '+';
+    return `${coefficient} ${sign} ${Math.abs(coefficientImag)}i`;
+  }
+
+  function appendConfigurations(cell, config, context, message) {
+    if (!config) return;
+    const details = element('details');
+    details.append(element('summary', 'Leading configurations'));
+    const set = context.sets.find(item => item.id === config.set);
+    const layout = element('p', `Set ${config.set}`);
+    const legend = ['spinor', 'general'].includes(set?.spin) ? '1 occupied · 0 empty' : '2 doubly occupied · a alpha · b beta · 0 empty';
+    details.append(layout, element('p', set?.spin === 'alpha' ? `Partner set ${set.partner} · ${legend}` : legend));
+
+    const tableWrap = element('div', undefined, 'resultsTable');
+    const node = element('table');
+    node.setAttribute('aria-label', 'Leading configurations');
+    const headings = node.createTHead().insertRow();
+    for (const index of config.orbitalIndices) {
+      const header = element('th');
+      header.scope = 'col';
+      header.append(configurationOrbital(index, config.set, context, message));
+      headings.append(header);
+    }
+    const hasCoefficient = config.entries.some(entry => entry.coefficient !== undefined || entry.coefficientImag !== undefined);
+    for (const name of hasCoefficient ? ['Weight', 'Coefficient (informational)'] : ['Weight']) {
+      const header = element('th', name);
+      header.scope = 'col';
+      headings.append(header);
+      if (name.startsWith('Coefficient')) {
+        const hint = 'The sign depends on the producer’s ordering of creation operators.';
+        header.title = hint;
+        header.dataset.tooltip = hint;
+      }
+    }
+
+    const rows = node.createTBody();
+    for (const entry of config.entries) {
+      const row = rows.insertRow();
+      row.setAttribute('aria-label', entry.occupation);
+      for (const character of entry.occupation) row.insertCell().append(element('code', character));
+      row.insertCell().textContent = entry.weight.toFixed(4);
+      if (hasCoefficient) row.insertCell().textContent = configurationCoefficient(entry);
+    }
+    tableWrap.append(node);
+    details.append(tableWrap);
+    const footer = element('p', [
+      `Represented weight ${config.representedWeight}`,
+      config.truncation,
+      config.totalCount === undefined ? undefined : `${config.totalCount} total determinants`,
+    ].filter(Boolean).join(' · '));
+    markField(footer, config.marks.configurations);
+    details.append(footer);
+    cell.append(details);
+  }
+
+  function addStates(body, panelState, states, charge, stageCount, version, orbitalContext) {
     if (!states.length) return;
     const { figure, body: rows } = table('States', ['State', 'Energy (Eh)', 'Excitation (eV)', 'Multiplicity', 'Forces', 'Dipole']);
     const ground = states.reduce((lowest, state) => state.marks?.energy?.status === 'inconsistent'
@@ -133,6 +211,7 @@ let vmResultsPanel;
       const row = rowWithValues(rows, label, [String(state.energy), format(excitation, 14), state.multiplicity ?? '—']);
       markField(row.cells[1], energyMark);
       appendEnergyRecords(row.cells[1], state, stageCount > 1);
+      if (orbitalContext) appendConfigurations(row.cells[1], state.configurations, orbitalContext, panelState.message);
       const forces = addSwitch(row, panelState, state.vectors.forces, `${label} forces`, { quantity: 'forces', state: state.index });
       markField(forces, state.marks?.gradient);
       if (state.marks?.gradientOf) {
@@ -213,7 +292,12 @@ let vmResultsPanel;
       panelState.message,
     );
     if (description.version === 2) addDiagnostics(body, description);
-    addStates(body, panelState, description.states, vol.results.structure.charge, description.stages?.length ?? 0, description.version);
+    const orbitalContext = description.version === 2 && description.states.some(state => state.configurations) ? {
+      sets: vol.results.orbitals.sets,
+      orbitals: new Map((window.VibeMolOrbitals.list().value?.orbitals ?? []).map(orbital => [orbital.index, orbital])),
+    } : null;
+    addStates(body, panelState, description.states, vol.results.structure.charge,
+      description.stages?.length ?? 0, description.version, orbitalContext);
     addTransitions(body, panelState, description.states, description.transitions, description.version);
     addSpectra(body, description);
     addScales(body, description);

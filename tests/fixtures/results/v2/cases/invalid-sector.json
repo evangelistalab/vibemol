@@ -100,11 +100,6 @@
           "path": "$.orbitals.embeddings"
         },
         {
-          "severity": "warning",
-          "code": "unsupported-block",
-          "path": "$.states[0].configurations"
-        },
-        {
           "severity": "error",
           "code": "invalid-sector",
           "path": "$.states[0].multiplicity"
@@ -129,10 +124,6 @@
       "skipped": [
         {
           "path": "$.orbitals.embeddings",
-          "code": "unsupported-block"
-        },
-        {
-          "path": "$.states[0].configurations",
           "code": "unsupported-block"
         },
         {
