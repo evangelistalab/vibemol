@@ -1359,6 +1359,114 @@
     ],
     "skipped": []
   },
+  "cases/configurations-duplicate-rows": {
+    "conforms": false,
+    "mode": "strict",
+    "capabilities": [
+      "ao-evaluation:4",
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
+    ],
+    "diagnostics": [
+      {
+        "severity": "error",
+        "code": "invalid-configurations",
+        "path": "$.states[0].configurations.rows"
+      },
+      {
+        "severity": "warning",
+        "code": "unsupported-block",
+        "path": "$.properties.entries"
+      }
+    ],
+    "checks": [
+      {
+        "check": "orthonormality",
+        "path": "$.orbitals.sets[0].coefficients",
+        "status": "unverified",
+        "reason": "capability"
+      },
+      {
+        "check": "probes",
+        "path": "$.orbitals.sets[0].coefficients",
+        "status": "verified"
+      },
+      {
+        "check": "electron-count-sum",
+        "path": "$.orbitals.sets[0].occupations",
+        "status": "verified"
+      },
+      {
+        "check": "electron-count-total",
+        "path": "$.orbitals.sets[0].occupations",
+        "status": "verified"
+      },
+      {
+        "check": "orthonormality",
+        "path": "$.orbitals.sets[1].coefficients",
+        "status": "unverified",
+        "reason": "capability"
+      },
+      {
+        "check": "probes",
+        "path": "$.orbitals.sets[1].coefficients",
+        "status": "verified"
+      },
+      {
+        "check": "space-type",
+        "path": "$.orbitals.spaces[0].type",
+        "status": "verified"
+      },
+      {
+        "check": "spectrum",
+        "path": "$.orbitals.spectra[0].occupations",
+        "status": "verified"
+      },
+      {
+        "check": "sector-bookkeeping",
+        "path": "$.sectors[0].electrons",
+        "status": "verified"
+      },
+      {
+        "check": "sector-spin",
+        "path": "$.sectors[0].twiceMs",
+        "status": "verified"
+      },
+      {
+        "check": "ensemble-weights",
+        "path": "$.stateAveraging[0].members",
+        "status": "verified"
+      },
+      {
+        "check": "display-energy",
+        "path": "$.states[0].energy",
+        "status": "verified"
+      },
+      {
+        "check": "nuclear-repulsion",
+        "path": "$.checks.nuclearRepulsion",
+        "status": "verified"
+      },
+      {
+        "check": "ao-overlap",
+        "path": "$.checks.aoOverlap",
+        "status": "unverified",
+        "reason": "capability"
+      }
+    ],
+    "rejected": [
+      {
+        "path": "$.states[0].configurations",
+        "code": "invalid-configurations"
+      }
+    ],
+    "skipped": [
+      {
+        "path": "$.properties.entries",
+        "code": "unsupported-block"
+      }
+    ]
+  },
   "cases/configurations-spinor": {
     "conforms": true,
     "mode": "strict",
@@ -8640,6 +8748,109 @@
     ],
     "rejected": [],
     "skipped": []
+  },
+  "cases/property-duplicate-rows": {
+    "conforms": true,
+    "mode": "strict",
+    "capabilities": [
+      "ao-evaluation:4",
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
+    ],
+    "diagnostics": [
+      {
+        "severity": "warning",
+        "code": "unsupported-block",
+        "path": "$.properties.entries"
+      }
+    ],
+    "checks": [
+      {
+        "check": "orthonormality",
+        "path": "$.orbitals.sets[0].coefficients",
+        "status": "unverified",
+        "reason": "capability"
+      },
+      {
+        "check": "probes",
+        "path": "$.orbitals.sets[0].coefficients",
+        "status": "verified"
+      },
+      {
+        "check": "electron-count-sum",
+        "path": "$.orbitals.sets[0].occupations",
+        "status": "verified"
+      },
+      {
+        "check": "electron-count-total",
+        "path": "$.orbitals.sets[0].occupations",
+        "status": "verified"
+      },
+      {
+        "check": "orthonormality",
+        "path": "$.orbitals.sets[1].coefficients",
+        "status": "unverified",
+        "reason": "capability"
+      },
+      {
+        "check": "probes",
+        "path": "$.orbitals.sets[1].coefficients",
+        "status": "verified"
+      },
+      {
+        "check": "space-type",
+        "path": "$.orbitals.spaces[0].type",
+        "status": "verified"
+      },
+      {
+        "check": "spectrum",
+        "path": "$.orbitals.spectra[0].occupations",
+        "status": "verified"
+      },
+      {
+        "check": "sector-bookkeeping",
+        "path": "$.sectors[0].electrons",
+        "status": "verified"
+      },
+      {
+        "check": "sector-spin",
+        "path": "$.sectors[0].twiceMs",
+        "status": "verified"
+      },
+      {
+        "check": "ensemble-weights",
+        "path": "$.stateAveraging[0].members",
+        "status": "verified"
+      },
+      {
+        "check": "display-energy",
+        "path": "$.states[0].energy",
+        "status": "verified"
+      },
+      {
+        "check": "configurations",
+        "path": "$.states[0].configurations",
+        "status": "verified"
+      },
+      {
+        "check": "nuclear-repulsion",
+        "path": "$.checks.nuclearRepulsion",
+        "status": "verified"
+      },
+      {
+        "check": "ao-overlap",
+        "path": "$.checks.aoOverlap",
+        "status": "unverified",
+        "reason": "capability"
+      }
+    ],
+    "rejected": [],
+    "skipped": [
+      {
+        "path": "$.properties.entries",
+        "code": "unsupported-block"
+      }
+    ]
   },
   "cases/py-scf-water-example": {
     "conforms": true,
