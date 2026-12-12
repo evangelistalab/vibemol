@@ -164,6 +164,13 @@ The occupations are full-precision eigenvalues of the active density block.
 They do not identify rows in `orbitals.list`. A rejected spectrum is omitted,
 and its diagnostic is in `report`.
 
+Each v2 state with usable leading configurations includes
+`configurations: {set, rows, orbitalIndices, basis, entries, representedWeight,
+truncation, totalCount?, marks}`. `orbitalIndices` gives the corresponding
+one-based `orbitals.list` indices in the stored row order. The Results panel
+uses those indices to open the surfaces through `orbitals.show`. When a
+configuration block is rejected, its state remains in the description.
+
 The browser's JavaScript validation interface is
 `VibeMolResultsFormat.check(doc, {mode, capabilities})`. The mode defaults to
 `"strict"`. With no capability list, version 2 uses `BROWSER_CAPABILITIES`.

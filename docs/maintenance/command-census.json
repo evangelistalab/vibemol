@@ -982,7 +982,7 @@
       "P3": 1
     },
     "orbitals": {
-      "P1": 8,
+      "P1": 9,
       "P2": 0,
       "P3": 8
     },
@@ -1540,6 +1540,7 @@
     {"key":"[\"assets/app/js/pubchem.js\",\"<callback> > createPubChemController > bindControls\",\"click\",\"els.pubchemLoadBtn\"]","family":"files","priority":"P1","matchedCommands":[]},
     {"key":"[\"assets/app/js/pubchem.js\",\"<callback> > createPubChemController > bindControls\",\"keydown\",\"els.pubchemQueryInput\"]","family":"files","priority":"P1","matchedCommands":[]},
     {"key":"[\"assets/app/js/results-panel.js\",\"<callback> > addSwitch\",\"change\",\"<input>\"]","family":"results","priority":null,"matchedCommands":["results.hide","results.show"]},
+    {"key":"[\"assets/app/js/results-panel.js\",\"<callback> > configurationOrbital\",\"click\",\"<button>\"]","family":"orbitals","priority":"P1","matchedCommands":[]},
     {"key":"[\"assets/app/js/results-panel.js\",\"<callback> > connect\",\"click\",\"#resultsPanelBtn\"]","family":"results","priority":"P3","matchedCommands":[]},
     {"key":"[\"assets/app/js/results-panel.js\",\"<callback> > connect\",\"click\",\"#resultsPanelClose\"]","family":"results","priority":"P3","matchedCommands":[]},
     {"key":"[\"assets/app/js/results-panel.js\",\"<callback> > sync\",\"click\",\"<button>\"]","family":"vibrations","priority":"P3","matchedCommands":[]},

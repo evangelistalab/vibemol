@@ -217,12 +217,15 @@ def _orbital_sets(r):
                 r.error(item.field("partner"), "invalid-partner", "Partner sets must be reciprocal, opposite-spin and have equal row counts.")
 
 
-def _checked_rows(r, path, max_rows, *, ascending=False, code="invalid-reference"):
+def _checked_rows(r, path, max_rows, *, ascending=False, distinct=False, code="invalid-reference"):
     values = r.read(path)
     if not isinstance(values, list) or not r.valid(path, subtree=True):
         return None
     if (max_rows is not None and any(row >= max_rows for row in values)) or             (ascending and any(left >= right for left, right in zip(values, values[1:]))):
         r.error(path, code, "Rows must reference existing orbitals" + (" in ascending order." if ascending else "."))
+        return None
+    if distinct and len(set(values)) != len(values):
+        r.error(path, code, "Rows must be distinct.")
         return None
     return values
 
@@ -442,7 +445,7 @@ def _configurations(r):
         target = r.link("configurations-set", at, item.field("set"), r.indices["set"])
         if target is None or not r.report.usable(target.path):
             continue
-        rows = _checked_rows(r, item.field("rows"), r.rows(target), code="invalid-configurations")
+        rows = _checked_rows(r, item.field("rows"), r.rows(target), distinct=True, code="invalid-configurations")
         spin = target.values.get("spin")
         paired_alpha = (
             spin == "alpha" and isinstance(target.values.get("partner"), str) and r.valid(target.field("partner"))
@@ -561,7 +564,8 @@ def _properties(r, count):
             or target.values.get("spin") != "restricted" or target.values.get("orthonormal") is False
         ):
             r.error(item.field("measure"), "invalid-property", "This measure needs a state and a restricted orthonormal set.")
-        rows = _checked_rows(r, item.field("rows"), r.rows(target) if target else None, code="invalid-property")
+        rows = _checked_rows(r, item.field("rows"), r.rows(target) if target else None,
+                             distinct=True, code="invalid-property")
         symbols = {"N": count, "K": None if rows is None else len(rows)}
         dimensions = tuple(symbols.get(part, part) for part in shape)
         values = _property_values(r, item, dimensions)

@@ -213,12 +213,16 @@
     }
   }
 
-  function checkedRows(relations, path, limit, ascending = false, code = 'invalid-reference') {
+  function checkedRows(relations, path, limit, { ascending = false, distinct = false, code = 'invalid-reference' } = {}) {
     const values = relations.read(path);
     if (!Array.isArray(values) || !relations.valid(path, true)) return undefined;
     if ((limit !== undefined && values.some(row => row >= limit))
       || (ascending && values.some((value, i) => i > 0 && values[i - 1] >= value))) {
       relations.error(path, code, 'Rows must reference existing orbitals and satisfy the required order.');
+      return undefined;
+    }
+    if (distinct && new Set(values).size !== values.length) {
+      relations.error(path, code, 'Rows must be distinct.');
       return undefined;
     }
     return values;
@@ -236,7 +240,7 @@
       let complete = true;
       for (const subspace of subspaces) {
         const at = subspace.field('orbitals');
-        const listed = checkedRows(relations, at, count, true, 'invalid-space-partition');
+        const listed = checkedRows(relations, at, count, { ascending: true, code: 'invalid-space-partition' });
         if (!listed) complete = false;
         else if (listed.some(row => covered.has(row))) {
           relations.error(at, 'invalid-space-partition', 'Subspaces cannot share a row.');
@@ -252,7 +256,7 @@
         relations.error(item.field('omitted'), 'invalid-space-partition', 'Only a partial set can omit rows.');
       }
       const frozen = item.path.concat('optimization', 'frozenRows');
-      if (relations.read(frozen) != null) checkedRows(relations, frozen, count, true, 'invalid-space-partition');
+      if (relations.read(frozen) != null) checkedRows(relations, frozen, count, { ascending: true, code: 'invalid-space-partition' });
     }
   }
 
@@ -418,6 +422,45 @@
     }
   }
 
+  function validateConfigurations(relations) {
+    for (const state of relations.entries.state) {
+      const path = state.field('configurations');
+      const values = state.values.configurations;
+      if (!isRecord(values) || relations.report.skipped.has(pathKey(path))) continue;
+      const item = new Entry(path, values);
+      const target = relations.link('configurations-set', path, item.field('set'), relations.indices.set);
+      if (!target || !relations.report.usable(target.path)) continue;
+      const rows = checkedRows(relations, item.field('rows'), relations.rows(target), {
+        distinct: true, code: 'invalid-configurations',
+      });
+      const { spin, partner } = target.values;
+      const pairedAlpha = spin === 'alpha' && typeof partner === 'string' && relations.valid(target.field('partner'));
+      let alphabet;
+      if (spin === 'restricted' || pairedAlpha) alphabet = '2ab0';
+      else if (spin === 'spinor' || spin === 'general') alphabet = '10';
+      else {
+        relations.error(item.field('set'), 'invalid-configurations',
+          'Configurations require a restricted set, partnered alpha set, spinor set, or general set.');
+        continue;
+      }
+      let previous;
+      for (const entry of relations.at(item.field('entries'))) {
+        const { occupation, weight } = entry.values;
+        if (typeof occupation === 'string' && rows
+          && (occupation.length !== rows.length || [...occupation].some(symbol => !alphabet.includes(symbol)))) {
+          relations.error(entry.field('occupation'), 'invalid-configurations', 'Occupation characters must match the set and rows.');
+        }
+        const weightPath = entry.field('weight');
+        if (relations.valid(weightPath) && typeof weight === 'number') {
+          if (previous !== undefined && weight > previous) {
+            relations.error(weightPath, 'invalid-configurations', 'Configuration weights must descend.');
+          }
+          previous = weight;
+        }
+      }
+    }
+  }
+
   function validateVibrations(relations, records) {
     const value = relations.document.vibrations;
     if (!isRecord(value)) return;
@@ -516,6 +559,7 @@
     const records = validateStatesAndEnsembles(relations);
     validateTransitions(relations, records);
     validateSpectra(relations);
+    validateConfigurations(relations);
     validateVibrations(relations, records);
     validateCertificate(relations);
     return relations;

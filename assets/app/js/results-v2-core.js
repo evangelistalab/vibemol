@@ -67,7 +67,7 @@
     return output;
   }
 
-  function readResultState(value, path, reader, marks, sectors) {
+  function readResultState(value, path, reader, marks, sectors, version) {
     const fields = ['index', 'label', 'energy', 'multiplicity', 'sector', 'displayEnergy', 'gradient', 'gradientOf', 'dipole', 'dipoleStage'];
     const row = readResultsFields(value, path, fields, reader);
     const sector = sectors.get(row.sector);
@@ -77,6 +77,15 @@
         ...readResultsFields(entry, at, ['id', 'stage', 'kind', 'value', 'label', 'components'], reader),
         marks: displayFieldMarks(entry, at, ['stage', 'value', 'components'], reader, marks),
       }));
+    }
+    const configPath = path.concat('configurations');
+    if (version === 2 && own(value, 'configurations') && reader.usable(configPath)) {
+      const config = value.configurations;
+      const configFields = ['set', 'rows', 'basis', 'entries', 'representedWeight', 'truncation', 'totalCount'];
+      const marksByField = displayFieldMarks(config, configPath, configFields, reader, marks);
+      const mark = marks.get(diagnosticPath(configPath));
+      if (mark) marksByField.configurations = mark;
+      row.configurations = { ...readResultsFields(config, configPath, configFields, reader), marks: marksByField };
     }
     row.marks = displayFieldMarks(value, path, fields, reader, marks);
     return row;
@@ -99,7 +108,7 @@
     const stages = readResultsRows(doc.stages, ['stages'], reader,
       (value, path) => readResultsFields(value, path, ['id', 'method', 'label'], reader));
     const states = readResultsRows(doc.states, ['states'], reader,
-      (value, path) => readResultState(value, path, reader, marks, sectors));
+      (value, path) => readResultState(value, path, reader, marks, sectors, doc.version));
     const transitions = readResultsRows(doc.transitions, ['transitions'], reader,
       (value, path, index) => readResultTransition(value, path, index, reader, marks));
     const spectrumFields = ['id', 'density', 'space', 'stage', 'label', 'occupations'];

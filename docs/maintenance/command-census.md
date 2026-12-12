@@ -3,11 +3,11 @@
 <!-- command-census: generated start -->
 ## Static inventory
 
-The registry contains **39 commands**, of which **13** are API-only. The census found **847** interface action registrations, including static controls without a resolved registration.
+The registry contains **39 commands**, of which **13** are API-only. The census found **848** interface action registrations, including static controls without a resolved registration.
 
 | Same path | Divergent | P1 gaps | P2 gaps | P3 gaps |
 | ---: | ---: | ---: | ---: | ---: |
-| 11 | 42 | 151 | 419 | 224 |
+| 11 | 42 | 152 | 419 | 224 |
 
 The [committed inventory](command-census.json) identifies registrations by file, enclosing function, event and selector, with an ordinal for otherwise identical keys. Repeated interface rows rendered from data share a registration. Run `make census-full` for source locations, potential reachability sets, frame waits and unresolved call sites in `out/test-artifacts/command-census/command-census-full.json`.
 
@@ -123,7 +123,7 @@ Counterparts are matched by intent. A pair shares a path when the static graph f
 | interface | 0 | 0 | 137 |
 | looks | 81 | 0 | 10 |
 | measurements | 0 | 11 | 1 |
-| orbitals | 8 | 0 | 8 |
+| orbitals | 9 | 0 | 8 |
 | results | 0 | 0 | 3 |
 | scene | 0 | 102 | 42 |
 | session | 2 | 0 | 1 |

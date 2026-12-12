@@ -93,11 +93,6 @@
         {
           "severity": "warning",
           "code": "unsupported-block",
-          "path": "$.states[0].configurations"
-        },
-        {
-          "severity": "warning",
-          "code": "unsupported-block",
           "path": "$.properties.definitions"
         },
         {
@@ -110,10 +105,6 @@
       "skipped": [
         {
           "path": "$.orbitals.embeddings",
-          "code": "unsupported-block"
-        },
-        {
-          "path": "$.states[0].configurations",
           "code": "unsupported-block"
         },
         {

@@ -4,18 +4,14 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
         "severity": "warning",
         "code": "unsupported-block",
         "path": "$.orbitals.embeddings"
-      },
-      {
-        "severity": "warning",
-        "code": "unsupported-block",
-        "path": "$.states[0].configurations"
       },
       {
         "severity": "error",
@@ -88,6 +84,12 @@
         "status": "verified"
       },
       {
+        "check": "configurations",
+        "path": "$.states[0].configurations",
+        "status": "unverified",
+        "reason": "missing-input"
+      },
+      {
         "check": "display-energy",
         "path": "$.states[1].energy",
         "status": "verified"
@@ -157,10 +159,6 @@
         "code": "unsupported-block"
       },
       {
-        "path": "$.states[0].configurations",
-        "code": "unsupported-block"
-      },
-      {
         "path": "$.properties.definitions",
         "code": "unsupported-block"
       },
@@ -175,7 +173,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -257,7 +256,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [],
     "checks": [
@@ -332,7 +332,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -423,7 +424,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -492,7 +494,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -561,7 +564,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -643,18 +647,14 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
         "severity": "warning",
         "code": "unsupported-block",
         "path": "$.orbitals.embeddings"
-      },
-      {
-        "severity": "warning",
-        "code": "unsupported-block",
-        "path": "$.states[0].configurations"
       },
       {
         "severity": "warning",
@@ -717,6 +717,11 @@
       {
         "check": "energy-components",
         "path": "$.states[0].energies[1].value",
+        "status": "verified"
+      },
+      {
+        "check": "configurations",
+        "path": "$.states[0].configurations",
         "status": "verified"
       },
       {
@@ -788,10 +793,6 @@
         "code": "unsupported-block"
       },
       {
-        "path": "$.states[0].configurations",
-        "code": "unsupported-block"
-      },
-      {
         "path": "$.properties.definitions",
         "code": "unsupported-block"
       },
@@ -806,7 +807,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -874,7 +876,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -1034,7 +1037,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -1194,7 +1198,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -1354,23 +1359,473 @@
     ],
     "skipped": []
   },
+  "cases/configurations-duplicate-rows": {
+    "conforms": false,
+    "mode": "strict",
+    "capabilities": [
+      "ao-evaluation:4",
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
+    ],
+    "diagnostics": [
+      {
+        "severity": "error",
+        "code": "invalid-configurations",
+        "path": "$.states[0].configurations.rows"
+      },
+      {
+        "severity": "warning",
+        "code": "unsupported-block",
+        "path": "$.properties.entries"
+      }
+    ],
+    "checks": [
+      {
+        "check": "orthonormality",
+        "path": "$.orbitals.sets[0].coefficients",
+        "status": "unverified",
+        "reason": "capability"
+      },
+      {
+        "check": "probes",
+        "path": "$.orbitals.sets[0].coefficients",
+        "status": "verified"
+      },
+      {
+        "check": "electron-count-sum",
+        "path": "$.orbitals.sets[0].occupations",
+        "status": "verified"
+      },
+      {
+        "check": "electron-count-total",
+        "path": "$.orbitals.sets[0].occupations",
+        "status": "verified"
+      },
+      {
+        "check": "orthonormality",
+        "path": "$.orbitals.sets[1].coefficients",
+        "status": "unverified",
+        "reason": "capability"
+      },
+      {
+        "check": "probes",
+        "path": "$.orbitals.sets[1].coefficients",
+        "status": "verified"
+      },
+      {
+        "check": "space-type",
+        "path": "$.orbitals.spaces[0].type",
+        "status": "verified"
+      },
+      {
+        "check": "spectrum",
+        "path": "$.orbitals.spectra[0].occupations",
+        "status": "verified"
+      },
+      {
+        "check": "sector-bookkeeping",
+        "path": "$.sectors[0].electrons",
+        "status": "verified"
+      },
+      {
+        "check": "sector-spin",
+        "path": "$.sectors[0].twiceMs",
+        "status": "verified"
+      },
+      {
+        "check": "ensemble-weights",
+        "path": "$.stateAveraging[0].members",
+        "status": "verified"
+      },
+      {
+        "check": "display-energy",
+        "path": "$.states[0].energy",
+        "status": "verified"
+      },
+      {
+        "check": "nuclear-repulsion",
+        "path": "$.checks.nuclearRepulsion",
+        "status": "verified"
+      },
+      {
+        "check": "ao-overlap",
+        "path": "$.checks.aoOverlap",
+        "status": "unverified",
+        "reason": "capability"
+      }
+    ],
+    "rejected": [
+      {
+        "path": "$.states[0].configurations",
+        "code": "invalid-configurations"
+      }
+    ],
+    "skipped": [
+      {
+        "path": "$.properties.entries",
+        "code": "unsupported-block"
+      }
+    ]
+  },
+  "cases/configurations-spinor": {
+    "conforms": true,
+    "mode": "strict",
+    "capabilities": [
+      "ao-evaluation:4",
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
+    ],
+    "diagnostics": [
+      {
+        "severity": "warning",
+        "code": "two-component-not-rendered",
+        "path": "$.orbitals.sets[0].spin"
+      }
+    ],
+    "checks": [
+      {
+        "check": "orthonormality",
+        "path": "$.orbitals.sets[0].coefficients",
+        "status": "unverified",
+        "reason": "capability"
+      },
+      {
+        "check": "probes",
+        "path": "$.orbitals.sets[0].coefficients",
+        "status": "unverified",
+        "reason": "capability"
+      },
+      {
+        "check": "electron-count-sum",
+        "path": "$.orbitals.sets[0].occupations",
+        "status": "verified"
+      },
+      {
+        "check": "electron-count-total",
+        "path": "$.orbitals.sets[0].occupations",
+        "status": "verified"
+      },
+      {
+        "check": "space-type",
+        "path": "$.orbitals.spaces[0].type",
+        "status": "verified"
+      },
+      {
+        "check": "sector-bookkeeping",
+        "path": "$.sectors[0].electrons",
+        "status": "verified"
+      },
+      {
+        "check": "ensemble-weights",
+        "path": "$.stateAveraging[0].members",
+        "status": "verified"
+      },
+      {
+        "check": "display-energy",
+        "path": "$.states[0].energy",
+        "status": "verified"
+      },
+      {
+        "check": "configurations",
+        "path": "$.states[0].configurations",
+        "status": "verified"
+      },
+      {
+        "check": "display-energy",
+        "path": "$.states[1].energy",
+        "status": "verified"
+      },
+      {
+        "check": "display-energy",
+        "path": "$.states[2].energy",
+        "status": "verified"
+      },
+      {
+        "check": "display-energy",
+        "path": "$.states[3].energy",
+        "status": "verified"
+      },
+      {
+        "check": "display-energy",
+        "path": "$.states[4].energy",
+        "status": "verified"
+      },
+      {
+        "check": "oscillator-strength",
+        "path": "$.transitions[0].oscillatorStrength",
+        "status": "verified"
+      },
+      {
+        "check": "oscillator-strength",
+        "path": "$.transitions[1].oscillatorStrength",
+        "status": "verified"
+      },
+      {
+        "check": "oscillator-strength",
+        "path": "$.transitions[2].oscillatorStrength",
+        "status": "verified"
+      },
+      {
+        "check": "oscillator-strength",
+        "path": "$.transitions[3].oscillatorStrength",
+        "status": "verified"
+      },
+      {
+        "check": "oscillator-strength",
+        "path": "$.transitions[4].oscillatorStrength",
+        "status": "verified"
+      },
+      {
+        "check": "oscillator-strength",
+        "path": "$.transitions[5].oscillatorStrength",
+        "status": "verified"
+      },
+      {
+        "check": "oscillator-strength",
+        "path": "$.transitions[6].oscillatorStrength",
+        "status": "verified"
+      },
+      {
+        "check": "oscillator-strength",
+        "path": "$.transitions[7].oscillatorStrength",
+        "status": "verified"
+      },
+      {
+        "check": "oscillator-strength",
+        "path": "$.transitions[8].oscillatorStrength",
+        "status": "verified"
+      },
+      {
+        "check": "oscillator-strength",
+        "path": "$.transitions[9].oscillatorStrength",
+        "status": "verified"
+      },
+      {
+        "check": "nuclear-repulsion",
+        "path": "$.checks.nuclearRepulsion",
+        "status": "verified"
+      },
+      {
+        "check": "ao-overlap",
+        "path": "$.checks.aoOverlap",
+        "status": "unverified",
+        "reason": "capability"
+      }
+    ],
+    "rejected": [],
+    "skipped": []
+  },
+  "cases/configurations-unrestricted": {
+    "conforms": true,
+    "mode": "strict",
+    "capabilities": [
+      "ao-evaluation:4",
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
+    ],
+    "diagnostics": [],
+    "checks": [
+      {
+        "check": "ao-overlap",
+        "path": "$.checks.aoOverlap",
+        "status": "unverified",
+        "reason": "missing-input"
+      },
+      {
+        "check": "nuclear-repulsion",
+        "path": "$.checks.nuclearRepulsion",
+        "status": "unverified",
+        "reason": "missing-input"
+      },
+      {
+        "check": "electron-count-sum",
+        "path": "$.orbitals.sets[0].occupations",
+        "status": "unverified",
+        "reason": "missing-input"
+      },
+      {
+        "check": "electron-count-total",
+        "path": "$.orbitals.sets[0].occupations",
+        "status": "unverified",
+        "reason": "missing-input"
+      },
+      {
+        "check": "orthonormality",
+        "path": "$.orbitals.sets[0].coefficients",
+        "status": "unverified",
+        "reason": "capability"
+      },
+      {
+        "check": "probes",
+        "path": "$.orbitals.sets[0].coefficients",
+        "status": "unverified",
+        "reason": "missing-input"
+      },
+      {
+        "check": "electron-count-sum",
+        "path": "$.orbitals.sets[1].occupations",
+        "status": "unverified",
+        "reason": "missing-input"
+      },
+      {
+        "check": "electron-count-total",
+        "path": "$.orbitals.sets[1].occupations",
+        "status": "unverified",
+        "reason": "missing-input"
+      },
+      {
+        "check": "orthonormality",
+        "path": "$.orbitals.sets[1].coefficients",
+        "status": "unverified",
+        "reason": "capability"
+      },
+      {
+        "check": "probes",
+        "path": "$.orbitals.sets[1].coefficients",
+        "status": "unverified",
+        "reason": "missing-input"
+      },
+      {
+        "check": "state-spin",
+        "path": "$.states[0].twiceMs",
+        "status": "verified"
+      },
+      {
+        "check": "configurations",
+        "path": "$.states[0].configurations",
+        "status": "verified"
+      }
+    ],
+    "rejected": [],
+    "skipped": []
+  },
+  "cases/configurations-weight-sum-mismatch": {
+    "conforms": false,
+    "mode": "strict",
+    "capabilities": [
+      "ao-evaluation:4",
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
+    ],
+    "diagnostics": [
+      {
+        "severity": "error",
+        "code": "invalid-configurations",
+        "path": "$.states[0].configurations"
+      },
+      {
+        "severity": "warning",
+        "code": "unsupported-block",
+        "path": "$.properties.entries"
+      }
+    ],
+    "checks": [
+      {
+        "check": "orthonormality",
+        "path": "$.orbitals.sets[0].coefficients",
+        "status": "unverified",
+        "reason": "capability"
+      },
+      {
+        "check": "probes",
+        "path": "$.orbitals.sets[0].coefficients",
+        "status": "verified"
+      },
+      {
+        "check": "electron-count-sum",
+        "path": "$.orbitals.sets[0].occupations",
+        "status": "verified"
+      },
+      {
+        "check": "electron-count-total",
+        "path": "$.orbitals.sets[0].occupations",
+        "status": "verified"
+      },
+      {
+        "check": "orthonormality",
+        "path": "$.orbitals.sets[1].coefficients",
+        "status": "unverified",
+        "reason": "capability"
+      },
+      {
+        "check": "probes",
+        "path": "$.orbitals.sets[1].coefficients",
+        "status": "verified"
+      },
+      {
+        "check": "space-type",
+        "path": "$.orbitals.spaces[0].type",
+        "status": "verified"
+      },
+      {
+        "check": "spectrum",
+        "path": "$.orbitals.spectra[0].occupations",
+        "status": "verified"
+      },
+      {
+        "check": "sector-bookkeeping",
+        "path": "$.sectors[0].electrons",
+        "status": "verified"
+      },
+      {
+        "check": "sector-spin",
+        "path": "$.sectors[0].twiceMs",
+        "status": "verified"
+      },
+      {
+        "check": "ensemble-weights",
+        "path": "$.stateAveraging[0].members",
+        "status": "verified"
+      },
+      {
+        "check": "display-energy",
+        "path": "$.states[0].energy",
+        "status": "verified"
+      },
+      {
+        "check": "configurations",
+        "path": "$.states[0].configurations",
+        "status": "inconsistent",
+        "code": "invalid-configurations"
+      },
+      {
+        "check": "nuclear-repulsion",
+        "path": "$.checks.nuclearRepulsion",
+        "status": "verified"
+      },
+      {
+        "check": "ao-overlap",
+        "path": "$.checks.aoOverlap",
+        "status": "unverified",
+        "reason": "capability"
+      }
+    ],
+    "rejected": [
+      {
+        "path": "$.states[0].configurations",
+        "code": "invalid-configurations"
+      }
+    ],
+    "skipped": [
+      {
+        "path": "$.properties.entries",
+        "code": "unsupported-block"
+      }
+    ]
+  },
   "cases/correlation-reason-missing-total": {
     "conforms": true,
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
         "severity": "warning",
         "code": "unsupported-block",
         "path": "$.orbitals.embeddings"
-      },
-      {
-        "severity": "warning",
-        "code": "unsupported-block",
-        "path": "$.states[0].configurations"
       },
       {
         "severity": "warning",
@@ -1433,6 +1888,11 @@
       {
         "check": "energy-components",
         "path": "$.states[0].energies[1].value",
+        "status": "verified"
+      },
+      {
+        "check": "configurations",
+        "path": "$.states[0].configurations",
         "status": "verified"
       },
       {
@@ -1504,10 +1964,6 @@
         "code": "unsupported-block"
       },
       {
-        "path": "$.states[0].configurations",
-        "code": "unsupported-block"
-      },
-      {
         "path": "$.properties.definitions",
         "code": "unsupported-block"
       },
@@ -1522,7 +1978,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -1603,7 +2060,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -1615,11 +2073,6 @@
         "severity": "error",
         "code": "display-energy-mismatch",
         "path": "$.states[0].energy"
-      },
-      {
-        "severity": "warning",
-        "code": "unsupported-block",
-        "path": "$.states[0].configurations"
       },
       {
         "severity": "warning",
@@ -1683,6 +2136,11 @@
       {
         "check": "energy-components",
         "path": "$.states[0].energies[1].value",
+        "status": "verified"
+      },
+      {
+        "check": "configurations",
+        "path": "$.states[0].configurations",
         "status": "verified"
       },
       {
@@ -1754,10 +2212,6 @@
         "code": "unsupported-block"
       },
       {
-        "path": "$.states[0].configurations",
-        "code": "unsupported-block"
-      },
-      {
         "path": "$.properties.definitions",
         "code": "unsupported-block"
       },
@@ -1772,7 +2226,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -1858,7 +2313,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -1940,7 +2396,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -2030,7 +2487,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [],
     "checks": [
@@ -2106,7 +2564,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [],
     "checks": [
@@ -2215,7 +2674,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -2325,18 +2785,14 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
         "severity": "warning",
         "code": "unsupported-block",
         "path": "$.orbitals.embeddings"
-      },
-      {
-        "severity": "warning",
-        "code": "unsupported-block",
-        "path": "$.states[0].configurations"
       },
       {
         "severity": "warning",
@@ -2399,6 +2855,11 @@
       {
         "check": "energy-components",
         "path": "$.states[0].energies[1].value",
+        "status": "verified"
+      },
+      {
+        "check": "configurations",
+        "path": "$.states[0].configurations",
         "status": "verified"
       },
       {
@@ -2470,10 +2931,6 @@
         "code": "unsupported-block"
       },
       {
-        "path": "$.states[0].configurations",
-        "code": "unsupported-block"
-      },
-      {
         "path": "$.properties.definitions",
         "code": "unsupported-block"
       },
@@ -2488,7 +2945,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -2500,11 +2958,6 @@
         "severity": "error",
         "code": "energy-sum-mismatch",
         "path": "$.states[0].energies[1].value"
-      },
-      {
-        "severity": "warning",
-        "code": "unsupported-block",
-        "path": "$.states[0].configurations"
       },
       {
         "severity": "warning",
@@ -2571,6 +3024,11 @@
         "code": "energy-sum-mismatch"
       },
       {
+        "check": "configurations",
+        "path": "$.states[0].configurations",
+        "status": "verified"
+      },
+      {
         "check": "display-energy",
         "path": "$.states[1].energy",
         "status": "verified"
@@ -2639,10 +3097,6 @@
         "code": "unsupported-block"
       },
       {
-        "path": "$.states[0].configurations",
-        "code": "unsupported-block"
-      },
-      {
         "path": "$.properties.definitions",
         "code": "unsupported-block"
       },
@@ -2657,7 +3111,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [],
     "checks": [
@@ -2759,7 +3214,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [],
     "checks": [
@@ -2860,14 +3316,10 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
-      {
-        "severity": "warning",
-        "code": "unsupported-block",
-        "path": "$.states[0].configurations"
-      },
       {
         "severity": "warning",
         "code": "unsupported-block",
@@ -2938,6 +3390,11 @@
         "status": "verified"
       },
       {
+        "check": "configurations",
+        "path": "$.states[0].configurations",
+        "status": "verified"
+      },
+      {
         "check": "nuclear-repulsion",
         "path": "$.checks.nuclearRepulsion",
         "status": "verified"
@@ -2952,10 +3409,6 @@
     "rejected": [],
     "skipped": [
       {
-        "path": "$.states[0].configurations",
-        "code": "unsupported-block"
-      },
-      {
         "path": "$.properties.entries",
         "code": "unsupported-block"
       }
@@ -2966,7 +3419,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -3108,7 +3562,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -3251,7 +3706,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -3393,7 +3849,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -3535,7 +3992,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -3614,7 +4072,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [],
     "checks": [
@@ -3704,7 +4163,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [],
     "checks": [
@@ -3794,7 +4254,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -3860,7 +4321,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [],
     "checks": [
@@ -3940,7 +4402,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [],
     "checks": [
@@ -4020,7 +4483,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -4048,7 +4512,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -4130,7 +4595,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -4217,7 +4683,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -4264,18 +4731,14 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
         "severity": "warning",
         "code": "unsupported-block",
         "path": "$.orbitals.embeddings"
-      },
-      {
-        "severity": "warning",
-        "code": "unsupported-block",
-        "path": "$.states[0].configurations"
       },
       {
         "severity": "warning",
@@ -4338,6 +4801,11 @@
       {
         "check": "energy-components",
         "path": "$.states[0].energies[1].value",
+        "status": "verified"
+      },
+      {
+        "check": "configurations",
+        "path": "$.states[0].configurations",
         "status": "verified"
       },
       {
@@ -4409,10 +4877,6 @@
         "code": "unsupported-block"
       },
       {
-        "path": "$.states[0].configurations",
-        "code": "unsupported-block"
-      },
-      {
         "path": "$.properties.definitions",
         "code": "unsupported-block"
       },
@@ -4427,7 +4891,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -4459,11 +4924,12 @@
     "skipped": []
   },
   "cases/invalid-configurations": {
-    "conforms": true,
+    "conforms": false,
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -4472,9 +4938,9 @@
         "path": "$.orbitals.embeddings"
       },
       {
-        "severity": "warning",
-        "code": "unsupported-block",
-        "path": "$.states[0].configurations"
+        "severity": "error",
+        "code": "invalid-configurations",
+        "path": "$.states[0].configurations.set"
       },
       {
         "severity": "warning",
@@ -4625,14 +5091,15 @@
         "status": "verified"
       }
     ],
-    "rejected": [],
+    "rejected": [
+      {
+        "path": "$.states[0].configurations",
+        "code": "invalid-configurations"
+      }
+    ],
     "skipped": [
       {
         "path": "$.orbitals.embeddings",
-        "code": "unsupported-block"
-      },
-      {
-        "path": "$.states[0].configurations",
         "code": "unsupported-block"
       },
       {
@@ -4650,7 +5117,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -4741,18 +5209,14 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
         "severity": "warning",
         "code": "unsupported-block",
         "path": "$.orbitals.embeddings"
-      },
-      {
-        "severity": "warning",
-        "code": "unsupported-block",
-        "path": "$.states[0].configurations"
       },
       {
         "severity": "warning",
@@ -4815,6 +5279,11 @@
       {
         "check": "energy-components",
         "path": "$.states[0].energies[1].value",
+        "status": "verified"
+      },
+      {
+        "check": "configurations",
+        "path": "$.states[0].configurations",
         "status": "verified"
       },
       {
@@ -4886,10 +5355,6 @@
         "code": "unsupported-block"
       },
       {
-        "path": "$.states[0].configurations",
-        "code": "unsupported-block"
-      },
-      {
         "path": "$.properties.definitions",
         "code": "unsupported-block"
       },
@@ -4904,7 +5369,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -4916,11 +5382,6 @@
         "severity": "error",
         "code": "invalid-energy-record",
         "path": "$.states[0].energies[0].components"
-      },
-      {
-        "severity": "warning",
-        "code": "unsupported-block",
-        "path": "$.states[0].configurations"
       },
       {
         "severity": "warning",
@@ -4981,6 +5442,11 @@
         "path": "$.states[0].gradient",
         "status": "unverified",
         "reason": "missing-input"
+      },
+      {
+        "check": "configurations",
+        "path": "$.states[0].configurations",
+        "status": "verified"
       },
       {
         "check": "display-energy",
@@ -5057,10 +5523,6 @@
         "code": "unsupported-block"
       },
       {
-        "path": "$.states[0].configurations",
-        "code": "unsupported-block"
-      },
-      {
         "path": "$.properties.definitions",
         "code": "unsupported-block"
       },
@@ -5075,7 +5537,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -5098,18 +5561,14 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
         "severity": "warning",
         "code": "unsupported-block",
         "path": "$.orbitals.embeddings"
-      },
-      {
-        "severity": "warning",
-        "code": "unsupported-block",
-        "path": "$.states[0].configurations"
       },
       {
         "severity": "error",
@@ -5177,6 +5636,11 @@
       {
         "check": "energy-components",
         "path": "$.states[0].energies[1].value",
+        "status": "verified"
+      },
+      {
+        "check": "configurations",
+        "path": "$.states[0].configurations",
         "status": "verified"
       },
       {
@@ -5254,10 +5718,6 @@
         "code": "unsupported-block"
       },
       {
-        "path": "$.states[0].configurations",
-        "code": "unsupported-block"
-      },
-      {
         "path": "$.properties.definitions",
         "code": "unsupported-block"
       },
@@ -5272,7 +5732,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -5353,18 +5814,14 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
         "severity": "warning",
         "code": "unsupported-block",
         "path": "$.orbitals.embeddings"
-      },
-      {
-        "severity": "warning",
-        "code": "unsupported-block",
-        "path": "$.states[0].configurations"
       },
       {
         "severity": "warning",
@@ -5427,6 +5884,11 @@
       {
         "check": "energy-components",
         "path": "$.states[0].energies[1].value",
+        "status": "verified"
+      },
+      {
+        "check": "configurations",
+        "path": "$.states[0].configurations",
         "status": "verified"
       },
       {
@@ -5498,10 +5960,6 @@
         "code": "unsupported-block"
       },
       {
-        "path": "$.states[0].configurations",
-        "code": "unsupported-block"
-      },
-      {
         "path": "$.properties.definitions",
         "code": "unsupported-block"
       },
@@ -5516,7 +5974,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -5597,7 +6056,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -5615,18 +6075,14 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
         "severity": "warning",
         "code": "unsupported-block",
         "path": "$.orbitals.embeddings"
-      },
-      {
-        "severity": "warning",
-        "code": "unsupported-block",
-        "path": "$.states[0].configurations"
       },
       {
         "severity": "error",
@@ -5694,6 +6150,11 @@
       {
         "check": "energy-components",
         "path": "$.states[0].energies[1].value",
+        "status": "verified"
+      },
+      {
+        "check": "configurations",
+        "path": "$.states[0].configurations",
         "status": "verified"
       },
       {
@@ -5770,10 +6231,6 @@
         "code": "unsupported-block"
       },
       {
-        "path": "$.states[0].configurations",
-        "code": "unsupported-block"
-      },
-      {
         "path": "$.properties.definitions",
         "code": "unsupported-block"
       },
@@ -5788,7 +6245,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -5870,7 +6328,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -5882,11 +6341,6 @@
         "severity": "warning",
         "code": "unsupported-block",
         "path": "$.orbitals.embeddings"
-      },
-      {
-        "severity": "warning",
-        "code": "unsupported-block",
-        "path": "$.states[0].configurations"
       },
       {
         "severity": "warning",
@@ -5946,6 +6400,12 @@
         "check": "energy-components",
         "path": "$.states[0].energies[1].value",
         "status": "verified"
+      },
+      {
+        "check": "configurations",
+        "path": "$.states[0].configurations",
+        "status": "unverified",
+        "reason": "missing-input"
       },
       {
         "check": "display-energy",
@@ -6014,10 +6474,6 @@
         "code": "unsupported-block"
       },
       {
-        "path": "$.states[0].configurations",
-        "code": "unsupported-block"
-      },
-      {
         "path": "$.properties.definitions",
         "code": "unsupported-block"
       },
@@ -6032,7 +6488,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -6044,11 +6501,6 @@
         "severity": "warning",
         "code": "unsupported-block",
         "path": "$.orbitals.embeddings"
-      },
-      {
-        "severity": "warning",
-        "code": "unsupported-block",
-        "path": "$.states[0].configurations"
       },
       {
         "severity": "warning",
@@ -6120,6 +6572,11 @@
         "status": "verified"
       },
       {
+        "check": "configurations",
+        "path": "$.states[0].configurations",
+        "status": "verified"
+      },
+      {
         "check": "display-energy",
         "path": "$.states[1].energy",
         "status": "verified"
@@ -6188,10 +6645,6 @@
         "code": "unsupported-block"
       },
       {
-        "path": "$.states[0].configurations",
-        "code": "unsupported-block"
-      },
-      {
         "path": "$.properties.definitions",
         "code": "unsupported-block"
       },
@@ -6206,7 +6659,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -6218,11 +6672,6 @@
         "severity": "error",
         "code": "invalid-spectrum",
         "path": "$.orbitals.spectra[0].occupations"
-      },
-      {
-        "severity": "warning",
-        "code": "unsupported-block",
-        "path": "$.states[0].configurations"
       },
       {
         "severity": "warning",
@@ -6286,6 +6735,11 @@
       {
         "check": "energy-components",
         "path": "$.states[0].energies[1].value",
+        "status": "verified"
+      },
+      {
+        "check": "configurations",
+        "path": "$.states[0].configurations",
         "status": "verified"
       },
       {
@@ -6362,10 +6816,6 @@
         "code": "unsupported-block"
       },
       {
-        "path": "$.states[0].configurations",
-        "code": "unsupported-block"
-      },
-      {
         "path": "$.properties.definitions",
         "code": "unsupported-block"
       },
@@ -6380,7 +6830,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -6467,7 +6918,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -6498,7 +6950,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -6535,7 +6988,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -6553,7 +7007,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -6571,7 +7026,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -6657,7 +7113,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -6669,11 +7126,6 @@
         "severity": "error",
         "code": "missing-energy-reference",
         "path": "$.states[0].gradientOf"
-      },
-      {
-        "severity": "warning",
-        "code": "unsupported-block",
-        "path": "$.states[0].configurations"
       },
       {
         "severity": "warning",
@@ -6737,6 +7189,11 @@
       {
         "check": "energy-components",
         "path": "$.states[0].energies[1].value",
+        "status": "verified"
+      },
+      {
+        "check": "configurations",
+        "path": "$.states[0].configurations",
         "status": "verified"
       },
       {
@@ -6808,10 +7265,6 @@
         "code": "unsupported-block"
       },
       {
-        "path": "$.states[0].configurations",
-        "code": "unsupported-block"
-      },
-      {
         "path": "$.properties.definitions",
         "code": "unsupported-block"
       },
@@ -6826,7 +7279,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -6844,7 +7298,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -6867,7 +7322,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -6948,7 +7404,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -7030,7 +7487,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -7117,7 +7575,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -7206,7 +7665,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -7224,7 +7684,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -7311,7 +7772,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -7454,7 +7916,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -7536,7 +7999,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [],
     "checks": [
@@ -7606,7 +8070,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -7697,7 +8162,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -7783,7 +8249,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -7865,7 +8332,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -7883,7 +8351,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [],
     "checks": [
@@ -7928,18 +8397,14 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
         "severity": "warning",
         "code": "unsupported-block",
         "path": "$.orbitals.embeddings"
-      },
-      {
-        "severity": "warning",
-        "code": "unsupported-block",
-        "path": "$.states[0].configurations"
       },
       {
         "severity": "warning",
@@ -8002,6 +8467,11 @@
       {
         "check": "energy-components",
         "path": "$.states[0].energies[1].value",
+        "status": "verified"
+      },
+      {
+        "check": "configurations",
+        "path": "$.states[0].configurations",
         "status": "verified"
       },
       {
@@ -8073,10 +8543,6 @@
         "code": "unsupported-block"
       },
       {
-        "path": "$.states[0].configurations",
-        "code": "unsupported-block"
-      },
-      {
         "path": "$.properties.definitions",
         "code": "unsupported-block"
       },
@@ -8091,7 +8557,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [],
     "checks": [
@@ -8166,7 +8633,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [],
     "checks": [
@@ -8241,7 +8709,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -8259,7 +8728,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [],
     "checks": [
@@ -8279,12 +8749,116 @@
     "rejected": [],
     "skipped": []
   },
+  "cases/property-duplicate-rows": {
+    "conforms": true,
+    "mode": "strict",
+    "capabilities": [
+      "ao-evaluation:4",
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
+    ],
+    "diagnostics": [
+      {
+        "severity": "warning",
+        "code": "unsupported-block",
+        "path": "$.properties.entries"
+      }
+    ],
+    "checks": [
+      {
+        "check": "orthonormality",
+        "path": "$.orbitals.sets[0].coefficients",
+        "status": "unverified",
+        "reason": "capability"
+      },
+      {
+        "check": "probes",
+        "path": "$.orbitals.sets[0].coefficients",
+        "status": "verified"
+      },
+      {
+        "check": "electron-count-sum",
+        "path": "$.orbitals.sets[0].occupations",
+        "status": "verified"
+      },
+      {
+        "check": "electron-count-total",
+        "path": "$.orbitals.sets[0].occupations",
+        "status": "verified"
+      },
+      {
+        "check": "orthonormality",
+        "path": "$.orbitals.sets[1].coefficients",
+        "status": "unverified",
+        "reason": "capability"
+      },
+      {
+        "check": "probes",
+        "path": "$.orbitals.sets[1].coefficients",
+        "status": "verified"
+      },
+      {
+        "check": "space-type",
+        "path": "$.orbitals.spaces[0].type",
+        "status": "verified"
+      },
+      {
+        "check": "spectrum",
+        "path": "$.orbitals.spectra[0].occupations",
+        "status": "verified"
+      },
+      {
+        "check": "sector-bookkeeping",
+        "path": "$.sectors[0].electrons",
+        "status": "verified"
+      },
+      {
+        "check": "sector-spin",
+        "path": "$.sectors[0].twiceMs",
+        "status": "verified"
+      },
+      {
+        "check": "ensemble-weights",
+        "path": "$.stateAveraging[0].members",
+        "status": "verified"
+      },
+      {
+        "check": "display-energy",
+        "path": "$.states[0].energy",
+        "status": "verified"
+      },
+      {
+        "check": "configurations",
+        "path": "$.states[0].configurations",
+        "status": "verified"
+      },
+      {
+        "check": "nuclear-repulsion",
+        "path": "$.checks.nuclearRepulsion",
+        "status": "verified"
+      },
+      {
+        "check": "ao-overlap",
+        "path": "$.checks.aoOverlap",
+        "status": "unverified",
+        "reason": "capability"
+      }
+    ],
+    "rejected": [],
+    "skipped": [
+      {
+        "path": "$.properties.entries",
+        "code": "unsupported-block"
+      }
+    ]
+  },
   "cases/py-scf-water-example": {
     "conforms": true,
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [],
     "checks": [
@@ -8354,7 +8928,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -8372,7 +8947,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -8390,7 +8966,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -8514,18 +9091,14 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
         "severity": "warning",
         "code": "unsupported-block",
         "path": "$.orbitals.embeddings"
-      },
-      {
-        "severity": "warning",
-        "code": "unsupported-block",
-        "path": "$.states[0].configurations"
       },
       {
         "severity": "error",
@@ -8597,6 +9170,12 @@
         "status": "verified"
       },
       {
+        "check": "configurations",
+        "path": "$.states[0].configurations",
+        "status": "unverified",
+        "reason": "missing-input"
+      },
+      {
         "check": "display-energy",
         "path": "$.states[1].energy",
         "status": "verified"
@@ -8666,10 +9245,6 @@
         "code": "unsupported-block"
       },
       {
-        "path": "$.states[0].configurations",
-        "code": "unsupported-block"
-      },
-      {
         "path": "$.properties.definitions",
         "code": "unsupported-block"
       },
@@ -8684,7 +9259,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -8765,18 +9341,14 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
         "severity": "error",
         "code": "invalid-spectrum",
         "path": "$.orbitals.spectra[0].occupations"
-      },
-      {
-        "severity": "warning",
-        "code": "unsupported-block",
-        "path": "$.states[0].configurations"
       },
       {
         "severity": "warning",
@@ -8849,6 +9421,11 @@
         "status": "verified"
       },
       {
+        "check": "configurations",
+        "path": "$.states[0].configurations",
+        "status": "verified"
+      },
+      {
         "check": "nuclear-repulsion",
         "path": "$.checks.nuclearRepulsion",
         "status": "verified"
@@ -8868,10 +9445,6 @@
     ],
     "skipped": [
       {
-        "path": "$.states[0].configurations",
-        "code": "unsupported-block"
-      },
-      {
         "path": "$.properties.entries",
         "code": "unsupported-block"
       }
@@ -8882,7 +9455,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -8934,7 +9508,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -8986,7 +9561,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [],
     "checks": [
@@ -9068,7 +9644,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -9155,7 +9732,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -9237,7 +9815,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -9404,7 +9983,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -9491,7 +10071,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -9522,18 +10103,14 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
         "severity": "warning",
         "code": "unsupported-block",
         "path": "$.orbitals.embeddings"
-      },
-      {
-        "severity": "warning",
-        "code": "unsupported-block",
-        "path": "$.states[0].configurations"
       },
       {
         "severity": "warning",
@@ -9596,6 +10173,11 @@
       {
         "check": "energy-components",
         "path": "$.states[0].energies[1].value",
+        "status": "verified"
+      },
+      {
+        "check": "configurations",
+        "path": "$.states[0].configurations",
         "status": "verified"
       },
       {
@@ -9667,10 +10249,6 @@
         "code": "unsupported-block"
       },
       {
-        "path": "$.states[0].configurations",
-        "code": "unsupported-block"
-      },
-      {
         "path": "$.properties.definitions",
         "code": "unsupported-block"
       },
@@ -9685,7 +10263,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -9767,18 +10346,14 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
         "severity": "warning",
         "code": "unsupported-block",
         "path": "$.orbitals.embeddings"
-      },
-      {
-        "severity": "warning",
-        "code": "unsupported-block",
-        "path": "$.states[0].configurations"
       },
       {
         "severity": "warning",
@@ -9841,6 +10416,11 @@
       {
         "check": "energy-components",
         "path": "$.states[0].energies[1].value",
+        "status": "verified"
+      },
+      {
+        "check": "configurations",
+        "path": "$.states[0].configurations",
         "status": "verified"
       },
       {
@@ -9912,10 +10492,6 @@
         "code": "unsupported-block"
       },
       {
-        "path": "$.states[0].configurations",
-        "code": "unsupported-block"
-      },
-      {
         "path": "$.properties.definitions",
         "code": "unsupported-block"
       },
@@ -9930,7 +10506,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -9948,7 +10525,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -9966,7 +10544,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [],
     "checks": [
@@ -10015,7 +10594,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [],
     "checks": [
@@ -10060,7 +10640,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [],
     "checks": [
@@ -10213,18 +10794,14 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
         "severity": "warning",
         "code": "unsupported-block",
         "path": "$.orbitals.embeddings"
-      },
-      {
-        "severity": "warning",
-        "code": "unsupported-block",
-        "path": "$.states[0].configurations"
       },
       {
         "severity": "warning",
@@ -10287,6 +10864,11 @@
       {
         "check": "energy-components",
         "path": "$.states[0].energies[1].value",
+        "status": "verified"
+      },
+      {
+        "check": "configurations",
+        "path": "$.states[0].configurations",
         "status": "verified"
       },
       {
@@ -10358,10 +10940,6 @@
         "code": "unsupported-block"
       },
       {
-        "path": "$.states[0].configurations",
-        "code": "unsupported-block"
-      },
-      {
         "path": "$.properties.definitions",
         "code": "unsupported-block"
       },
@@ -10376,7 +10954,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [],
     "checks": [
@@ -10451,7 +11030,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [],
     "checks": [
@@ -10553,7 +11133,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [],
     "checks": [
@@ -10654,14 +11235,10 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
-      {
-        "severity": "warning",
-        "code": "unsupported-block",
-        "path": "$.states[0].configurations"
-      },
       {
         "severity": "warning",
         "code": "unsupported-block",
@@ -10732,6 +11309,11 @@
         "status": "verified"
       },
       {
+        "check": "configurations",
+        "path": "$.states[0].configurations",
+        "status": "verified"
+      },
+      {
         "check": "nuclear-repulsion",
         "path": "$.checks.nuclearRepulsion",
         "status": "verified"
@@ -10746,10 +11328,6 @@
     "rejected": [],
     "skipped": [
       {
-        "path": "$.states[0].configurations",
-        "code": "unsupported-block"
-      },
-      {
         "path": "$.properties.entries",
         "code": "unsupported-block"
       }
@@ -10760,7 +11338,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -10902,7 +11481,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -11044,7 +11624,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -11123,7 +11704,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [],
     "checks": [
@@ -11213,7 +11795,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [],
     "checks": [
@@ -11303,7 +11886,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -11369,7 +11953,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [],
     "checks": [
@@ -11449,7 +12034,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [],
     "checks": [
@@ -11529,7 +12115,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -11557,7 +12144,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -11575,7 +12163,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -11622,7 +12211,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [],
     "checks": [
@@ -11647,7 +12237,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [
       {
@@ -11699,7 +12290,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [],
     "checks": [
@@ -11744,7 +12336,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [],
     "checks": [
@@ -11897,7 +12490,8 @@
     "mode": "strict",
     "capabilities": [
       "ao-evaluation:4",
-      "block:orbitals.spectra@1"
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1"
     ],
     "diagnostics": [],
     "checks": [

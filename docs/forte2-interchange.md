@@ -20,10 +20,10 @@ older viewer. [Forte2 cyclopropene notebook](../python/examples/forte2_cycloprop
 `vibemol.forte2.results(method, analysis=(...))` can include the following
 optional v2 data. By default it leaves all analysis blocks out.
 
-| `analysis` choice | Data written | Display in VibeMol 0.10.26 |
+| `analysis` choice | Data written | Display in VibeMol 0.10.27 |
 | --- | --- | --- |
 | `"spectra"` | Natural occupation spectra | Results → Natural occupations |
-| `"configurations"` | Leading configurations | Skipped |
+| `"configurations"` | Leading configurations | Results → States → Leading configurations |
 | `"charges"` | Atomic charges | Skipped |
 | `"quadrupole"` | Quadrupole tensors | Skipped |
 | `"correlation"` | Orbital-pair correlation measures | Skipped |

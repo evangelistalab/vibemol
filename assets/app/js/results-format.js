@@ -394,6 +394,18 @@
     return { atomUnit: 'AU', angularFlags, basis: { atomBlocks, aoCount }, basisCount: aoCount, moCount: mos.length, mos };
   }
 
+  function indexConfigurationOrbitals(states, mos) {
+    if (!states.some(state => state.configurations)) return;
+    const bySetAndRow = new Map();
+    // These are the same canonical records and one-based indices used by orbitals.list.
+    mos.forEach((orbital, index) => bySetAndRow.set(JSON.stringify([orbital.set, orbital.row]), index + 1));
+    for (const { configurations } of states) {
+      if (!configurations) continue;
+      const { set, rows } = configurations;
+      configurations.orbitalIndices = rows.map(row => bySetAndRow.get(JSON.stringify([set, row])));
+    }
+  }
+
   function toRecordsV2(doc) {
     const { reader, report, display } = global.VibeMolResultsCore.read(doc);
     if (reader.fatal) {
@@ -407,6 +419,7 @@
       volume.kind = 'molden';
       volume.molden = molden;
     }
+    indexConfigurationOrbitals(display.states, molden.mos);
     volume.resultsDisplay = structuredClone(display);
     const at = ['vibrations'];
     const vibrations = doc.vibrations && reader.usable(at) ? readResultsFields(doc.vibrations, at,

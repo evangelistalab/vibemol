@@ -647,7 +647,7 @@ Each entry:
 | `ensemble` | string | see `state` | The ensemble whose averaged density was analyzed |
 | `stage` | string | in a document with several stages | The stage that produced the analyzed density or wavefunction, or the scores (Section 4.2) |
 | `set` | string | for `orbital` and `orbital-pair` owners, and where the registry requires it | The orbital set the values refer to. It must be the set actually used in the analysis. If the analysis rotated the orbitals, the producer exports the rotated set, names it here and checks its orientation (Section 8.3) |
-| `rows` | integer[K] | with `set` | The rows of `set`, in the order of the values |
+| `rows` | integer[K] | with `set` | The rows of `set`, distinct, in the order of the values |
 | `space` | string | where the registry requires it | The space whose `selection` produced the values |
 | `origin` | number[3] | no; only for origin-dependent properties | Origin in bohr. Defaults to `properties.dipoleOrigin`, which itself defaults to [0, 0, 0]. On a property that is not origin-dependent, the key draws an `ignored-key` warning |
 | `pictureChange` | boolean | where the registry says picture change applies, in a relativistic context (Section 4.2) | Whether picture change was actually applied to this property's operator. A program may transform some operators and not others, so the flag is per entry |
@@ -900,7 +900,7 @@ Each state then carries a `mc` record for its CASSCF root energy and, when relax
 | Key | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | `set` | string | yes | The orbital set the occupation strings refer to: a `restricted` set, an `alpha` set that has a `partner`, a `spinor` set or a `general` set. For an unrestricted pair the configurations name the alpha set. A `beta` set, or an `alpha` set without a partner, is invalid, because its strings could not describe both spin channels of a determinant |
-| `rows` | integer[K] | yes | The rows of `set`, in the order of the characters of each string; normally the active rows |
+| `rows` | integer[K] | yes | The rows of `set`, distinct, in the order of the characters of each string; normally the active rows |
 | `basis` | string | yes | Exactly `"determinant"` in v2 |
 | `entries` | array | yes | Each entry is `{occupation, weight, coefficient?, coefficientImag?}`, in order of descending weight |
 | `representedWeight` | number | yes | The sum of the listed weights; at most 1 |
@@ -1147,11 +1147,12 @@ Validation covers every key, type, enum and constraint stated in Sections 2–13
   - picture-change flags are present wherever Sections 8.2, 9.2 and 10 require them.
 - **Property entries** (analysis block):
   - entries have the registered owner and shape, and carry the keys the registry requires;
+  - `rows` are distinct rows of the named set (`invalid-property`, the entry rejected);
   - no two entries share an identity (Section 8.2);
   - `cumulant-norm-v1` entries name a state and a `restricted`, orthonormal set;
   - `selection.score` entries name an existing space.
 - **Ensembles:** members name existing states, each at most once.
-- **Configurations** (analysis block): `set` names a set of an allowed kind (Section 9.5; otherwise `invalid-configurations` at the `set` path, and the state's configurations are rejected), and each string has one valid character per listed row.
+- **Configurations** (analysis block): `set` names a set of an allowed kind (Section 9.5; otherwise `invalid-configurations` at the `set` path, and the state's configurations are rejected), and `rows` are distinct rows of the set, and each string has one valid character per listed row.
 - **Transitions:** `from` and `to` differ, and each unordered pair of states appears in at most one transition.
 - **References in general:** every referenced set id and state index exists.
 - **Encoding:** order lists are valid signed permutations, and typed buffers have a matching shape and checksum.
@@ -1774,6 +1775,7 @@ Amendments made when revision 3 was approved:
 | 14.2, 14.3, 14.4 | Diagnostic order is pinned for paths that do not exist, check identifiers are listed, `check` accepts a capability list, and the command line gains `--interactive` |
 | 14.5, 6.6, 8.2, 15 | Codes shared with v1 keep the names of the shipped validators (`missing-field`, `invalid-type`, `invalid-shape`, `non-finite`, `duplicate`, `invalid-reference`, `invalid-conventions`, `non-normalized`). The v1 conventions object and limits are stated, and `validate` returns exactly what it does today for v1 documents |
 | 2.2, 7.4 | `orbitals.spectra` revision 1 is stable from VibeMol 0.10.26. Producer: `vibemol.forte2.results(..., analysis=("spectra",))`; reader: VibeMol 0.10.26 (browser profile); acceptance fixture: `forte2-h2-analysis`, with `invalid-spectrum` and `spectrum-active-total-mismatch` |
+| 8.2, 9.5, 14.3 | The `rows` of a property entry and of a state's configurations must be distinct (`invalid-property`, `invalid-configurations`) |
 
 ### C.2 From revision 1 to revision 2
 

@@ -386,6 +386,21 @@
     }
   }
 
+  function configurations(value, path, shape) {
+    const required = ['set', 'rows', 'basis', 'entries', 'representedWeight', 'truncation'];
+    if (!shape.record(value, path, required, ['totalCount'])) return;
+    shape.fields(value, path, {
+      set: string, rows, basis: choice(['determinant']), representedWeight: number, truncation: string, totalCount: integer,
+      entries: arrayOf((entry, at, s) => {
+        if (!s.record(entry, at, ['occupation', 'weight'], ['coefficient', 'coefficientImag'])) return;
+        s.fields(entry, at, {
+          occupation: string, weight: numberRule({ min: -1e-8, max: 1 + 1e-8 }),
+          coefficient: number, coefficientImag: number,
+        });
+      }),
+    });
+  }
+
   function state(value, path, shape, count) {
     const optional = [
       'energies', 'displayEnergy', 'sector', 'root', 'multiplicity', 'twiceMs', 'symmetry',
@@ -405,6 +420,10 @@
     });
     if (Object.hasOwn(value, 'sector') && !Object.hasOwn(value, 'root')) {
       shape.error(path.concat('root'), 'missing-field', 'A state with a sector requires a root ordinal.');
+    }
+    const pathToConfigurations = path.concat('configurations');
+    if (Object.hasOwn(value, 'configurations') && !shape.report.skipped.has(JSON.stringify(pathToConfigurations))) {
+      configurations(value.configurations, pathToConfigurations, shape);
     }
   }
 

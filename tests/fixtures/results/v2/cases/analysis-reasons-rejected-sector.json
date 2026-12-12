@@ -147,11 +147,6 @@
           "path": "$.orbitals.embeddings"
         },
         {
-          "severity": "warning",
-          "code": "unsupported-block",
-          "path": "$.states[0].configurations"
-        },
-        {
           "severity": "error",
           "code": "sector-electron-mismatch",
           "path": "$.sectors[0].electrons"
@@ -179,10 +174,6 @@
           "code": "unsupported-block"
         },
         {
-          "path": "$.states[0].configurations",
-          "code": "unsupported-block"
-        },
-        {
           "path": "$.properties.definitions",
           "code": "unsupported-block"
         },
@@ -201,6 +192,12 @@
         {
           "check": "spectrum",
           "path": "$.orbitals.spectra[0].occupations",
+          "status": "unverified",
+          "reason": "missing-input"
+        },
+        {
+          "check": "configurations",
+          "path": "$.states[0].configurations",
           "status": "unverified",
           "reason": "missing-input"
         }

@@ -211,3 +211,37 @@ test('declared-order axial d shells match v1 alongside a pure d shell', () => {
   const angular = format.toRecords(document).volume.molden.basis.atomBlocks.flatMap(block => block.shells);
   assert.ok(angular.some(shell => shell.label === 'd' && shell.angularRepresentation === 'spherical'));
 });
+
+test('Results lists configuration orbital indices across sets in stored row order', () => {
+  const h2 = load('forte2-h2-analysis');
+  const unrestricted = caseDocument(read('cases/configurations-unrestricted.json'));
+  const spinor = caseDocument(read('cases/configurations-spinor.json'));
+  for (const [document, indices] of [
+    [h2, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]], [unrestricted, [6, 5]],
+    [spinor, [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]],
+  ]) {
+    const expected = { ...document.states[0].configurations, orbitalIndices: indices, marks: {} };
+    const result = describe(document);
+    assert.deepEqual(structuredClone(result.states[0].configurations), expected, document.title);
+    assert.equal(result.report.checks.find(check => check.check === 'configurations').status, 'verified');
+  }
+});
+
+test('invalid configuration blocks leave their states in Results', () => {
+  for (const name of ['invalid-configurations', 'configurations-weight-sum-mismatch']) {
+    const document = caseDocument(read(`cases/${name}.json`));
+    const description = describe(document);
+    assert.equal(description.states[0].index, document.states[0].index);
+    assert.equal(Object.hasOwn(description.states[0], 'configurations'), false);
+    assert.ok(description.report.rejected.some(row => row.path === '$.states[0].configurations'
+      && row.code === 'invalid-configurations'), name);
+  }
+});
+
+test('Results keeps unverified configurations and attaches the missing-input mark', () => {
+  const document = caseDocument(read('cases/analysis-reasons-rejected-sector.json'));
+  assert.deepEqual(structuredClone(describe(document).states[0].configurations), {
+    ...document.states[0].configurations, orbitalIndices: [1],
+    marks: { configurations: { status: 'unverified', reason: 'missing-input' } },
+  });
+});

@@ -103,7 +103,7 @@
       "checks": []
     },
     "browser": {
-      "conforms": true,
+      "conforms": false,
       "diagnostics": [
         {
           "severity": "warning",
@@ -111,9 +111,9 @@
           "path": "$.orbitals.embeddings"
         },
         {
-          "severity": "warning",
-          "code": "unsupported-block",
-          "path": "$.states[0].configurations"
+          "severity": "error",
+          "code": "invalid-configurations",
+          "path": "$.states[0].configurations.set"
         },
         {
           "severity": "warning",
@@ -126,14 +126,15 @@
           "path": "$.properties.entries"
         }
       ],
-      "rejected": [],
+      "rejected": [
+        {
+          "path": "$.states[0].configurations",
+          "code": "invalid-configurations"
+        }
+      ],
       "skipped": [
         {
           "path": "$.orbitals.embeddings",
-          "code": "unsupported-block"
-        },
-        {
-          "path": "$.states[0].configurations",
           "code": "unsupported-block"
         },
         {

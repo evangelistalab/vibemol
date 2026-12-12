@@ -1,0 +1,222 @@
+{
+  "description": "Section 9.5: a partnered alpha set uses a and b on the same ordered row list, indexed across both sets.",
+  "base": "documents/minimal.vibemol.json",
+  "patch": [
+    {
+      "op": "add",
+      "path": "/basis",
+      "value": {
+        "conventions": {
+          "primitives": "normalized"
+        },
+        "shells": [
+          {
+            "atom": 0,
+            "l": 0,
+            "pure": true,
+            "exponents": [
+              1
+            ],
+            "coefficients": [
+              1
+            ]
+          },
+          {
+            "atom": 0,
+            "l": 1,
+            "pure": true,
+            "exponents": [
+              1
+            ],
+            "coefficients": [
+              1
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "op": "add",
+      "path": "/orbitals",
+      "value": {
+        "sets": [
+          {
+            "id": "beta",
+            "kind": "canonical",
+            "occupationDefinition": "determinant",
+            "spin": "beta",
+            "group": "uhf",
+            "partner": "alpha",
+            "occupations": [
+              0,
+              1,
+              0,
+              0
+            ],
+            "energies": [
+              -1,
+              0,
+              1,
+              2
+            ],
+            "coefficients": [
+              [
+                1,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                1,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                1,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                1
+              ]
+            ]
+          },
+          {
+            "id": "alpha",
+            "kind": "canonical",
+            "occupationDefinition": "determinant",
+            "spin": "alpha",
+            "group": "uhf",
+            "partner": "beta",
+            "occupations": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "energies": [
+              -1,
+              0,
+              1,
+              2
+            ],
+            "coefficients": [
+              [
+                1,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                1,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                1,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                1
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "op": "add",
+      "path": "/states",
+      "value": [
+        {
+          "index": 0,
+          "label": "S0",
+          "energy": -1,
+          "twiceMs": 0,
+          "configurations": {
+            "set": "alpha",
+            "rows": [
+              1,
+              0
+            ],
+            "basis": "determinant",
+            "entries": [
+              {
+                "occupation": "ba",
+                "weight": 1
+              }
+            ],
+            "representedWeight": 1,
+            "truncation": "sole configuration",
+            "totalCount": 1
+          }
+        }
+      ]
+    },
+    {
+      "op": "add",
+      "path": "/blockRevisions",
+      "value": {
+        "states.configurations": 1
+      }
+    }
+  ],
+  "expected": {
+    "kit": {
+      "conforms": true,
+      "diagnostics": [],
+      "rejected": [],
+      "skipped": [],
+      "checks": [
+        {
+          "check": "state-spin",
+          "path": "$.states[0].twiceMs",
+          "status": "verified"
+        },
+        {
+          "check": "configurations",
+          "path": "$.states[0].configurations",
+          "status": "verified"
+        }
+      ]
+    },
+    "browser-core": {
+      "conforms": true,
+      "diagnostics": [
+        {
+          "severity": "warning",
+          "code": "unsupported-block",
+          "path": "$.states[0].configurations"
+        }
+      ],
+      "rejected": [],
+      "skipped": [
+        {
+          "path": "$.states[0].configurations",
+          "code": "unsupported-block"
+        }
+      ],
+      "checks": [
+        {
+          "check": "state-spin",
+          "path": "$.states[0].twiceMs",
+          "status": "verified"
+        }
+      ]
+    },
+    "browser": {
+      "sameAs": "kit"
+    }
+  }
+}

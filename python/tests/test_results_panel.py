@@ -502,7 +502,6 @@ def test_v2_analysis_session_preserves_spectra_and_skips_other_blocks(page, app_
     document, description = open_v2_document(page, "analysis")
     compare("still skipped analysis blocks", description["report"]["skipped"], [
         {"path": "$.orbitals.embeddings", "code": "unsupported-block"},
-        {"path": "$.states[0].configurations", "code": "unsupported-block"},
         {"path": "$.properties.definitions", "code": "unsupported-block"},
         {"path": "$.properties.entries", "code": "unsupported-block"},
     ])
@@ -534,3 +533,85 @@ def test_version_3_session_saved_by_0_10_25_displays_its_spectrum(page, app_url)
     table = open_results(page).get_by_role("table", name="Natural occupations")
     compare("historical session shows its ensemble spectrum",
             table.get_by_role("rowheader").inner_text(), "ensemble ensemble")
+
+
+def configurations_case(name):
+    from tools.fixtures.make_results_v2_browser_reports import case_document
+
+    path = V2_FIXTURES / "cases" / f"{name}.json"
+    return case_document(json.loads(path.read_text()), V2_FIXTURES)
+
+
+def test_v2_h2_leading_configurations_and_orbital_controls(page, app_url):
+    page.goto(app_url + "?appearanceStudy=1", wait_until="commit")
+    page.wait_for_function("() => window.VibeMolCommands && document.querySelector('#canvas')")
+    doc, description = open_v2_document(page, "forte2-h2-analysis")
+    config = doc["states"][0]["configurations"]
+    orbitals = value(page, "orbitals.list")["orbitals"]
+    by_row = {(row["set"], row["row"]): row["index"] for row in orbitals}
+    indices = [by_row[(config["set"], row)] for row in config["rows"]]
+    compare("configuration API indices agree with orbitals.list", description["states"][0]["configurations"],
+            {**config, "orbitalIndices": indices, "marks": {}})
+    value(page, "orbitals.show", indices=[indices[1]])
+    panel = open_results(page)
+    panel.get_by_text("Leading configurations", exact=True).click()
+    table = panel.get_by_role("table", name="Leading configurations", exact=True)
+    rows = table.locator("tbody tr")
+    first = rows.first.get_by_role("cell").all_inner_texts()
+    compare("H2 displays its five leading entries", rows.count(), 5)
+    compare("first determinant and formatted weight", ["".join(first[:len(indices)]), first[len(indices)]],
+            ["2000000000", f"{config['entries'][0]['weight']:.4f}"])
+    compare("represented weight and truncation", panel.get_by_text(
+        f"Represented weight {config['representedWeight']} · top 5 by weight", exact=True).is_visible(), True)
+    compare("restricted determinant legend", panel.get_by_text(
+        "2 doubly occupied · a alpha · b beta · 0 empty", exact=True).is_visible(), True)
+    buttons = table.get_by_role("button")
+    compare("orbitals are numbered in configuration order", buttons.all_inner_texts(), [str(i) for i in indices])
+    compare("coefficient hover explains its sign", table.get_by_role(
+        "columnheader", name="Coefficient (informational)").get_attribute("title"),
+        "The sign depends on the producer’s ordering of creation operators.")
+    buttons.first.click()
+    read_visible = """async () => {
+        const snapshot = JSON.parse((await VibeMolCommands.run('session.export', {})).value);
+        return snapshot.graph.scenes.flatMap(scene => scene.layers).filter(
+          layer => layer.visible && Number.isInteger(layer.moldenMoIndex)
+        ).map(layer => layer.moldenMoIndex + 1);
+    }"""
+    page.wait_for_function("(expected) => (" + read_visible + ")().then(indices => "
+                           "indices.length === 1 && indices[0] === expected)", arg=indices[0])
+    compare("configuration orbital opens exclusively", page.evaluate(read_visible), indices[:1])
+
+
+@pytest.mark.parametrize(("name", "legend", "occupation", "available"), [
+    ("configurations-unrestricted", "Partner set beta · 2 doubly occupied · a alpha · b beta · 0 empty", "ba", True),
+    ("configurations-spinor", "1 occupied · 0 empty", "111111110000", False),
+])
+def test_v2_configuration_spin_legends(page, app_url, name, legend, occupation, available):
+    page.goto(app_url + "?appearanceStudy=1", wait_until="commit")
+    page.wait_for_function("() => window.VibeMolCommands && document.querySelector('#canvas')")
+    doc, description = open_v2_document(page, name, configurations_case(name))
+    config = description["states"][0]["configurations"]
+    orb = next(orbital for orbital in value(page, "orbitals.list")["orbitals"] if orbital["index"] == config["orbitalIndices"][0])
+    compare("configuration uses the stored set", config["set"], doc["states"][0]["configurations"]["set"])
+    panel = open_results(page)
+    panel.get_by_text("Leading configurations", exact=True).click()
+    compare("spin-specific determinant legend", panel.get_by_text(legend, exact=True).is_visible(), True)
+    table = panel.get_by_role("table", name="Leading configurations", exact=True)
+    compare("occupation order", "".join(table.locator("tbody code").all_inner_texts()), occupation)
+    button = table.get_by_role("button").first
+    compare("configuration orbital availability", button.is_enabled(), available)
+    if not available:
+        compare("disabled control names the orbital list fault", button.get_attribute("title"),
+                f"Orbital surface unavailable ({orb['surface']['code']}).")
+
+
+def test_v2_invalid_configurations_keep_the_state_in_the_panel(page, app_url):
+    page.goto(app_url + "?appearanceStudy=1", wait_until="commit")
+    page.wait_for_function("() => window.VibeMolCommands && document.querySelector('#canvas')")
+    name = "invalid-configurations"
+    doc, description = open_v2_document(page, name, configurations_case(name))
+    compare("invalid configurations omitted", "configurations" in description["states"][0], False)
+    panel = open_results(page)
+    compare("state remains in the panel", panel.get_by_role(
+        "rowheader", name=doc["states"][0]["label"], exact=True).is_visible(), True)
+    compare("rejected configuration disclosure omitted", panel.get_by_text("Leading configurations", exact=True).count(), 0)

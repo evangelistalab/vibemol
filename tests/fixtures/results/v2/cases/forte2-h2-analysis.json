@@ -177,20 +177,11 @@
         {
           "severity": "warning",
           "code": "unsupported-block",
-          "path": "$.states[0].configurations"
-        },
-        {
-          "severity": "warning",
-          "code": "unsupported-block",
           "path": "$.properties.entries"
         }
       ],
       "rejected": [],
       "skipped": [
-        {
-          "path": "$.states[0].configurations",
-          "code": "unsupported-block"
-        },
         {
           "path": "$.properties.entries",
           "code": "unsupported-block"
@@ -238,6 +229,11 @@
         {
           "check": "spectrum",
           "path": "$.orbitals.spectra[0].occupations",
+          "status": "verified"
+        },
+        {
+          "check": "configurations",
+          "path": "$.states[0].configurations",
           "status": "verified"
         }
       ]
