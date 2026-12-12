@@ -82,7 +82,7 @@
       "checks": []
     },
     "browser": {
-      "conforms": true,
+      "conforms": false,
       "diagnostics": [
         {
           "severity": "warning",
@@ -90,28 +90,20 @@
           "path": "$.orbitals.embeddings"
         },
         {
-          "severity": "warning",
-          "code": "unsupported-block",
-          "path": "$.properties.definitions"
-        },
-        {
-          "severity": "warning",
-          "code": "unsupported-block",
-          "path": "$.properties.entries"
+          "severity": "error",
+          "code": "invalid-property",
+          "path": "$.properties.entries[1].values"
         }
       ],
-      "rejected": [],
+      "rejected": [
+        {
+          "path": "$.properties.entries[1]",
+          "code": "invalid-property"
+        }
+      ],
       "skipped": [
         {
           "path": "$.orbitals.embeddings",
-          "code": "unsupported-block"
-        },
-        {
-          "path": "$.properties.definitions",
-          "code": "unsupported-block"
-        },
-        {
-          "path": "$.properties.entries",
           "code": "unsupported-block"
         }
       ],

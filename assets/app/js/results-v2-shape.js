@@ -130,6 +130,13 @@
       return values;
     }
 
+    propertyValues(value, path, dimensions) {
+      const rules = dimensions.reduceRight((visit, length) => arrayOf(visit, { length }), number);
+      if (dimensions.length && isRecord(value)) return this.buffer(value, path, dimensions);
+      if (!dimensions.length) return rules(value, path, this) ? value : undefined;
+      return rules(value, path, this);
+    }
+
     matrix(value, path, height, width, nonempty = false) {
       if (isRecord(value)) return this.buffer(value, path, [height, width]);
       return arrayOf(arrayOf(number, { length: width }), { length: height, nonempty })(value, path, this);
@@ -575,6 +582,49 @@
     }
   }
 
+  function propertyDefinition(value, path, shape) {
+    if (!shape.record(value, path, ['owner', 'shape', 'unit', 'convention'], ['originDependent', 'pictureChange'])) return;
+    shape.fields(value, path, {
+      owner: choice(['atom', 'orbital', 'orbital-pair', 'state']),
+      shape: arrayOf((dimension, at, s) => {
+        if (dimension !== 'N' && dimension !== 'K') natural(dimension, at, s);
+      }),
+      ...strings('unit convention'),
+      originDependent: boolean,
+      pictureChange: choice(['applies', 'not applicable']),
+    });
+  }
+
+  function propertyEntry(value, path, shape) {
+    const optional = ['state', 'ensemble', 'stage', 'set', 'rows', 'space', 'origin', 'pictureChange', 'measure', 'label'];
+    if (!shape.record(value, path, ['property', 'values'], optional)) return;
+    shape.fields(value, path, {
+      ...strings('property ensemble stage set space measure label'),
+      state: ordinal, rows, origin: vector, pictureChange: boolean,
+    });
+    if (Object.hasOwn(value, 'state') && Object.hasOwn(value, 'ensemble')) {
+      shape.error(path, 'invalid-property', 'Use one state or ensemble.');
+    }
+  }
+
+  function properties(value, path, shape) {
+    if (!shape.record(value, path, [], ['dipoleOrigin', 'definitions', 'entries'])) return;
+    shape.fields(value, path, { dipoleOrigin: vector });
+    const definitions = path.concat('definitions');
+    if (Object.hasOwn(value, 'definitions') && !shape.report.skipped.has(pathKey(definitions))
+      && object(value.definitions, definitions, shape)) {
+      for (const [name, definition] of Object.entries(value.definitions)) {
+        const at = definitions.concat(name);
+        if (!name.startsWith('x-')) shape.error(at, 'invalid-property', 'Custom property names start with x-.');
+        propertyDefinition(definition, at, shape);
+      }
+    }
+    const entries = path.concat('entries');
+    if (Object.hasOwn(value, 'entries') && !shape.report.skipped.has(pathKey(entries))) {
+      arrayOf(propertyEntry)(value.entries, entries, shape);
+    }
+  }
+
   function validateShape(document, report) {
     const shape = new Shape(report);
     const optional = [
@@ -625,9 +675,7 @@
       stages: arrayOf(stage), sectors: arrayOf(sector), states: arrayOf((value, at, s) => state(value, at, s, count)),
       stateAveraging: arrayOf(ensemble), transitions: arrayOf(transition),
       orbitals: (value, at, s) => orbitals(value, at, s, nbf),
-      properties: (value, at, s) => {
-        if (s.record(value, at, [], ['dipoleOrigin', 'definitions', 'entries'])) s.fields(value, at, { dipoleOrigin: vector });
-      },
+      properties,
       vibrations: (value, at, s) => vibrations(value, at, s, count),
       checks: (value, at, s) => certificate(value, at, s, count, nbf),
     });

@@ -245,3 +245,74 @@ test('Results keeps unverified configurations and attaches the missing-input mar
     marks: { configurations: { status: 'unverified', reason: 'missing-input' } },
   });
 });
+
+test('Results properties retain their values, owner conventions, origins and canonical row indices', () => {
+  const water = load('forte2-water-analysis');
+  const { properties } = structuredClone(describe(water));
+  assert.deepEqual(properties.map(({ property, owner, shape, unit, values, origin }) =>
+    ({ property, owner, shape, unit, values, origin })), [
+    ...water.properties.entries.slice(0, 2).map(({ property, values }) =>
+      ({ property, values, owner: 'atom', shape: ['N'], unit: 'e', origin: undefined })),
+    { property: 'quadrupole.traceless', owner: 'state', shape: [3, 3], unit: 'e·bohr²',
+      values: water.properties.entries[2].values, origin: [0, 0, 0] },
+  ]);
+  assert.ok(properties.every(row => row.convention && row.custom === false));
+  water.properties.dipoleOrigin = [1, 2, 3];
+  assert.deepEqual(structuredClone(describe(water).properties[2].origin), [1, 2, 3]);
+  water.properties.entries[2].origin = [3, 2, 1];
+  assert.deepEqual(structuredClone(describe(water).properties[2].origin), [3, 2, 1]);
+
+  const h2 = load('forte2-h2-analysis');
+  const entries = structuredClone(describe(h2).properties);
+  assert.deepEqual(entries.map(({ owner }) => owner), ['state', 'orbital', 'orbital-pair', 'state', 'orbital', 'orbital-pair']);
+  for (const [i, entry] of entries.entries()) {
+    const original = h2.properties.entries[i];
+    assert.deepEqual(entry.values, original.values);
+    assert.deepEqual(entry.rows, original.rows);
+    assert.deepEqual(entry.marks, {});
+    assert.deepEqual(entry.orbitalIndices, original.rows.map(row => row + (i < 3 ? 1 : 11)));
+  }
+  const custom = caseDocument(read('cases/property-custom-orbital.json'));
+  const last = structuredClone(describe(custom).properties.at(-1));
+  assert.deepEqual(last, {
+    ...custom.properties.entries.at(-1), ...custom.properties.definitions['x-orbital-weights'],
+    orbitalIndices: [14, 12], marks: {}, custom: true,
+  });
+  const selection = caseDocument(read('cases/property-selection-score.json'));
+  assert.deepEqual(structuredClone(describe(selection).properties.at(-1).orbitalIndices), [2, 1]);
+});
+
+test('Results decodes property typed buffers through the existing numeric reader', () => {
+  const water = load('forte2-water-analysis');
+  const tensor = water.properties.entries[2];
+  const values = tensor.values;
+  const bytes = Buffer.alloc(72);
+  values.flat().forEach((number, index) => bytes.writeDoubleLE(number, 8 * index));
+  tensor.values = { type: 'Float64Array', shape: [3, 3], data: bytes.toString('base64'), checksum: numerics.fnv1a(bytes) };
+  const output = describe(water);
+  assert.deepEqual(structuredClone(output.properties[2].values), values);
+  assert.equal(output.report.checks.find(row => row.check === 'quadrupole').status, 'verified');
+});
+
+test('Results omits rejected or unknown properties and marks retained invariant failures', () => {
+  for (const name of ['unknown-correlation-property', 'unknown-correlation-values']) {
+    const mutated = describe(caseDocument(read(`cases/${name}.json`)));
+    const base = describe(load('forte2-h2-analysis'));
+    assert.deepEqual(structuredClone(mutated.properties), structuredClone(base.properties));
+    assert.deepEqual(structuredClone(mutated.report.checks), structuredClone(base.report.checks));
+    assert.deepEqual(mutated.report.diagnostics.map(row => row.code), ['unknown-property']);
+  }
+  for (const [name, index] of [['property-duplicate-rows', 2], ['property-duplicate-entry-reordered-rows', 6]]) {
+    const document = caseDocument(read(`cases/${name}.json`));
+    const entries = document.properties.entries.filter((_, i) => i !== index);
+    const result = describe(document);
+    assert.deepEqual(structuredClone(result.properties.map(row => row.values)), entries.map(row => row.values));
+    assert.ok(result.report.rejected.some(row => row.path === `$.properties.entries[${index}]`));
+  }
+  const retained = describe(caseDocument(read('cases/correlation-bound-mismatch.json')));
+  assert.equal(retained.properties.length, 6);
+  assert.deepEqual(structuredClone(retained.properties.slice(0, 3).map(row => row.marks.values)),
+    Array.from({ length: 3 }, () => ({ status: 'inconsistent', code: 'invalid-property' })));
+  const charges = describe(caseDocument(read('cases/charge-sum-mismatch.json')));
+  assert.deepEqual(structuredClone(charges.properties[0].marks.values), { status: 'inconsistent', code: 'charge-sum-mismatch' });
+});

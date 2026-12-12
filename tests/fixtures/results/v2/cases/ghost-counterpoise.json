@@ -71,7 +71,17 @@
       "checks": []
     },
     "browser": {
-      "sameAs": "browser-core"
+      "conforms": false,
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "unsupported-feature",
+          "path": "$.requires[0]"
+        }
+      ],
+      "rejected": [],
+      "skipped": [],
+      "checks": []
     }
   }
 }

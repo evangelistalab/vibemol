@@ -20,13 +20,13 @@ older viewer. [Forte2 cyclopropene notebook](../python/examples/forte2_cycloprop
 `vibemol.forte2.results(method, analysis=(...))` can include the following
 optional v2 data. By default it leaves all analysis blocks out.
 
-| `analysis` choice | Data written | Display in VibeMol 0.10.27 |
+| `analysis` choice | Data written | Display in VibeMol 0.10.28 |
 | --- | --- | --- |
 | `"spectra"` | Natural occupation spectra | Results → Natural occupations |
 | `"configurations"` | Leading configurations | Results → States → Leading configurations |
-| `"charges"` | Atomic charges | Skipped |
-| `"quadrupole"` | Quadrupole tensors | Skipped |
-| `"correlation"` | Orbital-pair correlation measures | Skipped |
+| `"charges"` | Atomic charges | Results → Properties → Atom properties |
+| `"quadrupole"` | Quadrupole tensors | Results → Properties → State properties |
+| `"correlation"` | Total, orbital and pair correlation measures | Results → Properties |
 
 The [conformance kit](formats/vibemol-results-v2.md#144-the-conformance-kit-and-the-programming-interface)
 can validate all exported blocks. To reproduce the browser report from Python,

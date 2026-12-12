@@ -114,16 +114,6 @@
           "severity": "error",
           "code": "invalid-configurations",
           "path": "$.states[0].configurations.set"
-        },
-        {
-          "severity": "warning",
-          "code": "unsupported-block",
-          "path": "$.properties.definitions"
-        },
-        {
-          "severity": "warning",
-          "code": "unsupported-block",
-          "path": "$.properties.entries"
         }
       ],
       "rejected": [
@@ -135,14 +125,6 @@
       "skipped": [
         {
           "path": "$.orbitals.embeddings",
-          "code": "unsupported-block"
-        },
-        {
-          "path": "$.properties.definitions",
-          "code": "unsupported-block"
-        },
-        {
-          "path": "$.properties.entries",
           "code": "unsupported-block"
         }
       ],

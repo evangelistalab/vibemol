@@ -173,20 +173,9 @@
     },
     "browser": {
       "conforms": true,
-      "diagnostics": [
-        {
-          "severity": "warning",
-          "code": "unsupported-block",
-          "path": "$.properties.entries"
-        }
-      ],
+      "diagnostics": [],
       "rejected": [],
-      "skipped": [
-        {
-          "path": "$.properties.entries",
-          "code": "unsupported-block"
-        }
-      ],
+      "skipped": [],
       "checks": [
         {
           "check": "nuclear-repulsion",
@@ -234,6 +223,46 @@
         {
           "check": "configurations",
           "path": "$.states[0].configurations",
+          "status": "verified"
+        },
+        {
+          "check": "correlation-pair",
+          "path": "$.properties.entries[2].values",
+          "status": "verified"
+        },
+        {
+          "check": "correlation-pair",
+          "path": "$.properties.entries[5].values",
+          "status": "verified"
+        },
+        {
+          "check": "correlation-bound",
+          "path": "$.properties.entries[0].values",
+          "status": "verified"
+        },
+        {
+          "check": "correlation-bound",
+          "path": "$.properties.entries[1].values",
+          "status": "verified"
+        },
+        {
+          "check": "correlation-bound",
+          "path": "$.properties.entries[2].values",
+          "status": "verified"
+        },
+        {
+          "check": "correlation-bound",
+          "path": "$.properties.entries[3].values",
+          "status": "verified"
+        },
+        {
+          "check": "correlation-bound",
+          "path": "$.properties.entries[4].values",
+          "status": "verified"
+        },
+        {
+          "check": "correlation-bound",
+          "path": "$.properties.entries[5].values",
           "status": "verified"
         }
       ]

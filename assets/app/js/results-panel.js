@@ -120,24 +120,32 @@ let vmResultsPanel;
     return cell;
   }
 
-  function configurationOrbital(index, set, context, message) {
-    const button = element('button', String(index));
+  function orbitalLabel(index, set, context) {
+    return context.sets.length > 1 ? `Orbital ${index} in ${set}` : `Orbital ${index}`;
+  }
+
+  function orbitalButton(indices, text, label, context, message) {
+    const button = element('button', text);
     button.type = 'button';
-    const name = context.sets.length > 1 ? `Orbital ${index} in ${set}` : `Orbital ${index}`;
-    button.setAttribute('aria-label', name);
-    const surface = context.orbitals.get(index)?.surface;
-    if (!surface?.available) {
-      const reason = surface?.code ? `Orbital surface unavailable (${surface.code}).` : 'Orbital surface unavailable.';
+    button.setAttribute('aria-label', label);
+    const surfaces = indices.map(index => context.orbitals.get(index)?.surface);
+    if (surfaces.some(surface => !surface?.available)) {
+      const code = surfaces.find(surface => surface?.available === false)?.code;
+      const reason = code ? `Orbital surface unavailable (${code}).` : 'Orbital surface unavailable.';
       button.disabled = true;
       button.title = reason;
       button.dataset.tooltip = reason;
     } else {
       button.onclick = async () => {
-        const result = await window.VibeMolOrbitals.show({ indices: [index], exclusive: true });
+        const result = await window.VibeMolOrbitals.show({ indices, exclusive: true });
         message.textContent = result.ok ? '' : result.error.message;
       };
     }
     return button;
+  }
+
+  function configurationOrbital(index, set, context, message) {
+    return orbitalButton([index], String(index), orbitalLabel(index, set, context), context, message);
   }
 
   function configurationCoefficient({ coefficient, coefficientImag }) {
@@ -267,6 +275,146 @@ let vmResultsPanel;
     body.append(figure);
   }
 
+  function propertyHeading(row, labels, multistage) {
+    const density = row.state !== undefined ? labels.get(row.state) : row.ensemble;
+    return [row.property, row.custom ? 'custom' : null, density, multistage ? row.stage : null, row.measure, row.space]
+      .filter(Boolean).join(' · ');
+  }
+
+  function markProperty(node, entry, showUnit = true) {
+    for (const mark of Object.values(entry.marks)) markField(node, mark);
+    const marks = Object.values(entry.marks).map(mark => [mark.status, mark.code ?? mark.reason].filter(Boolean).join(' · '));
+    const details = [showUnit ? entry.unit : null, entry.convention, entry.label, ...marks].filter(Boolean).join(' · ');
+    node.title = details;
+    node.dataset.tooltip = details;
+  }
+
+  function propertyTable(title, first, entries, labels, multistage) {
+    const headings = [first, ...entries.map(entry => propertyHeading(entry, labels, multistage))];
+    const result = table(title, headings);
+    const columns = result.body.parentElement.tHead.rows[0].cells;
+    entries.forEach((entry, index) => markProperty(columns[index + 1], entry));
+    return result;
+  }
+
+  function addAtomProperties(section, entries, atomicNumbers, labels, multistage) {
+    if (!entries.length) return;
+    const { figure, body } = propertyTable('Atom properties', 'Center', entries, labels, multistage);
+    atomicNumbers.forEach((number, index) => {
+      const symbol = window.VibeMolElementUtils.getElementSymbol(number, window.ATOM_Z_TO_DATA);
+      rowWithValues(body, `${index} · ${symbol}`, entries.map(entry => String(entry.values[index])));
+    });
+    section.append(figure);
+  }
+
+  function propertyValue(cell, value) {
+    if (!Array.isArray(value) || !Array.isArray(value[0])) {
+      cell.textContent = Array.isArray(value) ? value.join(', ') : String(value);
+      return;
+    }
+    const grid = element('div', undefined, 'resultsPropertyGrid');
+    grid.style.gridTemplateColumns = `repeat(${value[0].length}, max-content)`;
+    for (const row of value) {
+      for (const number of row) grid.append(element('span', String(number)));
+    }
+    cell.append(grid);
+  }
+
+  function addStateProperties(section, entries, labels, multistage) {
+    if (!entries.length) return;
+    const { figure, body } = table('State properties', ['Property', 'Value', 'Unit', 'Origin (bohr)', 'Picture change', 'Set', 'Status']);
+    for (const entry of entries) {
+      const row = rowWithValues(body, propertyHeading(entry, labels, multistage), [
+        '', entry.unit, entry.origin?.join(', ') ?? '—',
+        entry.pictureChange === undefined ? '—' : entry.pictureChange ? 'Applied' : 'Not applied', entry.set ?? '—', '',
+      ]);
+      propertyValue(row.cells[1], entry.values);
+      markProperty(row.cells[6], entry, false);
+      markField(row.cells[3], entry.marks.origin);
+    }
+    section.append(figure);
+  }
+
+  function addOrbitalProperties(section, entries, labels, multistage, orbitals, message) {
+    const groups = new Map();
+    for (const entry of entries) {
+      const key = JSON.stringify([entry.set, entry.rows]);
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(entry);
+    }
+    for (const group of groups.values()) {
+      const { set, orbitalIndices } = group[0];
+      const { figure, body } = propertyTable(`Orbital properties · ${set}`, 'Orbital', group, labels, multistage);
+      orbitalIndices.forEach((index, rowIndex) => {
+        const row = rowWithValues(body, '', group.map(entry => String(entry.values[rowIndex])));
+        const label = orbitalLabel(index, set, orbitals);
+        row.cells[0].append(orbitalButton([index], label, label, orbitals, message));
+      });
+      section.append(figure);
+    }
+  }
+
+  function pairMaximum(matrix) {
+    let maximum = 0;
+    for (const [i, row] of matrix.entries()) {
+      for (const [j, value] of row.entries()) {
+        if (i !== j) maximum = Math.max(maximum, Math.abs(value));
+      }
+    }
+    return maximum;
+  }
+
+  function pairCell(cell, i, j, entry, maximum, orbitals, message) {
+    if (i === j) return;
+    const { orbitalIndices, set, values } = entry;
+    const indices = [orbitalIndices[i], orbitalIndices[j]];
+    const value = values[i][j];
+    const label = `${orbitalLabel(indices[0], set, orbitals)} × ${orbitalLabel(indices[1], set, orbitals)}: ${value}`;
+    const button = orbitalButton(indices, format(value, 4), label, orbitals, message);
+    const tip = button.title ? `${label} · ${button.title}` : label;
+    button.title = tip;
+    button.dataset.tooltip = tip;
+    cell.classList.add('resultsPairCell');
+    cell.style.setProperty('--results-pair-color', value < 0 ? 'var(--vm-brand-negative)' : 'var(--vm-brand-positive)');
+    cell.style.setProperty('--results-pair-strength', `${maximum ? Math.abs(value) / maximum * 34 : 0}%`);
+    cell.append(button);
+  }
+
+  function addPairProperties(section, entries, labels, multistage, orbitals, message) {
+    for (const entry of entries) {
+      const { orbitalIndices, values, set } = entry;
+      const labelsByOrbital = orbitalIndices.map(index => orbitalLabel(index, set, orbitals));
+      const title = `${propertyHeading(entry, labels, multistage)} · ${set}`;
+      const { figure, body } = table(title, ['Orbital', ...labelsByOrbital]);
+      const maximum = pairMaximum(values);
+      const signed = values.some((row, i) => row.some((value, j) => i !== j && value < 0));
+      const legend = element('p', signed ? `Magnitude 0 to ${maximum} · blue positive · gold negative`
+        : `Magnitude 0 to ${maximum} · darker blue means larger`);
+      markProperty(legend, entry);
+      figure.append(legend);
+      labelsByOrbital.forEach((label, i) => {
+        const row = rowWithValues(body, label, []);
+        for (let j = 0; j < orbitalIndices.length; j++) pairCell(row.insertCell(), i, j, entry, maximum, orbitals, message);
+      });
+      section.append(figure);
+    }
+  }
+
+  function addProperties(body, description, orbitals, message) {
+    if (!description.properties?.length) return;
+    const section = element('section');
+    section.setAttribute('aria-label', 'Properties');
+    section.append(element('h4', 'Properties'));
+    const labels = new Map(description.states.map(state => [state.index, window.VibeMolResultsModel.label(state, description.version)]));
+    const multistage = description.stages.length > 1;
+    const entries = owner => description.properties.filter(property => property.owner === owner);
+    addAtomProperties(section, entries('atom'), description.structure.atomicNumbers, labels, multistage);
+    addStateProperties(section, entries('state'), labels, multistage);
+    addOrbitalProperties(section, entries('orbital'), labels, multistage, orbitals, message);
+    addPairProperties(section, entries('orbital-pair'), labels, multistage, orbitals, message);
+    body.append(section);
+  }
+
   function addScales(body, description) {
     const visibleScales = [
       ['Forces', 'Eₕ/bohr', 'forces', description.states.some(row => row.vectors.forces)],
@@ -292,7 +440,9 @@ let vmResultsPanel;
       panelState.message,
     );
     if (description.version === 2) addDiagnostics(body, description);
-    const orbitalContext = description.version === 2 && description.states.some(state => state.configurations) ? {
+    const hasOrbitalReferences = description.states.some(state => state.configurations)
+      || description.properties?.some(entry => entry.owner === 'orbital' || entry.owner === 'orbital-pair');
+    const orbitalContext = description.version === 2 && hasOrbitalReferences ? {
       sets: vol.results.orbitals.sets,
       orbitals: new Map((window.VibeMolOrbitals.list().value?.orbitals ?? []).map(orbital => [orbital.index, orbital])),
     } : null;
@@ -300,6 +450,7 @@ let vmResultsPanel;
       description.stages?.length ?? 0, description.version, orbitalContext);
     addTransitions(body, panelState, description.states, description.transitions, description.version);
     addSpectra(body, description);
+    addProperties(body, description, orbitalContext, panelState.message);
     addScales(body, description);
     if (panelState.hasVibrations) {
       const button = element('button', 'Open Frequencies');

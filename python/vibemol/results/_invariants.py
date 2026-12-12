@@ -5,10 +5,11 @@ import math
 
 from ._certificate import AOCertificate
 from ._containment import contain_references, invariant_failure
-from ._relations import Entry, valid_id
+from ._relations import Entry, _property_schema, valid_id
 from ._report import unverified_reason
 
 _OCCUPIED = ("frozen_core", "core")
+_CORRELATION_PROPERTIES = {"correlation.total", "correlation.orbital", "correlation.pair"}
 
 
 class Invariants:
@@ -651,11 +652,13 @@ class Invariants:
     def properties(self):
         groups = defaultdict(list)
         for item in self.rels.entries["property"]:
+            field = item.values
+            name = field.get("property")
+            if not isinstance(name, str) or _property_schema(self.rels, name) is None:
+                continue
             at = item.field("values")
             if not self.ready(at):
                 continue
-            field = item.values
-            name = field.get("property")
             values = self.rels.shape.decoded.get(at, field["values"])
             if name in ("quadrupole.traceless", "correlation.pair"):
                 import numpy as np
@@ -680,7 +683,7 @@ class Invariants:
                     actual, total = math.fsum(values), math.fsum(self.charge) - expected
                     self.check("charge-sum", at, abs(actual - total) <= 1e-6,
                                f"Atomic charge sum {actual:.17g}, expected {total:.17g}.")
-            if isinstance(name, str) and name.startswith("correlation.") and field.get("measure") == "cumulant-norm-v1":
+            if name in _CORRELATION_PROPERTIES and field.get("measure") == "cumulant-norm-v1":
                 key = (field.get("state"), field.get("stage"), field.get("set"), frozenset(field.get("rows", ())), field["measure"])
                 groups[key].append((item, name, values))
         for entries in groups.values():

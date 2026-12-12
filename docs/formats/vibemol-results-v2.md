@@ -681,7 +681,7 @@ Charges are populations, not expectation values of a transformed operator, and c
 
 **Custom definitions.** `properties.definitions` maps an `x-` name to `{owner, shape, unit, convention, originDependent?, pictureChange?}`. `owner` comes from the table above. `shape` is a list of dimensions using the symbols `"N"`, `"K"` or integers. `unit` and `convention` are free strings. `originDependent` (default `false`) and `pictureChange` (`"applies"` or `"not applicable"`, default `"not applicable"`) play the roles of the registry columns. Readers display custom properties generically.
 
-Readers report an entry whose `property` is neither registered nor defined as an `unknown-property` warning and ignore it.
+Readers report an entry whose `property` is neither registered nor defined as an `unknown-property` warning and ignore it: the entry takes part in no check, identity comparison or display.
 
 Example of a selection score, for the AVAS selection of the cyclopropene space of Section 7.2, computed before semicanonicalization. The AVAS step is a stage of its own, `avas`, which produced the set `avas`:
 
@@ -1355,7 +1355,7 @@ In the table, ε = 2⁻⁵² is the double-precision unit roundoff.
 | Configurations (analysis block): every string has the same electron count; it equals N_act when `rows` are exactly the active rows of the state's sector; n_a − n_b = `twiceMs` when known; `representedWeight` equals the sum of the weights and is at most 1 | exact for counts, 1e-8 for weights | error | `invalid-configurations`; the state's `configurations` rejected | — |
 | `quadrupole.traceless` (analysis block): symmetric with zero trace | 1e-8 | error | `invalid-property`; the entry rejected | — |
 | `correlation.pair` (analysis block): symmetric with zero diagonal | 1e-10 | error | `invalid-property`; the entry rejected | — |
-| `cumulant-norm-v1` (analysis block): every value ≥ 0, and, among entries that agree in state, stage, set, rows and measure, Σ_p M1(p) + Σ_{p<q} M2(p, q) ≤ total, each pair counted once and absent entries contributing 0 | 1e-8 | error | `invalid-property`; the entries of that group inconsistent | the bound, when the total is absent |
+| `cumulant-norm-v1` (analysis block): every value of a `correlation.total`, `correlation.orbital` or `correlation.pair` entry with this measure is ≥ 0, and, among those entries that agree in state, stage, set, rows and measure, Σ_p M1(p) + Σ_{p<q} M2(p, q) ≤ total, each pair counted once and absent entries contributing 0 | 1e-8 | error | `invalid-property`; the entries of that group inconsistent | the bound, when the total is absent |
 | Atomic charges (analysis block) sum to Σ_A Z'_A minus N_exp of the entry's state or ensemble | 1e-6 | warning | `charge-sum-mismatch`; nothing rejected | N_exp is undefined |
 | Occupations by role, for sets whose `occupationDefinition` is `determinant`, `natural` or `block-natural`, or whose `kind` is `canonical` or `natural` without a definition: frozen-core and core within 1e-6 of cap; virtual and frozen-virtual within 1e-6 of 0. A correlated density with fractional core occupations draws this warning legitimately | 1e-6 | warning | `unexpected-occupation`; nothing rejected | — |
 | Embedding (analysis block): every real atom in some fragment | — | warning | `embedding-incomplete`; nothing rejected | — |
@@ -1777,6 +1777,7 @@ Amendments made when revision 3 was approved:
 | 2.2, 7.4 | `orbitals.spectra` revision 1 is stable from VibeMol 0.10.26. Producer: `vibemol.forte2.results(..., analysis=("spectra",))`; reader: VibeMol 0.10.26 (browser profile); acceptance fixture: `forte2-h2-analysis`, with `invalid-spectrum` and `spectrum-active-total-mismatch` |
 | 8.2, 9.5, 14.3 | The `rows` of a property entry and of a state's configurations must be distinct (`invalid-property`, `invalid-configurations`) |
 | 2.2, 9.5 | `states.configurations` revision 1 is stable from VibeMol 0.10.27. Producer: `vibemol.forte2.results(..., analysis=("configurations",))`; reader: VibeMol 0.10.27 (browser profile); acceptance fixture: `forte2-h2-analysis`, with `invalid-configurations`, `configurations-weight-sum-mismatch`, `configurations-duplicate-rows`, `configurations-unrestricted` and `configurations-spinor` |
+| 8.2, 14.3 | An entry with an unknown property takes part in no check, identity comparison or display; the `cumulant-norm-v1` bound and sign check apply only to `correlation.total`, `correlation.orbital` and `correlation.pair` entries |
 
 ### C.2 From revision 1 to revision 2
 
