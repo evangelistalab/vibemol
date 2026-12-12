@@ -47,6 +47,166 @@ def compose(page, options, name=None):
     return data,result
 
 
+PNG_ALPHA = """async blob=>{
+  const image=await createImageBitmap(blob);
+  const canvas=document.createElement('canvas');
+  canvas.width=image.width;canvas.height=image.height;
+  const context=canvas.getContext('2d');context.drawImage(image,0,0);
+  const pixels=context.getImageData(0,0,canvas.width,canvas.height).data;
+  let transparent=0,opaque=0;
+  for(let i=3;i<pixels.length;i+=4){transparent+=pixels[i]===0;opaque+=pixels[i]===255;}
+  image.close();
+  return {corner:[...pixels.slice(0,4)],transparent,opaque};
+}"""
+
+
+def observe_held_interaction(page, control, width, *, picker):
+    settle(page)
+    page.wait_for_function('()=>!document.querySelector("#figurePanel[inert],#figurePanel [data-refresh]:disabled")')
+    evidence = control.evaluate('''async (el,{width,picker})=>{
+      const panel=el.closest('#figurePanel'), image=panel.querySelector('img');
+      const input=panel.querySelector('#figure-widthIn');
+      input.value=width;input.dispatchEvent(new Event('change',{bubbles:true}));
+      if(picker)el.focus();else document.activeElement.blur();
+      const pointer={bubbles:true,pointerId:17,isPrimary:true,pointerType:'mouse'};
+      el.dispatchEvent(new PointerEvent('pointerdown',pointer));
+      // A released click can leave a native picker open. Prove that the picker
+      // alone defers the preview, independently of the held-pointer rule.
+      if(picker)el.dispatchEvent(new PointerEvent('pointerup',pointer));
+
+      const started=performance.now(), inert=[], previews=[];
+      const recordInert=records=>{
+        for(const record of records)if(record.oldValue===null){
+          inert.push({id:record.target.id,tag:record.target.tagName,ms:performance.now()-started});
+        }
+      };
+      const inertObserver=new MutationObserver(recordInert);
+      inertObserver.observe(document,{subtree:true,attributes:true,attributeFilter:['inert'],attributeOldValue:true});
+      const recordPreview=()=>previews.push({status:panel.querySelector('[data-status]').textContent,
+        src:image.getAttribute('src'),ms:performance.now()-started});
+      const previewObserver=new MutationObserver(recordPreview);
+      previewObserver.observe(image,{attributes:true,attributeFilter:['src']});
+      previewObserver.observe(panel.querySelector('[data-status]'),{childList:true});
+      const beforeSrc=image.getAttribute('src');
+      // A negative observation window twice the 700 ms preview debounce.
+      // This window is outside the responsive preview wait accounting.
+      await new Promise(resolve=>setTimeout(resolve,1400));
+      recordInert(inertObserver.takeRecords());
+      if(previewObserver.takeRecords().length)recordPreview();
+      inertObserver.disconnect();previewObserver.disconnect();
+      return {inert,previews,focused:document.activeElement===el,focus:document.activeElement.id,
+        beforeSrc,afterSrc:image.getAttribute('src'),elapsedMs:performance.now()-started};
+    }''', {"width": str(width), "picker": picker})
+    print('[figure-held-interaction] '+json.dumps({"control": control.get_attribute('id'), "width": width,
+          "picker": picker, "actual": evidence, "expected": {"inert": [], "previews": [], "focused": picker}}), flush=True)
+    assert not evidence["inert"], evidence
+    assert not evidence["previews"] and evidence["afterSrc"] == evidence["beforeSrc"], evidence
+    if picker:
+        assert evidence["focused"], evidence
+
+
+def arm_fresh_preview(page):
+    # Keep the exact blob predicate, but remove the previous thumbnail so it
+    # cannot satisfy a wait for the next preview.
+    page.locator('#figurePanel img').evaluate("image=>image.removeAttribute('src')")
+    install_preview_diagnostics(page)
+
+
+def change_held_select(page, panel, key, value, width):
+    control = panel.locator('#figure-' + key)
+    observe_held_interaction(page, control, width, picker=True)
+    arm_fresh_preview(page)
+    control.select_option(value)
+    wait_for_preview(page, p.ARTIFACTS / ('figure-choice-' + key + '-' + value))
+    actual = control.input_value()
+    print('[figure-held-choice] '+json.dumps({"control": key, "value": actual, "expected": value}), flush=True)
+    assert actual == value, (key, actual, value)
+    assert control.evaluate("el=>document.activeElement===el"), key
+
+
+def preview_changed_during_render(page, panel, width):
+    arm_fresh_preview(page)
+    watch = panel.evaluate_handle('''(panel,width)=>{
+      const image=panel.querySelector('img'), input=panel.querySelector('#figure-widthIn');
+      const previews=[], starts=[];
+      let changed=false;
+      const observer=new MutationObserver(records=>{
+        for(const record of records){
+          if(record.target===panel && record.oldValue===null){
+            starts.push({width:input.value,status:panel.querySelector('[data-status]').textContent});
+            if(!changed){
+              changed=true;
+              input.value=width;input.dispatchEvent(new Event('change',{bubbles:true}));
+            }
+          }
+          if(record.target===image && image.getAttribute('src')?.startsWith('blob:')){
+            previews.push(image.getAttribute('src'));
+          }
+        }
+      });
+      observer.observe(panel,{attributes:true,attributeFilter:['inert'],attributeOldValue:true});
+      observer.observe(image,{attributes:true,attributeFilter:['src']});
+      return {image,starts,previews,observer};
+    }''', str(width))
+    try:
+        panel.get_by_role('button',name='Refresh preview',exact=True).click()
+        wait_for_preview(page, p.ARTIFACTS/'figure-revision-first')
+        # If the second preview already arrived during the browser/host
+        # round-trip, keep it. Otherwise the first blob must not end this wait.
+        watch.evaluate("watch=>{if(watch.previews.length===1)watch.image.removeAttribute('src');}")
+        install_preview_diagnostics(page)
+        wait_for_preview(page, p.ARTIFACTS/'figure-revision-follow-up')
+        receipt = watch.evaluate('watch=>({starts:watch.starts,previews:watch.previews})')
+    finally:
+        watch.evaluate('watch=>watch.observer.disconnect()')
+        watch.dispose()
+    note = panel.locator('[data-size]').inner_text()
+    expected_width = f'{width * int(panel.locator("#figure-dpi").input_value()):,} × '
+    print('[figure-follow-up] '+json.dumps({"actual": receipt, "sizeNote": note, "expectedWidth": expected_width}),
+          flush=True)
+    assert [row["status"] for row in receipt["starts"]] == ['Updating preview…']*2, receipt
+    assert [row["width"] for row in receipt["starts"]] == [str(width - 1), str(width)], receipt
+    assert len(receipt["previews"]) == len(set(receipt["previews"])) == 2, receipt
+    assert note.startswith(expected_width), note
+
+
+def figure_preview_interactions(page, panel):
+    change_held_select(page, panel, 'labelPosition', 'overlay', 3)
+    change_held_select(page, panel, 'format', 'png', 4)
+    change_held_select(page, panel, 'background', 'transparent', 5)
+    export = panel.get_by_role('button',name='Export figure',exact=True)
+    with page.expect_download() as download:
+        export.click()
+    png_path = p.ARTIFACTS/'figure-ui-held-transparent.png'
+    download.value.save_as(png_path)
+    alpha = page.evaluate('''encoded=>(''' + PNG_ALPHA + ''')(
+      new Blob([Uint8Array.from(atob(encoded),char=>char.charCodeAt(0))],{type:'image/png'}))''',
+      base64.b64encode(png_path.read_bytes()).decode())
+    print('[figure-held-png] '+json.dumps(alpha), flush=True)
+    assert alpha['corner'][3] == 0 and alpha['transparent'] > 0, alpha
+
+    change_held_select(page, panel, 'format', 'svg', 6)
+    with page.expect_download() as download:
+        export.click()
+    svg_path = p.ARTIFACTS/'figure-ui-held.svg'
+    download.value.save_as(svg_path)
+    svg = ET.parse(svg_path).getroot()
+    print('[figure-held-svg] '+json.dumps({"tag": svg.tag, "width": svg.attrib['width']}), flush=True)
+    assert (svg.tag, svg.attrib['width']) == ('{http://www.w3.org/2000/svg}svg', '6in')
+
+    observe_held_interaction(page, panel.locator('#figure-background'), 7, picker=True)
+    arm_fresh_preview(page)
+    page.keyboard.press('Escape')
+    wait_for_preview(page, p.ARTIFACTS/'figure-picker-dismissed')
+
+    size = panel.locator('[data-size]')
+    observe_held_interaction(page, size, 8, picker=False)
+    arm_fresh_preview(page)
+    size.dispatch_event('pointerup', {"bubbles": True, "pointerId": 17, "isPrimary": True, "pointerType": "mouse"})
+    wait_for_preview(page, p.ARTIFACTS/'figure-pointer-released')
+    preview_changed_during_render(page, panel, 9)
+
+
 def run(page,url):
     page.goto(url+'?appearanceStudy=1');page.wait_for_function('()=>window.VibeMolFigure')
     # #42: retain prelude/wait long tasks and timestamped preview state on failure.
@@ -80,10 +240,8 @@ def run(page,url):
     assert page.evaluate('''async()=>{const before=VibeMolFigure.viewport(),controller=new AbortController();let error;
       try{await VibeMolFigure.compose({width:400,signal:controller.signal,onPanel:()=>controller.abort()});}catch(e){error=e.name;}
       const after=VibeMolFigure.viewport();return error==='AbortError'&&before.width===after.width&&before.height===after.height&&!document.querySelector('[inert]');}''')
-    transparent=page.evaluate('''async()=>{const blob=await VibeMolFigure.compose({width:400,background:'transparent',cols:2});const image=await createImageBitmap(blob);
-      const c=document.createElement('canvas');c.width=image.width;c.height=image.height;const ctx=c.getContext('2d');ctx.drawImage(image,0,0);const p=ctx.getImageData(0,0,c.width,c.height).data;
-      let transparent=0,opaque=0;for(let i=3;i<p.length;i+=4){transparent+=p[i]===0;opaque+=p[i]===255;}
-      return {corner:[...p.slice(0,4)],transparent,opaque};}''')
+    transparent=page.evaluate('''async()=>(''' + PNG_ALPHA + ''')(
+      await VibeMolFigure.compose({width:400,background:'transparent',cols:2}))''')
     assert transparent['corner'][3]==0 and transparent['transparent']>100 and transparent['opaque']>100,transparent
     settings(page,{'surface.opacity':.4,'render.dof.enabled':True,'render.dof.blurAmount':3})
     data,_=compose(page,{'width':400,'cols':2,'background':'transparent'},'figure-transparent-dof.png')
@@ -122,6 +280,7 @@ def run(page,url):
         box=panel.bounding_box();assert box['x']>=-1 and box['x']+box['width']<=width+1,box
         assert panel.locator('.vm-list-popover__body').evaluate('e=>e.scrollWidth<=e.clientWidth+1')
     page.screenshot(path=str(p.ARTIFACTS/'figure-panel-dark.png'))
+    figure_preview_interactions(page,panel)
     page.evaluate('()=>VibeMolWorkbench.close("figurePanel")')
     print('[figure] fixed cameras, union fit, renderer/graph restoration, exception cleanup, PNG size/DPI/alpha, SVG labels, dock and keyboard order passed',flush=True)
 
