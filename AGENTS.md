@@ -1,5 +1,34 @@
 # AGENTS.md
 
+## 0.10.27 release — 2026-12-11
+
+- **VibeMol 0.10.27** shipped in [PR #147](https://github.com/evangelistalab/vibemol/pull/147).
+  The release merge `573c8eae3691b98769e59fddc214f7dda358f631` and tested head
+  `bab6facb2f366612c36e4cef9539bb1e3fdd1089` share tree
+  `83b1117c863708102a02dbd58a44a0104114f53f`. Annotated tag object
+  `868e38ece92fbffb9241a9602578a6d9aa22e6ba` points to the release merge.
+- [Acceptance run 48912272711](https://github.com/evangelistalab/vibemol/actions/runs/48912272711)
+  passed on attempt 1 at 39/0/39 with an empty accepted set, both exporters,
+  the 115/26 Edit API matrix, all 68 Forte2 cases and every completion record.
+  It passed 102 captures twice with an exact repeat, eight identity contexts,
+  units, 34 construction stages, WebKit and 555 widget tests.
+  Published Forte2 and Psi4 compatibility passed. The release projection
+  changed exactly 204 version leaves and kept the existing capture provenance.
+- [Pages run 48917230527](https://github.com/evangelistalab/vibemol/actions/runs/48917230527)
+  deployed the release merge. Both index routes and all 113 versioned runtime
+  assets matched it byte-for-byte. The embed's ready and `app.info` reported
+  0.10.27 and command version 1. The live H₂ fixture returned five verified
+  configurations and matching orbital indices. A version 3 session round trip
+  preserved the readback. A repeated row rejected only the configuration block.
+  The automatic [main run 48917231558](https://github.com/evangelistalab/vibemol/actions/runs/48917231558)
+  is monitored separately under the merge rule.
+- `states.configurations` revision 1 is stable from 0.10.27. The published
+  Forte2 compatibility suite exercises `vibemol.forte2.results(..., analysis=("configurations",))`.
+  The kit and Browser profile agree on `forte2-h2-analysis` and the five
+  configuration cases listed in Appendix C.1. Repeated property rows are
+  rejected by the kit. Their browser validation belongs to Step 4c.
+  [Release notes](docs/releases/v0.10.27.md) · [Format](docs/formats/vibemol-results-v2.md)
+
 ## 0.10.26 release — 2026-12-11
 
 - **VibeMol 0.10.26** shipped in [PR #146](https://github.com/evangelistalab/vibemol/pull/146).

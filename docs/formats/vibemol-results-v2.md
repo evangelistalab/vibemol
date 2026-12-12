@@ -1,6 +1,6 @@
 # VibeMol results format, version 2
 
-Status: the core blocks are stable from VibeMol 0.10.25, and `orbitals.spectra` revision 1 from VibeMol 0.10.26 (Section 18.2); the other analysis block revisions remain provisional (Section 2.2). The Python conformance kit implements every check, and VibeMol reads the core blocks, and the analysis blocks it displays, with its browser profile; a reader without analysis displays uses the browser-core profile. Version 1 remains supported.
+Status: the core blocks are stable from VibeMol 0.10.25, `orbitals.spectra` revision 1 from VibeMol 0.10.26, and `states.configurations` revision 1 from VibeMol 0.10.27 (Section 18.2); the other analysis block revisions remain provisional (Section 2.2). The Python conformance kit implements every check, and VibeMol reads the core blocks, and the analysis blocks it displays, with its browser profile; a reader without analysis displays uses the browser-core profile. Version 1 remains supported.
 
 This document is self-contained. It specifies every field of a v2 document, not only the changes from v1. It also explains the design choices that a reviewer is most likely to question. A complete example document generated from a real calculation sits next to this file: `vibemol-results-v2-example.vibemol.json`.
 
@@ -89,7 +89,7 @@ A document in which any `structure.ghost` entry is `true` must list `ghost-cente
 | `orbitals.embeddings` | 7.3 | provisional |
 | `orbitals.spectra` | 7.4 | stable from VibeMol 0.10.26 |
 | `properties.entries`, with `properties.definitions` | 8.2 and 8.3 | provisional |
-| `states.configurations` | 9.5 | provisional |
+| `states.configurations` | 9.5 | stable from VibeMol 0.10.27 |
 
 Rules:
 
@@ -893,7 +893,7 @@ Each state then carries a `mc` record for its CASSCF root energy and, when relax
 
 ### 9.5 Leading configurations
 
-*Analysis block; revision 1, provisional (Section 2.2).*
+*Analysis block; revision 1, stable from VibeMol 0.10.27 (Section 2.2).*
 
 `states[].configurations` is a bounded summary of the wavefunction. It is not a CI vector.
 
@@ -1776,6 +1776,7 @@ Amendments made when revision 3 was approved:
 | 14.5, 6.6, 8.2, 15 | Codes shared with v1 keep the names of the shipped validators (`missing-field`, `invalid-type`, `invalid-shape`, `non-finite`, `duplicate`, `invalid-reference`, `invalid-conventions`, `non-normalized`). The v1 conventions object and limits are stated, and `validate` returns exactly what it does today for v1 documents |
 | 2.2, 7.4 | `orbitals.spectra` revision 1 is stable from VibeMol 0.10.26. Producer: `vibemol.forte2.results(..., analysis=("spectra",))`; reader: VibeMol 0.10.26 (browser profile); acceptance fixture: `forte2-h2-analysis`, with `invalid-spectrum` and `spectrum-active-total-mismatch` |
 | 8.2, 9.5, 14.3 | The `rows` of a property entry and of a state's configurations must be distinct (`invalid-property`, `invalid-configurations`) |
+| 2.2, 9.5 | `states.configurations` revision 1 is stable from VibeMol 0.10.27. Producer: `vibemol.forte2.results(..., analysis=("configurations",))`; reader: VibeMol 0.10.27 (browser profile); acceptance fixture: `forte2-h2-analysis`, with `invalid-configurations`, `configurations-weight-sum-mismatch`, `configurations-duplicate-rows`, `configurations-unrestricted` and `configurations-spinor` |
 
 ### C.2 From revision 1 to revision 2
 
