@@ -10,6 +10,7 @@
     ensemble: [['stateAveraging'], 'id'],
     transition: [['transitions'], null],
     spectrum: [['orbitals', 'spectra'], 'id'],
+    property: [['properties', 'entries'], null],
   };
   const pathKey = path => JSON.stringify(path);
   const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -37,6 +38,7 @@
       this.entries = {};
       this.indices = {};
       this.references = [];
+      this.propertySchemas = new Map();
       this.multistage = Array.isArray(document?.stages) && document.stages.length > 1;
       for (const [name, [path, identity]] of Object.entries(SECTIONS)) {
         this.entries[name] = this.at(path);
@@ -461,6 +463,124 @@
     }
   }
 
+  // Scientific conventions and units from the revision 1 registry (§8.2).
+  const propertyRegistry = new Map([
+    ['charges.mulliken', { owner: 'atom', shape: ['N'], unit: 'e',
+      convention: 'q_A = Z′_A − Σ_{μ on A} (D·S)_μμ, with D the spin-summed AO density matrix and S the AO overlap' }],
+    ['charges.iao', { owner: 'atom', shape: ['N'], unit: 'e',
+      convention: 'q_A = Z′_A − Σ_{ρ on A} D^IAO_ρρ, with D^IAO the spin-summed density in orthonormal intrinsic atomic orbitals' }],
+    ['quadrupole.traceless', { owner: 'state', shape: [3, 3], unit: 'e·bohr²', originDependent: true, pictureChange: 'applies',
+      convention: 'Total (nuclear plus electronic) Q_ij = ½·(3·M_ij − δ_ij·tr M), with M_ij = Σ_A Z′_A·(R_A − O)_i·(R_A − O)_j − ∫ ρ(r)·(r − O)_i·(r − O)_j dr' }],
+    ['correlation.total', { owner: 'state', shape: [], unit: 'dimensionless', required: ['set', 'rows', 'measure'],
+      convention: 'Total correlation over the analyzed rows (§8.3)' }],
+    ['correlation.orbital', { owner: 'orbital', shape: ['K'], unit: 'dimensionless', required: ['measure'],
+      convention: 'Single-orbital correlation M1 of each row (§8.3)' }],
+    ['correlation.pair', { owner: 'orbital-pair', shape: ['K', 'K'], unit: 'dimensionless', required: ['measure'],
+      convention: 'Mutual correlation M2 of each pair of rows (§8.3)' }],
+    ['selection.score', { owner: 'orbital', shape: ['K'], unit: 'dimensionless', required: ['space', 'measure'],
+      convention: 'The score of each row in the selection of the space named by space' }],
+  ]);
+  const densityProperties = new Set(['charges.mulliken', 'charges.iao', 'correlation.orbital', 'correlation.pair']);
+  const propertyIdentityFields = ['property', 'state', 'ensemble', 'stage', 'set', 'space', 'measure'];
+
+  function propertySchema(relations, name) {
+    const registered = propertyRegistry.get(name);
+    if (registered) return registered;
+    const path = ['properties', 'definitions', name];
+    const definition = relations.read(path);
+    if (!name.startsWith('x-') || !isRecord(definition) || !relations.valid(path, true)) return undefined;
+    const { owner, shape, unit, convention, originDependent, pictureChange } = definition;
+    return { owner, shape, unit, convention, originDependent, pictureChange, custom: true };
+  }
+
+  function validatePropertyMetadata(relations, item, schema) {
+    const { values } = item;
+    const needed = new Set(schema.required);
+    if (schema.owner === 'orbital' || schema.owner === 'orbital-pair' || needed.has('set')) needed.add('set').add('rows');
+    if (has(values, 'set')) needed.add('rows');
+    if (schema.owner === 'state') needed.add('state');
+    if (schema.pictureChange === 'applies' && relations.relativistic(item.field('stage'))) needed.add('pictureChange');
+    for (const field of [...needed].sort()) {
+      if (!has(values, field)) relations.error(item.field(field), 'missing-field', 'The property requires this key.');
+    }
+    if (has(values, 'origin') && !schema.originDependent) {
+      relations.report.emit('ignored-key', item.field('origin'), 'This property does not use an origin.', { severity: 'warning' });
+    }
+    if (densityProperties.has(values.property) && !has(values, 'state') && !has(values, 'ensemble')) {
+      relations.error(item.field('state'), 'missing-field', 'A density-derived property names its state or ensemble.');
+    }
+  }
+
+  function validatePropertyReferences(relations, item, owner) {
+    const { values, path } = item;
+    relations.stage(item, 'stage', true);
+    const target = has(values, 'set') ? relations.link('property-set', path, item.field('set'), relations.indices.set) : undefined;
+    if (has(values, 'space')) relations.link('property-space', path, item.field('space'), relations.indices.space);
+    if (has(values, 'state')) {
+      const kind = owner === 'state' ? 'property-owned-state' : 'property-annotation';
+      relations.link(kind, path, item.field('state'), relations.indices.state);
+    }
+    if (has(values, 'ensemble')) relations.link('property-annotation', path, item.field('ensemble'), relations.indices.ensemble);
+    if (values.measure === 'cumulant-norm-v1'
+      && (!has(values, 'state') || has(values, 'ensemble') || target?.values.spin !== 'restricted' || target.values.orthonormal === false)) {
+      relations.error(item.field('measure'), 'invalid-property', 'This measure needs a state and a restricted orthonormal set.');
+    }
+    return target;
+  }
+
+  function validatePropertyValues(relations, item, schema, dimensions) {
+    if (!has(item.values, 'values')) return;
+    const at = item.field('values');
+    const start = relations.report.diagnostics.length;
+    const values = relations.shape.propertyValues(item.values.values, at, dimensions);
+    const errors = relations.report.diagnostics.slice(start).filter(issue => issue.severity === 'error');
+    for (const issue of errors) relations.errors.set(pathKey(issue.path), issue.path);
+    if (errors.length || !schema.custom || schema.owner !== 'orbital-pair' || dimensions.length !== 2
+      || !Array.isArray(values) || !values.length || !values.every(row => Array.isArray(row) && row.length === values.length)) return;
+
+    let maxValue = 1;
+    let asymmetry = 0;
+    for (const [i, row] of values.entries()) {
+      for (const [j, value] of row.entries()) {
+        maxValue = Math.max(maxValue, Math.abs(value));
+        asymmetry = Math.max(asymmetry, Math.abs(value - values[j][i]));
+      }
+    }
+    if (asymmetry > 1e-10 * maxValue) {
+      relations.error(at, 'invalid-value', 'Orbital-pair values must be symmetric.');
+    }
+  }
+
+  function validateProperties(relations) {
+    const centers = relations.document.structure.atomicNumbers.length;
+    const identities = new Set();
+    for (const item of relations.entries.property) {
+      const name = item.values.property;
+      if (typeof name !== 'string') continue;
+      const schema = propertySchema(relations, name);
+      if (!schema) {
+        relations.report.emit('unknown-property', item.field('property'), `Unrecognized property ${name}.`, { severity: 'warning' });
+        continue;
+      }
+      relations.propertySchemas.set(item.path[2], schema);
+      validatePropertyMetadata(relations, item, schema);
+      const target = validatePropertyReferences(relations, item, schema.owner);
+      const rows = checkedRows(relations, item.field('rows'), target ? relations.rows(target) : undefined, {
+        distinct: true, code: 'invalid-property',
+      });
+      const dimensions = schema.shape.map(dimension => dimension === 'N' ? centers : dimension === 'K' ? rows?.length : dimension);
+      validatePropertyValues(relations, item, schema, dimensions);
+      if (!relations.valid(item.path, true)) continue;
+      const origin = schema.originDependent ? item.values.origin ?? relations.read(['properties', 'dipoleOrigin'], [0, 0, 0]) : undefined;
+      const identity = pathKey([
+        ...propertyIdentityFields.map(field => item.values[field]), rows?.slice().sort((a, b) => a - b),
+        Array.isArray(origin) && origin.every(value => typeof value === 'number') ? origin : undefined,
+      ]);
+      if (identities.has(identity)) relations.error(item.path, 'duplicate', 'A property entry already has this identity.');
+      identities.add(identity);
+    }
+  }
+
   function validateVibrations(relations, records) {
     const value = relations.document.vibrations;
     if (!isRecord(value)) return;
@@ -560,6 +680,7 @@
     validateTransitions(relations, records);
     validateSpectra(relations);
     validateConfigurations(relations);
+    validateProperties(relations);
     validateVibrations(relations, records);
     validateCertificate(relations);
     return relations;

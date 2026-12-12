@@ -4,6 +4,7 @@
   const BASIS = ['basis'];
   const PROBES = ['checks', 'probes'];
   const OCCUPIED = ['core', 'frozen_core'];
+  const CORRELATION_PROPERTIES = new Set(['correlation.total', 'correlation.orbital', 'correlation.pair']);
   const key = path => JSON.stringify(path);
   const has = (value, name) => Object.hasOwn(value, name);
   const missing = value => value === undefined || value === null;
@@ -595,6 +596,94 @@
       }
     }
 
+    propertyMatrix(item, matrix, tensor) {
+      const diagonal = [];
+      let symmetry = 0;
+      let largestDiagonal = 0;
+      for (const [i, row] of matrix.entries()) {
+        diagonal.push(row[i]);
+        largestDiagonal = Math.max(largestDiagonal, Math.abs(row[i]));
+        for (const [j, value] of row.entries()) symmetry = Math.max(symmetry, Math.abs(value - matrix[j][i]));
+      }
+      // The kit computes the tensor trace with np.trace and takes the maximum
+      // absolute diagonal element for a pair matrix.
+      const other = tensor ? Math.abs(sum(diagonal)) : largestDiagonal;
+      const limit = tensor ? 1e-8 : 1e-10;
+      this.check(tensor ? 'quadrupole' : 'correlation-pair', item.field('values'), Math.max(symmetry, other) <= limit,
+        `Symmetry residual ${symmetry}, ${tensor ? 'trace' : 'diagonal'} residual ${other}, limit ${limit}.`, item.path);
+    }
+
+    propertyCharge(item, values) {
+      const { state, ensemble } = item.values;
+      const reference = item.field(has(item.values, 'state') ? 'state' : 'ensemble');
+      const path = item.field('values');
+      if (!this.ready(reference)) {
+        this.report.unverifiedIf('charge-sum', path, { hasInput: false });
+        return;
+      }
+      const { total, applies } = this.expectedElectrons(this.indexed('state', state), this.indexed('ensemble', ensemble));
+      if (this.report.unverifiedIf('charge-sum', path, { applies, hasInput: total !== undefined })) return;
+      const { fsum } = global.VibeMolResultsNumerics;
+      const actual = fsum(values);
+      const expected = fsum(this.charges) - total;
+      this.check('charge-sum', path, Math.abs(actual - expected) <= 1e-6, `Atomic charge sum ${actual}, expected ${expected}.`);
+    }
+
+    propertyCorrelation(entries) {
+      let negative = false;
+      let total;
+      const parts = [];
+      for (const { name, values } of entries) {
+        if (name === 'correlation.total') {
+          total = values;
+          negative ||= values < -1e-8;
+        } else if (name === 'correlation.orbital') {
+          for (const value of values) {
+            negative ||= value < -1e-8;
+            parts.push(value);
+          }
+        } else {
+          for (const [i, row] of values.entries()) {
+            for (const [j, value] of row.entries()) {
+              negative ||= value < -1e-8;
+              if (j > i) parts.push(value);
+            }
+          }
+        }
+      }
+      const subtotal = global.VibeMolResultsNumerics.fsum(parts);
+      for (const { item } of entries) {
+        const path = item.field('values');
+        if (negative || (total !== undefined && subtotal > total + 1e-8)) {
+          this.check('correlation-bound', path, false,
+            `Negative value: ${negative}, sum of one- and two-orbital terms ${subtotal}, total ${total}.`);
+        } else if (!this.report.unverifiedIf('correlation-bound', path, { hasInput: total !== undefined })) {
+          this.check('correlation-bound', path, true);
+        }
+      }
+    }
+
+    properties() {
+      const groups = new Map();
+      for (const item of this.entries.property) {
+        const at = item.field('values');
+        if (!this.relations.propertySchemas.has(item.path[2]) || !this.ready(at)) continue;
+        const field = item.values;
+        const name = field.property;
+        const values = this.relations.shape.value(at, field.values);
+        if (name === 'quadrupole.traceless' || name === 'correlation.pair') {
+          this.propertyMatrix(item, values, name === 'quadrupole.traceless');
+        }
+        if (name === 'charges.mulliken' || name === 'charges.iao') this.propertyCharge(item, values);
+        if (!CORRELATION_PROPERTIES.has(name) || field.measure !== 'cumulant-norm-v1') continue;
+        const rows = field.rows?.slice().sort((a, b) => a - b);
+        const groupKey = key([field.state, field.stage, field.set, rows, field.measure]);
+        if (!groups.has(groupKey)) groups.set(groupKey, []);
+        groups.get(groupKey).push({ item, name, values });
+      }
+      for (const entries of groups.values()) this.propertyCorrelation(entries);
+    }
+
     occupationRoles() {
       for (const space of this.entries.space) {
         const orbital = this.indexed('set', space.values.set);
@@ -728,7 +817,10 @@
       this.stateSpins();
       this.ensembles();
       this.spectra();
-      if (this.version === 2) this.configurations();
+      if (this.version === 2) {
+        this.configurations();
+        this.properties();
+      }
       this.occupationRoles();
       this.applyFailures();
     }

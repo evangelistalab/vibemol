@@ -11,12 +11,14 @@
     const { shape, model } = document?.version === 1 ? validation.validateLegacyShape(document, report)
       : { shape: validation.validateShape(document, report), model: document };
     const transitionGaps = readRecords ? new Map() : undefined;
+    let propertySchemas;
     if (!report.fatal) {
       const relations = global.VibeMolResultsRelations.validateRelations(model, shape);
       const containment = global.VibeMolResultsContainment;
       containment.containStructure(relations);
       global.VibeMolResultsInvariants.evaluateInvariants(relations, transitionGaps);
       containment.containReferences(relations);
+      if (readRecords && document?.version === 2) propertySchemas = relations.propertySchemas;
     }
     // The report remains the public contract. Record construction also needs the
     // containment decisions, decoded buffers and the gaps the checks actually used.
@@ -25,6 +27,7 @@
       usable: path => report.usable(path),
       decode: (value, path) => shape.value(path, value),
       transitionGaps,
+      ...(propertySchemas ? { propertySchemas } : {}),
     });
     return report.result();
   }
@@ -101,6 +104,28 @@
     return row;
   }
 
+  function readResultProperties(doc, reader, marks) {
+    const fields = ['property', 'values', 'state', 'ensemble', 'stage', 'set', 'rows', 'space', 'pictureChange', 'measure', 'label'];
+    const properties = doc.properties;
+    return readResultsRows(properties?.entries, ['properties', 'entries'], reader, (entry, path, index) => {
+      const schema = reader.propertySchemas.get(index);
+      if (!schema) return null;
+
+      const { owner, shape, unit, convention, originDependent } = schema;
+      const values = readResultsFields(entry, path, fields, reader);
+      if (!own(values, 'values')) return null;
+      if (originDependent) {
+        const origin = own(entry, 'origin') ? readResultsFields(entry, path, ['origin'], reader).origin
+          : own(properties, 'dipoleOrigin') ? readResultsFields(properties, ['properties'], ['dipoleOrigin'], reader).dipoleOrigin
+          : [0, 0, 0];
+        if (origin !== undefined) values.origin = origin;
+      }
+      const markFields = originDependent ? fields.concat('origin') : fields;
+      return { owner, shape: shape.slice(), unit, convention, custom: schema.custom === true, ...values,
+        marks: displayFieldMarks(entry, path, markFields, reader, marks) };
+    }).filter(Boolean);
+  }
+
   function readResultDisplay(doc, reader, report) {
     const marks = resultsMarks(report);
     const sectors = new Map(readResultsRows(doc.sectors, ['sectors'], reader,
@@ -117,7 +142,8 @@
         ...readResultsFields(value, path, spectrumFields, reader),
         marks: displayFieldMarks(value, path, ['stage', 'occupations'], reader, marks),
       })) } : {};
-    return { version: 2, report, stages, states, transitions, ...spectra,
+    const properties = doc.version === 2 ? { properties: readResultProperties(doc, reader, marks) } : {};
+    return { version: 2, report, stages, states, transitions, ...spectra, ...properties,
       structure: readResultsFields(doc.structure, ['structure'], ['atomicNumbers', 'coordinates', 'charge'], reader) };
   }
 

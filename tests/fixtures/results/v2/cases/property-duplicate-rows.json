@@ -239,21 +239,21 @@
       ]
     },
     "browser": {
-      "conforms": true,
+      "conforms": false,
       "diagnostics": [
         {
-          "severity": "warning",
-          "code": "unsupported-block",
-          "path": "$.properties.entries"
+          "severity": "error",
+          "code": "invalid-property",
+          "path": "$.properties.entries[2].rows"
         }
       ],
-      "rejected": [],
-      "skipped": [
+      "rejected": [
         {
-          "path": "$.properties.entries",
-          "code": "unsupported-block"
+          "path": "$.properties.entries[2]",
+          "code": "invalid-property"
         }
       ],
+      "skipped": [],
       "checks": [
         {
           "check": "orthonormality",
@@ -332,6 +332,36 @@
           "path": "$.checks.aoOverlap",
           "status": "unverified",
           "reason": "capability"
+        },
+        {
+          "check": "correlation-bound",
+          "path": "$.properties.entries[0].values",
+          "status": "verified"
+        },
+        {
+          "check": "correlation-bound",
+          "path": "$.properties.entries[1].values",
+          "status": "verified"
+        },
+        {
+          "check": "correlation-bound",
+          "path": "$.properties.entries[3].values",
+          "status": "verified"
+        },
+        {
+          "check": "correlation-bound",
+          "path": "$.properties.entries[4].values",
+          "status": "verified"
+        },
+        {
+          "check": "correlation-bound",
+          "path": "$.properties.entries[5].values",
+          "status": "verified"
+        },
+        {
+          "check": "correlation-pair",
+          "path": "$.properties.entries[5].values",
+          "status": "verified"
         }
       ]
     }

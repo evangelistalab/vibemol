@@ -394,15 +394,15 @@
     return { atomUnit: 'AU', angularFlags, basis: { atomBlocks, aoCount }, basisCount: aoCount, moCount: mos.length, mos };
   }
 
-  function indexConfigurationOrbitals(states, mos) {
-    if (!states.some(state => state.configurations)) return;
+  function indexAnalysisOrbitals(display, mos) {
+    const configurations = display.states.flatMap(state => state.configurations ? [state.configurations] : []);
+    const properties = display.properties.filter(property => property.set !== undefined && property.rows);
+    if (!configurations.length && !properties.length) return;
     const bySetAndRow = new Map();
     // These are the same canonical records and one-based indices used by orbitals.list.
     mos.forEach((orbital, index) => bySetAndRow.set(JSON.stringify([orbital.set, orbital.row]), index + 1));
-    for (const { configurations } of states) {
-      if (!configurations) continue;
-      const { set, rows } = configurations;
-      configurations.orbitalIndices = rows.map(row => bySetAndRow.get(JSON.stringify([set, row])));
+    for (const entry of [...configurations, ...properties]) {
+      entry.orbitalIndices = entry.rows.map(row => bySetAndRow.get(JSON.stringify([entry.set, row])));
     }
   }
 
@@ -419,7 +419,7 @@
       volume.kind = 'molden';
       volume.molden = molden;
     }
-    indexConfigurationOrbitals(display.states, molden.mos);
+    indexAnalysisOrbitals(display, molden.mos);
     volume.resultsDisplay = structuredClone(display);
     const at = ['vibrations'];
     const vibrations = doc.vibrations && reader.usable(at) ? readResultsFields(doc.vibrations, at,

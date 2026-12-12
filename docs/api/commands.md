@@ -171,6 +171,21 @@ one-based `orbitals.list` indices in the stored row order. The Results panel
 uses those indices to open the surfaces through `orbitals.show`. When a
 configuration block is rejected, its state remains in the description.
 
+For v2 documents, `results.describe` includes `properties` in document order.
+Each entry has `{property, owner, shape, unit, convention, custom, values,
+state?, ensemble?, stage?, set?, rows?, orbitalIndices?, space?, origin?,
+pictureChange?, measure?, label?, marks}`. The registry or custom definition
+supplies `owner`, `shape`, `unit` and `convention`. The full-precision
+`values` preserve their stored order and shape. An origin-dependent entry
+gives its resolved `origin` in bohr. `orbitalIndices` are the one-based
+`orbitals.list` indices of `rows` in the same order. The Results panel uses
+them to show one orbital or both orbitals of a pair exclusively.
+
+Unknown properties, skipped blocks and rejected entries are omitted from
+`properties`. Their diagnostics remain in `report`. A retained value that
+fails a check stays visible with its mark under `marks`. Version 1
+descriptions keep their existing fields.
+
 The browser's JavaScript validation interface is
 `VibeMolResultsFormat.check(doc, {mode, capabilities})`. The mode defaults to
 `"strict"`. With no capability list, version 2 uses `BROWSER_CAPABILITIES`.

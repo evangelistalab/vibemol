@@ -137,30 +137,12 @@
           "severity": "warning",
           "code": "unsupported-block",
           "path": "$.orbitals.embeddings"
-        },
-        {
-          "severity": "warning",
-          "code": "unsupported-block",
-          "path": "$.properties.definitions"
-        },
-        {
-          "severity": "warning",
-          "code": "unsupported-block",
-          "path": "$.properties.entries"
         }
       ],
       "rejected": [],
       "skipped": [
         {
           "path": "$.orbitals.embeddings",
-          "code": "unsupported-block"
-        },
-        {
-          "path": "$.properties.definitions",
-          "code": "unsupported-block"
-        },
-        {
-          "path": "$.properties.entries",
           "code": "unsupported-block"
         }
       ],
@@ -173,6 +155,26 @@
         {
           "check": "configurations",
           "path": "$.states[0].configurations",
+          "status": "verified"
+        },
+        {
+          "check": "quadrupole",
+          "path": "$.properties.entries[1].values",
+          "status": "verified"
+        },
+        {
+          "check": "correlation-pair",
+          "path": "$.properties.entries[4].values",
+          "status": "verified"
+        },
+        {
+          "check": "correlation-bound",
+          "path": "$.properties.entries[2].values",
+          "status": "verified"
+        },
+        {
+          "check": "charge-sum",
+          "path": "$.properties.entries[0].values",
           "status": "verified"
         }
       ]

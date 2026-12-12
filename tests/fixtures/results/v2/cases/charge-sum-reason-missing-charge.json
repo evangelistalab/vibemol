@@ -47,7 +47,24 @@
       "checks": []
     },
     "browser": {
-      "sameAs": "browser-core"
+      "conforms": true,
+      "diagnostics": [],
+      "rejected": [],
+      "skipped": [],
+      "checks": [
+        {
+          "check": "charge-sum",
+          "path": "$.properties.entries[0].values",
+          "status": "unverified",
+          "reason": "missing-input"
+        },
+        {
+          "check": "charge-sum",
+          "path": "$.properties.entries[1].values",
+          "status": "unverified",
+          "reason": "missing-input"
+        }
+      ]
     }
   }
 }

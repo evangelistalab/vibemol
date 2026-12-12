@@ -1,0 +1,402 @@
+{
+  "description": "Section 8.2: a defined x- property can carry values in orbital row order.",
+  "base": "documents/forte2-h2-analysis.vibemol.json",
+  "patch": [
+    {
+      "op": "add",
+      "path": "/properties/definitions",
+      "value": {
+        "x-orbital-weights": {
+          "owner": "orbital",
+          "shape": [
+            "K"
+          ],
+          "unit": "e",
+          "convention": "Illustrative orbital weights"
+        }
+      }
+    },
+    {
+      "op": "add",
+      "path": "/properties/entries/-",
+      "value": {
+        "property": "x-orbital-weights",
+        "stage": "ci",
+        "set": "max-correlated-0",
+        "rows": [
+          3,
+          1
+        ],
+        "values": [
+          0.125,
+          0.25
+        ]
+      }
+    }
+  ],
+  "expected": {
+    "kit": {
+      "conforms": true,
+      "diagnostics": [],
+      "rejected": [],
+      "skipped": [],
+      "checks": [
+        {
+          "check": "orthonormality",
+          "path": "$.orbitals.sets[0].coefficients",
+          "status": "verified"
+        },
+        {
+          "check": "probes",
+          "path": "$.orbitals.sets[0].coefficients",
+          "status": "verified"
+        },
+        {
+          "check": "electron-count-sum",
+          "path": "$.orbitals.sets[0].occupations",
+          "status": "verified"
+        },
+        {
+          "check": "electron-count-total",
+          "path": "$.orbitals.sets[0].occupations",
+          "status": "verified"
+        },
+        {
+          "check": "orthonormality",
+          "path": "$.orbitals.sets[1].coefficients",
+          "status": "verified"
+        },
+        {
+          "check": "probes",
+          "path": "$.orbitals.sets[1].coefficients",
+          "status": "verified"
+        },
+        {
+          "check": "space-type",
+          "path": "$.orbitals.spaces[0].type",
+          "status": "verified"
+        },
+        {
+          "check": "spectrum",
+          "path": "$.orbitals.spectra[0].occupations",
+          "status": "verified"
+        },
+        {
+          "check": "sector-bookkeeping",
+          "path": "$.sectors[0].electrons",
+          "status": "verified"
+        },
+        {
+          "check": "sector-spin",
+          "path": "$.sectors[0].twiceMs",
+          "status": "verified"
+        },
+        {
+          "check": "ensemble-weights",
+          "path": "$.stateAveraging[0].members",
+          "status": "verified"
+        },
+        {
+          "check": "display-energy",
+          "path": "$.states[0].energy",
+          "status": "verified"
+        },
+        {
+          "check": "configurations",
+          "path": "$.states[0].configurations",
+          "status": "verified"
+        },
+        {
+          "check": "correlation-bound",
+          "path": "$.properties.entries[0].values",
+          "status": "verified"
+        },
+        {
+          "check": "correlation-bound",
+          "path": "$.properties.entries[1].values",
+          "status": "verified"
+        },
+        {
+          "check": "correlation-bound",
+          "path": "$.properties.entries[2].values",
+          "status": "verified"
+        },
+        {
+          "check": "correlation-pair",
+          "path": "$.properties.entries[2].values",
+          "status": "verified"
+        },
+        {
+          "check": "correlation-bound",
+          "path": "$.properties.entries[3].values",
+          "status": "verified"
+        },
+        {
+          "check": "correlation-bound",
+          "path": "$.properties.entries[4].values",
+          "status": "verified"
+        },
+        {
+          "check": "correlation-bound",
+          "path": "$.properties.entries[5].values",
+          "status": "verified"
+        },
+        {
+          "check": "correlation-pair",
+          "path": "$.properties.entries[5].values",
+          "status": "verified"
+        },
+        {
+          "check": "nuclear-repulsion",
+          "path": "$.checks.nuclearRepulsion",
+          "status": "verified"
+        },
+        {
+          "check": "ao-overlap",
+          "path": "$.checks.aoOverlap",
+          "status": "verified"
+        }
+      ]
+    },
+    "browser-core": {
+      "conforms": true,
+      "diagnostics": [
+        {
+          "severity": "warning",
+          "code": "unsupported-block",
+          "path": "$.orbitals.spectra"
+        },
+        {
+          "severity": "warning",
+          "code": "unsupported-block",
+          "path": "$.states[0].configurations"
+        },
+        {
+          "severity": "warning",
+          "code": "unsupported-block",
+          "path": "$.properties.entries"
+        },
+        {
+          "severity": "warning",
+          "code": "unsupported-block",
+          "path": "$.properties.definitions"
+        }
+      ],
+      "rejected": [],
+      "skipped": [
+        {
+          "path": "$.orbitals.spectra",
+          "code": "unsupported-block"
+        },
+        {
+          "path": "$.states[0].configurations",
+          "code": "unsupported-block"
+        },
+        {
+          "path": "$.properties.entries",
+          "code": "unsupported-block"
+        },
+        {
+          "code": "unsupported-block",
+          "path": "$.properties.definitions"
+        }
+      ],
+      "checks": [
+        {
+          "check": "orthonormality",
+          "path": "$.orbitals.sets[0].coefficients",
+          "status": "unverified",
+          "reason": "capability"
+        },
+        {
+          "check": "probes",
+          "path": "$.orbitals.sets[0].coefficients",
+          "status": "verified"
+        },
+        {
+          "check": "electron-count-sum",
+          "path": "$.orbitals.sets[0].occupations",
+          "status": "verified"
+        },
+        {
+          "check": "electron-count-total",
+          "path": "$.orbitals.sets[0].occupations",
+          "status": "verified"
+        },
+        {
+          "check": "orthonormality",
+          "path": "$.orbitals.sets[1].coefficients",
+          "status": "unverified",
+          "reason": "capability"
+        },
+        {
+          "check": "probes",
+          "path": "$.orbitals.sets[1].coefficients",
+          "status": "verified"
+        },
+        {
+          "check": "space-type",
+          "path": "$.orbitals.spaces[0].type",
+          "status": "verified"
+        },
+        {
+          "check": "sector-bookkeeping",
+          "path": "$.sectors[0].electrons",
+          "status": "verified"
+        },
+        {
+          "check": "sector-spin",
+          "path": "$.sectors[0].twiceMs",
+          "status": "verified"
+        },
+        {
+          "check": "ensemble-weights",
+          "path": "$.stateAveraging[0].members",
+          "status": "verified"
+        },
+        {
+          "check": "display-energy",
+          "path": "$.states[0].energy",
+          "status": "verified"
+        },
+        {
+          "check": "nuclear-repulsion",
+          "path": "$.checks.nuclearRepulsion",
+          "status": "verified"
+        },
+        {
+          "check": "ao-overlap",
+          "path": "$.checks.aoOverlap",
+          "status": "unverified",
+          "reason": "capability"
+        }
+      ]
+    },
+    "browser": {
+      "conforms": true,
+      "diagnostics": [],
+      "rejected": [],
+      "skipped": [],
+      "checks": [
+        {
+          "check": "orthonormality",
+          "path": "$.orbitals.sets[0].coefficients",
+          "status": "unverified",
+          "reason": "capability"
+        },
+        {
+          "check": "probes",
+          "path": "$.orbitals.sets[0].coefficients",
+          "status": "verified"
+        },
+        {
+          "check": "electron-count-sum",
+          "path": "$.orbitals.sets[0].occupations",
+          "status": "verified"
+        },
+        {
+          "check": "electron-count-total",
+          "path": "$.orbitals.sets[0].occupations",
+          "status": "verified"
+        },
+        {
+          "check": "orthonormality",
+          "path": "$.orbitals.sets[1].coefficients",
+          "status": "unverified",
+          "reason": "capability"
+        },
+        {
+          "check": "probes",
+          "path": "$.orbitals.sets[1].coefficients",
+          "status": "verified"
+        },
+        {
+          "check": "space-type",
+          "path": "$.orbitals.spaces[0].type",
+          "status": "verified"
+        },
+        {
+          "check": "spectrum",
+          "path": "$.orbitals.spectra[0].occupations",
+          "status": "verified"
+        },
+        {
+          "check": "sector-bookkeeping",
+          "path": "$.sectors[0].electrons",
+          "status": "verified"
+        },
+        {
+          "check": "sector-spin",
+          "path": "$.sectors[0].twiceMs",
+          "status": "verified"
+        },
+        {
+          "check": "ensemble-weights",
+          "path": "$.stateAveraging[0].members",
+          "status": "verified"
+        },
+        {
+          "check": "display-energy",
+          "path": "$.states[0].energy",
+          "status": "verified"
+        },
+        {
+          "check": "configurations",
+          "path": "$.states[0].configurations",
+          "status": "verified"
+        },
+        {
+          "check": "correlation-bound",
+          "path": "$.properties.entries[0].values",
+          "status": "verified"
+        },
+        {
+          "check": "correlation-bound",
+          "path": "$.properties.entries[1].values",
+          "status": "verified"
+        },
+        {
+          "check": "correlation-bound",
+          "path": "$.properties.entries[2].values",
+          "status": "verified"
+        },
+        {
+          "check": "correlation-pair",
+          "path": "$.properties.entries[2].values",
+          "status": "verified"
+        },
+        {
+          "check": "correlation-bound",
+          "path": "$.properties.entries[3].values",
+          "status": "verified"
+        },
+        {
+          "check": "correlation-bound",
+          "path": "$.properties.entries[4].values",
+          "status": "verified"
+        },
+        {
+          "check": "correlation-bound",
+          "path": "$.properties.entries[5].values",
+          "status": "verified"
+        },
+        {
+          "check": "correlation-pair",
+          "path": "$.properties.entries[5].values",
+          "status": "verified"
+        },
+        {
+          "check": "nuclear-repulsion",
+          "path": "$.checks.nuclearRepulsion",
+          "status": "verified"
+        },
+        {
+          "check": "ao-overlap",
+          "path": "$.checks.aoOverlap",
+          "status": "unverified",
+          "reason": "capability"
+        }
+      ]
+    }
+  }
+}

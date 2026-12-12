@@ -11,11 +11,17 @@
     [['states', null], ['index', 'label', 'energy', 'root'], ['sector', 'displayEnergy', 'gradientOf', 'dipoleStage']],
     [['stateAveraging', null], ['id', 'members'], ['stage', 'displayEnergy', 'members']],
     [['transitions', null], ['from', 'to', 'dipole', 'oscillatorStrength'], ['gap', 'stage']],
+    [['properties', 'entries', null], ['property', 'values', 'set', 'rows', 'space', 'measure'], ['stage']],
     [['vibrations'], ['method', 'frequencies', 'modes', 'state'], ['energy']],
   ];
-  const structural = new Set(['space-set', 'sector-space', 'limit-subspace', 'spectrum-space', 'spectrum-density', 'configurations-set', 'transition-state', 'vibrations-state', 'probe-set']);
+  const structural = new Set([
+    'space-set', 'sector-space', 'limit-subspace', 'spectrum-space', 'spectrum-density',
+    'property-set', 'property-space', 'property-owned-state', 'configurations-set', 'transition-state',
+    'vibrations-state', 'probe-set',
+  ]);
   const annotations = new Set([
-    'set-density', 'partner', 'stage', 'state-sector', 'ensemble-member', 'energy', 'component', 'gradient-probe-state',
+    'set-density', 'partner', 'stage', 'state-sector', 'ensemble-member', 'property-annotation',
+    'energy', 'component', 'gradient-probe-state',
   ]);
   const prefix = (path, base) => path.length >= base.length
     && base.every((part, i) => part === null ? typeof path[i] === 'number' : path[i] === part);
@@ -41,6 +47,10 @@
     'ensemble-weights': ['invalid-state-averaging'],
     spectrum: ['invalid-spectrum', 'error', 'unit'],
     configurations: ['invalid-configurations', 'error', 'unit'],
+    quadrupole: ['invalid-property', 'error', 'unit'],
+    'correlation-pair': ['invalid-property', 'error', 'unit'],
+    'correlation-bound': ['invalid-property'],
+    'charge-sum': ['charge-sum-mismatch', 'warning'],
     'role-occupations': ['unexpected-occupation', 'warning'],
   };
 
@@ -108,7 +118,8 @@
           report.reject(path.slice(0, 2), cause);
         } else if (code === 'missing-stage-reference' || code === 'missing-energy-reference' || optionalRefs.includes(field)) {
           report.drop(unit.concat(field === undefined ? [] : [field]));
-        } else if (pattern.length && (field === undefined || required.includes(field))) {
+        } else if (pattern.length && (field === undefined || required.includes(field)
+          || (code === 'duplicate' && pattern[0] === 'properties'))) {
           report.reject(unit, cause);
         } else {
           report.reject(pattern.length ? path.slice(0, unit.length + 1) : path, cause);

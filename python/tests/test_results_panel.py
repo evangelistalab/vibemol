@@ -502,8 +502,6 @@ def test_v2_analysis_session_preserves_spectra_and_skips_other_blocks(page, app_
     document, description = open_v2_document(page, "analysis")
     compare("still skipped analysis blocks", description["report"]["skipped"], [
         {"path": "$.orbitals.embeddings", "code": "unsupported-block"},
-        {"path": "$.properties.definitions", "code": "unsupported-block"},
-        {"path": "$.properties.entries", "code": "unsupported-block"},
     ])
     spectrum, = document["orbitals"]["spectra"]
     compare("full-precision ensemble spectrum", description["spectra"], [{**spectrum, "marks": {}}])
@@ -615,3 +613,121 @@ def test_v2_invalid_configurations_keep_the_state_in_the_panel(page, app_url):
     compare("state remains in the panel", panel.get_by_role(
         "rowheader", name=doc["states"][0]["label"], exact=True).is_visible(), True)
     compare("rejected configuration disclosure omitted", panel.get_by_text("Leading configurations", exact=True).count(), 0)
+
+
+def test_v2_water_properties_match_document_frame(page, app_url):
+    page.goto(app_url + "?appearanceStudy=1", wait_until="commit")
+    page.wait_for_function("() => window.VibeMolCommands && document.querySelector('#canvas')")
+    document, description = open_v2_document(page, "forte2-water-analysis")
+    panel = open_results(page)
+    section = panel.get_by_role("region", name="Properties", exact=True)
+    atoms = section.get_by_role("table", name="Atom properties", exact=True)
+    mulliken, iao, quadrupole = document["properties"]["entries"]
+    compare("center index and element in structure order", atoms.locator("tbody th").all_inner_texts(),
+            ["0 · O", "1 · H", "2 · H"])
+    charges = [[float(cell) for cell in row.get_by_role("cell").all_inner_texts()]
+               for row in atoms.locator("tbody tr").all()]
+    compare("stored Mulliken and IAO charges", charges, list(map(list, zip(mulliken["values"], iao["values"]))))
+    compare("both charge sums verified",
+            [row["status"] for row in description["report"]["checks"] if row["check"] == "charge-sum"],
+            ["verified", "verified"])
+    tensor = section.get_by_role("table", name="State properties", exact=True)
+    compare("quadrupole grid", [float(cell) for cell in tensor.locator(".resultsPropertyGrid span").all_inner_texts()],
+            [value for row in quadrupole["values"] for value in row])
+    volume = json.loads(value(page, "structure.export"))["volume"]
+    compare("coordinates agree with the quadrupole's document frame",
+            [volume["units"], [[atom[axis] for axis in "xyz"] for atom in volume["atoms"]]],
+            ["bohr", document["structure"]["coordinates"]])
+
+
+def test_v2_correlation_pairs_open_exact_set_rows(page, app_url):
+    page.goto(app_url + "?appearanceStudy=1", wait_until="commit")
+    page.wait_for_function("() => window.VibeMolCommands && document.querySelector('#canvas')")
+    document, description = open_v2_document(page, "forte2-h2-analysis")
+    entries = description["properties"]
+    compare("both totals as stored", [entry["values"] for entry in entries if entry["property"] == "correlation.total"],
+            [entry["values"] for entry in document["properties"]["entries"] if entry["property"] == "correlation.total"])
+    for entry in entries:
+        if entry["property"] == "correlation.total":
+            compare_number("published H₂ correlation total", entry["values"], 0.512615148, relative=1e-9)
+    orbitals = value(page, "orbitals.list")["orbitals"]
+    by_row = {(row["set"], row["row"]): row["index"] for row in orbitals}
+    value(page, "orbitals.show", indices=[by_row["active-space", 0]])
+    panel = open_results(page)
+    for set_id, rounded in [("active-space", 0.416025017), ("max-correlated-0", 0.511668631)]:
+        table = panel.locator("table", has=page.locator(
+            "caption", has_text=f"correlation.pair · {document['states'][0]['label']} · ci · cumulant-norm-v1 · {set_id}"))
+        entry = next(item for item in entries if item["property"] == "correlation.pair" and item["set"] == set_id)
+        expected = [by_row[set_id, row] for row in entry["rows"]]
+        compare("pair indices match orbitals.list", entry["orbitalIndices"], expected)
+        compare_number("published H₂ pair element", entry["values"][0][1], rounded, relative=1e-9)
+        first_row = table.locator("tbody tr").first
+        compare("pair diagonal is blank", first_row.get_by_role("cell").first.inner_text(), "")
+        cell = first_row.get_by_role("cell").nth(1).get_by_role("button")
+        label = f"Orbital {expected[0]} in {set_id} × Orbital {expected[1]} in {set_id}: {entry['values'][0][1]}"
+        compare("cell accessible label and full-precision tooltip",
+                [cell.get_attribute("aria-label"), cell.get_attribute("data-tooltip")], [label, label])
+        if set_id == "max-correlated-0":
+            cell.click()
+            visible = """async () => {
+                const result = JSON.parse((await VibeMolCommands.run('session.export', {})).value);
+                return result.graph.scenes.flatMap(scene => scene.layers)
+                    .filter(layer => layer.visible && Number.isInteger(layer.moldenMoIndex))
+                    .map(layer => layer.moldenMoIndex + 1).sort((a, b) => a - b);
+            }"""
+            page.wait_for_function("(expected) => (" + visible + ")().then("
+                                   "indices => JSON.stringify(indices) === JSON.stringify(expected))",
+                                   arg=sorted(expected[:2]))
+            compare("pair opens exactly the two rotated surfaces", page.evaluate(visible), sorted(expected[:2]))
+
+
+@pytest.mark.parametrize(("case", "code"), [
+    ("unknown-property", "unknown-property"),
+    ("unknown-correlation-property", "unknown-property"),
+    ("unknown-correlation-values", "unknown-property"),
+    ("charge-sum-mismatch", "charge-sum-mismatch"),
+])
+def test_v2_properties_display_warns_without_showing_unknown_values(page, app_url, case, code):
+    page.goto(app_url + "?appearanceStudy=1", wait_until="commit")
+    page.wait_for_function("() => window.VibeMolCommands && document.querySelector('#canvas')")
+    doc, description = open_v2_document(page, case, configurations_case(case))
+    panel = open_results(page)
+    section = panel.get_by_role("region", name="Properties", exact=True)
+    if case in ("unknown-property", "charge-sum-mismatch"):
+        custom = section.locator("caption", has_text="x-pair · custom")
+        compare("custom pair uses its definition", custom.is_visible(), True)
+        legend = custom.locator("..").locator("..").locator("p").last
+        compare("custom property tooltip contains unit and convention", legend.get_attribute("data-tooltip"),
+                "1 · Model weights")
+    if case == "charge-sum-mismatch":
+        charges = section.get_by_role("table", name="Atom properties", exact=True)
+        header = charges.get_by_role("columnheader", name="charges.mulliken", exact=False)
+        compare("charge-sum warning marks the column", header.inner_text().endswith(" · inconsistent"), True)
+        compare("marked charge is still shown", float(charges.locator("tbody td").first.inner_text()),
+                doc["properties"]["entries"][0]["values"][0])
+    else:
+        unknown = doc["properties"]["entries"][-1]["property"]
+        compare("unknown property excluded from API",
+                any(row["property"] == unknown for row in description["properties"]), False)
+        compare("unknown property omitted from tables", section.get_by_text(unknown, exact=False).count(), 0)
+    panel.locator("summary").first.click()
+    compare("diagnostic remains visible", panel.locator("li", has_text=f"warning · {code} ·").is_visible(), True)
+
+
+def test_v2_property_pairs_disable_unavailable_surfaces(page, app_url):
+    page.goto(app_url + "?appearanceStudy=1", wait_until="commit")
+    page.wait_for_function("() => window.VibeMolCommands && document.querySelector('#canvas')")
+    document = json.loads((V2_FIXTURES / "documents" / "forte2-h2-analysis.vibemol.json").read_text())
+    document["checks"]["probes"]["values"][0][0] += 1
+    _, description = open_v2_document(page, "h2-unavailable-pair", document)
+    property_entry = next(row for row in description["properties"]
+                          if row["property"] == "correlation.pair" and row["set"] == "active-space")
+    indices = property_entry["orbitalIndices"][:2]
+    orbitals = {row["index"]: row for row in value(page, "orbitals.list")["orbitals"]}
+    compare("orbital list identifies the unavailable set", [orbitals[index]["surface"]["code"] for index in indices],
+            ["certificate-mismatch", "certificate-mismatch"])
+    panel = open_results(page)
+    control = panel.get_by_role("button", name=f"Orbital {indices[0]} in active-space × Orbital {indices[1]} in active-space:",
+                                exact=False)
+    compare("pair button is disabled", control.is_disabled(), True)
+    compare("disabled pair exposes the underlying code", "(certificate-mismatch)" in control.get_attribute("title"), True)

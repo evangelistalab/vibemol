@@ -648,6 +648,20 @@
       white-space: nowrap;
     }
 
+    .resultsPropertyGrid {
+      display: grid;
+      justify-content: end;
+      gap: 4px 12px;
+    }
+
+    .resultsPairCell {
+      background-color: color-mix(in srgb, var(--results-pair-color) var(--results-pair-strength), transparent);
+    }
+
+    .resultsPairCell button {
+      width: 100%;
+    }
+
     .resultsSwitch {
       display: inline-flex;
       padding: 2px 5px;
@@ -3222,7 +3236,7 @@
       <details id="emptyStateWhatsNew">
         <summary id="emptyStateWhatsNewSummary" class="vm-heroHeading">What's new</summary>
         <div id="emptyStateWhatsNewPanel">
-          <p style="margin:0; font-size:var(--vm-text-xs); line-height:1.4;">Open Leading configurations in the Results panel to see a state’s determinants, weights, and spin legend. Select an orbital number to show its surface.</p>
+          <p style="margin:0; font-size:var(--vm-text-xs); line-height:1.4;">Open Properties in the Results panel to see atomic charges, state tensors, and orbital properties from a Results v2 file. Select a pair in a correlation matrix to show both orbitals.</p>
           <div class="emptyStateWhatsNewLead vm-heroHeading">VibeMol includes:</div>
           <ul id="emptyStateWhatsNewList">
             <li>a Workbench with View, Measure, and Edit modes, dockable panels, saved layouts, and Focus view</li>
