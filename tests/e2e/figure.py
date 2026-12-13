@@ -3,7 +3,7 @@
 import base64,json,math,struct,xml.etree.ElementTree as ET
 import premerge as p
 from surface_shadows import settings,settle
-from figure_preview_diagnostics import install_preview_diagnostics,wait_for_preview
+from figure_preview_diagnostics import PREVIEW_TIMEOUT_MS,install_preview_diagnostics,wait_for_preview
 
 
 def same_view(a,b):
@@ -62,9 +62,26 @@ PNG_ALPHA = """async blob=>{
 
 def observe_held_interaction(page, control, width, *, picker):
     settle(page)
-    page.wait_for_function('()=>!document.querySelector("#figurePanel[inert],#figurePanel [data-refresh]:disabled")')
-    evidence = control.evaluate('''async (el,{width,picker})=>{
+    evidence = control.evaluate('''async (el,{width,picker,timeoutMs})=>{
       const panel=el.closest('#figurePanel'), image=panel.querySelector('img');
+      const refresh=panel.querySelector('[data-refresh]');
+      const idleCheckStarted=performance.now(), waitedForIdle=refresh.disabled;
+      // The dock can be interactive while the previous preview still awaits
+      // its blob. Start the hold in the same task that observes Refresh enabled.
+      if(waitedForIdle)await new Promise((resolve,reject)=>{
+        const observer=new MutationObserver(()=>{
+          if(refresh.disabled)return;
+          clearTimeout(timeout);
+          observer.disconnect();
+          resolve();
+        });
+        const timeout=setTimeout(()=>{
+          observer.disconnect();
+          reject(new Error(`Figure Refresh stayed disabled for ${timeoutMs} ms before the hold.`));
+        },timeoutMs);
+        observer.observe(refresh,{attributes:true,attributeFilter:['disabled']});
+      });
+      const idleWaitMs=performance.now()-idleCheckStarted;
       const input=panel.querySelector('#figure-widthIn');
       input.value=width;input.dispatchEvent(new Event('change',{bubbles:true}));
       if(picker)el.focus();else document.activeElement.blur();
@@ -95,8 +112,9 @@ def observe_held_interaction(page, control, width, *, picker):
       if(previewObserver.takeRecords().length)recordPreview();
       inertObserver.disconnect();previewObserver.disconnect();
       return {inert,previews,focused:document.activeElement===el,focus:document.activeElement.id,
-        beforeSrc,afterSrc:image.getAttribute('src'),elapsedMs:performance.now()-started};
-    }''', {"width": str(width), "picker": picker})
+        beforeSrc,afterSrc:image.getAttribute('src'),elapsedMs:performance.now()-started,
+        waitedForIdle,idleWaitMs};
+    }''', {"width": str(width), "picker": picker, "timeoutMs": PREVIEW_TIMEOUT_MS})
     print('[figure-held-interaction] '+json.dumps({"control": control.get_attribute('id'), "width": width,
           "picker": picker, "actual": evidence, "expected": {"inert": [], "previews": [], "focused": picker}}), flush=True)
     assert not evidence["inert"], evidence
