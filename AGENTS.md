@@ -1,5 +1,36 @@
 # AGENTS.md
 
+## 0.10.29 release — 2026-12-12
+
+- **VibeMol 0.10.29** shipped in [PR #149](https://github.com/evangelistalab/vibemol/pull/149).
+  The release merge `179bf87e1e2083545d2ca672656022ec05d58631` and tested head
+  `32f3eddaf1b0298d754da9ebf4070c332e4676bf` share tree
+  `4f6667de154241cb2d331a911fcbe367c739df10`. Annotated tag object
+  `d6aedcde906bd28a4a666dcd0bf35fbd84a082f1` points to the release merge.
+- [Acceptance run 49052809204](https://github.com/evangelistalab/vibemol/actions/runs/49052809204)
+  passed on attempt 1 at 39/0/39 with an empty accepted set, both exporters,
+  all completion records, the 115/26 Edit API matrix and 68 Forte2 cases.
+  It passed 102 captures twice with an exact repeat, eight identity contexts
+  with all minima, units, 34 construction stages, WebKit and the widget suite.
+  The version projection changed exactly 204 leaves and preserved capture provenance.
+- [Run 49042094616](https://github.com/evangelistalab/vibemol/actions/runs/49042094616)
+  reproduced the interruption against the unchanged main runtime. The preview
+  started at 1.022 s and the Figure dock became inert at 1.037 s.
+  [The first candidate run 49049161168](https://github.com/evangelistalab/vibemol/actions/runs/49049161168)
+  stays failed. Its test checked for an idle preview in a separate browser task,
+  allowing an earlier preview's blob to arrive during the hold. The corrected
+  test waited 885.5 ms for Refresh to enable in the same task that started the
+  Format hold. All six interaction holds passed in acceptance CI.
+- [Pages run 49056985209](https://github.com/evangelistalab/vibemol/actions/runs/49056985209)
+  deployed the merge. Both index routes and all 150 linked versioned assets
+  matched it byte-for-byte. Embed ready and `app.info` reported 0.10.29 and
+  command version 1. In the live Figure check, Width changed from 6.5 to 3 in.
+  Background retained focus for 1.402 s with zero inert mutations and zero
+  preview changes. Choosing Transparent produced a fresh 720 × 404 preview.
+  The automatic [main run 49056986451](https://github.com/evangelistalab/vibemol/actions/runs/49056986451)
+  is monitored separately under the merge rule.
+  [Release notes](docs/releases/v0.10.29.md)
+
 ## 0.10.28 release — 2026-12-12
 
 - **VibeMol 0.10.28** shipped in [PR #148](https://github.com/evangelistalab/vibemol/pull/148).
