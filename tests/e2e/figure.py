@@ -128,11 +128,15 @@ def preview_changed_during_render(page, panel, width):
     arm_fresh_preview(page)
     watch = panel.evaluate_handle('''(panel,width)=>{
       const image=panel.querySelector('img'), input=panel.querySelector('#figure-widthIn');
+      // Figure is docked, so the render transaction makes its body-level
+      // ancestor inert. Observe the transaction on that actual DOM owner.
+      let inertRoot=panel;
+      while(inertRoot.parentElement!==document.body)inertRoot=inertRoot.parentElement;
       const previews=[], starts=[];
       let changed=false;
       const observer=new MutationObserver(records=>{
         for(const record of records){
-          if(record.target===panel && record.oldValue===null){
+          if(record.target===inertRoot && record.oldValue===null){
             starts.push({width:input.value,status:panel.querySelector('[data-status]').textContent});
             if(!changed){
               changed=true;
@@ -144,7 +148,7 @@ def preview_changed_during_render(page, panel, width):
           }
         }
       });
-      observer.observe(panel,{attributes:true,attributeFilter:['inert'],attributeOldValue:true});
+      observer.observe(inertRoot,{attributes:true,attributeFilter:['inert'],attributeOldValue:true});
       observer.observe(image,{attributes:true,attributeFilter:['src']});
       return {image,starts,previews,observer};
     }''', str(width))
@@ -194,10 +198,15 @@ def figure_preview_interactions(page, panel):
     print('[figure-held-svg] '+json.dumps({"tag": svg.tag, "width": svg.attrib['width']}), flush=True)
     assert (svg.tag, svg.attrib['width']) == ('{http://www.w3.org/2000/svg}svg', '6in')
 
-    observe_held_interaction(page, panel.locator('#figure-background'), 7, picker=True)
+    background = panel.locator('#figure-background')
+    selected_background = background.input_value()
+    observe_held_interaction(page, background, 7, picker=True)
     arm_fresh_preview(page)
-    page.keyboard.press('Escape')
+    panel.get_by_role('button',name='Refresh preview',exact=True).focus()
     wait_for_preview(page, p.ARTIFACTS/'figure-picker-dismissed')
+    actual_background = background.input_value()
+    print('[figure-picker-dismissed] '+json.dumps({"actual": actual_background, "expected": selected_background}), flush=True)
+    assert actual_background == selected_background, (actual_background, selected_background)
 
     size = panel.locator('[data-size]')
     observe_held_interaction(page, size, 8, picker=False)
