@@ -19,6 +19,10 @@
     const $=s=>panel.querySelector(s), options={...model.defaults}, fields=new Map();
     let rows=[],listSignature='',revision=0,timer=0,previewUrl='',pending=false,dirty=true,job=null;
     const isOpen=()=>panel.classList.contains('open');
+    const textEntry='input[type="text"],input[type="number"],textarea';
+    const pickerControl='select,input[type="color"]';
+    const heldPointers=new Set();
+    let nativePicker=null;
     function field(section,key,label,type,choices){
       const row=document.createElement('div');row.className='vm-field-row';
       const text=document.createElement('label');text.className='vm-field-label';text.htmlFor='figure-'+key;text.textContent=label;
@@ -89,13 +93,18 @@
       }
       info();if(dirty)schedule();
     }
-    function schedule(){clearTimeout(timer);if(isOpen())timer=setTimeout(()=>preview(),700);}
+    function schedule(){
+      clearTimeout(timer);
+      if(isOpen())timer=setTimeout(()=>{
+        if(!nativePicker?.isConnected&&!heldPointers.size)preview();
+      },700);
+    }
     function invalidate(){revision++;dirty=true;if(isOpen())schedule();}
-    function changed(){dirty=true;info();schedule();}
+    function changed(){revision++;dirty=true;info();schedule();}
     async function preview(){
       if(!isOpen()||pending||!panel.getClientRects().length)return;
       // Do not interrupt a coordinate/label draft to refresh a thumbnail.
-      if(document.activeElement?.matches('input[type="text"],input[type="number"],textarea'))return;
+      if(document.activeElement?.matches(textEntry))return;
       sync();clearTimeout(timer);
       if(!selected().length){$('img').hidden=true;$('[data-placeholder]').hidden=false;dirty=false;return;}
       const rev=revision;
@@ -117,7 +126,34 @@
     function setOpen(open){panel.classList.toggle('open',open);panel.setAttribute('aria-hidden',String(!open));if(open)sync();else{clearTimeout(timer);job?.abort();}deps.onOpenChange?.();}
     $('[data-close]').onclick=()=>setOpen(false);$('[data-refresh]').onclick=()=>{dirty=true;preview();};$('[data-export]').onclick=download;
     for(const [selector,checked] of [['[data-all]',true],['[data-none]',false]])$(selector).onclick=()=>{rows.forEach(r=>r.checked=checked);drawRows();changed();};
-    panel.addEventListener('focusout',()=>{if(dirty)schedule();});
+    function finishPicker(){
+      nativePicker=null;
+      if(dirty)schedule();
+    }
+    function releasePointer(event){
+      if(heldPointers.delete(event.pointerId)&&dirty)schedule();
+    }
+    // A preview makes the entire application inert, including controls outside Figure.
+    document.addEventListener('pointerdown',event=>{
+      if(event.isPrimary)heldPointers.add(event.pointerId);
+      if(event.button===0&&event.target.matches?.(pickerControl))nativePicker=event.target;
+    },true);
+    document.addEventListener('pointerup',releasePointer,true);
+    document.addEventListener('pointercancel',releasePointer,true);
+    document.addEventListener('keydown',event=>{
+      if(event.key==='Escape'&&nativePicker)finishPicker();
+      else if(event.target.matches?.(pickerControl)&&
+        ([' ','Enter','F4'].includes(event.key)||(event.altKey&&['ArrowUp','ArrowDown'].includes(event.key)))){
+        nativePicker=event.target;
+      }
+    },true);
+    document.addEventListener('change',event=>{
+      if(event.target===nativePicker)finishPicker();
+    },true);
+    document.addEventListener('blur',event=>{
+      if(event.target===nativePicker)finishPicker();
+      else if(dirty&&(event.target.matches?.(textEntry)||panel.contains(event.target)))schedule();
+    },true);
     new MutationObserver(records=>{
       if(dirty && records.some(r=>r.oldValue!==panel.getAttribute('data-wb-hidden')) && panel.dataset.wbHidden==='false')schedule();
     }).observe(panel,{attributes:true,attributeFilter:['data-wb-hidden'],attributeOldValue:true});

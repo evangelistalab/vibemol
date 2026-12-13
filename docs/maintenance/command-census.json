@@ -953,13 +953,13 @@
     },
     "edit": {
       "P1": 0,
-      "P2": 290,
+      "P2": 291,
       "P3": 0
     },
     "export": {
-      "P1": 26,
+      "P1": 29,
       "P2": 0,
-      "P3": 10
+      "P3": 11
     },
     "files": {
       "P1": 18,
@@ -1274,7 +1274,6 @@
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"drop\",\"#emptyStateCard\"]","family":"files","priority":null,"matchedCommands":["files.load"]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"drop\",\"#emptyStateDropZone\"]","family":"files","priority":null,"matchedCommands":["files.load"]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"focusin\",\"document\"]","family":"interface","priority":"P3","matchedCommands":[]},
-    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"focusout\",\"<section>\"]","family":"interface","priority":"P3","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"focusout\",\"document\"]","family":"interface","priority":"P3","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"input\",\"#autoRotSpeed\"]","family":"edit","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"input\",\"#bgColor\"]","family":"looks","priority":"P1","matchedCommands":[]},
@@ -1364,6 +1363,7 @@
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"mouseover\",\"document\"]","family":"interface","priority":"P3","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"paste\",\"window\"]","family":"edit","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"pointercancel\",\"#canvas\"]","family":"interface","priority":"P3","matchedCommands":[]},
+    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"pointercancel\",\"document\"]","family":"interface","priority":"P3","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"pointerdown\",\"#canvas\"]","family":"edit","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"pointerdown\",\"#drop\"]","family":"edit","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"pointerdown\",\"#moldenInspectorBody\"]","family":"orbitals","priority":"P1","matchedCommands":[]},
@@ -1387,7 +1387,8 @@
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"pointerup\",\"#canvas\"]","family":"edit","priority":null,"matchedCommands":["edit.clearSelection","edit.setSelection"]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"pointerup\",\"#drop\"]","family":"edit","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"pointerup\",\"<div>\"]","family":"interface","priority":"P3","matchedCommands":[]},
-    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"pointerup\",\"document\"]","family":"edit","priority":"P2","matchedCommands":[]},
+    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"pointerup\",\"document\",1]","family":"edit","priority":"P2","matchedCommands":[]},
+    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"pointerup\",\"document\",2]","family":"edit","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"read\",\"#emptyStateVersion\"]","family":"interface","priority":null,"matchedCommands":["app.info"]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"read\",\"#emptyStateWhatsNewSummary\"]","family":"interface","priority":null,"matchedCommands":["app.info"]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"read\",\"#toolbarVersion\"]","family":"interface","priority":null,"matchedCommands":["app.info"]},
@@ -1486,9 +1487,13 @@
     {"key":"[\"assets/app/js/figure-panel.js\",\"<callback> > create > drawRows > <callback>\",\"input\",\"<input>\"]","family":"export","priority":"P1","matchedCommands":[]},
     {"key":"[\"assets/app/js/figure-panel.js\",\"<callback> > create > drawRows > <callback>\",\"keydown\",\"<button>\"]","family":"export","priority":"P1","matchedCommands":[]},
     {"key":"[\"assets/app/js/figure-panel.js\",\"<callback> > create > field\",\"change\",\"<select>\"]","family":"export","priority":"P1","matchedCommands":[]},
+    {"key":"[\"assets/app/js/figure-panel.js\",\"<callback> > create\",\"blur\",\"document\"]","family":"export","priority":"P3","matchedCommands":[]},
+    {"key":"[\"assets/app/js/figure-panel.js\",\"<callback> > create\",\"change\",\"document\"]","family":"export","priority":"P1","matchedCommands":[]},
     {"key":"[\"assets/app/js/figure-panel.js\",\"<callback> > create\",\"click\",\"$(selector)\"]","family":"export","priority":"P1","matchedCommands":[]},
     {"key":"[\"assets/app/js/figure-panel.js\",\"<callback> > create\",\"click\",\"[data-close]\"]","family":"export","priority":"P1","matchedCommands":[]},
     {"key":"[\"assets/app/js/figure-panel.js\",\"<callback> > create\",\"click\",\"[data-refresh]\"]","family":"export","priority":"P1","matchedCommands":[]},
+    {"key":"[\"assets/app/js/figure-panel.js\",\"<callback> > create\",\"keydown\",\"document\"]","family":"export","priority":"P1","matchedCommands":[]},
+    {"key":"[\"assets/app/js/figure-panel.js\",\"<callback> > create\",\"pointerdown\",\"document\"]","family":"export","priority":"P1","matchedCommands":[]},
     {"key":"[\"assets/app/js/file-loader.js\",\"<callback> > createFileLoader > installFileInput\",\"change\",\"#fileInput\"]","family":"files","priority":null,"matchedCommands":["files.load","preset.import"]},
     {"key":"[\"assets/app/js/file-loader.js\",\"<callback> > createFileLoader > installFileInput\",\"change\",\"#sessionFileInput\"]","family":"session","priority":null,"matchedCommands":["session.import"]},
     {"key":"[\"assets/app/js/floating-panels.js\",\"<callback> > register\",\"click\",\"panel\"]","family":"edit","priority":"P2","matchedCommands":[]},
