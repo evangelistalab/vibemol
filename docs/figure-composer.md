@@ -17,7 +17,7 @@ The per-panel limit is the minimum of the GPU renderbuffer limit, texture limit,
 
 Rendering resizes the backing buffer with `setSize(..., false)` and leaves its pixel ratio unchanged. Pixel-sized cloud points, fixed-size point materials, line widths, and DOF blur scale with output resolution. Molecular outlines in `appearance-model.js` use world-space geometry/radius fractions and need no pixel multiplier. Hardware GL line-width limitations remain applicable.
 
-Rendering reuses `scene-export.js` without changing its target semantics. The camera, renderer dimensions/projection, playback, focus/selection/visibility, temporary mode suppression, and layer appearance values restore in `finally`, including cancellation or capture failure. Live previews use the same transaction at reduced resolution. A frozen viewport avoids displaying temporary render sizes. Figure settings are transient output choices, intentionally excluded from scientific presets and sessions.
+Rendering reuses `scene-export.js` without changing its target semantics. The camera, renderer dimensions/projection, playback, focus/selection/visibility, temporary mode suppression, and layer appearance values restore in `finally`, including cancellation or capture failure. Live previews use the same transaction at reduced resolution. Live previews wait while a dropdown or color picker is open, while text is being typed, or while a pointer is held down. A frozen viewport avoids displaying temporary render sizes. Figure settings are transient output choices, intentionally excluded from scientific presets and sessions.
 
 ```js
 const targets = VibeMolFigure.listTargets();
