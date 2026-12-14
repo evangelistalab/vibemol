@@ -2510,6 +2510,306 @@
       }
     ]
   },
+  "cases/dropped-stage-correlation-bound": {
+    "conforms": false,
+    "mode": "strict",
+    "capabilities": [
+      "ao-evaluation:4",
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1",
+      "block:properties.entries@1"
+    ],
+    "diagnostics": [
+      {
+        "severity": "error",
+        "code": "missing-field",
+        "path": "$.stages[1].id"
+      },
+      {
+        "severity": "error",
+        "code": "missing-stage-reference",
+        "path": "$.orbitals.sets[0].stage"
+      },
+      {
+        "severity": "error",
+        "code": "missing-stage-reference",
+        "path": "$.orbitals.sets[1].stage"
+      },
+      {
+        "severity": "error",
+        "code": "missing-stage-reference",
+        "path": "$.orbitals.spectra[0].stage"
+      },
+      {
+        "severity": "error",
+        "code": "missing-stage-reference",
+        "path": "$.sectors[0].stage"
+      },
+      {
+        "severity": "error",
+        "code": "missing-stage-reference",
+        "path": "$.stateAveraging[0].stage"
+      },
+      {
+        "severity": "error",
+        "code": "missing-stage-reference",
+        "path": "$.stateAveraging[0].energies[0].stage"
+      },
+      {
+        "severity": "error",
+        "code": "missing-stage-reference",
+        "path": "$.states[0].energies[0].stage"
+      },
+      {
+        "severity": "error",
+        "code": "missing-stage-reference",
+        "path": "$.properties.entries[0].stage"
+      },
+      {
+        "severity": "error",
+        "code": "missing-stage-reference",
+        "path": "$.properties.entries[1].stage"
+      },
+      {
+        "severity": "error",
+        "code": "missing-stage-reference",
+        "path": "$.properties.entries[2].stage"
+      },
+      {
+        "severity": "error",
+        "code": "missing-stage-reference",
+        "path": "$.properties.entries[3].stage"
+      },
+      {
+        "severity": "error",
+        "code": "missing-stage-reference",
+        "path": "$.properties.entries[4].stage"
+      },
+      {
+        "severity": "error",
+        "code": "missing-stage-reference",
+        "path": "$.properties.entries[5].stage"
+      }
+    ],
+    "checks": [
+      {
+        "check": "orthonormality",
+        "path": "$.orbitals.sets[0].coefficients",
+        "status": "unverified",
+        "reason": "capability"
+      },
+      {
+        "check": "probes",
+        "path": "$.orbitals.sets[0].coefficients",
+        "status": "verified"
+      },
+      {
+        "check": "electron-count-sum",
+        "path": "$.orbitals.sets[0].occupations",
+        "status": "verified"
+      },
+      {
+        "check": "electron-count-total",
+        "path": "$.orbitals.sets[0].occupations",
+        "status": "verified"
+      },
+      {
+        "check": "orthonormality",
+        "path": "$.orbitals.sets[1].coefficients",
+        "status": "unverified",
+        "reason": "capability"
+      },
+      {
+        "check": "probes",
+        "path": "$.orbitals.sets[1].coefficients",
+        "status": "verified"
+      },
+      {
+        "check": "space-type",
+        "path": "$.orbitals.spaces[0].type",
+        "status": "verified"
+      },
+      {
+        "check": "spectrum",
+        "path": "$.orbitals.spectra[0].occupations",
+        "status": "verified"
+      },
+      {
+        "check": "sector-bookkeeping",
+        "path": "$.sectors[0].electrons",
+        "status": "verified"
+      },
+      {
+        "check": "sector-spin",
+        "path": "$.sectors[0].twiceMs",
+        "status": "verified"
+      },
+      {
+        "check": "ensemble-weights",
+        "path": "$.stateAveraging[0].members",
+        "status": "verified"
+      },
+      {
+        "check": "display-energy",
+        "path": "$.states[0].energy",
+        "status": "unverified",
+        "reason": "missing-input"
+      },
+      {
+        "check": "configurations",
+        "path": "$.states[0].configurations",
+        "status": "verified"
+      },
+      {
+        "check": "correlation-bound",
+        "path": "$.properties.entries[0].values",
+        "status": "unverified",
+        "reason": "missing-input"
+      },
+      {
+        "check": "correlation-bound",
+        "path": "$.properties.entries[1].values",
+        "status": "unverified",
+        "reason": "missing-input"
+      },
+      {
+        "check": "correlation-bound",
+        "path": "$.properties.entries[2].values",
+        "status": "unverified",
+        "reason": "missing-input"
+      },
+      {
+        "check": "correlation-pair",
+        "path": "$.properties.entries[2].values",
+        "status": "verified"
+      },
+      {
+        "check": "correlation-bound",
+        "path": "$.properties.entries[3].values",
+        "status": "unverified",
+        "reason": "missing-input"
+      },
+      {
+        "check": "correlation-bound",
+        "path": "$.properties.entries[4].values",
+        "status": "unverified",
+        "reason": "missing-input"
+      },
+      {
+        "check": "correlation-bound",
+        "path": "$.properties.entries[5].values",
+        "status": "unverified",
+        "reason": "missing-input"
+      },
+      {
+        "check": "correlation-pair",
+        "path": "$.properties.entries[5].values",
+        "status": "verified"
+      },
+      {
+        "check": "nuclear-repulsion",
+        "path": "$.checks.nuclearRepulsion",
+        "status": "verified"
+      },
+      {
+        "check": "ao-overlap",
+        "path": "$.checks.aoOverlap",
+        "status": "unverified",
+        "reason": "capability"
+      }
+    ],
+    "rejected": [
+      {
+        "path": "$.stages[1]",
+        "code": "missing-field"
+      }
+    ],
+    "skipped": []
+  },
+  "cases/dropped-state-charge-sum": {
+    "conforms": false,
+    "mode": "strict",
+    "capabilities": [
+      "ao-evaluation:4",
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1",
+      "block:properties.entries@1"
+    ],
+    "diagnostics": [
+      {
+        "severity": "error",
+        "code": "invalid-reference",
+        "path": "$.properties.entries[0].state"
+      }
+    ],
+    "checks": [
+      {
+        "check": "orthonormality",
+        "path": "$.orbitals.sets[0].coefficients",
+        "status": "unverified",
+        "reason": "capability"
+      },
+      {
+        "check": "probes",
+        "path": "$.orbitals.sets[0].coefficients",
+        "status": "verified"
+      },
+      {
+        "check": "electron-count-sum",
+        "path": "$.orbitals.sets[0].occupations",
+        "status": "verified"
+      },
+      {
+        "check": "electron-count-total",
+        "path": "$.orbitals.sets[0].occupations",
+        "status": "verified"
+      },
+      {
+        "check": "display-energy",
+        "path": "$.states[0].energy",
+        "status": "verified"
+      },
+      {
+        "check": "state-spin",
+        "path": "$.states[0].twiceMs",
+        "status": "verified"
+      },
+      {
+        "check": "charge-sum",
+        "path": "$.properties.entries[0].values",
+        "status": "unverified",
+        "reason": "missing-input"
+      },
+      {
+        "check": "charge-sum",
+        "path": "$.properties.entries[1].values",
+        "status": "verified"
+      },
+      {
+        "check": "quadrupole",
+        "path": "$.properties.entries[2].values",
+        "status": "verified"
+      },
+      {
+        "check": "nuclear-repulsion",
+        "path": "$.checks.nuclearRepulsion",
+        "status": "verified"
+      },
+      {
+        "check": "ao-overlap",
+        "path": "$.checks.aoOverlap",
+        "status": "unverified",
+        "reason": "capability"
+      }
+    ],
+    "rejected": [
+      {
+        "path": "$.properties.entries[0].state",
+        "code": "invalid-reference"
+      }
+    ],
+    "skipped": []
+  },
   "cases/duplicate": {
     "conforms": false,
     "mode": "strict",

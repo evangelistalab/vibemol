@@ -1,0 +1,348 @@
+{
+  "description": "Section 14.2 rule 4 makes a correlation bound unverified when its grouping stage is dropped; the pair matrix checks remain independent.",
+  "base": "documents/forte2-h2-analysis.vibemol.json",
+  "patch": [
+    {
+      "op": "remove",
+      "path": "/stages/1/id"
+    }
+  ],
+  "expected": {
+    "kit": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "missing-field",
+          "path": "$.stages[1].id"
+        },
+        {
+          "severity": "error",
+          "code": "missing-stage-reference",
+          "path": "$.orbitals.sets[0].stage"
+        },
+        {
+          "severity": "error",
+          "code": "missing-stage-reference",
+          "path": "$.orbitals.sets[1].stage"
+        },
+        {
+          "severity": "error",
+          "code": "missing-stage-reference",
+          "path": "$.orbitals.spectra[0].stage"
+        },
+        {
+          "severity": "error",
+          "code": "missing-stage-reference",
+          "path": "$.sectors[0].stage"
+        },
+        {
+          "severity": "error",
+          "code": "missing-stage-reference",
+          "path": "$.stateAveraging[0].stage"
+        },
+        {
+          "severity": "error",
+          "code": "missing-stage-reference",
+          "path": "$.stateAveraging[0].energies[0].stage"
+        },
+        {
+          "severity": "error",
+          "code": "missing-stage-reference",
+          "path": "$.states[0].energies[0].stage"
+        },
+        {
+          "severity": "error",
+          "code": "missing-stage-reference",
+          "path": "$.properties.entries[0].stage"
+        },
+        {
+          "severity": "error",
+          "code": "missing-stage-reference",
+          "path": "$.properties.entries[1].stage"
+        },
+        {
+          "severity": "error",
+          "code": "missing-stage-reference",
+          "path": "$.properties.entries[2].stage"
+        },
+        {
+          "severity": "error",
+          "code": "missing-stage-reference",
+          "path": "$.properties.entries[3].stage"
+        },
+        {
+          "severity": "error",
+          "code": "missing-stage-reference",
+          "path": "$.properties.entries[4].stage"
+        },
+        {
+          "severity": "error",
+          "code": "missing-stage-reference",
+          "path": "$.properties.entries[5].stage"
+        }
+      ],
+      "rejected": [
+        {
+          "path": "$.stages[1]",
+          "code": "missing-field"
+        }
+      ],
+      "skipped": [],
+      "checks": [
+        {
+          "check": "correlation-bound",
+          "path": "$.properties.entries[0].values",
+          "status": "unverified",
+          "reason": "missing-input"
+        },
+        {
+          "check": "correlation-bound",
+          "path": "$.properties.entries[1].values",
+          "status": "unverified",
+          "reason": "missing-input"
+        },
+        {
+          "check": "correlation-bound",
+          "path": "$.properties.entries[2].values",
+          "status": "unverified",
+          "reason": "missing-input"
+        },
+        {
+          "check": "correlation-pair",
+          "path": "$.properties.entries[2].values",
+          "status": "verified"
+        },
+        {
+          "check": "correlation-bound",
+          "path": "$.properties.entries[3].values",
+          "status": "unverified",
+          "reason": "missing-input"
+        },
+        {
+          "check": "correlation-bound",
+          "path": "$.properties.entries[4].values",
+          "status": "unverified",
+          "reason": "missing-input"
+        },
+        {
+          "check": "correlation-bound",
+          "path": "$.properties.entries[5].values",
+          "status": "unverified",
+          "reason": "missing-input"
+        },
+        {
+          "check": "correlation-pair",
+          "path": "$.properties.entries[5].values",
+          "status": "verified"
+        }
+      ]
+    },
+    "browser-core": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "missing-field",
+          "path": "$.stages[1].id"
+        },
+        {
+          "severity": "error",
+          "code": "missing-stage-reference",
+          "path": "$.orbitals.sets[0].stage"
+        },
+        {
+          "severity": "error",
+          "code": "missing-stage-reference",
+          "path": "$.orbitals.sets[1].stage"
+        },
+        {
+          "severity": "warning",
+          "code": "unsupported-block",
+          "path": "$.orbitals.spectra"
+        },
+        {
+          "severity": "error",
+          "code": "missing-stage-reference",
+          "path": "$.sectors[0].stage"
+        },
+        {
+          "severity": "error",
+          "code": "missing-stage-reference",
+          "path": "$.stateAveraging[0].stage"
+        },
+        {
+          "severity": "error",
+          "code": "missing-stage-reference",
+          "path": "$.stateAveraging[0].energies[0].stage"
+        },
+        {
+          "severity": "error",
+          "code": "missing-stage-reference",
+          "path": "$.states[0].energies[0].stage"
+        },
+        {
+          "severity": "warning",
+          "code": "unsupported-block",
+          "path": "$.states[0].configurations"
+        },
+        {
+          "severity": "warning",
+          "code": "unsupported-block",
+          "path": "$.properties.entries"
+        }
+      ],
+      "rejected": [
+        {
+          "path": "$.stages[1]",
+          "code": "missing-field"
+        }
+      ],
+      "skipped": [
+        {
+          "path": "$.orbitals.spectra",
+          "code": "unsupported-block"
+        },
+        {
+          "path": "$.states[0].configurations",
+          "code": "unsupported-block"
+        },
+        {
+          "path": "$.properties.entries",
+          "code": "unsupported-block"
+        }
+      ],
+      "checks": []
+    },
+    "browser": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "missing-field",
+          "path": "$.stages[1].id"
+        },
+        {
+          "severity": "error",
+          "code": "missing-stage-reference",
+          "path": "$.orbitals.sets[0].stage"
+        },
+        {
+          "severity": "error",
+          "code": "missing-stage-reference",
+          "path": "$.orbitals.sets[1].stage"
+        },
+        {
+          "severity": "error",
+          "code": "missing-stage-reference",
+          "path": "$.orbitals.spectra[0].stage"
+        },
+        {
+          "severity": "error",
+          "code": "missing-stage-reference",
+          "path": "$.sectors[0].stage"
+        },
+        {
+          "severity": "error",
+          "code": "missing-stage-reference",
+          "path": "$.stateAveraging[0].stage"
+        },
+        {
+          "severity": "error",
+          "code": "missing-stage-reference",
+          "path": "$.stateAveraging[0].energies[0].stage"
+        },
+        {
+          "severity": "error",
+          "code": "missing-stage-reference",
+          "path": "$.states[0].energies[0].stage"
+        },
+        {
+          "severity": "error",
+          "code": "missing-stage-reference",
+          "path": "$.properties.entries[0].stage"
+        },
+        {
+          "severity": "error",
+          "code": "missing-stage-reference",
+          "path": "$.properties.entries[1].stage"
+        },
+        {
+          "severity": "error",
+          "code": "missing-stage-reference",
+          "path": "$.properties.entries[2].stage"
+        },
+        {
+          "severity": "error",
+          "code": "missing-stage-reference",
+          "path": "$.properties.entries[3].stage"
+        },
+        {
+          "severity": "error",
+          "code": "missing-stage-reference",
+          "path": "$.properties.entries[4].stage"
+        },
+        {
+          "severity": "error",
+          "code": "missing-stage-reference",
+          "path": "$.properties.entries[5].stage"
+        }
+      ],
+      "rejected": [
+        {
+          "path": "$.stages[1]",
+          "code": "missing-field"
+        }
+      ],
+      "skipped": [],
+      "checks": [
+        {
+          "check": "correlation-bound",
+          "path": "$.properties.entries[0].values",
+          "status": "unverified",
+          "reason": "missing-input"
+        },
+        {
+          "check": "correlation-bound",
+          "path": "$.properties.entries[1].values",
+          "status": "unverified",
+          "reason": "missing-input"
+        },
+        {
+          "check": "correlation-bound",
+          "path": "$.properties.entries[2].values",
+          "status": "unverified",
+          "reason": "missing-input"
+        },
+        {
+          "check": "correlation-pair",
+          "path": "$.properties.entries[2].values",
+          "status": "verified"
+        },
+        {
+          "check": "correlation-bound",
+          "path": "$.properties.entries[3].values",
+          "status": "unverified",
+          "reason": "missing-input"
+        },
+        {
+          "check": "correlation-bound",
+          "path": "$.properties.entries[4].values",
+          "status": "unverified",
+          "reason": "missing-input"
+        },
+        {
+          "check": "correlation-bound",
+          "path": "$.properties.entries[5].values",
+          "status": "unverified",
+          "reason": "missing-input"
+        },
+        {
+          "check": "correlation-pair",
+          "path": "$.properties.entries[5].values",
+          "status": "verified"
+        }
+      ]
+    }
+  }
+}

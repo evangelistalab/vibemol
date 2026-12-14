@@ -1,0 +1,91 @@
+{
+  "description": "Section 14.2 rule 4 makes the charge sum unverified without its named density; the other charge entry still verifies.",
+  "base": "documents/forte2-water-analysis.vibemol.json",
+  "patch": [
+    {
+      "op": "replace",
+      "path": "/properties/entries/0/state",
+      "value": 999
+    }
+  ],
+  "expected": {
+    "kit": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "invalid-reference",
+          "path": "$.properties.entries[0].state"
+        }
+      ],
+      "rejected": [
+        {
+          "path": "$.properties.entries[0].state",
+          "code": "invalid-reference"
+        }
+      ],
+      "skipped": [],
+      "checks": [
+        {
+          "check": "charge-sum",
+          "path": "$.properties.entries[0].values",
+          "status": "unverified",
+          "reason": "missing-input"
+        },
+        {
+          "check": "charge-sum",
+          "path": "$.properties.entries[1].values",
+          "status": "verified"
+        }
+      ]
+    },
+    "browser-core": {
+      "conforms": true,
+      "diagnostics": [
+        {
+          "severity": "warning",
+          "code": "unsupported-block",
+          "path": "$.properties.entries"
+        }
+      ],
+      "rejected": [],
+      "skipped": [
+        {
+          "path": "$.properties.entries",
+          "code": "unsupported-block"
+        }
+      ],
+      "checks": []
+    },
+    "browser": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "invalid-reference",
+          "path": "$.properties.entries[0].state"
+        }
+      ],
+      "rejected": [
+        {
+          "path": "$.properties.entries[0].state",
+          "code": "invalid-reference"
+        }
+      ],
+      "skipped": [],
+      "checks": [
+        {
+          "check": "charge-sum",
+          "path": "$.properties.entries[0].values",
+          "status": "unverified",
+          "reason": "missing-input"
+        },
+        {
+          "check": "charge-sum",
+          "path": "$.properties.entries[1].values",
+          "status": "verified"
+        }
+      ]
+    }
+  }
+}

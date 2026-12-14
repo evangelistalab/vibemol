@@ -617,7 +617,7 @@
       const { state, ensemble } = item.values;
       const reference = item.field(has(item.values, 'state') ? 'state' : 'ensemble');
       const path = item.field('values');
-      if (!this.ready(reference)) {
+      if (!this.ready(reference) || !['state', 'ensemble'].every(name => this.relations.valid(item.field(name)))) {
         this.report.unverifiedIf('charge-sum', path, { hasInput: false });
         return;
       }
@@ -676,6 +676,11 @@
         }
         if (name === 'charges.mulliken' || name === 'charges.iao') this.propertyCharge(item, values);
         if (!CORRELATION_PROPERTIES.has(name) || field.measure !== 'cumulant-norm-v1') continue;
+        const groupFields = ['state', 'stage', 'set', 'rows'];
+        if (!groupFields.every(name => this.relations.valid(item.field(name), true))) {
+          this.report.unverifiedIf('correlation-bound', at, { hasInput: false });
+          continue;
+        }
         const rows = field.rows?.slice().sort((a, b) => a - b);
         const groupKey = key([field.state, field.stage, field.set, rows, field.measure]);
         if (!groups.has(groupKey)) groups.set(groupKey, []);

@@ -675,7 +675,9 @@ class Invariants:
                 state = self.indexed("state", field.get("state"))
                 ensemble = self.indexed("ensemble", field.get("ensemble"))
                 reference = item.field("state") if "state" in field else item.field("ensemble")
-                if not self.ready(reference):
+                if not self.ready(reference) or not all(
+                    self.rels.valid(item.field(key)) for key in ("state", "ensemble")
+                ):
                     self.unverified_if("charge-sum", at, has_input=False)
                     continue
                 expected, _, applies = self.expected_electrons(state, ensemble)
@@ -684,6 +686,10 @@ class Invariants:
                     self.check("charge-sum", at, abs(actual - total) <= 1e-6,
                                f"Atomic charge sum {actual:.17g}, expected {total:.17g}.")
             if name in _CORRELATION_PROPERTIES and field.get("measure") == "cumulant-norm-v1":
+                group_fields = ("state", "stage", "set", "rows")
+                if not all(self.rels.valid(item.field(key), subtree=True) for key in group_fields):
+                    self.unverified_if("correlation-bound", at, has_input=False)
+                    continue
                 key = (field.get("state"), field.get("stage"), field.get("set"), frozenset(field.get("rows", ())), field["measure"])
                 groups[key].append((item, name, values))
         for entries in groups.values():
