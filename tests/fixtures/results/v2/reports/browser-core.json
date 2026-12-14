@@ -3218,6 +3218,23 @@
       }
     ]
   },
+  "cases/fatal-report-duplicate-index": {
+    "conforms": false,
+    "mode": "strict",
+    "capabilities": [
+      "ao-evaluation:4"
+    ],
+    "diagnostics": [
+      {
+        "severity": "error",
+        "code": "unsupported-feature",
+        "path": "$.requires[0]"
+      }
+    ],
+    "checks": [],
+    "rejected": [],
+    "skipped": []
+  },
   "cases/forte2-cyclopropene-sa2-active": {
     "conforms": true,
     "mode": "strict",
