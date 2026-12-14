@@ -13,6 +13,31 @@
   const sum = values => Array.from(values).reduce((a, b) => a + b, 0);
   const capacity = orbitals => orbitals.values.spin === 'restricted' ? 2 : 1;
 
+  function largestMagnitude(values) {
+    return values.reduce((largest, value) => Math.max(largest, Math.abs(value)), 0);
+  }
+
+  function weightedMode(mode, weights, maxWeight, minWeight) {
+    const magnitude = largestMagnitude(mode);
+    if (magnitude <= 2 ** 250 && maxWeight <= 2 ** 250
+        && (magnitude >= 2 ** -250 || magnitude === 0) && minWeight >= 2 ** -250) {
+      return mode.map((value, i) => value * weights[i]);
+    }
+    const binaryExponent = value => Math.min(1023, Math.floor(Math.log2(Math.abs(value))));
+    const components = mode.map((value, i) => {
+      const weight = weights[i];
+      if (value === 0 || weight === 0) return { mantissa: 0, exponent: -Infinity };
+      const valueExponent = binaryExponent(value);
+      const weightExponent = binaryExponent(weight);
+      return {
+        mantissa: (value / 2 ** valueExponent) * (weight / 2 ** weightExponent),
+        exponent: valueExponent + weightExponent,
+      };
+    });
+    const scale = components.reduce((largest, { exponent }) => Math.max(largest, exponent), -Infinity);
+    return components.map(({ mantissa, exponent }) => mantissa === 0 ? 0 : mantissa * 2 ** (exponent - scale));
+  }
+
   class Invariants {
     constructor(relations, transitionGaps) {
       this.relations = relations;
@@ -332,7 +357,12 @@
       const modes = this.relations.shape.value(at, this.document.vibrations.modes);
       if (!modes.length) return;
       const flattened = modes.map(mode => mode.flat());
-      const normErrors = flattened.map(mode => Math.abs(Math.sqrt(dot(mode, mode)) - 1));
+      const normErrors = flattened.map(mode => {
+        const scale = largestMagnitude(mode);
+        const scaled = scale > 2 ** 250 ? mode.map(value => value / scale) : mode;
+        const norm = Math.sqrt(dot(scaled, scaled)) * (scaled === mode ? 1 : scale);
+        return Math.abs(norm - 1);
+      });
       const error = normErrors.reduce((largest, current) => Math.max(largest, current), 0);
       this.check('mode-norm', at, error <= 1e-9, `Largest Euclidean norm deviation ${error}.`);
       const massPath = ['structure', 'masses'];
@@ -342,8 +372,13 @@
         return;
       }
       const masses = this.relations.read(massPath);
-      const weights = masses.map(Math.sqrt);
-      const weighted = flattened.map(mode => mode.map((value, i) => value * weights[Math.floor(i / 3)]));
+      const weights = masses.flatMap(mass => {
+        const weight = Math.sqrt(mass);
+        return [weight, weight, weight];
+      });
+      const maxWeight = largestMagnitude(weights);
+      const minWeight = weights.reduce((smallest, weight) => Math.min(smallest, weight), 1);
+      const weighted = flattened.map(mode => weightedMode(mode, weights, maxWeight, minWeight));
       const lengths = weighted.map(mode => Math.sqrt(dot(mode, mode)));
       if (lengths.includes(0)) {
         this.report.unverifiedIf('mode-orthogonality', at, { applies: false });
@@ -357,8 +392,10 @@
       }
       this.check('mode-orthogonality', at, overlap <= 1e-6, `Largest mass-weighted overlap ${overlap}.`);
       const rigid = rigidMotionBasis(this.positions, masses);
-      const contamination = q.reduce((largest, mode) => Math.max(largest, Math.hypot(...rigid.map(vector => dot(vector, mode)))), 0);
-      this.check('mode-rigid-motion', at, contamination <= 1e-6, `Largest projection norm ${contamination}.`);
+      const contamination = rigid
+        ? q.reduce((largest, mode) => Math.max(largest, Math.hypot(...rigid.map(vector => dot(vector, mode)))), 0)
+        : NaN;
+      this.check('mode-rigid-motion', at, Number.isFinite(contamination) && contamination <= 1e-6, `Largest projection norm ${contamination}.`);
     }
 
     channel(space) {

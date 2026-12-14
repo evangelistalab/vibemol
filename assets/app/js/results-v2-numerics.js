@@ -139,13 +139,21 @@
   // One-sided Jacobi computes the left singular vectors directly. Forming the
   // Gram matrix first would square the small singular values at the rank cut.
   function rigidMotionBasis(positions, masses) {
-    const totalMass = fsum(masses);
-    const center = [0, 1, 2].map(axis => fsum(positions.map((point, i) => point[axis] * masses[i])) / totalMass);
-    const centered = positions.map(point => point.map((coordinate, axis) => coordinate - center[axis]));
+    const largestPosition = positions.reduce((largest, point) => Math.max(largest, ...point.map(Math.abs)), 0);
+    const largestMass = masses.reduce((largest, mass) => Math.max(largest, mass), 0);
+    // Use a common scale for all six columns so the rank cutoff is unchanged.
+    const scale = Math.max(largestPosition, largestMass) > 2 ** 250;
+    const positionScale = scale ? Math.max(1, largestPosition) : 1;
+    const geometry = scale ? positions.map(point => point.map(value => value / positionScale)) : positions;
+    const centerMasses = scale ? masses.map(mass => mass / largestMass) : masses;
+    const totalMass = fsum(centerMasses);
+    const center = [0, 1, 2].map(axis => fsum(geometry.map((point, i) => point[axis] * centerMasses[i])) / totalMass);
+    const centered = geometry.map(point => point.map((coordinate, axis) => coordinate - center[axis]));
     const axes = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
-    const weights = masses.map(Math.sqrt);
+    const massScale = scale ? Math.sqrt(largestMass) : 1;
+    const weights = masses.map(mass => Math.sqrt(mass) / massScale);
     const columns = [
-      ...axes.map(axis => weights.flatMap(weight => axis.map(component => component * weight))),
+      ...axes.map(axis => weights.flatMap(weight => axis.map(component => component * weight / positionScale))),
       ...axes.map(axis => centered.flatMap((point, i) => cross(axis, point).map(component => component * weights[i]))),
     ];
     const cut = Number.EPSILON * 4;
@@ -159,6 +167,7 @@
       if (!changed) break;
     }
     const singular = columns.map(column => Math.sqrt(dot(column, column)));
+    if (!singular.every(Number.isFinite)) return undefined;
     const threshold = Math.max(...singular) * 1e-8;
     const basis = [];
     for (let i = 0; i < columns.length; i++) {

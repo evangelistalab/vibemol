@@ -371,7 +371,11 @@ class Invariants:
 
         real = np.asarray(self.real, dtype=bool)
         modes = np.asarray(modes, dtype=float).reshape(len(modes), len(real), 3)
-        norms = np.linalg.norm(modes.reshape(len(modes), -1), axis=1)
+        flattened = modes.reshape(len(modes), -1)
+        if np.max(np.abs(flattened)) > 2.0**250:
+            norms = np.hypot.reduce(flattened, axis=1)
+        else:
+            norms = np.linalg.norm(flattened, axis=1)
         delta = float(np.max(np.abs(norms - 1)))
         self.check("mode-norm", at, delta <= 1e-9, f"Largest Euclidean norm deviation {delta:.17g}, limit 1e-9.")
         if not real.all():
@@ -384,7 +388,7 @@ class Invariants:
             self.unverified_if("mode-rigid-motion", at, applies=rigid_applies, has_input=False)
             return
         masses = np.asarray(self.structure["masses"], dtype=float)[real]
-        weighted = (modes[:, real] * np.sqrt(masses)[None, :, None]).reshape(len(modes), -1)
+        weighted = mass_weighted_modes(modes[:, real].reshape(len(modes), -1), np.repeat(np.sqrt(masses), 3))
         lengths = np.linalg.norm(weighted, axis=1)
         if len(masses) == 0 or np.any(lengths == 0):
             self.unverified_if("mode-orthogonality", at, applies=False)
@@ -398,9 +402,12 @@ class Invariants:
         if self.unverified_if("mode-rigid-motion", at, applies=rigid_applies,
                               has_input=real.all() or projected_usable):
             return
-        rigid = rigid_motion_basis(np.asarray(self.positions, dtype=float)[real], masses)
-        contamination = float(np.linalg.norm(normalized @ rigid, axis=1).max(initial=0))
-        self.check("mode-rigid-motion", at, contamination <= 1e-6,
+        try:
+            rigid = rigid_motion_basis(np.asarray(self.positions, dtype=float)[real], masses)
+            contamination = float(np.linalg.norm(normalized @ rigid, axis=1).max(initial=0))
+        except np.linalg.LinAlgError:
+            contamination = math.nan
+        self.check("mode-rigid-motion", at, math.isfinite(contamination) and contamination <= 1e-6,
                    f"Largest projection norm {contamination:.17g}, limit 1e-6.")
 
     def _channel(self, space):
@@ -791,15 +798,48 @@ class Invariants:
         # and vibration modes. Display containment follows their outcomes.
         self._apply_failures()
 
+def mass_weighted_modes(modes, weights):
+    """Return rows proportional to the mass-weighted modes without overflow."""
+    import numpy as np
+
+    magnitudes = np.max(np.abs(modes), axis=1, initial=0)
+    limits = (np.min(weights, initial=1), np.max(weights, initial=1),
+              np.min(magnitudes, where=magnitudes != 0, initial=1), np.max(magnitudes, initial=1))
+    if min(limits) >= 2.0**-250 and max(limits) <= 2.0**250:
+        return modes * weights
+    mode_mantissa, mode_exponent = np.frexp(modes)
+    weight_mantissa, weight_exponent = np.frexp(weights)
+    mantissa = mode_mantissa * weight_mantissa
+    exponent = mode_exponent + weight_exponent
+    # Normalize each row by the exponent of its largest weighted component.
+    # Ignore zero components and leave an all-zero mode available for the
+    # caller's precondition check.
+    row_scale = np.max(exponent, axis=1, where=mantissa != 0, initial=-2048, keepdims=True)
+    shifted = np.where(mantissa != 0, exponent - row_scale, 0)
+    return np.ldexp(mantissa, shifted)
+
+
 def rigid_motion_basis(positions, masses):
     """Orthonormal mass-weighted translations and rotations about the COM."""
     import numpy as np
 
+    position_scale = 1.0
+    weights = np.sqrt(masses)[:, None]
+    largest_position = float(np.max(np.abs(positions), initial=0))
+    largest_mass = float(np.max(masses, initial=0))
+    # Leave room for the products, sums and squares in the decomposition.
+    # Scale all six columns by the same factor to preserve the SVD rank cut.
+    if max(largest_position, largest_mass) > 2**250:
+        position_scale = max(1.0, largest_position)
+        positions = positions / position_scale
+        masses = masses / largest_mass
+        weights = weights / math.sqrt(largest_mass)
     center = np.average(positions, axis=0, weights=masses)
     centered = positions - center
-    weights = np.sqrt(masses)[:, None]
     axes = np.eye(3)
-    translations = [(weights * axis).ravel() for axis in axes]
+    translations = [(weights * axis / position_scale).ravel() for axis in axes]
     rotations = [(weights * np.cross(axis, centered)).ravel() for axis in axes]
     vectors, singular, _ = np.linalg.svd(np.column_stack(translations + rotations), full_matrices=False)
+    if not np.all(np.isfinite(singular)) or not np.all(np.isfinite(vectors)):
+        raise np.linalg.LinAlgError("The rigid-motion decomposition is not finite.")
     return vectors[:, singular > 1e-8 * singular[0]]

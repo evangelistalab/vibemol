@@ -182,6 +182,66 @@
       }
     ]
   },
+  "cases/ao-overlap-extreme-separation": {
+    "conforms": false,
+    "mode": "strict",
+    "capabilities": [
+      "ao-evaluation:4",
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1",
+      "block:properties.entries@1"
+    ],
+    "diagnostics": [
+      {
+        "severity": "warning",
+        "code": "two-component-not-rendered",
+        "path": "$.orbitals.sets[0].spin"
+      },
+      {
+        "severity": "error",
+        "code": "nuclear-repulsion-mismatch",
+        "path": "$.checks.nuclearRepulsion"
+      }
+    ],
+    "checks": [
+      {
+        "check": "orthonormality",
+        "path": "$.orbitals.sets[0].coefficients",
+        "status": "unverified",
+        "reason": "capability"
+      },
+      {
+        "check": "probes",
+        "path": "$.orbitals.sets[0].coefficients",
+        "status": "unverified",
+        "reason": "capability"
+      },
+      {
+        "check": "electron-count-sum",
+        "path": "$.orbitals.sets[0].occupations",
+        "status": "verified"
+      },
+      {
+        "check": "electron-count-total",
+        "path": "$.orbitals.sets[0].occupations",
+        "status": "verified"
+      },
+      {
+        "check": "nuclear-repulsion",
+        "path": "$.checks.nuclearRepulsion",
+        "status": "inconsistent",
+        "code": "nuclear-repulsion-mismatch"
+      },
+      {
+        "check": "ao-overlap",
+        "path": "$.checks.aoOverlap",
+        "status": "unverified",
+        "reason": "capability"
+      }
+    ],
+    "rejected": [],
+    "skipped": []
+  },
   "cases/ao-reason-missing-capability": {
     "conforms": true,
     "mode": "strict",
@@ -10434,6 +10494,213 @@
       }
     ],
     "rejected": [],
+    "skipped": []
+  },
+  "cases/rigid-motion-extreme-coordinates": {
+    "conforms": false,
+    "mode": "strict",
+    "capabilities": [
+      "ao-evaluation:4",
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1",
+      "block:properties.entries@1"
+    ],
+    "diagnostics": [
+      {
+        "severity": "error",
+        "code": "certificate-mismatch",
+        "path": "$.orbitals.sets[0].coefficients"
+      },
+      {
+        "severity": "warning",
+        "code": "gradient-not-invariant",
+        "path": "$.states[0].gradient"
+      },
+      {
+        "severity": "warning",
+        "code": "mode-contaminated",
+        "path": "$.vibrations.modes"
+      },
+      {
+        "severity": "error",
+        "code": "nuclear-repulsion-mismatch",
+        "path": "$.checks.nuclearRepulsion"
+      }
+    ],
+    "checks": [
+      {
+        "check": "orthonormality",
+        "path": "$.orbitals.sets[0].coefficients",
+        "status": "unverified",
+        "reason": "capability"
+      },
+      {
+        "check": "probes",
+        "path": "$.orbitals.sets[0].coefficients",
+        "status": "inconsistent",
+        "code": "certificate-mismatch"
+      },
+      {
+        "check": "electron-count-sum",
+        "path": "$.orbitals.sets[0].occupations",
+        "status": "verified"
+      },
+      {
+        "check": "electron-count-total",
+        "path": "$.orbitals.sets[0].occupations",
+        "status": "verified"
+      },
+      {
+        "check": "display-energy",
+        "path": "$.states[0].energy",
+        "status": "verified"
+      },
+      {
+        "check": "state-spin",
+        "path": "$.states[0].twiceMs",
+        "status": "verified"
+      },
+      {
+        "check": "gradient-invariance",
+        "path": "$.states[0].gradient",
+        "status": "inconsistent",
+        "code": "gradient-not-invariant"
+      },
+      {
+        "check": "gradient-probe",
+        "path": "$.states[0].gradient",
+        "status": "verified"
+      },
+      {
+        "check": "mode-norm",
+        "path": "$.vibrations.modes",
+        "status": "verified"
+      },
+      {
+        "check": "mode-orthogonality",
+        "path": "$.vibrations.modes",
+        "status": "verified"
+      },
+      {
+        "check": "mode-rigid-motion",
+        "path": "$.vibrations.modes",
+        "status": "inconsistent",
+        "code": "mode-contaminated"
+      },
+      {
+        "check": "nuclear-repulsion",
+        "path": "$.checks.nuclearRepulsion",
+        "status": "inconsistent",
+        "code": "nuclear-repulsion-mismatch"
+      },
+      {
+        "check": "ao-overlap",
+        "path": "$.checks.aoOverlap",
+        "status": "unverified",
+        "reason": "capability"
+      }
+    ],
+    "rejected": [
+      {
+        "path": "$.orbitals.sets[0].coefficients",
+        "code": "certificate-mismatch"
+      }
+    ],
+    "skipped": []
+  },
+  "cases/rigid-motion-extreme-mode": {
+    "conforms": false,
+    "mode": "strict",
+    "capabilities": [
+      "ao-evaluation:4",
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1",
+      "block:properties.entries@1"
+    ],
+    "diagnostics": [
+      {
+        "severity": "error",
+        "code": "non-normalized",
+        "path": "$.vibrations.modes"
+      },
+      {
+        "severity": "warning",
+        "code": "mode-contaminated",
+        "path": "$.vibrations.modes"
+      }
+    ],
+    "checks": [
+      {
+        "check": "orthonormality",
+        "path": "$.orbitals.sets[0].coefficients",
+        "status": "unverified",
+        "reason": "capability"
+      },
+      {
+        "check": "probes",
+        "path": "$.orbitals.sets[0].coefficients",
+        "status": "verified"
+      },
+      {
+        "check": "electron-count-sum",
+        "path": "$.orbitals.sets[0].occupations",
+        "status": "verified"
+      },
+      {
+        "check": "electron-count-total",
+        "path": "$.orbitals.sets[0].occupations",
+        "status": "verified"
+      },
+      {
+        "check": "gradient-invariance",
+        "path": "$.states[0].gradient",
+        "status": "verified"
+      },
+      {
+        "check": "gradient-probe",
+        "path": "$.states[0].gradient",
+        "status": "verified"
+      },
+      {
+        "check": "oscillator-strength",
+        "path": "$.transitions[0].oscillatorStrength",
+        "status": "verified"
+      },
+      {
+        "check": "mode-norm",
+        "path": "$.vibrations.modes",
+        "status": "inconsistent",
+        "code": "non-normalized"
+      },
+      {
+        "check": "mode-orthogonality",
+        "path": "$.vibrations.modes",
+        "status": "verified"
+      },
+      {
+        "check": "mode-rigid-motion",
+        "path": "$.vibrations.modes",
+        "status": "inconsistent",
+        "code": "mode-contaminated"
+      },
+      {
+        "check": "nuclear-repulsion",
+        "path": "$.checks.nuclearRepulsion",
+        "status": "verified"
+      },
+      {
+        "check": "ao-overlap",
+        "path": "$.checks.aoOverlap",
+        "status": "unverified",
+        "reason": "capability"
+      }
+    ],
+    "rejected": [
+      {
+        "path": "$.vibrations.modes",
+        "code": "non-normalized"
+      }
+    ],
     "skipped": []
   },
   "cases/rigid-motion-reason-precondition-missing": {
