@@ -13,6 +13,7 @@ import pytest
 
 from vibemol.results import BROWSER_CAPABILITIES, BROWSER_CORE_CAPABILITIES, KIT_CAPABILITIES, ResultsError, check, validate
 from vibemol.results._containment import INVARIANTS, _ANNOTATIONS, _STRUCTURAL, _UNITS
+from tools.fixtures import make_results_v2_mutations as mutation_fixtures
 from tools.fixtures.make_results_v2_browser_reports import OUTPUTS, browser_reports, case_document, read_json
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -360,3 +361,53 @@ def test_adjacent_example_remains_unchanged_and_verifies_applicable_checks():
     assert [item for item in report["checks"] if item["status"] != "verified"] == [{
         "check": "ao-overlap", "path": "$.checks.aoOverlap", "status": "unverified", "reason": "missing-input",
     }]
+
+@pytest.fixture(scope="module")
+def mutations():
+    documents = mutation_fixtures.bases()
+    recipes = mutation_fixtures.select_recipes(documents)
+    assert mutation_fixtures.RECIPES_PATH.read_text(encoding="utf-8") == mutation_fixtures.serialized(recipes)
+    fingerprints = read_json(mutation_fixtures.REPORTS_PATH)
+    assert {item["id"] for item in recipes} == set(fingerprints["reports"])
+    return documents, recipes, fingerprints
+
+
+def test_mutated_document_digests(mutations):
+    documents, recipes, fingerprints = mutations
+    expected = fingerprints["documents"]
+    assert len(expected) == 10
+    by_id = {recipe["id"]: recipe for recipe in recipes}
+    for identity, fingerprint in expected.items():
+        recipe = by_id[identity]
+        document = mutation_fixtures.apply(documents[recipe["base"]], recipe)
+        assert mutation_fixtures.document_digest(document) == fingerprint, identity
+
+
+def test_mutation_reports(mutations, request):
+    documents, recipes, fingerprints = mutations
+    report_path = re.compile(r"\$(?:\.[A-Za-z_][\w-]*|\[(?:0|[1-9]\d*)\])*")
+    started = perf_counter()
+    for recipe in recipes:
+        identity = recipe["id"]
+        document = mutation_fixtures.apply(documents[recipe["base"]], recipe)
+        expected = fingerprints["reports"][identity]
+        assert set(expected) == set(OUTPUTS), identity
+        for profile, capabilities in PROFILES.items():
+            context = (identity, profile)
+            try:
+                strict = check(document, capabilities=capabilities)
+                interactive = check(document, mode="interactive", capabilities=capabilities)
+            except Exception as failure:
+                raise AssertionError(f"Validation raised for {identity} under {profile}.") from failure
+            assert strict["conforms"] == all(item["severity"] != "error" for item in strict["diagnostics"]), context
+            assert json.dumps(interactive) == json.dumps({**strict, "mode": "interactive"}), context
+            for field in ("rejected", "skipped"):
+                paths = [row["path"] for row in strict[field]]
+                assert len(set(paths)) == len(paths), (context, field, paths)
+                assert all(report_path.fullmatch(path) for path in paths), (context, field, paths)
+            if profile in expected:
+                assert mutation_fixtures.report_digest(strict) == expected[profile], context
+    reporter = request.config.pluginmanager.get_plugin("terminalreporter")
+    if reporter:
+        reporter.write_line(f"Results v2 mutations: {len(recipes)} recipes, three profiles and both modes, "
+                            f"{perf_counter() - started:.3f} s")
