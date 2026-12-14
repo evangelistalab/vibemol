@@ -8,6 +8,10 @@ includes the installed Playwright package version, OS, architecture and
 browser. Each job runs `playwright install --with-deps` to install Linux
 system dependencies. [Playwright CI guidance](https://playwright.dev/python/docs/ci)
 
+Main CI and release baseline recording use `tools/ci/use-ubuntu-archive.sh`
+to select one Ubuntu mirror, disable other apt source files, reject active
+entries in `/etc/apt/sources.list`, and configure three apt retries.
+
 `browser_suite.py` measures subprocess wall time from startup to exit,
 including browser setup. A planned part runs in its own subprocess with
 its normal setup. The browser join reads the raw logs to verify each
