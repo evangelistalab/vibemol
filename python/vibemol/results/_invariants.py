@@ -626,7 +626,13 @@ class Invariants:
                 counts.add(values.count("2") * 2 + sum(values.count(symbol) for symbol in "ab1"))
                 spins.add(values.count("a") - values.count("b"))
             sector = self.state_sector(state)
-            spin = state.values.get("twiceMs") if sector is None else sector.values.get("twiceMs")
+            spin_owner = state if sector is None else sector
+            orbital = self.indexed("set", config["set"])
+            compare_spin = spins and orbital is not None and orbital.values.get("spin") not in ("spinor", "general")
+            if compare_spin and not self.rels.valid(spin_owner.field("twiceMs")):
+                self.unverified_if("configurations", at, has_input=False)
+                continue
+            spin = spin_owner.values.get("twiceMs")
             space = None if sector is None else sector.values.get("space")
             if isinstance(space, dict):
                 space = space.get("alpha")
@@ -641,9 +647,8 @@ class Invariants:
                     expected = self._active_total(state)
             weights = math.fsum(entry.values["weight"] for entry in entries)
             stored = config["representedWeight"]
-            orbital = self.indexed("set", config["set"])
             count_ok = len(counts) <= 1 and (expected is None or not counts or counts == {expected})
-            spin_ok = spin is None or orbital is None or orbital.values.get("spin") in ("spinor", "general")                 or not spins or spins == {spin}
+            spin_ok = not compare_spin or spin is None or spins == {spin}
             valid = count_ok and spin_ok and abs(weights - stored) <= 1e-8 and stored <= 1 + 1e-8
             self.check("configurations", at, valid,
                        f"Counts {sorted(counts)!r}, expected {expected}, twiceMs {sorted(spins)!r}, expected {spin}, "

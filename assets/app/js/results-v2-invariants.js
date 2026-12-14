@@ -583,14 +583,19 @@
           spins.add(count('a') - count('b'));
         }
         const sector = this.stateSector(state);
-        const spin = sector ? sector.values.twiceMs : state.values.twiceMs;
+        const spinOwner = sector ?? state;
+        const orbital = this.indexed('set', config.set);
+        const compareSpin = spins.size && orbital && !['spinor', 'general'].includes(orbital.values.spin);
+        if (compareSpin && !this.relations.valid(spinOwner.field('twiceMs'))) {
+          this.report.unverifiedIf('configurations', path, { hasInput: false });
+          continue;
+        }
+        const spin = spinOwner.values.twiceMs;
         const expected = this.configurationActiveTotal(state, sector, config);
         const weights = global.VibeMolResultsNumerics.fsum(entries.map(entry => entry.values.weight));
         const stored = config.representedWeight;
-        const orbital = this.indexed('set', config.set);
         const countsAgree = counts.size <= 1 && (expected === undefined || !counts.size || counts.has(expected));
-        const spinsAgree = missing(spin) || !orbital || ['spinor', 'general'].includes(orbital.values.spin)
-          || !spins.size || (spins.size === 1 && spins.has(spin));
+        const spinsAgree = !compareSpin || missing(spin) || (spins.size === 1 && spins.has(spin));
         this.check('configurations', path, countsAgree && spinsAgree && Math.abs(weights - stored) <= 1e-8 && stored <= 1 + 1e-8,
           `Counts [${[...counts]}], expected ${expected}, twiceMs [${[...spins]}], expected ${spin}, weight sum ${weights}, represented weight ${stored}.`, path);
       }

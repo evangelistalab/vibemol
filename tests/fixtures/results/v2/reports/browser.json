@@ -1547,6 +1547,190 @@
     ],
     "skipped": []
   },
+  "cases/configurations-rejected-sector-spin": {
+    "conforms": false,
+    "mode": "strict",
+    "capabilities": [
+      "ao-evaluation:4",
+      "block:orbitals.spectra@1",
+      "block:states.configurations@1",
+      "block:properties.entries@1"
+    ],
+    "diagnostics": [
+      {
+        "severity": "warning",
+        "code": "unsupported-block",
+        "path": "$.orbitals.embeddings"
+      },
+      {
+        "severity": "error",
+        "code": "invalid-type",
+        "path": "$.sectors[0].twiceMs"
+      }
+    ],
+    "checks": [
+      {
+        "check": "orthonormality",
+        "path": "$.orbitals.sets[0].coefficients",
+        "status": "unverified",
+        "reason": "capability"
+      },
+      {
+        "check": "probes",
+        "path": "$.orbitals.sets[0].coefficients",
+        "status": "verified"
+      },
+      {
+        "check": "electron-count-sum",
+        "path": "$.orbitals.sets[0].occupations",
+        "status": "verified"
+      },
+      {
+        "check": "electron-count-total",
+        "path": "$.orbitals.sets[0].occupations",
+        "status": "verified"
+      },
+      {
+        "check": "role-occupations",
+        "path": "$.orbitals.sets[0].occupations",
+        "status": "verified"
+      },
+      {
+        "check": "spectrum",
+        "path": "$.orbitals.spectra[0].occupations",
+        "status": "verified"
+      },
+      {
+        "check": "display-energy",
+        "path": "$.states[0].energy",
+        "status": "verified"
+      },
+      {
+        "check": "gradient-invariance",
+        "path": "$.states[0].gradient",
+        "status": "verified"
+      },
+      {
+        "check": "gradient-probe",
+        "path": "$.states[0].gradient",
+        "status": "verified"
+      },
+      {
+        "check": "energy-components",
+        "path": "$.states[0].energies[1].value",
+        "status": "verified"
+      },
+      {
+        "check": "configurations",
+        "path": "$.states[0].configurations",
+        "status": "unverified",
+        "reason": "missing-input"
+      },
+      {
+        "check": "display-energy",
+        "path": "$.states[1].energy",
+        "status": "verified"
+      },
+      {
+        "check": "energy-components",
+        "path": "$.states[1].energies[1].value",
+        "status": "verified"
+      },
+      {
+        "check": "oscillator-strength",
+        "path": "$.transitions[0].oscillatorStrength",
+        "status": "verified"
+      },
+      {
+        "check": "mode-norm",
+        "path": "$.vibrations.modes",
+        "status": "verified"
+      },
+      {
+        "check": "mode-orthogonality",
+        "path": "$.vibrations.modes",
+        "status": "verified"
+      },
+      {
+        "check": "mode-rigid-motion",
+        "path": "$.vibrations.modes",
+        "status": "verified"
+      },
+      {
+        "check": "nuclear-repulsion",
+        "path": "$.checks.nuclearRepulsion",
+        "status": "verified"
+      },
+      {
+        "check": "ao-overlap",
+        "path": "$.checks.aoOverlap",
+        "status": "unverified",
+        "reason": "capability"
+      },
+      {
+        "check": "sector-bookkeeping",
+        "path": "$.sectors[0].electrons",
+        "status": "verified"
+      },
+      {
+        "check": "sector-spin",
+        "path": "$.sectors[0].multiplicity",
+        "status": "verified"
+      },
+      {
+        "check": "sector-limits",
+        "path": "$.sectors[0].limits",
+        "status": "verified"
+      },
+      {
+        "check": "ensemble-weights",
+        "path": "$.stateAveraging[0].members",
+        "status": "verified"
+      },
+      {
+        "check": "charge-sum",
+        "path": "$.properties.entries[0].values",
+        "status": "verified"
+      },
+      {
+        "check": "quadrupole",
+        "path": "$.properties.entries[1].values",
+        "status": "verified"
+      },
+      {
+        "check": "correlation-bound",
+        "path": "$.properties.entries[2].values",
+        "status": "verified"
+      },
+      {
+        "check": "correlation-bound",
+        "path": "$.properties.entries[3].values",
+        "status": "verified"
+      },
+      {
+        "check": "correlation-bound",
+        "path": "$.properties.entries[4].values",
+        "status": "verified"
+      },
+      {
+        "check": "correlation-pair",
+        "path": "$.properties.entries[4].values",
+        "status": "verified"
+      }
+    ],
+    "rejected": [
+      {
+        "path": "$.sectors[0].twiceMs",
+        "code": "invalid-type"
+      }
+    ],
+    "skipped": [
+      {
+        "path": "$.orbitals.embeddings",
+        "code": "unsupported-block"
+      }
+    ]
+  },
   "cases/configurations-spinor": {
     "conforms": true,
     "mode": "strict",
