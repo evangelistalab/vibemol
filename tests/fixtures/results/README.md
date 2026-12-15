@@ -67,3 +67,22 @@ uhf.kernel(dm0=guess)
 assert uhf.converged
 molden.from_scf(uhf, "h2_uhf_ccpvdz_pyscf.molden", ignore_h=False)
 ```
+
+## Unrestricted lithium doublet Molden fixture
+
+`li_uhf_ccpvdz_pyscf.molden` records a Li UHF/cc-pVDZ doublet from
+PySCF 2.13.0. Each spin channel has 14 orbitals. Alpha occupies two and beta
+occupies one. The converged energy is −7.432420527596 Eh and ⟨S²⟩ is 0.75000054.
+
+```python
+from pyscf import gto, scf
+from pyscf.tools import molden
+
+mol = gto.M(atom="Li 0 0 0", basis="cc-pvdz", spin=1)
+uhf = scf.UHF(mol)
+uhf.conv_tol = 1e-12
+uhf.kernel()
+assert uhf.converged
+assert tuple(int(occupations.sum()) for occupations in uhf.mo_occ) == (2, 1)
+molden.from_scf(uhf, "li_uhf_ccpvdz_pyscf.molden", ignore_h=False)
+```

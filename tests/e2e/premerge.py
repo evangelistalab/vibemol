@@ -1376,6 +1376,11 @@ def check_molden_spin_frontiers(page):
         energy.press('Tab')
         check_dividers(dividers)
 
+    lithium = corpus / 'li_uhf_ccpvdz_pyscf.molden'
+    check_fixture(lithium.name, lithium.read_text(),
+                  [(2, 'Alpha', 'HOMO'), (3, 'Alpha', 'LUMO'), (15, 'Beta', 'HOMO'), (16, 'Beta', 'LUMO')],
+                  [['HOMO / LUMO', 3], ['HOMO / LUMO', 16]])
+
     restricted = corpus / 'water_rhf_ccpvdz_psi4.molden'
     check_fixture(restricted.name, restricted.read_text(),
                   [(5, 'Alpha', 'HOMO'), (6, 'Alpha', 'LUMO')], [['HOMO / LUMO', 6]])

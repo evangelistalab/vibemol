@@ -255,7 +255,14 @@ class BrowserPartTests(unittest.TestCase):
             subprocess.check_output(['git', 'show', '48b7bef6ac22aee74ba1dfb46a323872686cf0ce:'+path],
                                     cwd=ROOT, text=True))
         after = browser_parts.section_hashes(self.suite, sections, lambda path: (ROOT/path).read_text())
-        self.assertEqual(before, after)
+        # 0.10.31 adds the native regressions for #122 and #116.
+        closeout_hashes = {
+            'molden_browsing': 'ae92736940f00473968c21fbcb608031ceb4586bd739e797d5bd77337241afca',
+            'molden_fractional_occupations': 'f57af6fc15301fe03ea901c25345626e98c705c5f9137065ecaf0bb368ec6c50',
+        }
+        for section in closeout_hashes:
+            self.assertNotEqual(before[section], after[section], section)
+        self.assertEqual(before | closeout_hashes, after)
 
     def test_missing_duplicate_and_false_checkpoint_plan_entries_fail(self):
         for mutation in ('missing', 'duplicate', 'checkpoint'):
