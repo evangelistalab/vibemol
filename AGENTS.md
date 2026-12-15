@@ -1,5 +1,35 @@
 # AGENTS.md
 
+## 0.10.30 release — 2026-12-15
+
+- **VibeMol 0.10.30** shipped in [PR #151](https://github.com/evangelistalab/vibemol/pull/151).
+  Merge `09a7d6771bf2b17281fd3bc5f0b4a62d9405c25a` and tested head
+  `6f2f3a3f0c96620ad68f8b4d6f8f2d382b5261ba` share tree
+  `b1debba9c70958a03eac2ee7c999b7c9440e50a2`. Annotated tag object
+  `ffa5bd274a9692688a41a6cd65b0fb92cbd6396a` points to the release merge.
+- [Acceptance run 49367788693](https://github.com/evangelistalab/vibemol/actions/runs/49367788693)
+  passed all 22 jobs on attempt 1. It passed 39/0/39 with an empty accepted
+  set, all completion records, the 115/26 Edit API matrix, 68 Forte2 cases,
+  102 captures twice with an exact repeat, eight identity contexts, units,
+  all 34 construction stages, WebKit, both published compatibility jobs and
+  603 widget tests. The version projection changed 204 leaves and preserved
+  capture provenance.
+- [Pages run 49555521373](https://github.com/evangelistalab/vibemol/actions/runs/49555521373)
+  deployed the merge. Both index routes and all 150 linked versioned assets
+  matched it byte-for-byte. Embed ready and `app.info` reported 0.10.30 and
+  command version 1. Loading `rigid-motion-extreme-mode` through the live
+  embed returned `mode-rigid-motion` as `inconsistent` at
+  `$.vibrations.modes` with code `mode-contaminated` and projection norm 1.
+  The automatic [main run 49555523948](https://github.com/evangelistalab/vibemol/actions/runs/49555523948)
+  is monitored separately under the merge rule.
+- The local 15,812-recipe sweep returned reports throughout, with exact
+  agreement between the readers across 31,624 browser-profile comparisons.
+  CI checks 2,100 recipes, 100 per base document, and ten fixed document
+  digests. The mutation tests took 139.553 s in Python and 26.873 s in Node
+  on the CI runners. All 119 existing corpus cases and 140 existing report
+  entries per browser profile stayed byte-identical.
+  [Release notes](docs/releases/v0.10.30.md)
+
 ## 0.10.29 release — 2026-12-12
 
 - **VibeMol 0.10.29** shipped in [PR #149](https://github.com/evangelistalab/vibemol/pull/149).
