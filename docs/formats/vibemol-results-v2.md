@@ -1183,6 +1183,8 @@ Every other numerical constraint of Sections 5–13 is exact. That covers intege
 
 Every other error is contained, as described below.
 
+**A fatal report.** After a fatal error a reader validates nothing further. The report holds the diagnostics of the feature and block declarations (Section 2.2), with the blocks they skip, and those of the top-level members `schema`, `version`, `title`, `source`, `units`, `structure`, `requires` and `blockRevisions`. It holds no other diagnostic, and its `checks` and `rejected` lists are empty.
+
 **The diagnostic report.** Every reader and validator, in JavaScript or Python, produces the same report object with the same codes:
 
 ```
@@ -1327,6 +1329,8 @@ Two sibling cases behave the same way:
 ### 14.3 Invariants, tolerances and failure handling
 
 In the table, ε = 2⁻⁵² is the double-precision unit roundoff.
+
+Every check is evaluated for any finite input. A reader computes so that a representable result does not overflow, for example by scaling a matrix by its largest magnitude before a decomposition or norm. A check whose computed quantity is still not a finite number fails, with the code and effect of its row.
 
 | Invariant | Tolerance | Severity | Code; on failure | Unverified when |
 | --- | --- | --- | --- | --- |
@@ -1778,6 +1782,8 @@ Amendments made when revision 3 was approved:
 | 8.2, 9.5, 14.3 | The `rows` of a property entry and of a state's configurations must be distinct (`invalid-property`, `invalid-configurations`) |
 | 2.2, 9.5 | `states.configurations` revision 1 is stable from VibeMol 0.10.27. Producer: `vibemol.forte2.results(..., analysis=("configurations",))`; reader: VibeMol 0.10.27 (browser profile); acceptance fixture: `forte2-h2-analysis`, with `invalid-configurations`, `configurations-weight-sum-mismatch`, `configurations-duplicate-rows`, `configurations-unrestricted` and `configurations-spinor` |
 | 8.2, 14.3 | An entry with an unknown property takes part in no check, identity comparison or display; the `cumulant-norm-v1` bound and sign check apply only to `correlation.total`, `correlation.orbital` and `correlation.pair` entries |
+| 14.2 | A fatal report holds only the diagnostics of the declarations and the top-level members; it reports no relationship diagnostics, checks or rejections |
+| 14.3 | Checks are evaluated for any finite input; a non-finite computed quantity fails the check |
 
 ### C.2 From revision 1 to revision 2
 

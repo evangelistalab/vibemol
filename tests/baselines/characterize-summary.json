@@ -1,7 +1,7 @@
 {
   "baseline": {
-    "commit": "c87002309a0c192974171515f8319c094356bfaf",
-    "tag": "v0.10.29",
+    "commit": "68ea701f47942e77a9ea0ff304040b66e91a82fa",
+    "tag": "v0.10.30",
     "appSha256": "0f38e4704bb671fd41d85ad3cc342fcb7c6d43632840a73c23a8a5e3c065ed5b",
     "viewport": {
       "width": 1512,
@@ -948,7 +948,7 @@
       "resolveId"
     ]
   },
-  "goldenSha256": "51ca5708f1a84427202edbe9fd3ef769200dcd6bce859d124f092d9647a86fe4",
+  "goldenSha256": "3cf29a6ba075ec6810ae0c744570fddfd9b490ae5cbfb007faeb935ada3cc081",
   "pixelDiagnostic": {
     "hashesPerRun": 64,
     "changedSnapshots": []

@@ -1,6 +1,6 @@
 """Analytic Obara–Saika overlap integrals of contracted Gaussian shells."""
 
-from math import exp, pi, sqrt
+from math import exp, isfinite, pi, sqrt
 
 from ._harmonics import angular_matrix, cartesian_powers
 
@@ -10,11 +10,22 @@ def _axis_overlap(la, lb, alpha, beta, a, b):
 
     total = alpha + beta
     displacement = b - a
+    result = np.zeros((la + 1, lb + 1))
+    if abs(displacement) > 2**500:
+        # Weight the displacement before squaring it. Subtract the scaled
+        # centers when the difference between the finite centers overflows.
+        small, large = sorted((alpha, beta))
+        scale = sqrt(small) / sqrt(1 + small / large)
+        scaled = scale * displacement if isfinite(displacement) else scale * b - scale * a
+        decay = exp(-scaled * scaled)
+        if decay == 0:
+            return result
+    else:
+        decay = exp(-alpha * (beta / total) * displacement**2)
     pa = beta / total * displacement
     pb = -alpha / total * displacement
     inverse = 0.5 / total
-    result = np.zeros((la + 1, lb + 1))
-    result[0, 0] = sqrt(pi / total) * exp(-alpha * (beta / total) * displacement**2)
+    result[0, 0] = sqrt(pi / total) * decay
     for j in range(lb):
         result[0, j + 1] = pb * result[0, j] + j * inverse * result[0, j - 1]
     for i in range(la):

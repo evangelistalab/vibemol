@@ -1,0 +1,139 @@
+{
+  "description": "Section 14.2 rule 2 rejects the malformed optional sector spin alone. Configurations needs it for the spin comparison and is unverified.",
+  "base": "documents/analysis.vibemol.json",
+  "patch": [
+    {
+      "op": "replace",
+      "path": "/sectors/0/twiceMs",
+      "value": [
+        null
+      ]
+    }
+  ],
+  "expected": {
+    "kit": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "code": "invalid-type",
+          "path": "$.sectors[0].twiceMs",
+          "severity": "error"
+        }
+      ],
+      "rejected": [
+        {
+          "path": "$.sectors[0].twiceMs",
+          "code": "invalid-type"
+        }
+      ],
+      "skipped": [],
+      "checks": [
+        {
+          "check": "configurations",
+          "path": "$.states[0].configurations",
+          "status": "unverified",
+          "reason": "missing-input"
+        }
+      ]
+    },
+    "browser-core": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "severity": "warning",
+          "code": "unsupported-block",
+          "path": "$.orbitals.embeddings"
+        },
+        {
+          "severity": "warning",
+          "code": "unsupported-block",
+          "path": "$.orbitals.spectra"
+        },
+        {
+          "severity": "warning",
+          "code": "unsupported-block",
+          "path": "$.states[0].configurations"
+        },
+        {
+          "severity": "error",
+          "code": "invalid-type",
+          "path": "$.sectors[0].twiceMs"
+        },
+        {
+          "severity": "warning",
+          "code": "unsupported-block",
+          "path": "$.properties.definitions"
+        },
+        {
+          "severity": "warning",
+          "code": "unsupported-block",
+          "path": "$.properties.entries"
+        }
+      ],
+      "rejected": [
+        {
+          "path": "$.sectors[0].twiceMs",
+          "code": "invalid-type"
+        }
+      ],
+      "skipped": [
+        {
+          "path": "$.orbitals.embeddings",
+          "code": "unsupported-block"
+        },
+        {
+          "path": "$.orbitals.spectra",
+          "code": "unsupported-block"
+        },
+        {
+          "path": "$.states[0].configurations",
+          "code": "unsupported-block"
+        },
+        {
+          "path": "$.properties.definitions",
+          "code": "unsupported-block"
+        },
+        {
+          "path": "$.properties.entries",
+          "code": "unsupported-block"
+        }
+      ],
+      "checks": []
+    },
+    "browser": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "severity": "warning",
+          "code": "unsupported-block",
+          "path": "$.orbitals.embeddings"
+        },
+        {
+          "code": "invalid-type",
+          "path": "$.sectors[0].twiceMs",
+          "severity": "error"
+        }
+      ],
+      "rejected": [
+        {
+          "path": "$.sectors[0].twiceMs",
+          "code": "invalid-type"
+        }
+      ],
+      "skipped": [
+        {
+          "path": "$.orbitals.embeddings",
+          "code": "unsupported-block"
+        }
+      ],
+      "checks": [
+        {
+          "check": "configurations",
+          "path": "$.states[0].configurations",
+          "status": "unverified",
+          "reason": "missing-input"
+        }
+      ]
+    }
+  }
+}

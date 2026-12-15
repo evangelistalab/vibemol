@@ -54,6 +54,9 @@ class Relations:
         self.entries = {}
         self.indices = {}
         self.references = []
+        self.multistage = False
+        if self.report.fatal:
+            return
         stages = document.get("stages") if isinstance(document, dict) else None
         self.multistage = isinstance(stages, list) and len(stages) > 1
         for name, (path, identity) in _SECTIONS.items():
