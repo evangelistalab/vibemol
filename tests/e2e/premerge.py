@@ -1327,6 +1327,78 @@ def molden_fractional_occupations(page, dialogs):
     result = load(page, [{'name': 'integer.molden', 'text': MOLDEN}])
     assert result['ok'] and result['loadedCount'] == 1, result
     check_dividers([['HOMO / LUMO', 2]])
+    check_molden_spin_frontiers(page)
+
+
+def check_molden_spin_frontiers(page):
+    body = page.locator('#moldenInspectorBody')
+
+    def check_dividers(expected):
+        actual = body.locator('.vm-list-popover__divider').evaluate_all('''rows => rows.map(row => [
+            row.textContent, Number(row.nextElementSibling?.dataset.rowIndex) + 1,
+        ])''')
+        print('[molden-spin-dividers] ' + json.dumps({'actual': actual, 'expected': expected}), flush=True)
+        assert actual == expected, (actual, expected)
+
+    def check_fixture(name, text, expected, dividers):
+        receipt = load(page, [{'name': name, 'text': text}])
+        assert receipt['ok'] and receipt['loadedCount'] == 1, receipt
+        result = page.evaluate("() => VibeMolCommands.run('orbitals.list', {})")
+        assert result['ok'], result
+        orbitals = result['value']['orbitals']
+        page.locator('#moldenGridStep').fill('0.4')
+        page.locator('#moldenGridStep').press('Tab')
+        for index, spin, frontier in expected:
+            body.locator(f'tr[data-row-index="{index-1}"]').click()
+            page.wait_for_function("() => !document.querySelector('#moldenInspectorBody .vm-list-popover__row--pending')")
+            listed = orbitals[index-1]
+            wanted = dict(index=index, spin=spin, label=frontier,
+                          footer=f"{len(orbitals)} MOs · selected: {index} ({frontier})")
+            actual = dict(index=listed['index'], spin=listed['spin'], label=listed['frontier'],
+                          footer=page.locator('#moldenInspectorFooter').inner_text())
+            print('[molden-spin-frontier] ' + json.dumps({'fixture': name, 'actual': actual, 'expected': wanted}),
+                  flush=True)
+            assert actual == wanted, (actual, wanted)
+        check_dividers(dividers)
+
+    corpus = ROOT / 'tests/fixtures/results'
+    uhf = corpus / 'h2_uhf_ccpvdz_pyscf.molden'
+    check_fixture(uhf.name, uhf.read_text(),
+                  [(1, 'Alpha', 'HOMO'), (2, 'Alpha', 'LUMO'), (11, 'Beta', 'HOMO'), (12, 'Beta', 'LUMO')],
+                  [['HOMO / LUMO', 2], ['HOMO / LUMO', 12]])
+    energy = page.locator('#moldenEnergyFilter')
+    for threshold, dividers in (
+        ('0.1', [['HOMO / LUMO', 3], ['HOMO / LUMO', 13]]),
+        ('0.6', []),
+        ('0', [['HOMO / LUMO', 2], ['HOMO / LUMO', 12]]),
+    ):
+        energy.fill(threshold)
+        energy.press('Tab')
+        check_dividers(dividers)
+
+    restricted = corpus / 'water_rhf_ccpvdz_psi4.molden'
+    check_fixture(restricted.name, restricted.read_text(),
+                  [(5, 'Alpha', 'HOMO'), (6, 'Alpha', 'LUMO')], [['HOMO / LUMO', 6]])
+
+    case = json.loads((corpus / 'v2/cases/configurations-unrestricted.json').read_text())
+    document = json.loads((corpus / 'v2' / case['base']).read_text())
+    for operation in case['patch']:
+        assert operation['op'] == 'add' and re.fullmatch(r'/[A-Za-z]+', operation['path']), operation
+        document[operation['path'][1:]] = operation['value']
+    check_fixture('configurations-unrestricted.vibemol.json', json.dumps(document),
+                  [(1, 'beta', 'LUMO'), (2, 'beta', 'HOMO'), (5, 'alpha', 'HOMO'), (6, 'alpha', 'LUMO')],
+                  [['HOMO / LUMO', 1], ['HOMO / LUMO', 6]])
+
+    fractional = ROOT / 'python/tests/data/cyclopropene_cas43.molden'
+    assert load(page, [{'name': fractional.name, 'text': fractional.read_text()}])['ok']
+    for index, label in enumerate(('HOMO-2', 'HOMO-1', 'HOMO'), 1):
+        body.locator(f'tr[data-row-index="{index-1}"]').click()
+        page.wait_for_function("() => !document.querySelector('#moldenInspectorBody .vm-list-popover__row--pending')")
+        actual = page.locator('#moldenInspectorFooter').inner_text()
+        expected = f'3 MOs · selected: {index} ({label})'
+        print('[molden-fractional-footer] ' + json.dumps({'actual': actual, 'expected': expected}), flush=True)
+        assert actual == expected, (actual, expected)
+    check_dividers([['Core / Active', 1]])
 
 
 def arithmetic(page, dialogs):

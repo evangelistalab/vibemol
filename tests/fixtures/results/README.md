@@ -41,3 +41,29 @@ fixed points. It evaluates every orbital using Psi4's `BasisSet.compute_phi`
 and the same wavefunction's coefficients. Both of the water files use that
 wavefunction. `psi4-wavenumber-factor.json` records the factor from the
 QCDB harmonic analysis for comparisons with VibeMol's CODATA 2018 factor.
+
+## Unrestricted H₂ Molden fixture
+
+`h2_uhf_ccpvdz_pyscf.molden` records a broken-symmetry UHF solution for
+H₂ in PySCF 2.13.0. The H atoms are at (0, 0, −1.5) and (0, 0, +1.5) Å
+with a spherical cc-pVDZ basis and `spin=0`. A localized density places
+one α electron on the first atom and one β electron on the second.
+Each channel has ten orbitals and one occupied orbital. The converged
+energy is −0.998721125461 Eh and the occupied α and β orbitals have
+absolute overlap 0.071558588642.
+
+```python
+import numpy as np
+from pyscf import gto, scf
+from pyscf.tools import molden
+
+mol = gto.M(atom="H 0 0 -1.5; H 0 0 1.5", basis="cc-pvdz", unit="Angstrom", spin=0)
+guess = np.zeros((2, mol.nao, mol.nao))
+for spin, (first, _) in enumerate(mol.aoslice_by_atom()[:, 2:]):
+    guess[spin, first, first] = 1
+uhf = scf.UHF(mol)
+uhf.conv_tol = 1e-12
+uhf.kernel(dm0=guess)
+assert uhf.converged
+molden.from_scf(uhf, "h2_uhf_ccpvdz_pyscf.molden", ignore_h=False)
+```

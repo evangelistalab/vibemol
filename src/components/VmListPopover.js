@@ -65,10 +65,18 @@
     return { lastOccupiedIndex, firstVirtualIndex };
   }
 
-  function formatOrbitalRelativeLabel(items, selectedIndex) {
-    const index = Number(selectedIndex);
+  function formatOrbitalRelativeLabel(items, selectedIndex, channelOf = null) {
+    let index = Number(selectedIndex);
     if (!Number.isInteger(index) || index < 0) return '';
-    const boundary = getOrbitalBoundary(items);
+    let channel = items;
+    if (typeof channelOf === 'function' && Array.isArray(items)) {
+      if (!items[index]) return '';
+      const key = channelOf(items[index]);
+      const inChannel = item => channelOf(item) === key;
+      channel = items.filter(inChannel);
+      index = items.slice(0, index).filter(inChannel).length;
+    }
+    const boundary = getOrbitalBoundary(channel);
     const hasHomo = boundary.lastOccupiedIndex >= 0;
     const hasLumo = boundary.firstVirtualIndex >= 0;
     if (hasHomo && index === boundary.lastOccupiedIndex) return 'HOMO';

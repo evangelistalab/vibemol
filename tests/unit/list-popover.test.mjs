@@ -285,3 +285,17 @@ test('VmListPopover renders exactly one divider between occupied and virtual orb
   ));
   assert.deepEqual(rowSequence, ['row:0', 'row:1', 'row:2', 'divider', 'row:3', 'row:4']);
 });
+
+
+test('orbital labels count offsets within the Molden spin channel or Results set', () => {
+  const { formatOrbitalRelativeLabel } = loadHelpers();
+  const rows = [
+    { occ: 1, spinGlyph: 'α' }, { occ: 1, spinGlyph: 'α' }, { occ: 0, spinGlyph: 'α' },
+    { occ: 1, spinGlyph: 'β' }, { occ: 0, spinGlyph: 'β' }, { occ: 0, spinGlyph: 'β' },
+  ];
+  const label = (items, index) => formatOrbitalRelativeLabel(items, index, row => row.set ?? row.spinGlyph);
+  const expected = ['HOMO-1', 'HOMO', 'LUMO', 'HOMO', 'LUMO', 'LUMO+1'];
+  assert.deepEqual(rows.map((_, i) => label(rows, i)), expected);
+  const sets = rows.map((row, i) => ({ ...row, spinGlyph: 'α', set: i < 3 ? 'first' : 'second' }));
+  assert.deepEqual(sets.map((_, i) => label(sets, i)), expected);
+});
