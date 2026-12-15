@@ -9510,6 +9510,7 @@
     syncSceneGraphFromVolumes({ preferActiveRecord: true });
     if (layer && options.selectOnly) setActiveSceneGraphLayer(layer.id, {
       ensureSceneVisible: true,
+      ensureOrbitalGroupVisible: true,
       ensureLayerVisible: true,
       forceSingleCubeVisibility: true,
       expandPath: true,
@@ -10675,6 +10676,10 @@
   function setActiveSceneGraphLayer(layerId, options = {}) {
     const nextLayer = sceneGraphController.getLayerById(layerId);
     const scene = nextLayer ? sceneGraphController.getSceneForLayer(nextLayer) : null;
+    if (scene && options.ensureOrbitalGroupVisible) {
+      const group = sceneGraphController.getLayerById(scene.orbitalsGroupId);
+      if (group) group.visible = true;
+    }
     const visibleCubeCount = scene ? getVisibleCubeLayerCount(scene) : 0;
     const singleCubeMode = !!scene && visibleCubeCount <= 1;
     const previousLayer = sceneGraphController.getActiveLayer();
@@ -34277,10 +34282,9 @@
     const previous = getCubeLayersInScene(scene).filter(layer => layer.visible);
     const selected = indices.map(index => sceneSources.addOrbital(record, index, { visible: false }));
     const active = selected.at(-1);
-    const group = sceneGraphController.getLayerById(scene.orbitalsGroupId);
-    if (group) group.visible = true;
     setActiveSceneGraphLayer(active.id, {
-      ensureSceneVisible: true, ensureLayerVisible: true, expandPath: true, rebuild: false,
+      ensureSceneVisible: true, ensureOrbitalGroupVisible: true, ensureLayerVisible: true,
+      expandPath: true, rebuild: false,
       forceSingleCubeVisibility: exclusive,
     });
     if (!exclusive) for (const layer of previous) setMoldenProductLayerVisibility(layer, true);

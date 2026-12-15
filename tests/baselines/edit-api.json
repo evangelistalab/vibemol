@@ -1148,8 +1148,8 @@
     },
     "setActiveSceneGraphLayer": {
       "before": "3a098bc23a47d6aea86c868dc1f30a1856c7404a9840f374d6dffae1a6f122e5",
-      "after": "f4faa4450020380a51a01841d1d81152b9c7a834313308892aeeafdabd641679",
-      "reason": "Move the camera only on new content or explicit user actions (0.10.17)",
+      "after": "62539bd3c0d372ee1831c8fb2a845cb308e88bb5788d81f6bb75b3fe0f6b10c8",
+      "reason": "Reveal a hidden Orbitals group when an orbital is shown from its panel or by command (0.10.31).",
       "units": []
     },
     "setMode": {
@@ -2113,8 +2113,8 @@
     },
     "requestMoldenOrbitalRender": {
       "before": "6389d73db2539f11f5d0e3085061de303547e6e58b04a9ae3b923748c2434517",
-      "after": "0ee40f076f11d5a5504d93eaf99f0252887ceb767f0fcb2c32d3f9fc4b3e075d",
-      "reason": "Integrate validated v2 Results readbacks and orbital surfaces through the existing controls.",
+      "after": "eeafb3a90c96802fbc7a8409fd7ba7e27220937672cb45c118845796a642dff0",
+      "reason": "Reveal a hidden Orbitals group when an orbital is shown from its panel or by command (0.10.31).",
       "units": []
     },
     "createAutoHydrogenGeometryResolver": {
@@ -2746,17 +2746,16 @@
     },
     "presentMoldenProductSelection": {
       "before": null,
-      "after": "d22f21d1f67b7a28d6b1aa6d5308b195b98154b3be2f681aec03919da87a3863",
-      "reason": "Move the camera only on new content or explicit user actions (0.10.17)",
+      "after": "34813ba5b874f5d53df69c5b267a56b8ac40beffeb84c3041721891f1328bc46",
+      "reason": "Reveal a hidden Orbitals group when an orbital is shown from its panel or by command (0.10.31).",
       "units": [
         {
           "file": "app.js",
           "name": "presentMoldenProductSelection",
-          "count": 6,
+          "count": 5,
           "inputs": [
             "getCubeLayersInScene",
             "rebuildScene",
-            "sceneGraphController",
             "sceneSources",
             "setActiveSceneGraphLayer",
             "setMoldenProductLayerVisibility"
@@ -4207,7 +4206,7 @@
   "singleHistoryChanges": {
     "app.js": {
       "before": "949b9a347a3ddb1c6754337f1f5c7ea95b74f4bd7035dbfba0c17e339359c268",
-      "after": "0f38e4704bb671fd41d85ad3cc342fcb7c6d43632840a73c23a8a5e3c065ed5b",
+      "after": "de36b2cb4de36fc3b6f1b306a1db31028317a04ffbf60b7448df88b9d43af671",
       "functions": {
         "runAppearanceEdit": {
           "before": "b1bb311b3fe80686d50457e63737d33876c51cab3142208091799eb000faa020",

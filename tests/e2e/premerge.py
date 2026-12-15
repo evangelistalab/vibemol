@@ -1155,6 +1155,40 @@ def camera_refit_regression(page, *, live=False):
     assert not failures, failures
 
 
+def check_molden_row_visibility(page):
+    scene = snapshot(page)['scenes'][0]
+    group_id = next(layer['id'] for layer in scene['layers'] if layer['kind'] == 'orbitals_group')
+    orbital_ids = [layer['id'] for layer in scene['layers'] if layer['kind'] == 'cube']
+    eye = page.locator(f'.vm-outliner-row[data-id="{group_id}"] .vm-outliner-row__eye')
+    body = page.locator('#moldenInspectorBody')
+    history = page.evaluate('() => VibeMolHistory.state()')
+    expected = dict(groupVisible=True, selectedVisible=True, selectedEffectivelyVisible=True,
+                    selectedIsActive=True, meshVisible=True, history=history)
+    for index, activation in enumerate(('visible click', 'hidden click', 'hidden Enter')):
+        if index:
+            eye.click()
+            assert not next(layer['visible'] for layer in snapshot(page)['scenes'][0]['layers']
+                            if layer['id'] == group_id)
+        if activation == 'hidden Enter':
+            body.press('End')
+            body.press('Enter')
+        else:
+            body.locator(f'tr[data-row-index="{index}"]').click()
+        page.wait_for_function("() => !document.querySelector('#moldenInspectorBody .vm-list-popover__row--pending')")
+        graph = snapshot(page)
+        layers = {layer['id']: layer for layer in graph['scenes'][0]['layers']}
+        selected = layers[orbital_ids[index]]
+        mesh = page.evaluate('''id => VibeMolTesting.getSurfaceMaterialSnapshot().some(surface =>
+            surface.visible && surface.sceneLayerId === id)''', selected['id'])
+        actual = dict(groupVisible=layers[group_id]['visible'], selectedVisible=selected['visible'],
+                      selectedEffectivelyVisible=selected['effectiveVisible'],
+                      selectedIsActive=graph['activeLayerId'] == selected['id'], meshVisible=mesh,
+                      history=page.evaluate('() => VibeMolHistory.state()'))
+        print('[molden-row-visibility] ' + json.dumps({'activation': activation, 'actual': actual, 'expected': expected}),
+              flush=True)
+        assert actual == expected, (actual, expected)
+
+
 def molden_browsing(page, dialogs):
     page.add_init_script('(' + MOLDEN_GRID_OBSERVER + ')()')
     page.reload(wait_until='domcontentloaded')
@@ -1233,6 +1267,7 @@ def molden_browsing(page, dialogs):
     }''')
     wait_for_orbital('MO 3')
     assert len(cubes(page)) == 3
+    check_molden_row_visibility(page)
     before = snapshot(page)
     page.locator('#moldenInspectorClose').click()
     redraw(page)
