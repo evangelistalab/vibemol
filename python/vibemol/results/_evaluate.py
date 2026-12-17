@@ -54,11 +54,19 @@ def _evaluate_shell(shell, points):
     import numpy as np
 
     displacement = points - shell.center
-    squared_radius = np.sum(displacement**2, axis=1)
-    powers = np.asarray(cartesian_powers(shell.l))
-    cartesian = (displacement[:, None, :] ** powers).prod(axis=2)
+    # An overflowing squared radius gives a zero Gaussian. At those points
+    # the polynomial is unnecessary and could otherwise produce inf * 0.
+    with np.errstate(over="ignore"):
+        squared_radius = np.sum(displacement**2, axis=1)
     radial = np.exp(-np.outer(squared_radius, shell.exponents)) @ shell.radial_weights
-    return (cartesian @ angular_matrix(shell.l, shell.pure)) * radial[:, None]
+    angular = angular_matrix(shell.l, shell.pure)
+    values = np.zeros((len(points), angular.shape[1]))
+    nonzero = radial != 0
+    if nonzero.any():
+        powers = np.asarray(cartesian_powers(shell.l))
+        cartesian = (displacement[nonzero, None, :] ** powers).prod(axis=2)
+        values[nonzero] = (cartesian @ angular) * radial[nonzero, None]
+    return values
 
 
 def evaluate_basis(shells, points):

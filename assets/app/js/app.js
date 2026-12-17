@@ -9108,29 +9108,21 @@
    * @returns {string}
    */
   function getMoldenOrbitalDividerLabel(rowIndex, items, visibleRowIndices) {
-    const visible = Array.isArray(visibleRowIndices) ? visibleRowIndices : [];
     const row = items[rowIndex];
-    if (row?.set !== undefined) {
-      const inSet = visible.filter(index => items[index]?.set === row.set);
-      if (row.fractional) {
-        const label = { active: 'Core / Active', virtual: 'Active / Virtual' }[row.orbitalClass];
-        return label && inSet.find(index => items[index].orbitalClass === row.orbitalClass) === rowIndex ? label : '';
-      }
-      return row.frontier === 'LUMO' && inSet.some(index => items[index].frontier === 'HOMO') ? 'HOMO / LUMO' : '';
-    }
-    if (row?.fractional) {
+    if (!row) return '';
+    const visible = Array.isArray(visibleRowIndices) ? visibleRowIndices : [];
+    const channel = row.set ?? row.spinGlyph;
+    const inChannel = visible.filter(index => (items[index]?.set ?? items[index]?.spinGlyph) === channel);
+    if (row.fractional) {
       const label = { active: 'Core / Active', virtual: 'Active / Virtual' }[row.orbitalClass];
-      if (!label) return '';
-      const first = visible.find(index => items[index]?.spinGlyph === row.spinGlyph
-        && items[index].orbitalClass === row.orbitalClass);
-      return first === rowIndex ? label : '';
+      return label && inChannel.find(index => items[index].orbitalClass === row.orbitalClass) === rowIndex ? label : '';
     }
-    const integerVisible = visible.filter(index => items[index] && !items[index].fractional);
-    const occupiedVisible = integerVisible.filter(index => items[index].isOccupied);
-    const virtualVisible = integerVisible.filter(index => !items[index].isOccupied);
-    if (!occupiedVisible.length || !virtualVisible.length) return '';
-    const firstVisibleVirtualIndex = virtualVisible[0];
-    return rowIndex === firstVisibleVirtualIndex ? 'HOMO / LUMO' : '';
+    if (row.set !== undefined && !row.setLabel) {
+      return row.frontier === 'LUMO' && inChannel.some(index => items[index].frontier === 'HOMO') ? 'HOMO / LUMO' : '';
+    }
+    const occupied = inChannel.some(index => items[index].isOccupied);
+    const firstVirtual = inChannel.find(index => items[index].orbitalClass === 'virtual');
+    return occupied && rowIndex === firstVirtual ? 'HOMO / LUMO' : '';
   }
 
   // The shared popover places the first divider. Molden adds any remaining
@@ -9145,7 +9137,8 @@
         row.dataset.tooltip = row.title;
       }
     }
-    if (!items.some(row => row.fractional)) return;
+    const firstChannel = items[0]?.set ?? items[0]?.spinGlyph;
+    if (!items.some(row => row.fractional || (row.set ?? row.spinGlyph) !== firstChannel)) return;
     const tbody = moldenInspectorBody.querySelector('tbody');
     if (!tbody) return;
     const rows = new Map();
@@ -9182,7 +9175,7 @@
     if (!rows.length) return '';
     const selectedIndex = record && Number.isInteger(record.moldenMoIndex) ? record.moldenMoIndex : -1;
     if (selectedIndex < 0 || selectedIndex >= rows.length) return `${rows.length} MOs · click an orbital to view`;
-    const relativeLabel = formatOrbitalRelativeLabel(rows, selectedIndex);
+    const relativeLabel = formatOrbitalRelativeLabel(rows, selectedIndex, row => row.set ?? row.spinGlyph);
     return relativeLabel
       ? `${rows.length} MOs · selected: ${selectedIndex + 1} (${relativeLabel})`
       : `${rows.length} MOs · selected: ${selectedIndex + 1}`;
@@ -9510,6 +9503,7 @@
     syncSceneGraphFromVolumes({ preferActiveRecord: true });
     if (layer && options.selectOnly) setActiveSceneGraphLayer(layer.id, {
       ensureSceneVisible: true,
+      ensureOrbitalGroupVisible: true,
       ensureLayerVisible: true,
       forceSingleCubeVisibility: true,
       expandPath: true,
@@ -10675,6 +10669,10 @@
   function setActiveSceneGraphLayer(layerId, options = {}) {
     const nextLayer = sceneGraphController.getLayerById(layerId);
     const scene = nextLayer ? sceneGraphController.getSceneForLayer(nextLayer) : null;
+    if (scene && options.ensureOrbitalGroupVisible) {
+      const group = sceneGraphController.getLayerById(scene.orbitalsGroupId);
+      if (group) group.visible = true;
+    }
     const visibleCubeCount = scene ? getVisibleCubeLayerCount(scene) : 0;
     const singleCubeMode = !!scene && visibleCubeCount <= 1;
     const previousLayer = sceneGraphController.getActiveLayer();
@@ -34277,10 +34275,9 @@
     const previous = getCubeLayersInScene(scene).filter(layer => layer.visible);
     const selected = indices.map(index => sceneSources.addOrbital(record, index, { visible: false }));
     const active = selected.at(-1);
-    const group = sceneGraphController.getLayerById(scene.orbitalsGroupId);
-    if (group) group.visible = true;
     setActiveSceneGraphLayer(active.id, {
-      ensureSceneVisible: true, ensureLayerVisible: true, expandPath: true, rebuild: false,
+      ensureSceneVisible: true, ensureOrbitalGroupVisible: true, ensureLayerVisible: true,
+      expandPath: true, rebuild: false,
       forceSingleCubeVisibility: exclusive,
     });
     if (!exclusive) for (const layer of previous) setMoldenProductLayerVisibility(layer, true);

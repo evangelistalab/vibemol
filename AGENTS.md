@@ -365,12 +365,12 @@
   evidence. Stop for inherited failures, unexplained behavior, or a change
   outside the authorization.
 
-## Current handoff — 2026-11-24
+## Current handoff — 2026-12-15
 
-Read [NEXT_AGENT_INTRO.md](NEXT_AGENT_INTRO.md), [VIBEMOL_CONTEXT.md](VIBEMOL_CONTEXT.md)
-and [the roadmap](docs/roadmap.md) before selecting work. The historical receipts
-below preserve their actual counts and rejected candidates; their old “next”
-instructions do not select a new task.
+[NEXT_AGENT_INTRO.md](NEXT_AGENT_INTRO.md), [VIBEMOL_CONTEXT.md](VIBEMOL_CONTEXT.md)
+and [the roadmap](docs/roadmap.md) are current as of 0.10.31. Read them before
+starting Track A from Francesco's prompt. The historical receipts below
+preserve their actual counts and rejected candidates.
 
 - **0.10.15 camera fix.** The first visible Molden surface preserves the view
   direction and camera up vector in perspective and orthographic projection.

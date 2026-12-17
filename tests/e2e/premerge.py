@@ -877,6 +877,10 @@ def molden_group_appearance(page, dialogs):
     assert page.evaluate('() => window.__moldenGridBuilds') == []
 
 
+def print_timed_marker(name, **fields):
+    print(f'[{name}] ' + json.dumps({'monotonicSeconds': time.monotonic(), **fields}), flush=True)
+
+
 def first_molden_surface_camera(page):
     from camera_depth import observe
     from surface_shadows import settings, settle
@@ -948,7 +952,7 @@ def first_molden_surface_camera(page):
             receipt = dict(entry=entry, projection=projection, before=before, hidden=hidden, geometry=geometry,
                            after=after, expected=before, reset=reset, resetExpected=load_pose,
                            checks=checks)
-            print('[first-molden-surface-camera] ' + json.dumps(receipt), flush=True)
+            print_timed_marker('first-molden-surface-camera', **receipt)
             results.append((projection, entry, [name for name, passed in checks.items() if not passed]))
     require_phase_counts({'first-molden-surface-camera': len(results)}, 'tests/e2e/premerge.py',
                          'first-molden-surface-camera')
@@ -982,7 +986,7 @@ def single_atom_fit(page):
     }''')
     half_fov = min(math.pi/8, math.atan(math.tan(math.pi/8) * bounds['aspect']))
     distance = 1.12 * bounds['radius'] / math.sin(half_fov)
-    print('[camera-refit-fit-bounds] ' + json.dumps({**bounds, 'fitDistance': distance}), flush=True)
+    print_timed_marker('camera-refit-fit-bounds', **bounds, fitDistance=distance)
     return bounds['center'], distance
 
 
@@ -996,8 +1000,8 @@ def camera_refit_regression(page, *, live=False):
 
     def check(label, actual, expected, compare=None):
         matches = compare(actual, expected) if compare else actual == expected
-        print('[camera-refit-comparand] ' + json.dumps(
-            dict(projection=projection, case=label, actual=actual, expected=expected, passed=matches)), flush=True)
+        print_timed_marker('camera-refit-comparand', projection=projection, case=label,
+                           actual=actual, expected=expected, passed=matches)
         if not matches:
             failures.append((projection, label))
 
@@ -1155,6 +1159,39 @@ def camera_refit_regression(page, *, live=False):
     assert not failures, failures
 
 
+def check_molden_row_visibility(page, orbital_id):
+    scene = snapshot(page)['scenes'][0]
+    group_id = next(layer['id'] for layer in scene['layers'] if layer['kind'] == 'orbitals_group')
+    eye = page.locator(f'.vm-outliner-row[data-id="{group_id}"] .vm-outliner-row__eye')
+    body = page.locator('#moldenInspectorBody')
+    history = page.evaluate('() => VibeMolHistory.state()')
+    expected = dict(groupVisible=True, selectedVisible=True, selectedEffectivelyVisible=True,
+                    selectedIsActive=True, meshVisible=True, history=history)
+    mesh_visible = """id => VibeMolTesting.getSurfaceMaterialSnapshot().some(surface =>
+        surface.visible && surface.sceneLayerId === id)"""
+    for activation in ('hidden click', 'hidden Enter'):
+        assert page.evaluate(mesh_visible, orbital_id), orbital_id
+        eye.click()
+        assert not next(layer['visible'] for layer in snapshot(page)['scenes'][0]['layers']
+                        if layer['id'] == group_id)
+        if activation == 'hidden Enter':
+            body.press('Home')
+            body.press('Enter')
+        else:
+            body.locator('tr[data-row-index="0"]').click()
+        page.wait_for_function("() => !document.querySelector('#moldenInspectorBody .vm-list-popover__row--pending')")
+        graph = snapshot(page)
+        layers = {layer['id']: layer for layer in graph['scenes'][0]['layers']}
+        selected = layers[orbital_id]
+        actual = dict(groupVisible=layers[group_id]['visible'], selectedVisible=selected['visible'],
+                      selectedEffectivelyVisible=selected['effectiveVisible'],
+                      selectedIsActive=graph['activeLayerId'] == orbital_id,
+                      meshVisible=page.evaluate(mesh_visible, orbital_id),
+                      history=page.evaluate('() => VibeMolHistory.state()'))
+        print_timed_marker('molden-row-visibility', activation=activation, actual=actual, expected=expected)
+        assert actual == expected, (actual, expected)
+
+
 def molden_browsing(page, dialogs):
     page.add_init_script('(' + MOLDEN_GRID_OBSERVER + ')()')
     page.reload(wait_until='domcontentloaded')
@@ -1225,6 +1262,9 @@ def molden_browsing(page, dialogs):
     assert not any(layer['effectiveVisible'] for layer in cubes(page))
     choose(0, 'Named orbital')
 
+    # Reuse the already rendered first orbital for both hidden-group activations.
+    check_molden_row_visibility(page, first['id'])
+
     # Multiple selections before the next rendered frame must honor the last one.
     page.evaluate('''() => {
         for (const index of [1, 2, 0, 2]) {
@@ -1267,14 +1307,14 @@ def molden_fractional_occupations(page, dialogs):
     expected = {'counts': {'core': 9, 'active': 3, 'virtual': len(rows) - 12},
                 'active': [{'index': index, 'kind': 'active', 'occupation': occupation}
                            for index, occupation in ((10, '1.99'), (11, '1.48'), (12, '0.53'))]}
-    print('[molden-occupations] ' + json.dumps({'actual': actual, 'expected': expected}), flush=True)
+    print_timed_marker('molden-occupations', actual=actual, expected=expected)
     assert counts['virtual'] > 0 and actual == expected, (actual, expected)
 
     def check_dividers(expected):
         actual = table.locator('.vm-list-popover__divider').evaluate_all('''rows => rows.map(row => [
             row.textContent, Number(row.nextElementSibling?.dataset.rowIndex) + 1,
         ])''')
-        print('[molden-dividers] ' + json.dumps({'actual': actual, 'expected': expected}), flush=True)
+        print_timed_marker('molden-dividers', actual=actual, expected=expected)
         assert actual == expected, (actual, expected)
 
     check_dividers([['Core / Active', 10], ['Active / Virtual', 13]])
@@ -1292,6 +1332,79 @@ def molden_fractional_occupations(page, dialogs):
     result = load(page, [{'name': 'integer.molden', 'text': MOLDEN}])
     assert result['ok'] and result['loadedCount'] == 1, result
     check_dividers([['HOMO / LUMO', 2]])
+    check_molden_spin_frontiers(page)
+
+
+def check_molden_spin_frontiers(page):
+    # These checks read the table and footer. Keep the canvas small during row selection.
+    page.set_viewport_size({'width': 960, 'height': 540})
+    body = page.locator('#moldenInspectorBody')
+    footer = page.locator('#moldenInspectorFooter')
+
+    def check_dividers(name, expected):
+        actual = body.locator('.vm-list-popover__divider').evaluate_all("""rows => rows.map(row => [
+            row.textContent, Number(row.nextElementSibling?.dataset.rowIndex) + 1,
+        ])""")
+        print_timed_marker('molden-spin-dividers', fixture=name, actual=actual, expected=expected)
+        assert actual == expected, (actual, expected)
+
+    def load_fixture(name, text, dividers):
+        receipt = load(page, [{'name': name, 'text': text}])
+        assert receipt['ok'] and receipt['loadedCount'] == 1, receipt
+        check_dividers(name, dividers)
+
+    def check_frontiers(name, expected):
+        result = page.evaluate("() => VibeMolCommands.run('orbitals.list', {})")
+        assert result['ok'], result
+        orbitals = result['value']['orbitals']
+        for index, spin, frontier in expected:
+            body.locator(f'tr[data-row-index="{index-1}"]').click()
+            listed = orbitals[index-1]
+            wanted = dict(index=index, spin=spin, label=frontier,
+                          footer=f"{len(orbitals)} MOs · selected: {index} ({frontier})")
+            actual = dict(index=listed['index'], spin=listed['spin'], label=listed['frontier'],
+                          footer=footer.inner_text())
+            print_timed_marker('molden-spin-frontier', fixture=name, actual=actual, expected=wanted)
+            assert actual == wanted, (actual, wanted)
+
+    corpus = ROOT / 'tests/fixtures/results'
+    uhf = corpus / 'h2_uhf_ccpvdz_pyscf.molden'
+    load_fixture(uhf.name, uhf.read_text(), [['HOMO / LUMO', 2], ['HOMO / LUMO', 12]])
+    energy = page.locator('#moldenEnergyFilter')
+    for threshold, dividers in (
+        ('0.1', [['HOMO / LUMO', 3], ['HOMO / LUMO', 13]]),
+        ('0.6', []),
+        ('0', [['HOMO / LUMO', 2], ['HOMO / LUMO', 12]]),
+    ):
+        energy.fill(threshold)
+        energy.press('Tab')
+        check_dividers(uhf.name, dividers)
+    check_frontiers(uhf.name, [(1, 'Alpha', 'HOMO')])
+
+    lithium = corpus / 'li_uhf_ccpvdz_pyscf.molden'
+    load_fixture(lithium.name, lithium.read_text(), [['HOMO / LUMO', 3], ['HOMO / LUMO', 16]])
+    check_frontiers(lithium.name, [(2, 'Alpha', 'HOMO'), (16, 'Beta', 'LUMO')])
+
+    restricted = corpus / 'water_rhf_ccpvdz_psi4.molden'
+    load_fixture(restricted.name, restricted.read_text(), [['HOMO / LUMO', 6]])
+    check_frontiers(restricted.name, [(5, 'Alpha', 'HOMO')])
+
+    case = json.loads((corpus / 'v2/cases/configurations-unrestricted.json').read_text())
+    document = json.loads((corpus / 'v2' / case['base']).read_text())
+    for operation in case['patch']:
+        assert operation['op'] == 'add' and re.fullmatch(r'/[A-Za-z]+', operation['path']), operation
+        document[operation['path'][1:]] = operation['value']
+    name = 'configurations-unrestricted.vibemol.json'
+    load_fixture(name, json.dumps(document), [['HOMO / LUMO', 1], ['HOMO / LUMO', 6]])
+    check_frontiers(name, [(2, 'beta', 'HOMO'), (6, 'alpha', 'LUMO')])
+
+    fractional = ROOT / 'python/tests/data/cyclopropene_cas43.molden'
+    load_fixture(fractional.name, fractional.read_text(), [['Core / Active', 1]])
+    body.locator('tr[data-row-index="0"]').click()
+    actual = footer.inner_text()
+    expected = '3 MOs · selected: 1 (HOMO-2)'
+    print_timed_marker('molden-fractional-footer', fixture=fractional.name, actual=actual, expected=expected)
+    assert actual == expected, (actual, expected)
 
 
 def arithmetic(page, dialogs):
@@ -1789,17 +1902,15 @@ def run_embed_bridge(browser, url):
 @contextmanager
 def timed_section(section):
     started = time.monotonic()
-    print('[premerge-section-start] ' + json.dumps({'section': section}), flush=True)
+    print_timed_marker('premerge-section-start', section=section)
     try:
         yield
     except BaseException:
-        print('[premerge-section-failed] ' + json.dumps({
-            'section': section, 'wallTimeSeconds': round(time.monotonic() - started, 3),
-        }), flush=True)
+        print_timed_marker('premerge-section-failed', section=section,
+                           wallTimeSeconds=round(time.monotonic() - started, 3))
         raise
-    print('[premerge-section-completion] ' + json.dumps({
-        'section': section, 'wallTimeSeconds': round(time.monotonic() - started, 3),
-    }), flush=True)
+    print_timed_marker('premerge-section-completion', section=section,
+                       wallTimeSeconds=round(time.monotonic() - started, 3))
 
 
 def run_browser_sections(sections):
@@ -1836,7 +1947,7 @@ def run_browser_sections(sections):
                         page.wait_for_function('() => window.VibeMolEmbed && window.VibeMolTesting')
                         run(page, dialogs)
                         assert not errors, errors
-                        print(f'[premerge] {run.__name__}: passed', flush=True)
+                        print_timed_marker('premerge', section=run.__name__, status='passed')
                     except Exception:
                         write_failure_artifacts(page, ARTIFACTS, f'premerge-{run.__name__}', errors, console_errors)
                         raise

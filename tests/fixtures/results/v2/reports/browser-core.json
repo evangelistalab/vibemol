@@ -9284,6 +9284,115 @@
     "rejected": [],
     "skipped": []
   },
+  "cases/probes-far-point-zero-pure": {
+    "conforms": true,
+    "mode": "strict",
+    "capabilities": [
+      "ao-evaluation:4"
+    ],
+    "diagnostics": [
+      {
+        "severity": "warning",
+        "code": "unsupported-block",
+        "path": "$.properties.entries"
+      }
+    ],
+    "checks": [
+      {
+        "check": "orthonormality",
+        "path": "$.orbitals.sets[0].coefficients",
+        "status": "unverified",
+        "reason": "capability"
+      },
+      {
+        "check": "probes",
+        "path": "$.orbitals.sets[0].coefficients",
+        "status": "verified"
+      },
+      {
+        "check": "electron-count-sum",
+        "path": "$.orbitals.sets[0].occupations",
+        "status": "verified"
+      },
+      {
+        "check": "electron-count-total",
+        "path": "$.orbitals.sets[0].occupations",
+        "status": "verified"
+      },
+      {
+        "check": "display-energy",
+        "path": "$.states[0].energy",
+        "status": "verified"
+      },
+      {
+        "check": "state-spin",
+        "path": "$.states[0].twiceMs",
+        "status": "verified"
+      },
+      {
+        "check": "nuclear-repulsion",
+        "path": "$.checks.nuclearRepulsion",
+        "status": "verified"
+      },
+      {
+        "check": "ao-overlap",
+        "path": "$.checks.aoOverlap",
+        "status": "unverified",
+        "reason": "capability"
+      }
+    ],
+    "rejected": [],
+    "skipped": [
+      {
+        "path": "$.properties.entries",
+        "code": "unsupported-block"
+      }
+    ]
+  },
+  "cases/probes-far-point-zero": {
+    "conforms": true,
+    "mode": "strict",
+    "capabilities": [
+      "ao-evaluation:4"
+    ],
+    "diagnostics": [],
+    "checks": [
+      {
+        "check": "orthonormality",
+        "path": "$.orbitals.sets[0].coefficients",
+        "status": "unverified",
+        "reason": "capability"
+      },
+      {
+        "check": "probes",
+        "path": "$.orbitals.sets[0].coefficients",
+        "status": "verified"
+      },
+      {
+        "check": "electron-count-sum",
+        "path": "$.orbitals.sets[0].occupations",
+        "status": "verified"
+      },
+      {
+        "check": "electron-count-total",
+        "path": "$.orbitals.sets[0].occupations",
+        "status": "verified"
+      },
+      {
+        "check": "nuclear-repulsion",
+        "path": "$.checks.nuclearRepulsion",
+        "status": "verified"
+      },
+      {
+        "check": "ao-overlap",
+        "path": "$.checks.aoOverlap",
+        "status": "unverified",
+        "reason": "capability"
+      }
+    ],
+    "rejected": [],
+    "skipped": []
+  },
   "cases/property-custom-orbital": {
     "conforms": true,
     "mode": "strict",

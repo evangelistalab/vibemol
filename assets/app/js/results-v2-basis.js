@@ -188,8 +188,10 @@
     const squaredRadius = x * x + y * y + z * z;
     const radial = shell.radialWeights.reduce((sum, weight, i) => sum
       + weight * Math.exp(-squaredRadius * shell.exponents[i]), 0);
+    const angular = angularPolynomials(shell.l, shell.pure);
+    if (radial === 0) return Array(angular.length).fill(0);
     const monomials = cartesianPowers(shell.l).map(([a, b, c]) => x ** a * y ** b * z ** c);
-    return angularPolynomials(shell.l, shell.pure).map(polynomial => radial
+    return angular.map(polynomial => radial
       * polynomial.reduce((sum, [index, coefficient]) => sum + coefficient * monomials[index], 0));
   }
 

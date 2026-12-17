@@ -1148,8 +1148,8 @@
     },
     "setActiveSceneGraphLayer": {
       "before": "3a098bc23a47d6aea86c868dc1f30a1856c7404a9840f374d6dffae1a6f122e5",
-      "after": "f4faa4450020380a51a01841d1d81152b9c7a834313308892aeeafdabd641679",
-      "reason": "Move the camera only on new content or explicit user actions (0.10.17)",
+      "after": "62539bd3c0d372ee1831c8fb2a845cb308e88bb5788d81f6bb75b3fe0f6b10c8",
+      "reason": "Reveal a hidden Orbitals group when an orbital is shown from its panel or by command (0.10.31).",
       "units": []
     },
     "setMode": {
@@ -2113,8 +2113,8 @@
     },
     "requestMoldenOrbitalRender": {
       "before": "6389d73db2539f11f5d0e3085061de303547e6e58b04a9ae3b923748c2434517",
-      "after": "0ee40f076f11d5a5504d93eaf99f0252887ceb767f0fcb2c32d3f9fc4b3e075d",
-      "reason": "Integrate validated v2 Results readbacks and orbital surfaces through the existing controls.",
+      "after": "eeafb3a90c96802fbc7a8409fd7ba7e27220937672cb45c118845796a642dff0",
+      "reason": "Reveal a hidden Orbitals group when an orbital is shown from its panel or by command (0.10.31).",
       "units": []
     },
     "createAutoHydrogenGeometryResolver": {
@@ -2266,8 +2266,8 @@
     },
     "getMoldenOrbitalDividerLabel": {
       "before": "d38b313f269568d2aa5fca2af3a4b326ec02f0a54819e54ae17fedc654e7add4",
-      "after": "8ae13c2ce2721f8655daa46e070c766c497ee439b4ecfaad7d348d0db2829141",
-      "reason": "Integrate validated v2 Results readbacks and orbital surfaces through the existing controls.",
+      "after": "484c1299dde4d5e75805d35e0b94597c04b91e29f4e7c8e32b0a98c603870a63",
+      "reason": "Label frontier orbitals and place dividers within the orbital set or spin channel (0.10.31).",
       "units": [
         {
           "file": "app.js",
@@ -2279,8 +2279,8 @@
     },
     "syncMoldenOccupationDividers": {
       "before": null,
-      "after": "3cce94befe380e08ecf4647096fd1b837744d062fda8167d9df0169196810cd0",
-      "reason": "Integrate validated v2 Results readbacks and orbital surfaces through the existing controls.",
+      "after": "e3cde3c011c836315ff8f0d70308485fa6aa9e71619adf74b27fc87b03ef0102",
+      "reason": "Label frontier orbitals and place dividers within the orbital set or spin channel (0.10.31).",
       "units": [
         {
           "file": "app.js",
@@ -2746,17 +2746,16 @@
     },
     "presentMoldenProductSelection": {
       "before": null,
-      "after": "d22f21d1f67b7a28d6b1aa6d5308b195b98154b3be2f681aec03919da87a3863",
-      "reason": "Move the camera only on new content or explicit user actions (0.10.17)",
+      "after": "34813ba5b874f5d53df69c5b267a56b8ac40beffeb84c3041721891f1328bc46",
+      "reason": "Reveal a hidden Orbitals group when an orbital is shown from its panel or by command (0.10.31).",
       "units": [
         {
           "file": "app.js",
           "name": "presentMoldenProductSelection",
-          "count": 6,
+          "count": 5,
           "inputs": [
             "getCubeLayersInScene",
             "rebuildScene",
-            "sceneGraphController",
             "sceneSources",
             "setActiveSceneGraphLayer",
             "setMoldenProductLayerVisibility"
@@ -3720,6 +3719,12 @@
       "after": "6ecf2662dd0bc10b9190d1c36f3b9b9ebc1e6e114a86a85fec00d1c4eb7fbbd5",
       "reason": "Integrate validated v2 Results readbacks and orbital surfaces through the existing controls.",
       "units": []
+    },
+    "formatMoldenOrbitalsFooter": {
+      "before": "d8fbe856961004871f5f76c51efc441506b81d28c21842f0e6fc3f2ea7aa1184",
+      "after": "89aab780e936d90d7f94c2b1f9d22bec5ff9418472cdfcbdb6e8623f86733e22",
+      "reason": "Label frontier orbitals and place dividers within the orbital set or spin channel (0.10.31).",
+      "units": []
     }
   },
   "placementChanges": {
@@ -4207,7 +4212,7 @@
   "singleHistoryChanges": {
     "app.js": {
       "before": "949b9a347a3ddb1c6754337f1f5c7ea95b74f4bd7035dbfba0c17e339359c268",
-      "after": "0f38e4704bb671fd41d85ad3cc342fcb7c6d43632840a73c23a8a5e3c065ed5b",
+      "after": "bb330148b7a4029d0a2dfdf26fd4554d798973cb1772ddadb2ba209b41f87eb4",
       "functions": {
         "runAppearanceEdit": {
           "before": "b1bb311b3fe80686d50457e63737d33876c51cab3142208091799eb000faa020",
