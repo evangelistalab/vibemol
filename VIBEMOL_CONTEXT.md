@@ -9,9 +9,14 @@ as the current priority.
 | Item | Verified reference |
 | --- | --- |
 | Runtime version in this handoff | **0.10.31**, covering the [close-out fixes](docs/releases/v0.10.31.md). |
-| Published release and deployment record | See the [release sections in AGENTS.md](AGENTS.md) for the tested tree, merge, tag, Pages and main runs, and served readbacks. |
+| Release merge | [PR #152](https://github.com/evangelistalab/vibemol/pull/152) merged as [`57146ebe5258b19b91f846df4ccbe2f0fee9ed49`](https://github.com/evangelistalab/vibemol/commit/57146ebe5258b19b91f846df4ccbe2f0fee9ed49). |
+| Tested head and tree | [`588a105dd8c53c7f040a12282b54b0658fa45988`](https://github.com/evangelistalab/vibemol/commit/588a105dd8c53c7f040a12282b54b0658fa45988) and the merge share tree `7a55cc48ca524cc9507db2fc6c8d9a1c72830a49`. |
+| Annotated tag | [`v0.10.31`](https://github.com/evangelistalab/vibemol/releases/tag/v0.10.31) points to the merge. Tag object `590fd5f86f09f44b018bb3fb05b51bc0260e7d53`. |
+| Pages deployment | [Run 50151715105](https://github.com/evangelistalab/vibemol/actions/runs/50151715105) deployed the release merge. |
+| Automatic main CI | [Run 50151717274](https://github.com/evangelistalab/vibemol/actions/runs/50151717274) is tracked separately under the merge rule. |
+| Live verification | Both index routes and all 150 versioned assets matched the merge byte-for-byte. Embed `ready` and `app.info` returned 0.10.31 and command version 1. Both far-point probe cases verified with no diagnostics. |
 | Close-out base | Main at the [0.10.30 release record](https://github.com/evangelistalab/vibemol/commit/cfaaec58682c44889ec1ee12ed2b61d2f00c8ed4), with [acceptance run 49367788693](https://github.com/evangelistalab/vibemol/actions/runs/49367788693). |
-| Candidate acceptance | **39 passing / 0 failing / 39**, empty accepted set, 115/26 Edit API records, both exporters, the embed and Step 3b completion records, 68 Forte2 cases, 102 captures twice with an exact repeat, eight identity contexts with all minima, units, WebKit, construction, widget tests and both published-package compatibility jobs. |
+| [Candidate acceptance 50127139401](https://github.com/evangelistalab/vibemol/actions/runs/50127139401) | **39 passing / 0 failing / 39**, empty accepted set, 115/26 Edit API records, both exporters, the embed and Step 3b completion records, 68 Forte2 cases, 102 captures twice with an exact repeat, eight identity contexts with all minima, units, WebKit, construction, widget tests and both published-package compatibility jobs. |
 | Version projection | 204 version leaves in 102 captures. The [projection receipt](tests/baselines/version-projection-0.10.31.json) records the change. |
 
 Documentation-only commits can follow the runtime commit. Check refs before

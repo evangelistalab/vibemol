@@ -1,5 +1,40 @@
 # AGENTS.md
 
+## 0.10.31 release — 2026-12-17
+
+- **VibeMol 0.10.31** shipped in [PR #152](https://github.com/evangelistalab/vibemol/pull/152).
+  Merge `57146ebe5258b19b91f846df4ccbe2f0fee9ed49` and tested head
+  `588a105dd8c53c7f040a12282b54b0658fa45988` share tree
+  `7a55cc48ca524cc9507db2fc6c8d9a1c72830a49`. Annotated tag
+  `v0.10.31` (object `590fd5f86f09f44b018bb3fb05b51bc0260e7d53`)
+  points to the merge.
+- [Acceptance run 50127139401](https://github.com/evangelistalab/vibemol/actions/runs/50127139401)
+  passed all 22 jobs on attempt 1. It passed 39/0/39 with the accepted set
+  empty, all completion records, the 115/26 Edit API matrix, 68 Forte2
+  cases, 102 captures twice with an exact repeat, eight identity contexts
+  with all minima, units, WebKit, all 34 construction stages, 609 widget
+  tests and both published-package compatibility jobs. The projection
+  changed 204 version leaves and preserved capture provenance.
+- [Run 49596458531](https://github.com/evangelistalab/vibemol/actions/runs/49596458531)
+  stays failed on attempt 1. Smoke expected a divider between rows in
+  different spin channels. A divider requires a visible occupied and a
+  visible virtual row in the same channel. The corrected check covers
+  the two visible rows and the absence of a divider.
+- For the Premerge budget, divide the changed sections' candidate times by
+  the candidate/base ratio of the summed times of the unchanged sections
+  in the same part. Against [run 49367788693](https://github.com/evangelistalab/vibemol/actions/runs/49367788693),
+  the four unchanged sections took 282.837 / 193.827 = 1.459224 times as
+  long. The two changed sections added 32.6 s after normalization, or
+  47.7 s at a ratio of 1.41, within the 60 s budget.
+- [Pages run 50151715105](https://github.com/evangelistalab/vibemol/actions/runs/50151715105)
+  deployed the merge. Both live index routes and all 150 linked versioned
+  assets matched it byte-for-byte. Embed `ready` and `app.info` reported
+  0.10.31 and command version 1. The live reader verified the far-point
+  probes in `probes-far-point-zero` and `probes-far-point-zero-pure`
+  with no diagnostics. The automatic [main run 50151717274](https://github.com/evangelistalab/vibemol/actions/runs/50151717274)
+  is monitored separately under the merge rule.
+  [Release notes](docs/releases/v0.10.31.md)
+
 ## 0.10.30 release — 2026-12-15
 
 - **VibeMol 0.10.30** shipped in [PR #151](https://github.com/evangelistalab/vibemol/pull/151).
