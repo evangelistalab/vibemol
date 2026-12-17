@@ -2853,15 +2853,22 @@ def main() -> int:
             )
 
             page.fill('#moldenEnergyFilter', '0.5')
+            # The two rows are in different spin channels. Under #116 neither channel
+            # has both an occupied and a virtual row visible, so there is no divider.
             page.wait_for_function(
                 """() => {
                     const visibleRows = Array.from(document.querySelectorAll('#moldenInspectorBody tbody tr[data-row-index]'))
                       .filter((row) => getComputedStyle(row).display !== 'none');
                     const visibleDivider = Array.from(document.querySelectorAll('#moldenInspectorBody tbody tr.vm-list-popover__divider'))
-                      .find((row) => getComputedStyle(row).display !== 'none');
+                      .some((row) => getComputedStyle(row).display !== 'none'
+                        && /HOMO\\s*\\/\\s*LUMO/i.test(row.textContent || ''));
+                    const [alpha, beta] = visibleRows;
                     return visibleRows.length === 2
-                      && !!visibleDivider
-                      && /HOMO\\s*\\/\\s*LUMO/i.test(visibleDivider.textContent || '');
+                      && alpha.dataset.rowIndex === '0' && alpha.cells[4].textContent === 'α'
+                      && Number(alpha.cells[1].textContent) === -0.5 && Number(alpha.cells[2].textContent) === 2
+                      && beta.dataset.rowIndex === '2' && beta.cells[4].textContent === 'β'
+                      && Number(beta.cells[1].textContent) === 0.8 && Number(beta.cells[2].textContent) === 0
+                      && !visibleDivider;
                 }"""
             )
             page.fill('#moldenEnergyFilter', '')
