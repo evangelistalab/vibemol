@@ -51,6 +51,30 @@ print(loading.result())
 
 After making a selection in Edit mode, read `viewer.selection` from the next cell. `viewer.calculations` mirrors the Calculations state. Each widget instance displays one live viewer.
 
+### Scene, camera and Figure commands
+
+With vibemol-widget 0.9.0 and VibeMol 0.10.32, queue a pose and export a
+Figure directly in the notebook. Each method returns a `CommandFuture`.
+
+```python
+viewer.load_example("methane-valence-orbitals")
+viewer.set_pose(reset=True, orbit={"azimuth": 30, "elevation": 15})
+viewer.apply_look(style="opal", colors="basic")
+viewer.export_figure(cols=4, width=1200, format="svg").display()
+```
+
+| Method | Behavior |
+| --- | --- |
+| `scenes()`, `activate_scene(key, solo=False)` | List scenes with their keys, then focus one. Use `solo=True` to hide the others. |
+| `set_pose(position=None, target=None, up=None, zoom=None, orbit=None, reset=False)` | Set a pose or reset the fitted view, then optionally orbit in degrees. |
+| `looks()`, `apply_look(style=None, colors=None)` | List built-in IDs and the active look, or change either component. |
+| `figure_targets()`, `export_figure(targets=None, **options)` | List panels and limits, then export all panels or selected `{"id": ..., "label": ...}` entries. Options use the [Figure command names](../docs/api/commands.md#figure). The result displays as an IPython PNG image or SVG. |
+| `load_example(id, clear_first=True)` | Choose `sample-cube`, `methane-valence-orbitals` or `two-component-cubes`. |
+| `load_pubchem(query=None, cid=None, clear_first=False)` | Append a 3D compound by name or CID, for example `viewer.load_pubchem(cid=241)`. |
+| `clear()` | Clear files and both history stacks without confirmation. |
+| `configure_grid(spacing=None, padding=None)` | Set orbital grid spacing or padding in Å. |
+| `reset_vibration()` | Stop playback and restore equilibrium geometry. |
+
 ### Notebook environments
 
 Open the notebook with widget support enabled. anywidget supports JupyterLab, Jupyter Notebook 7, VS Code notebooks and Colab. In Colab, enable its custom widget manager before displaying the Viewer. An HTTPS notebook may block an HTTP VibeMol frame as mixed content. Use an HTTPS VibeMol URL from an HTTPS notebook, or run both the notebook and VibeMol locally in the same browser. [anywidget documentation](https://anywidget.dev/)

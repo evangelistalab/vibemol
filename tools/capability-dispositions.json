@@ -19,6 +19,7 @@
     "VibeMolOrbitals",
     "VibeMolVectors",
     "VibeMolResults",
+    "VibeMolScenes",
     "VibeMolHistory"
   ],
   "consoleReasons": {
@@ -38,6 +39,7 @@
     "VibeMolOrbitals": "Step 3b public Molden orbital inspection, visibility and appearance, mode switching, camera readback and PNG capture.",
     "VibeMolVectors": "Step 3b public per-atom vector-set and free-arrow inspection and display commands.",
     "VibeMolResults": "Public results description and vibration playback commands for notebook and console clients (0.10.20).",
+    "VibeMolScenes": "Public scene enumeration and activation methods for registry and notebook clients.",
     "VibeMolHistory": "Public history state, Undo and Redo used by command clients (0.10.24)."
   },
   "limits": [

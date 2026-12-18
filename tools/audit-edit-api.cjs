@@ -50,10 +50,25 @@ function appStatements(ast) {
  return ast.program.body[0].expression.callee.body.body;
 }
 function namedAppStatement(statements, name) {
+ // The two historical entries retain their original keys and base fingerprints.
+ if(name==='statement:fileLoadInlineErrors') {
+  return statements.filter(node=>node.type==='VariableDeclaration'&&node.declarations.length===1
+    &&node.declarations[0].id.type==='Identifier'&&node.declarations[0].id.name==='fileLoaderController');
+ }
+ if(name==='statement:figureViewportScale') {
+  return statements.filter(node=>node.type==='ExpressionStatement'&&node.expression.type==='AssignmentExpression'
+    &&node.expression.left.type==='MemberExpression'&&!node.expression.left.computed
+    &&node.expression.left.object.name==='window'&&node.expression.left.property.name==='VibeMolFigure');
+ }
  if(name.startsWith('statement:call:')) {
   const binding=name.slice('statement:call:'.length);
   return statements.filter(node=>node.type==='ExpressionStatement'&&node.expression.type==='CallExpression'
     &&node.expression.callee.type==='Identifier'&&node.expression.callee.name===binding);
+ }
+ if(name==='statement:property:viewReset.onclick') {
+  return statements.filter(node=>node.type==='ExpressionStatement'&&node.expression.type==='AssignmentExpression'
+    &&node.expression.left.type==='MemberExpression'&&!node.expression.left.computed
+    &&node.expression.left.object.name==='viewReset'&&node.expression.left.property.name==='onclick');
  }
  if(name==='statement:property:isoInput.oninput') {
   return statements.filter(node=>node.type==='ExpressionStatement'&&node.expression.type==='AssignmentExpression'
@@ -125,6 +140,11 @@ const privateProductChanges = [
       'validateVibrationCommand','setProductVibration','describeProductResults',
       'requireProductResultsRecord','readProductResults','resolveResultVector',
       'changeProductResult','showProductResult','hideProductResult',
+      'productSceneEntry','listProductScenes','activeProductLook','listProductLooks','listProductFigureTargets',
+      'resetFocusedView','validateProductPose','applyProductPose','setProductPose','activateProductScene','applyProductLook',
+      'productBusyFault','productFigurePlan','exportProductFigure','loadProductExample','validateProductLoad',
+      'importProductExample','importProductPubChem','clearWorkspace','clearProductSession','applyMoldenGridSettings',
+      'configureProductGrid','resetVibrationPlayback','resetProductVibration','statement:window.VibeMolScenes',
       'syncResultsPanel','openResultsFrequencies','setResultsPanelOpen',
 ];
 
@@ -208,7 +228,15 @@ function additiveApp(source, baseline, testingChanges={}, productChanges={}, leg
   deletedStatements.add(before);
   appliedProductChanges.add(name);
  }
- const preserved=[];let exposed=0,orbitalDeclarations=0,orbitalExposures=0,vectorDeclarations=0,vectorExposures=0,resultsExposures=0;
+ for(const key of ['statement:fileLoadInlineErrors','statement:figureViewportScale']) {
+  const matches=namedAppStatement(appStatements(currentAst),key);
+  assert.equal(matches.length,1,key+' must match exactly one statement');
+  const {start,end}=matches[0];
+  assert.equal(statementChanges.get(hash(source.slice(start,end))),key,key+' must own its statement');
+ }
+ assert.equal(namedAppStatement(appStatements(currentAst),'statement:property:viewReset.onclick').length,1,
+  'Exactly one viewReset.onclick assignment');
+ const preserved=[];let exposed=0,orbitalDeclarations=0,orbitalExposures=0,vectorDeclarations=0,vectorExposures=0,resultsExposures=0,sceneExposures=0;
  const fresh=/^(editApi|createEditApi|createEditSelectionApi|classifyEditApiSource|enterEditApi|callEditApiTesting|defaultEditApiMetalLigandType)/;
  for(const n of appStatements(currentAst)) {
   if(n.type==='FunctionDeclaration'&&(fresh.test(n.id.name)||n.id.name==='readForte2MinaoSnapshot'))continue;
@@ -234,7 +262,7 @@ function additiveApp(source, baseline, testingChanges={}, productChanges={}, leg
   if(n.type==='ExpressionStatement'&&n.expression.type==='AssignmentExpression'&&n.expression.left.type==='MemberExpression'&&n.expression.left.object.name==='window'&&n.expression.left.property.name==='VibeMolForte2'){assert.equal(source.slice(n.start,n.end),'window.VibeMolForte2=Object.freeze({export:forte2ProductApi.export});');continue;}
   if(n.type==='ExpressionStatement'&&n.expression.type==='AssignmentExpression'&&n.expression.left.type==='MemberExpression'
     &&n.expression.left.object.name==='window'&&n.expression.left.property.name==='VibeMolOrbitals') {
-   assert.equal(source.slice(n.start,n.end),'window.VibeMolOrbitals=Object.freeze({list:orbitalProductApi.list,show:orbitalProductApi.show,hide:orbitalProductApi.hide,configure:orbitalProductApi.configure,setView:orbitalProductApi.setView,setMode:orbitalProductApi.setMode,snapshot:orbitalProductApi.snapshot});',
+   assert.equal(source.slice(n.start,n.end),'window.VibeMolOrbitals=Object.freeze({list:orbitalProductApi.list,show:orbitalProductApi.show,hide:orbitalProductApi.hide,configure:orbitalProductApi.configure,configureGrid:orbitalProductApi.configureGrid,setPose:orbitalProductApi.setPose,setView:orbitalProductApi.setView,setMode:orbitalProductApi.setMode,snapshot:orbitalProductApi.snapshot});',
     'Exact VibeMolOrbitals exposure');
    orbitalExposures++;
    continue;
@@ -248,10 +276,17 @@ function additiveApp(source, baseline, testingChanges={}, productChanges={}, leg
   }
   if(n.type==='ExpressionStatement'&&n.expression.type==='AssignmentExpression'&&n.expression.left.type==='MemberExpression'
     &&n.expression.left.object.name==='window'&&n.expression.left.property.name==='VibeMolResults') {
-   assert.equal(source.slice(n.start,n.end),'window.VibeMolResults=Object.freeze({describe:describeProductResults,listVibrations:listProductVibrations,setVibration:setProductVibration,show:showProductResult,hide:hideProductResult});',
+   assert.equal(source.slice(n.start,n.end),'window.VibeMolResults=Object.freeze({describe:describeProductResults,listVibrations:listProductVibrations,setVibration:setProductVibration,resetVibration:resetProductVibration,show:showProductResult,hide:hideProductResult});',
     'Exact VibeMolResults exposure');
    resultsExposures++;
    continue;
+  }
+  if(n.type==='ExpressionStatement'&&n.expression.type==='AssignmentExpression'&&n.expression.left.type==='MemberExpression'
+    &&n.expression.left.object.name==='window'&&n.expression.left.property.name==='VibeMolScenes') {
+   assert.equal(source.slice(n.start,n.end),'window.VibeMolScenes = Object.freeze({ list: listProductScenes, activate: activateProductScene });',
+    'Exact VibeMolScenes exposure');
+   sceneExposures++;
+   // Also verify the new statement against its recorded fingerprint below.
   }
   const code=source.slice(n.start,n.end).replace(api.testingCode,old.testingCode);
   const name=n.type==='FunctionDeclaration'?n.id.name:statementChanges.get(hash(code));
@@ -279,6 +314,7 @@ function additiveApp(source, baseline, testingChanges={}, productChanges={}, leg
  assert.equal(orbitalExposures,1,'Exactly one VibeMolOrbitals exposure');
  assert.equal(vectorDeclarations,1,'Exactly one vector product API declaration');
  assert.equal(vectorExposures,1,'Exactly one VibeMolVectors exposure');
+ assert.equal(sceneExposures,1,'Exactly one VibeMolScenes exposure');
  assert.equal(resultsExposures,1,'Exactly one VibeMolResults exposure');
  assert.deepEqual([...appliedProductChanges].sort(),Object.keys(productChanges).sort(),'Every declared product change must be checked');
  const legacyOrder=applyLegacyStatementMoves(legacy.filter(statement=>!deletedStatements.has(statement)),
@@ -492,9 +528,14 @@ function recordProductChanges(root, source, contract, pinned, names, reason, {un
  const result=structuredClone(contract);
  const ast=parser.parse(source), statements=appStatements(ast);
  const hash=value=>require('node:crypto').createHash('sha256').update(value).digest('hex');
- for(const name of targets) {
+ for(const target of targets) {
+  // The original ledger names the onclick statement after its element.
+  // Preserve that entry and its base fingerprint, never the DOM declaration.
+  const name=target==='statement:property:viewReset.onclick'?'statement:viewReset':target;
+  assert(!['statement:fileLoaderController','statement:window.VibeMolFigure'].includes(target),
+   'Use the existing fileLoadInlineErrors or figureViewportScale ledger entry');
   const prior=Object.hasOwn(pinned.productChanges,name)?pinned.productChanges[name]:undefined;
-  const deleting=deletions.includes(name), originalNodes=namedAppStatement(baseStatements,name);
+  const deleting=deletions.includes(name), originalNodes=namedAppStatement(baseStatements,target);
   const originalCount=!deleting&&(prior?.before===null||(!originalNodes.length&&privateProductChanges.includes(name)))?0:1;
   assert.equal(originalNodes.length,originalCount,name+' original target must resolve in baseCommit');
   const original=originalNodes[0];
@@ -506,16 +547,18 @@ function recordProductChanges(root, source, contract, pinned, names, reason, {un
   if(deleting) {
    requireDeletedBinding(ast,deletionBinding(original,name));
   } else {
-   const nodes=namedAppStatement(statements,name);
+   const nodes=namedAppStatement(statements,target);
    assert.equal(nodes.length,1,'Expected one named app function or statement: '+name);
    after=hash(source.slice(nodes[0].start,nodes[0].end));
   }
-  const added=Object.hasOwn(units,name)?units[name]:[];
+  const added=Object.hasOwn(units,target)?units[target]:[];
   const specs=[...(prior?.units||[]),...added.map(unit=>({file:'app.js',name:unit}))];
   assert.equal(new Set(specs.map(unit=>unit.file+':'+unit.name)).size,specs.length,name+' has duplicate helper units');
   const measured=kernelInventory(root,specs,source);
   assert(measured.every(row=>row.count<15),name+' requires fewer than 15 inputs per helper unit: '+JSON.stringify(measured));
-  Object.defineProperty(result.productChanges,name,{value:{before,after,reason,units:measured},
+  const historical=name==='statement:fileLoadInlineErrors'||name==='statement:figureViewportScale';
+  const recordedReason=historical?(prior.reason.endsWith(reason)?prior.reason:prior.reason+' '+reason):reason;
+  Object.defineProperty(result.productChanges,name,{value:{before,after,reason:recordedReason,units:measured},
    enumerable:true,writable:true,configurable:true});
  }
  return result;
@@ -562,7 +605,7 @@ if(require.main===module) {
   audit(root,candidate);
   assert.equal(fs.readFileSync(filename,'utf8'),original,'Ledger changed during recording');
   fs.writeFileSync(filename,JSON.stringify(candidate,null,2)+'\n');
-  console.table([...names,...deletions].map(name=>({
+  console.table([...names,...deletions].map(target=>target==='statement:property:viewReset.onclick'?'statement:viewReset':target).map(name=>({
    target:name,before:candidate.productChanges[name].before,previousAfter:contract.productChanges[name]?.after,
    after:candidate.productChanges[name].after,units:candidate.productChanges[name].units.map(unit=>unit.count).join(', '),
    reason:candidate.productChanges[name].reason,

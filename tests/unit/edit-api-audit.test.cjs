@@ -83,6 +83,25 @@ test('the orbital exposure cannot publish an extra method',()=>{
  assert.notEqual(changed,source);
  assert.throws(()=>audit(changed),/Exact VibeMolOrbitals exposure/);
 });
+test('Track A exposures reject a single altered character and Reset is assigned once',()=>{
+ for(const [ns,member] of [['VibeMolOrbitals','setPose'],['VibeMolResults','resetVibration'],['VibeMolScenes','activate']]) {
+  const start=source.indexOf('window.'+ns);
+  const index=source.indexOf(member,source.indexOf('window.'+ns+(ns==='VibeMolScenes'?' =':'='),start));
+  assert(index>start);
+  const changed=source.slice(0,index)+'X'+source.slice(index+1);
+  assert.throws(()=>audit(changed),error=>{
+   console.log(ns,error.message.split('\n')[0]);
+   return error.message.includes('Exact '+ns+' exposure');
+  });
+ }
+ const reset='viewReset.onclick = resetFocusedView;';
+ const twice=source.replace(reset,reset+'\n  '+reset);
+ assert.notEqual(twice,source);
+ assert.throws(()=>audit(twice),error=>{
+  console.log('Second assignment',error.message.split('\n')[0]);
+  return error.message.includes('Exactly one viewReset.onclick assignment');
+ });
+});
 test('a mutable vector product API binding is rejected',()=>{
  const changed=source.replace('const vectorProductApi','let vectorProductApi');assert.notEqual(changed,source);
  assert.throws(()=>audit(changed),/module let/);

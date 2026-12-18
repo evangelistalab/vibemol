@@ -48,8 +48,14 @@ def edit_step(page, label, action):
 def command_classes(browser, url):
     with page_at(browser, url) as page:
         definitions = page.evaluate('() => VibeMolCommands.list()')
+    # The next phase exercises the new commands with their native controls and
+    # recorded network inputs. Keep the original 39-command inventory exact.
+    from registry_gaps import CLASSES
+    check('Track A Undo inventory', {row['id']: row['undo'] for row in definitions if row['id'] in CLASSES}, CLASSES)
     counts = Counter(row['undo'] for row in definitions)
-    check('complete Undo inventory', counts, CLASS_COUNTS)
+    check('complete Undo inventory', counts, {'none': 37, 'step': 7, 'reset': 5, 'navigate': 2})
+    definitions = [row for row in definitions if row['id'] not in CLASSES]
+    check('original Undo inventory', Counter(row['undo'] for row in definitions), CLASS_COUNTS)
     labels = {'preset.import': 'Preset', 'orbitals.configure': 'Orbitals'}
     for descriptor in definitions:
         name, kind = descriptor['id'], descriptor['undo']

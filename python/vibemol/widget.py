@@ -125,6 +125,18 @@ def _provided(params):
     return {key: value for key, value in params.items() if value is not None}
 
 
+def _figure_image(value):
+    if isinstance(value, dict) and value.get("mime") == "image/svg+xml":
+        from IPython.display import SVG
+
+        try:
+            text = b64decode(value["dataBase64"], validate=True).decode("utf-8")
+            return SVG(data=text)
+        except (KeyError, TypeError, ValueError) as exc:
+            raise CommandError("invalid-result", "Malformed SVG Figure response") from exc
+    return _png_image(value)
+
+
 def _png_image(value):
     from IPython.display import Image
 
@@ -258,6 +270,57 @@ class Viewer(anywidget.AnyWidget):
         """Configure selected orbitals, defaulting to the currently visible set."""
         params = {"indices": None if indices is None else list(indices), "iso": iso, "opacity": opacity}
         return self.run("orbitals.configure", **_provided(params))
+
+    def scenes(self) -> CommandFuture:
+        """List scenes in outliner order with source IDs and available data."""
+        return self.run("scene.list")
+
+    def activate_scene(self, key, solo=False) -> CommandFuture:
+        """Focus a scene, optionally hiding all other scenes."""
+        return self.run("scene.activate", key=key, solo=solo)
+
+    def set_pose(self, position=None, target=None, up=None, zoom=None, orbit=None, reset=False) -> CommandFuture:
+        """Position the camera, then optionally orbit by azimuth and elevation in degrees."""
+        vectors = {k: list(v) for k, v in (("position", position), ("target", target), ("up", up)) if v is not None}
+        return self.run("view.pose", **vectors, **_provided({"zoom": zoom, "orbit": orbit, "reset": reset}))
+
+    def looks(self) -> CommandFuture:
+        """List built-in looks and the current style and color references."""
+        return self.run("looks.list")
+
+    def apply_look(self, style=None, colors=None) -> CommandFuture:
+        """Apply a style, a color scheme or both by built-in ID."""
+        return self.run("looks.apply", **_provided({"style": style, "colors": colors}))
+
+    def figure_targets(self) -> CommandFuture:
+        """List the Figure composer's panels and device limits."""
+        return self.run("figure.targets")
+
+    def export_figure(self, targets=None, **options) -> CommandFuture:
+        """Compose a Figure grid and return a future for an IPython Image or SVG."""
+        if targets is not None:
+            options["targets"] = list(targets)
+        return self._run("figure.export", options, decode=_figure_image)
+
+    def load_example(self, id, clear_first=True) -> CommandFuture:
+        """Load one of the bundled example datasets."""
+        return self.run("files.importExample", id=id, clearFirst=clear_first)
+
+    def load_pubchem(self, query=None, cid=None, clear_first=False) -> CommandFuture:
+        """Load a 3D compound by name or positive CID, appending by default."""
+        return self.run("files.importPubChem", **_provided({"query": query, "cid": cid, "clearFirst": clear_first}))
+
+    def clear(self) -> CommandFuture:
+        """Clear the workspace and Undo history without asking for confirmation."""
+        return self.run("session.clear")
+
+    def configure_grid(self, spacing=None, padding=None) -> CommandFuture:
+        """Set the active orbital grid spacing or padding in angstroms."""
+        return self.run("orbitals.configureGrid", **_provided({"spacing": spacing, "padding": padding}))
+
+    def reset_vibration(self) -> CommandFuture:
+        """Stop playback and return the active structure to equilibrium."""
+        return self.run("vibrations.reset")
 
     def set_view(self, axis=None, fit=True, projection=None) -> CommandFuture:
         """Set camera orientation, framing, and projection."""

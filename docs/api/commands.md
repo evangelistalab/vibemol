@@ -12,6 +12,13 @@ AGENTS.md, NEXT_AGENT_INTRO.md and docs/roadmap.md record that the 0.11 controls
 
 Francesco subsequently authorized explicit Edit entry, in-app selection resolution, AVAS readiness and shell assignment, and an empty Edit selection expectation after session import.
 
+On 2026-12-17 Francesco authorized twelve Track A commands, their public members,
+and shared UI operations for VibeMol 0.10.32. The 0.10.24 shared history
+supersedes “Do not add undo”. Step 3b and Track A supersede “Do not modify
+`app.js`” for the approved product changes. UI handlers continue to call
+product operations directly. The Edit API, command protocol and history kinds
+are unchanged.
+
 ## Discovery and execution
 
 `window.VibeMolCommands` has `kind: 'vibemol.commands'`, `version: 1`, `list()`, `describe(id)` and `run(id, params = {})`. `list()` returns descriptors sorted by ID. `describe(id)` returns a descriptor or `null`. Both return data you can serialize as JSON.
@@ -63,6 +70,18 @@ A command’s reply never waits for the page to draw. By the time a command succ
 | ID | Public target | Changes workspace |
 | --- | --- | --- |
 | `app.info` | `VibeMolAssets.version` and `VibeMolCommands.version` | No |
+| `scene.list` | `VibeMolScenes.list` | No |
+| `looks.list` | `VibeMolAppearanceLooks.describe` | No |
+| `figure.targets` | `VibeMolFigure.targets` | No |
+| `view.pose` | `VibeMolOrbitals.setPose` | Yes |
+| `scene.activate` | `VibeMolScenes.activate` | Yes |
+| `looks.apply` | `VibeMolAppearanceLooks.applyLook` | Yes |
+| `figure.export` | `VibeMolFigure.export` | No |
+| `files.importExample` | `VibeMolEmbed.importExample` | Yes |
+| `files.importPubChem` | `VibeMolEmbed.importPubChem` | Yes |
+| `session.clear` | `VibeMolSession.clear` | Yes |
+| `orbitals.configureGrid` | `VibeMolOrbitals.configureGrid` | Yes |
+| `vibrations.reset` | `VibeMolResults.resetVibration` | Yes |
 | `files.load` | `VibeMolEmbed.loadFiles` | Yes |
 | `session.export` | `VibeMolSession.exportText` | No |
 | `session.import` | `VibeMolSession.importText` | Yes |
@@ -231,6 +250,109 @@ filter reveals it in the table. Amplitude ranges from 0 to 8 and speed from
 no modes. Vibration changes add no Edit history step and resolve as soon as the
 settings are applied.
 
+### Scenes
+
+`scene.list({})` returns `{scenes}` in outliner order. Each scene includes
+`key`, `name`, `active`, `visible`, `atoms` (a count), `sources` (each with
+`id`, `name` and `kind`), `hasOrbitals`, `hasResults` and `hasVibrations`.
+Pass the key to `files.load` as `options.targetSceneKey` to target an existing scene.
+
+`scene.activate({key, solo?})` returns the selected entry. It follows the outliner
+scene click outside Edit mode. In Edit mode it returns `not-available` with
+`details.mode` set to `"edit"` and leaves the scene unchanged. Leave Edit
+first, for example with `view.setMode({mode: "view"})`. Set `solo` to
+true to show only that scene. Unknown keys return `invalid-params` with the
+valid keys in `details.expected`. Both commands have Undo class `none`.
+
+### View pose
+
+`view.pose({position?, target?, up?, zoom?, orbit?, reset?})` uses the same
+three-component coordinates as the Camera and Target fields in View. It returns
+`{projection, position, target, up, near, far, zoom}` like `view.set`.
+A nonpositive zoom, a zoom outside the controls' limits, coincident position
+and target, and a zero or parallel up vector give `invalid-params`.
+
+`reset: true` restores the focused scene's fitted view. Supply no absolute
+fields with a reset. The optional `orbit` runs last and takes both `azimuth`
+and `elevation` in degrees from −360 to 360. Positive azimuth turns
+counterclockwise as seen from the tip of the up vector. Positive elevation
+turns the camera toward up about its right axis, rotating up with it.
+The camera change has Undo class `none`.
+
+### Looks
+
+`looks.list({})` returns `{looks, active}` without saved looks or settings.
+Each built-in look has `id`, `name` and `experimental`. The active readback
+contains `styleRef`, `colorsRef`, `styleModified`, `colorsModified` and
+`label`. Listing has Undo class `none`.
+
+`looks.apply({style?, colors?})` returns `{active}`. Supply at least one
+built-in ID. An unknown ID gives `invalid-params` with the valid IDs in
+`details.expected` before either component changes. A style alone keeps the
+current colors. Matching IDs apply a complete gallery tile as one Look step.
+Mixed IDs make one step per component that changes, style first, then color
+scheme. Unchanged settings add no step. Undo class is `step`.
+
+### Figure
+
+`figure.targets({})` returns `{targets, limits}` from the Figure composer.
+`figure.export` uses all targets by default or accepts an ordered `targets`
+array of distinct `{id, label?}` objects. It leaves the Figure panel open or
+closed as it found it. Both commands have Undo class `none`.
+
+| Option | Accepted values |
+| --- | --- |
+| `cols`, `gutter`, `border` | 1–12 columns, 0–1000 pixels and a boolean |
+| `camera`, `sharedIso`, `iso`, `sharedLook` | `current` or `fit`, a boolean, a positive isovalue and a boolean |
+| `widthIn`, `dpi`, `width` | 0.1–40 inches and 36–2400 dpi, or an explicit width of 16–32767 pixels |
+| `background`, `format` | `transparent`, `look` or `white` and `png` or `svg` |
+| `labelPosition`, `fontPt` | `below` or `overlay` and 4–48 points |
+
+The reply has `mime`, `width`, `height`, `dataBase64` and `panels`. Each
+panel has `id`, `label`, `position`, `quaternion` and `zoom`. Decode SVG
+as UTF-8. A request exceeding 128 panels, 64 megapixels or the device's
+panel limit gives `invalid-params`. No targets gives `not-available`. An
+active preview, composition, load, calculation or export gives `not-available`
+with `details.busy` true. The command leaves a running preview alone.
+An encoded payload over 40 MB gives `failed`.
+
+### Files and session
+
+All three commands have Undo class `reset`. Success clears Undo and Redo.
+
+- `files.importExample({id, clearFirst?})` opens `sample-cube`,
+  `methane-valence-orbitals` or `two-component-cubes`. It replaces the
+  workspace by default and returns the `files.load` receipt. A failed
+  load reports `failed`.
+- `files.importPubChem({query?, cid?, clearFirst?})` accepts exactly one
+  name of 1–200 characters or a positive integer CID. It appends by default
+  and returns `{cid, query, title, atoms, sceneKey, metadata}`. A missing
+  3D match gives `rejected` with `details.reason` set to `no-match`.
+  HTTP failures give `failed` with `details.status`. An import already
+  in progress gives `not-available` with `details.busy` true.
+- `session.clear({})` clears files and recovery state, closes transient
+  controls and returns to View without a confirmation dialog. It reports
+  `{cleared: {scenes, structures}}`.
+
+### Orbital grid
+
+`orbitals.configureGrid({spacing?, padding?})` accepts at least one value
+in Å. Spacing ranges from 0.12 to 1.20 and padding from 0.5 to 8.0.
+The result gives the applied `spacing` and `padding`, `grid` dimensions
+`[nx, ny, nz]`, the number of `points` and whether the selected orbital
+was regenerated (`rendered`). Missing Molden or Results orbitals give
+`not-available`. Undo class is `none`.
+
+### Vibrations
+
+`vibrations.reset({})` stops playback, clears the step clock, restores
+equilibrium geometry and returns the `vibrations.list` readback. It gives
+`not-available` without active modes. Undo class is `none`.
+
+Across these commands, invalid fields and values give `invalid-params`.
+Operations that require an idle workspace give `not-available` during a
+conflicting operation. Unexpected execution failures give `failed`.
+
 ### Undo and Redo
 
 The toolbar, keyboard shortcuts and `history.*` commands use one chronological
@@ -240,8 +362,8 @@ structure activates it when applied and preserves the camera pose.
 
 | Undo class | Effect | Commands |
 | --- | --- | --- |
-| `step` | One entry for an effective change | `vectors.setAtoms`, `vectors.setArrow`, `vectors.remove`, `vectors.clear`, `orbitals.configure`, `preset.import` |
-| `reset` | Clear Undo and Redo on a successful load | `files.load`, including append, and `session.import` |
+| `step` | One entry for an effective change | `vectors.setAtoms`, `vectors.setArrow`, `vectors.remove`, `vectors.clear`, `orbitals.configure`, `preset.import`, `looks.apply` |
+| `reset` | Clear Undo and Redo on successful load or clear | `files.load` (including append), `session.import`, `files.importExample`, `files.importPubChem`, `session.clear` |
 | `navigate` | Move one entry between Undo and Redo | `history.undo`, `history.redo` |
 | `none` | Leave both stacks unchanged | All other commands |
 

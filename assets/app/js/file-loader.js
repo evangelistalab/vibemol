@@ -498,6 +498,8 @@
     function getPublicEmbedApi() {
       return Object.freeze({
         version: 1,
+        importExample: deps.importExample,
+        importPubChem: deps.importPubChem,
         loadFiles: (files, options = {}) => loadEmbeddedFiles(files, options),
       });
     }
@@ -537,23 +539,24 @@
       return resp.text();
     }
 
-    async function loadSampleCube() {
-      return loadBundledVolumeSet(['./assets/data/sample.cube'], 'sample.cube');
+    async function loadSampleCube(options) {
+      return loadBundledVolumeSet(['./assets/data/sample.cube'], 'sample.cube', options);
     }
 
-    async function loadBundledVolumeSet(filePaths, label) {
+    async function loadBundledVolumeSet(filePaths, label, options = {}) {
       const paths = Array.isArray(filePaths) ? filePaths.filter(Boolean) : [];
       if (!paths.length) return false;
       try {
         const files = await Promise.all(paths.map(async path => new File(
           [await fetchText(path)], String(path.split('/').pop() || path), { type: 'text/plain' }
         )));
-        const result = await handleFiles(files, { extras: { isSample: true } });
+        const result = await handleFiles(files, { clearFirst: options.clearFirst === true, extras: { isSample: true } });
         if (result.ok) deps.setNavigationHint(`Loaded ${label}`);
-        return result.ok;
+        return options.receipt ? result : result.ok;
       } catch (err) {
         const message = `Could not load ${label}: ${err && err.message || err}`;
         deps.setHintMessage(message);
+        if (options.receipt) return { ok: false, loadedCount: 0, loadedNames: [], error: message };
         return false;
       }
     }

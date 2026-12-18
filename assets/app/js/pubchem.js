@@ -272,7 +272,7 @@
         }
       }
       if (lookupError) throw lookupError;
-      throw new Error(`No PubChem 3D structure found for "${q}".`);
+      throw Object.assign(new Error(`No PubChem 3D structure found for "${q}".`), { reason: 'no-match' });
     }
 
     /**
@@ -296,7 +296,7 @@
           lastStatus = err?.status || lastStatus;
         }
       }
-      throw new Error(`PubChem SDF fetch failed for CID ${cid} (${lastStatus || 'no response'}).`);
+      throw Object.assign(new Error(`PubChem SDF fetch failed for CID ${cid} (${lastStatus || 'no response'}).`), { status: lastStatus });
     }
 
     /**
@@ -417,19 +417,21 @@
      * @param {string} rawQuery
      * @returns {Promise<void>}
      */
-    async function loadPubChemCompound(rawQuery) {
-      const query = normalizePubChemQuery(rawQuery);
+    async function loadPubChemCompound(rawQuery, options = {}) {
+      const query = normalizePubChemQuery(rawQuery) || (options.cid ? String(options.cid) : '');
       if (!query || pubchemBusy) return;
       stopPubChemSuggestions();
       showPubChemNotice('');
       setPubChemBusy(true);
       try {
         setHintMessage(`PubChem: searching "${query}"...`);
-        const cid = await fetchPubChemCidByName(query, { require3D: true });
+        const cid = options.cid === undefined ? await fetchPubChemCidByName(query, { require3D: true })
+          : await hasPubChem3DByCid(options.cid) ? options.cid : null;
         if (cid === null) {
           setHintMessage('');
-          showPubChemNotice(`No PubChem match for “${query}”. Check the spelling or try another name.`);
-          return;
+          const message = `No PubChem match for “${query}”. Check the spelling or try another name.`;
+          showPubChemNotice(message);
+          return { error: { code: 'rejected', message, details: { reason: 'no-match' } } };
         }
         const sdfText = await fetchPubChemSdfByCid(cid, { require3D: true });
         let pubchemMeta = null;
@@ -445,14 +447,15 @@
         }
         vol.title = `PubChem CID ${cid}`;
         vol.comment = query;
-        const handled = handleSceneDropRecords([{
+        const metadata = pubchemMeta || buildPubChemMetadataFallback(cid, query);
+        const item = {
           name: `${query} [CID ${cid}].xyz`,
           fileKind: 'xyz',
           vol,
-          extras: {
-            pubchemMeta: pubchemMeta || buildPubChemMetadataFallback(cid, query),
-          },
-        }], { skipAutoIsoOnInitialRebuild: true });
+          extras: { pubchemMeta: metadata },
+        };
+        if (options.clearFirst === true) deps.clearAllLoadedFiles({ includeHint: false });
+        const handled = handleSceneDropRecords([item], { skipAutoIsoOnInitialRebuild: true });
         if (!handled) {
           setVolumes([]);
           setCurrentIndex(-1);
@@ -463,13 +466,15 @@
             `${query} [CID ${cid}].xyz`,
             vol,
             {
-              pubchemMeta: pubchemMeta || buildPubChemMetadataFallback(cid, query),
+              pubchemMeta: metadata,
               inferBondOrders: true,
             }
           );
           finalizeLoadedVolumes(startIndex);
         }
         setNavigationHint(`Loaded PubChem: ${query} (CID ${cid})`);
+        return { index: handled ? item.recordIndex : 0, metadata,
+          value: { cid, query, title: metadata.title || vol.title, atoms: vol.atoms.length } };
       } catch (err) {
         const msg = err && err.message ? err.message : String(err);
         console.error('[PubChem] import failed', err);
@@ -477,6 +482,9 @@
         showPubChemNotice(isPubChemBusyStatus(err?.status)
           ? 'PubChem is temporarily busy. Try the search again in a moment.'
           : `PubChem import failed: ${msg}`);
+        return { error: err?.reason === 'no-match'
+          ? { code: 'rejected', message: msg, details: { reason: 'no-match' } }
+          : { code: 'failed', message: msg, details: { status: err?.status ?? null } } };
       } finally {
         setPubChemBusy(false);
       }
@@ -521,7 +529,7 @@
       if (els.pubchemLoadBtn) els.pubchemLoadBtn.onclick = () => loadPubChemCompound(els.pubchemQueryInput ? els.pubchemQueryInput.value : '');
     }
 
-    return Object.freeze({ updatePubChemMetadataPanel, bindControls });
+    return Object.freeze({ updatePubChemMetadataPanel, bindControls, loadPubChemCompound, isBusy: () => pubchemBusy });
   }
 
   global.VibeMolPubChem = Object.freeze({ createPubChemController });

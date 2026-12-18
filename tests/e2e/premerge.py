@@ -24,6 +24,7 @@ from browser_parts import PREMERGE_BROWSER_SECTIONS, PREMERGE_SECTIONS
 from checkpoint_contract import require_phase_counts
 from helpers import ensure_artifact_dir, read_app_version, run_http_server, write_failure_artifacts
 from history_commands import run_history_cases
+from registry_gaps import run_registry_gap_cases
 from step3b_product_apis import step3b_command_cases
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -1927,6 +1928,7 @@ def run_browser_sections(sections):
                     with timed_section(section):
                         run_commands(browser, url)
                         run_history_cases(browser, url)
+                        run_registry_gap_cases(browser, url)
                     continue
                 if section == 'run_embed_bridge':
                     with timed_section(section):

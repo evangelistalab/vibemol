@@ -139,7 +139,47 @@
     command('results.hide', 'Hide a force, dipole or transition dipole from the active results', resultVector,
       true, 'none', 'VibeMolResults.hide', envelope),
   ];
-  const productEnvelopeIds = new Set([...step3bDefinitions, ...resultsDefinitions].map(definition => definition.id));
+  const angle = { type: 'number', minimum: -360, maximum: 360 };
+  const registryGapDefinitions = [
+    command('scene.list', 'List workspace scenes and their sources', object(),
+      false, 'none', 'VibeMolScenes.list', envelope),
+    command('looks.list', 'List built-in looks and the active style and colors', object(),
+      false, 'none', 'VibeMolAppearanceLooks.describe', envelope),
+    command('figure.targets', 'List Figure panels and rendering limits', object(),
+      false, 'none', 'VibeMolFigure.targets', envelope),
+    command('view.pose', 'Set or orbit the camera pose', object({
+      position: vector3, target: vector3, up: vector3, zoom: nonnegative, reset: boolean,
+      orbit: object({ azimuth: angle, elevation: angle }, ['azimuth', 'elevation']),
+    }), true, 'none', 'VibeMolOrbitals.setPose', envelope),
+    command('scene.activate', 'Focus a scene and optionally show it alone', object({
+      key: string, solo: boolean,
+    }, ['key']), true, 'none', 'VibeMolScenes.activate', envelope),
+    command('looks.apply', 'Apply a built-in style or color scheme', object({ style: string, colors: string }),
+      true, 'step', 'VibeMolAppearanceLooks.applyLook', envelope),
+    command('figure.export', 'Export a Figure grid as PNG or SVG', object({
+      targets: array(object({ id: string, label: string }, ['id'])),
+      cols: { type: 'integer', minimum: 1, maximum: 12 }, gutter: { type: 'integer', minimum: 0, maximum: 1000 },
+      border: boolean, camera: choice('current', 'fit'), sharedIso: boolean, iso: nonnegative, sharedLook: boolean,
+      widthIn: { type: 'number', minimum: 0.1, maximum: 40 }, dpi: { type: 'number', minimum: 36, maximum: 2400 },
+      width: { type: 'integer', minimum: 16, maximum: 32767 }, background: choice('transparent', 'look', 'white'),
+      format: choice('png', 'svg'), labelPosition: choice('below', 'overlay'),
+      fontPt: { type: 'number', minimum: 4, maximum: 48 },
+    }), false, 'none', 'VibeMolFigure.export', envelope),
+    command('files.importExample', 'Load a bundled example', object({
+      id: choice('sample-cube', 'methane-valence-orbitals', 'two-component-cubes'), clearFirst: boolean,
+    }, ['id']), true, 'reset', 'VibeMolEmbed.importExample', envelope),
+    command('files.importPubChem', 'Load a PubChem structure by name or CID', object({
+      query: string, cid: orbitalIndex, clearFirst: boolean,
+    }), true, 'reset', 'VibeMolEmbed.importPubChem', envelope),
+    command('session.clear', 'Clear all loaded files and history', object(),
+      true, 'reset', 'VibeMolSession.clear', envelope),
+    command('orbitals.configureGrid', 'Set orbital grid spacing or padding in angstroms', object({
+      spacing: { type: 'number', minimum: 0.12, maximum: 1.2 }, padding: { type: 'number', minimum: 0.5, maximum: 8 },
+    }), true, 'none', 'VibeMolOrbitals.configureGrid', envelope),
+    command('vibrations.reset', 'Stop vibrations and restore the equilibrium geometry', object(),
+      true, 'none', 'VibeMolResults.resetVibration', envelope),
+  ];
+  const productEnvelopeIds = new Set([...step3bDefinitions, ...resultsDefinitions, ...registryGapDefinitions].map(definition => definition.id));
 
   const definitions = [
     {
@@ -216,6 +256,7 @@
     command('history.state', 'Read Undo and Redo availability', object(), false, 'none', 'VibeMolHistory.state', { args: noArgs }),
     ...step3bDefinitions,
     ...resultsDefinitions,
+    ...registryGapDefinitions,
   ];
 
   const { list, describe, run: runCommand } = global.VibeMolCommandRegistry.createCommandRegistry(definitions, {
@@ -234,6 +275,10 @@
     const productError = result.error.details;
     const productCode = productError?.code;
     const code = productCode === 'APPLY_FAILED' ? 'failed' : productCode;
+    if (registryGapDefinitions.some(definition => definition.id === id)
+        && ['invalid-params', 'not-available', 'failed', 'rejected'].includes(code)) {
+      return { ok: false, error: { code, message: productError.message, details: productError.details } };
+    }
     if (!['invalid-params', 'not-available', 'failed'].includes(code)) return result;
     const details = code === 'not-available' && productError.path === 'surfaces'
       && productError.details?.surfacesSuppressed === true ? productError.details : productError;

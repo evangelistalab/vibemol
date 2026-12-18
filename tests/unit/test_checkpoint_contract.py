@@ -46,7 +46,7 @@ class CheckpointContractTests(unittest.TestCase):
             'tests/e2e/premerge.py': {'edit-api':115, 'edit-api-rejection':26, 'edit-api-catalog-site':7,
                                       'atomic-identity-rejection':24, 'edit-testing-case':84, 'commands-completion':1,
                                       'step3b-command-completion':1, 'embed-bridge-completion':1,
-                                      'history-command-completion':1, 'first-molden-surface-camera':4},
+                                      'history-command-completion':1, 'registry-gaps-completion':1, 'first-molden-surface-camera':4},
             'tests/e2e/smoke.py': {'video-activation':58, 'video-export-completion':2, 'smoke-spinor-launcher':8},
             'tests/e2e/look_references.py': {'registry-readback':500},
             'tests/e2e/axis_gizmo.py': {'escape-native-case':62},
@@ -67,7 +67,7 @@ class CheckpointContractTests(unittest.TestCase):
 
     def test_manifest_edits_cannot_silently_change_the_independent_pin(self):
         manifest = json.loads((ROOT/'tests/baselines/browser-suite.json').read_text())
-        for marker in ('step3b-command-completion', 'history-command-completion'):
+        for marker in ('step3b-command-completion', 'history-command-completion', 'registry-gaps-completion'):
             for count in (None, 2):
                 altered = copy.deepcopy(manifest)
                 premerge = altered['checkpointCounts']['tests/e2e/premerge.py']
