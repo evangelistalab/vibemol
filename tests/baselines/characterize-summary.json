@@ -1,7 +1,7 @@
 {
   "baseline": {
-    "commit": "73a3b1b7aacfe2cdc19793055ccbc952c32207d5",
-    "tag": "declared-api-delta",
+    "commit": "5a6e6c85ac4245958409a62bae1b199157318c34",
+    "tag": "v0.10.32",
     "appSha256": "0612af59ed03100b6b8c672b639e60c05d31878b19687258bc0c12b1add3e1a2",
     "viewport": {
       "width": 1512,
@@ -35,7 +35,8 @@
         "runAttempt": "1",
         "runnerImage": "ubuntu24"
       }
-    }
+    },
+    "recordingMode": "version-projection"
   },
   "captures": 102,
   "comparison": {
@@ -961,7 +962,7 @@
       "resolveId"
     ]
   },
-  "goldenSha256": "5c1c8d962681fd3f0e8b30935aaf6803e9f47493b7efd58ee7b766143aff6e44",
+  "goldenSha256": "bf512e2b5a41b034c73360b6f82ab57b1c35db755315e9c6aadee7a121dfa284",
   "pixelDiagnostic": {
     "hashesPerRun": 64,
     "changedSnapshots": []
