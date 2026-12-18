@@ -1,5 +1,42 @@
 # AGENTS.md
 
+## 0.10.32 release — 2026-12-18
+
+- **VibeMol 0.10.32** shipped in [PR #154](https://github.com/evangelistalab/vibemol/pull/154).
+  Merge `627fda3da4623925e2accb39bd94bcb5f8503e69` and tested head
+  `fc83043a5e3a69d70ae575078145a92ed413ccac` share tree
+  `64639304ca321fd6d35097b85222e5f3dd81fb28`. Annotated tag
+  `v0.10.32` (object `44c8ae573731f2906c3be6ad06bdca220093c96c`)
+  points to the merge. The command registry grew from 39 to 51 commands.
+  The twelve additions have matching helpers in vibemol-widget 0.9.0.
+- [Acceptance run 50226241043](https://github.com/evangelistalab/vibemol/actions/runs/50226241043)
+  passed all 22 jobs on attempt 1. It verified 39/0/39 with an empty
+  accepted set, both exporters, all five command and embed completion
+  records, the 115/26 Edit API matrix and 68 Forte2 cases. Both workers
+  matched 102 captures with an exact repeat and eight identity contexts
+  with all minima. Units, WebKit, all 34 construction stages, 625 widget
+  tests and published Forte2 compatibility passed. The Psi4 path check
+  found no applicable changes. App-scope let bindings stayed at 258/260.
+- [Recording 50217536196](https://github.com/evangelistalab/vibemol/actions/runs/50217536196)
+  produced four identical serializations. Each capture gained the twelve
+  declared members, including both members of `VibeMolScenes`, with zero
+  other changes. The projection changed 204 version leaves and preserved
+  capture provenance. Review restored the original View Reset reason
+  alongside the Track A reason in the Edit API ledger.
+- The `run_commands` section took 622.960 s after normalization against
+  [base run 50152682753](https://github.com/evangelistalab/vibemol/actions/runs/50152682753),
+  a change of +165.493 s against the 240 s budget. Smoke now waits for the
+  bond order, orbit and distance cues to be visible before reading their
+  boxes ([#153](https://github.com/evangelistalab/vibemol/issues/153)).
+- [Pages run 50229803216](https://github.com/evangelistalab/vibemol/actions/runs/50229803216)
+  deployed the merge. Both index routes and all 150 linked versioned
+  assets matched the merge byte-for-byte. Live embed `ready` and
+  `app.info` returned 0.10.32 and command version 1.
+  `VibeMolCommands.list()` returned all 51 expected command IDs.
+  The automatic [main run 50229805052](https://github.com/evangelistalab/vibemol/actions/runs/50229805052)
+  is monitored separately under the merge rule.
+  [Release notes](docs/releases/v0.10.32.md)
+
 ## 0.10.31 release — 2026-12-17
 
 - **VibeMol 0.10.31** shipped in [PR #152](https://github.com/evangelistalab/vibemol/pull/152).
