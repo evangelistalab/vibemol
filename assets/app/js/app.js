@@ -24,9 +24,9 @@
   const AUTO_ISO_WORKER_TIMEOUT_MS = 15000;
   const MOLDEN_GRID_PADDING_ANG = 3.0;
   const MOLDEN_GRID_TARGET_STEP_ANG = 0.35;
-  const MOLDEN_GRID_MAX_AXIS = 84;
+  const MOLDEN_GRID_MAX_AXIS = 256;
   const MOLDEN_GRID_MIN_AXIS = 36;
-  const MOLDEN_GRID_MAX_TOTAL_POINTS = 360000;
+  const MOLDEN_GRID_MAX_TOTAL_POINTS = 2500000;
   const UI_THEME_STORAGE_KEY = 'vibemol.uiTheme';
   const AUTOSAVE_STORAGE_KEY = 'vibemol.autosavePreset';
   const launchParams = new URLSearchParams(window.location.search);

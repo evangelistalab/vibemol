@@ -4248,6 +4248,18 @@
       "after": "d31cf1f707d2ee499a073d3177bbe37feb903c0c07e792c4e878b9fa30963568",
       "reason": "Screen Molden and Results shells in the shared orbital grid evaluator (0.10.33).",
       "units": []
+    },
+    "statement:MOLDEN_GRID_MAX_AXIS": {
+      "before": "dcca21a20d41ae2e407f3c561dcd7c9d7629edebabbbce9d03d94c90a456f743",
+      "after": "41771123e7c90281b3fa7350c3d1b9c18f70146ccf5f6ee65714fea5c05abd34",
+      "reason": "Raise the Molden and Results grid limits to 256 per axis and a 2,500,000-point coarsening threshold (0.10.33).",
+      "units": []
+    },
+    "statement:MOLDEN_GRID_MAX_TOTAL_POINTS": {
+      "before": "aabac4fe9f7d5d32a1c45f133e0c1502bf94a7f5d44d9a35da17c24b955646cf",
+      "after": "798076d50fb262dfbc8a550f0ded185a85e59ce23069c75279c8f1852d483866",
+      "reason": "Raise the Molden and Results grid limits to 256 per axis and a 2,500,000-point coarsening threshold (0.10.33).",
+      "units": []
     }
   },
   "placementChanges": {
@@ -4735,7 +4747,7 @@
   "singleHistoryChanges": {
     "app.js": {
       "before": "949b9a347a3ddb1c6754337f1f5c7ea95b74f4bd7035dbfba0c17e339359c268",
-      "after": "06d01180b66f2ad9d9fdda0f9a1231d4fb8c2ea60197583586da20148c4676a6",
+      "after": "389ca2b1286acea1460561a7e5ab0f5813ca4981a6bc584ab19d97d007cbfa82",
       "functions": {
         "runAppearanceEdit": {
           "before": "b1bb311b3fe80686d50457e63737d33876c51cab3142208091799eb000faa020",
