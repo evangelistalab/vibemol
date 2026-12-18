@@ -1,8 +1,8 @@
 {
   "baseline": {
-    "commit": "5a6e6c85ac4245958409a62bae1b199157318c34",
-    "tag": "v0.10.32",
-    "appSha256": "0612af59ed03100b6b8c672b639e60c05d31878b19687258bc0c12b1add3e1a2",
+    "commit": "1c137148cf95169c3e1b4ddf76571a7bb6008df6",
+    "tag": "declared-api-delta",
+    "appSha256": "d252f7b1893c9c4fca22e67f977e0424ee380137913553becf56c2847268d6d2",
     "viewport": {
       "width": 1512,
       "height": 1000
@@ -18,10 +18,10 @@
       0
     ],
     "metrics": {
-      "lines": 35104,
-      "functionDeclarations": 1347,
+      "lines": 35009,
+      "functionDeclarations": 1349,
       "letDeclarations": 248,
-      "constDeclarations": 597
+      "constDeclarations": 598
     },
     "captureProvenance": {
       "os": "Linux",
@@ -31,12 +31,11 @@
       "browserVersion": "156.0.8078.4",
       "ci": {
         "provider": "GitHub Actions",
-        "runUrl": "https://github.com/evangelistalab/vibemol/actions/runs/50217536196",
+        "runUrl": "https://github.com/evangelistalab/vibemol/actions/runs/50363647906",
         "runAttempt": "1",
         "runnerImage": "ubuntu24"
       }
-    },
-    "recordingMode": "version-projection"
+    }
   },
   "captures": 102,
   "comparison": {
@@ -61,8 +60,8 @@
     "identical": true,
     "exact": true,
     "captureSha256PerRun": [
-      "99ac6f07868f66ed21316626bf0ff650103cda5fda137e265d2cc8db240704f4",
-      "99ac6f07868f66ed21316626bf0ff650103cda5fda137e265d2cc8db240704f4"
+      "563643e6764f9e8e025d19cc769aa08b57bed6511fea24d1afaef1a7853f55a8",
+      "563643e6764f9e8e025d19cc769aa08b57bed6511fea24d1afaef1a7853f55a8"
     ]
   },
   "api": {
@@ -499,6 +498,13 @@
       "harmonic",
       "normalizeContour",
       "radial"
+    ],
+    "VibeMolMoldenGrid": [
+      "accumulateShell",
+      "buildAxisTables",
+      "countShellFunctions",
+      "estimateWork",
+      "evaluate"
     ],
     "VibeMolOrbitals": [
       "configure",
@@ -962,7 +968,7 @@
       "resolveId"
     ]
   },
-  "goldenSha256": "bf512e2b5a41b034c73360b6f82ab57b1c35db755315e9c6aadee7a121dfa284",
+  "goldenSha256": "fbb29c9a015e5cac8d38058beecea75abca0364b5474b7514c9d66086dd31849",
   "pixelDiagnostic": {
     "hashesPerRun": 64,
     "changedSnapshots": []
