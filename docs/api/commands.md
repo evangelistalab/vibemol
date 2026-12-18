@@ -343,6 +343,18 @@ The result gives the applied `spacing` and `padding`, `grid` dimensions
 was regenerated (`rendered`). Missing Molden or Results orbitals give
 `not-available`. Undo class is `none`.
 
+Molden and Results grids use at most 256 points per axis. If the grid
+would exceed 2,500,000 points, VibeMol increases the step by the cube root
+of the ratio of the point count to that limit, then rounds each axis up.
+A coarsened grid can exceed 2,500,000 points by a few percent.
+The returned `spacing` is the requested setting. Use `grid` and `points`
+for the actual dimensions and size. Screened grid values agreed with
+full evaluation to within 10⁻⁷ on the tested orbitals.
+
+Selecting an orbital in the Orbitals panel can send a large grid to a worker.
+`orbitals.show` and `orbitals.configureGrid` still finish computing the
+selected grid before returning, if one is needed.
+
 ### Vibrations
 
 `vibrations.reset({})` stops playback, clears the step clock, restores
