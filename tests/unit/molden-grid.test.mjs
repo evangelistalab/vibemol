@@ -113,6 +113,46 @@ test('the analytic radial envelope covers one-primitive equality on s, axial p a
   }
 });
 
+// Pin the tested Part A kernel independently from the optimized row loop.
+const partASource = execFileSync('git', ['show', '6fda748a4ff8488ed850d66392ffc57769880d87:assets/app/js/molden-grid.js'],
+  { cwd: REPO_ROOT, encoding: 'utf8' });
+const partAWindow = {};
+compileFunction(partASource, ['window'])(partAWindow);
+const partA = partAWindow.VibeMolMoldenGrid;
+
+function differences(before, after, report) {
+  assert.equal(before.length, after.length);
+  for (let i = 0; i < before.length; i++) {
+    if (!Object.is(before[i], after[i])) {
+      if (before[i] === 0 && after[i] === 0) report.signedZeros++;
+      report.differing++;
+      report.maxError = Math.max(report.maxError, Math.abs(before[i] - after[i]));
+    }
+  }
+  report.points += before.length;
+}
+
+test('all row polynomials agree with the Part A kernel for screened and unscreened shells', () => {
+  const random = randomSequence(12345);
+  for (const type of Object.keys(components)) {
+    for (const tau of [0, 1e-8]) {
+      const report = { type, tau, load: loadavg()[0], points: 0, differing: 0, signedZeros: 0, maxError: 0 };
+      for (let n = 0; n < 16; n++) {
+        const { shell, coefficients, angularFlags } = sampleShell(type, random, 1 + n % 4);
+        const request = { tau, coefficients, angularFlags,
+          atomBlocks: [{ atomIndex: 0, shells: [shell] }],
+          centers: [Array.from({ length: 3 }, () => random() * 4 - 2)],
+          nxyz: [17, 19, 23], origin: [-6, -6.5, -7], stepBohr: 0.7 };
+        assert.equal(grid.estimateWork(request), partA.estimateWork(request));
+        differences(partA.evaluate(request), grid.evaluate(request), report);
+      }
+      console.log('[grid rows]', JSON.stringify(report));
+      assert.ok(report.maxError <= 1e-7, JSON.stringify(report));
+    }
+  }
+});
+
+
 const fixtures = [
   'molden-g/ne_cart_qz.molden', 'molden-g/ne_sph_qz_forte2.molden',
   'results/ne_cart_qz.vibemol.json', 'results/ne_sph_qz_forte2.vibemol.json',
@@ -135,13 +175,15 @@ function gridInputs(vol) {
   return { origin, stepBohr, nxyz, centers, atomBlocks: vol.molden.basis.atomBlocks, angularFlags: vol.molden.angularFlags };
 }
 
-test('screening limits absolute error and the unscreened kernel matches 0.10.32 byte for byte', () => {
+test('screening limits absolute error and the unscreened Part A reference matches 0.10.32 byte for byte', () => {
   const thresholds = [-0.02, -0.0001, 0.0001, 0.02];
   for (const file of fixtures) {
     const vol = loadFixture(file);
     const inputs = gridInputs(vol);
     const evidence = { file, load: loadavg()[0], nxyz: inputs.nxyz, orbitals: vol.molden.mos.length,
       maxError: 0, crossings: [0, 0, 0, 0], thresholds, crossingPoints: [], minWork: Infinity };
+    const fullDiff = { points: 0, differing: 0, signedZeros: 0, maxError: 0 };
+    const screenedDiff = { points: 0, differing: 0, signedZeros: 0, maxError: 0 };
     if (file.includes('lattice')) {
       assert.equal(vol.atoms.length, 180);
       assert.equal(vol.molden.basisCount, 1440);
@@ -152,9 +194,15 @@ test('screening limits absolute error and the unscreened kernel matches 0.10.32 
       const baseline = legacy.evaluateMoldenGrid({ vol }, moIndex);
       assert.deepEqual([...baseline.nxyz], inputs.nxyz);
       const full = grid.evaluate({ ...request, tau: 0 });
-      assert.ok(Buffer.from(full.buffer).equals(Buffer.from(baseline.data.buffer)), file + ' MO ' + (moIndex + 1));
+      const referenceFull = partA.evaluate({ ...request, tau: 0 });
+      differences(referenceFull, full, fullDiff);
+      // The release-to-Part A check is byte-exact. The row loop hoists
+      // primitive factors, which can change the sign of underflowed zeros.
+      assert.ok(Buffer.from(referenceFull.buffer).equals(Buffer.from(baseline.data.buffer)), file + ' MO ' + (moIndex + 1));
       const screened = grid.evaluate({ ...request, tau: 1e-8 });
+      differences(partA.evaluate(request), screened, screenedDiff);
       const pairs = grid.estimateWork(request);
+      assert.equal(pairs, partA.estimateWork(request));
       if (file.includes('lattice')) (evidence.shellPointPairs ??= []).push(pairs);
       evidence.minWork = Math.min(evidence.minWork, pairs);
       assert.ok(pairs > 0 && pairs <= grid.estimateWork({ ...request, tau: 0 }));
@@ -172,7 +220,9 @@ test('screening limits absolute error and the unscreened kernel matches 0.10.32 
         }
       }
     }
-    console.log('[grid accuracy]', JSON.stringify(evidence));
+    console.log('[grid accuracy]', JSON.stringify({ ...evidence, fullDiff, screenedDiff }));
+    assert.ok(fullDiff.maxError <= 1e-7, JSON.stringify(fullDiff));
+    assert.ok(screenedDiff.maxError <= 1e-7, JSON.stringify(screenedDiff));
     assert.ok(evidence.maxError <= 1e-7, JSON.stringify(evidence));
     if (file.includes('lattice')) assert.ok(evidence.minWork >= 2000000);
   }

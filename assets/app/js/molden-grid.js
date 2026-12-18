@@ -131,135 +131,148 @@
     return { shellLabel, sphericalD, sphericalF, sphericalG, coeffs, primitiveMeta, degree, ranges };
   }
 
-  function accumulateBox(data, nxyz, axes, prepared) {
-    const [xAxis, yAxis, zAxis] = axes;
-    const { shellLabel, sphericalD, sphericalF, sphericalG, coeffs, primitiveMeta, ranges } = prepared;
-    const [[i0, i1], [j0, j1], [k0, k1]] = ranges;
-    const [nx, ny, nz] = nxyz;
-    const exByPrimitiveX = [];
-    const exByPrimitiveY = [];
-    const exByPrimitiveZ = [];
-    for (const { exponent } of primitiveMeta) {
-      const exX = new Float64Array(nx);
-      const exY = new Float64Array(ny);
-      const exZ = new Float64Array(nz);
-      for (let i = 0; i < nx; i++) exX[i] = Math.exp(-exponent * xAxis.sq[i]);
-      for (let j = 0; j < ny; j++) exY[j] = Math.exp(-exponent * yAxis.sq[j]);
-      for (let k = 0; k < nz; k++) exZ[k] = Math.exp(-exponent * zAxis.sq[k]);
-      exByPrimitiveX.push(exX);
-      exByPrimitiveY.push(exY);
-      exByPrimitiveZ.push(exZ);
+  // Primitive-major, with only the retained interval present on each axis.
+  function axisFactors(axis, [start, end], primitives) {
+    const length = end - start;
+    const factors = new Float64Array(length * primitives.length);
+    for (let p = 0; p < primitives.length; p++) {
+      const exponent = primitives[p].exponent;
+      for (let i = 0; i < length; i++) {
+        factors[p * length + i] = Math.exp(-exponent * axis.sq[start + i]);
+      }
     }
-    const idx = (i, j, k) => (i * ny + j) * nz + k;
+    return factors;
+  }
 
-    for (let i = i0; i < i1; i++) {
-      const x = xAxis.coord[i];
-      const xx = x * x;
-      for (let j = j0; j < j1; j++) {
-        const y = yAxis.coord[j];
-        const yy = y * y;
-        const xy = x * y;
-        for (let k = k0; k < k1; k++) {
-          const z = zAxis.coord[k];
-          const zz = z * z;
-          const xz = x * z;
-          const yz = y * z;
-          const xyz = xy * z;
-          let radial0 = 0;
-          let radial1 = 0;
-          for (let p = 0; p < primitiveMeta.length; p++) {
-            const base = exByPrimitiveX[p][i] * exByPrimitiveY[p][j] * exByPrimitiveZ[p][k];
-            radial0 += primitiveMeta[p].coeff0 * base;
-            radial1 += primitiveMeta[p].coeff1 * base;
-          }
-          let value = 0;
-          if (shellLabel === 's') {
-            value = coeffs[0] * radial0;
-          } else if (shellLabel === 'p') {
-            value = radial0 * (coeffs[0] * x + coeffs[1] * y + coeffs[2] * z);
-          } else if (shellLabel === 'sp') {
-            value = coeffs[0] * radial0 + radial1 * (coeffs[1] * x + coeffs[2] * y + coeffs[3] * z);
-          } else if (shellLabel === 'd') {
-            if (sphericalD) {
-              value = radial0 * (
-                coeffs[0] * (2 * zz - xx - yy) +
-                coeffs[1] * xz +
-                coeffs[2] * yz +
-                coeffs[3] * (xx - yy) +
-                coeffs[4] * xy
-              );
-            } else {
-              value = radial0 * (
-                coeffs[0] * xx +
-                coeffs[1] * yy +
-                coeffs[2] * zz +
-                coeffs[3] * xy +
-                coeffs[4] * xz +
-                coeffs[5] * yz
-              );
-            }
-          } else if (shellLabel === 'f') {
-            if (sphericalF) {
-              value = radial0 * (
-                coeffs[0] * (z * (2 * zz - 3 * xx - 3 * yy)) +
-                coeffs[1] * (x * (4 * zz - xx - yy)) +
-                coeffs[2] * (y * (4 * zz - xx - yy)) +
-                coeffs[3] * (z * (xx - yy)) +
-                coeffs[4] * xyz +
-                coeffs[5] * (x * (xx - 3 * yy)) +
-                coeffs[6] * (y * (3 * xx - yy))
-              );
-            } else {
-              value = radial0 * (
-                coeffs[0] * (xx * x) +
-                coeffs[1] * (yy * y) +
-                coeffs[2] * (zz * z) +
-                coeffs[3] * (x * yy) +
-                coeffs[4] * (xx * y) +
-                coeffs[5] * (xx * z) +
-                coeffs[6] * (x * zz) +
-                coeffs[7] * (y * zz) +
-                coeffs[8] * (yy * z) +
-                coeffs[9] * xyz
-              );
-            }
-          } else if (shellLabel === 'g') {
-            if (sphericalG) {
-              const transverseSq = xx + yy;
-              const g2 = 6 * zz - transverseSq;
-              value = radial0 * (
-                coeffs[0] * (8 * zz * zz - 24 * zz * transverseSq + 3 * transverseSq * transverseSq) +
-                coeffs[1] * (xz * (4 * zz - 3 * transverseSq)) +
-                coeffs[2] * (yz * (4 * zz - 3 * transverseSq)) +
-                coeffs[3] * ((xx - yy) * g2) +
-                coeffs[4] * (xy * g2) +
-                coeffs[5] * (xz * (xx - 3 * yy)) +
-                coeffs[6] * (yz * (3 * xx - yy)) +
-                coeffs[7] * (xx * xx - 6 * xx * yy + yy * yy) +
-                coeffs[8] * (xy * (xx - yy))
-              );
-            } else {
-              value = radial0 * (
-                coeffs[0] * (xx * xx) +
-                coeffs[1] * (yy * yy) +
-                coeffs[2] * (zz * zz) +
-                coeffs[3] * (xx * xy) +
-                coeffs[4] * (xx * xz) +
-                coeffs[5] * (yy * xy) +
-                coeffs[6] * (yy * yz) +
-                coeffs[7] * (zz * xz) +
-                coeffs[8] * (zz * yz) +
-                coeffs[9] * (xx * yy) +
-                coeffs[10] * (xx * zz) +
-                coeffs[11] * (yy * zz) +
-                coeffs[12] * (x * xyz) +
-                coeffs[13] * (y * xyz) +
-                coeffs[14] * (z * xyz)
-              );
-            }
-          }
-          data[idx(i, j, k)] += value;
+  // Choose the angular polynomial once per shell. Each row computes the
+  // coefficients of increasing powers of z in the original Molden order.
+  function rowPolynomial({ shellLabel, sphericalD, sphericalF, sphericalG, coeffs: c }) {
+    switch (shellLabel) {
+      case 's':
+        return (x, y, q) => { q[0] = c[0]; };
+      case 'p':
+        return (x, y, q) => {
+          q[0] = c[0] * x + c[1] * y;
+          q[1] = c[2];
+        };
+      case 'sp':
+        return (x, y, q) => {
+          q[0] = c[0];
+          q[1] = c[1] * x + c[2] * y;
+          q[2] = c[3];
+        };
+      case 'd':
+        if (sphericalD) return (x, y, q) => {
+          const xx = x * x, yy = y * y;
+          q[0] = -c[0] * (xx + yy) + c[3] * (xx - yy) + c[4] * (x * y);
+          q[1] = c[1] * x + c[2] * y;
+          q[2] = 2 * c[0];
+        };
+        return (x, y, q) => {
+          q[0] = c[0] * (x * x) + c[1] * (y * y) + c[3] * (x * y);
+          q[1] = c[4] * x + c[5] * y;
+          q[2] = c[2];
+        };
+      case 'f':
+        if (sphericalF) return (x, y, q) => {
+          const xx = x * x, yy = y * y, t = xx + yy;
+          q[0] = -c[1] * x * t - c[2] * y * t + c[5] * x * (xx - 3 * yy) + c[6] * y * (3 * xx - yy);
+          q[1] = -3 * c[0] * t + c[3] * (xx - yy) + c[4] * (x * y);
+          q[2] = 4 * c[1] * x + 4 * c[2] * y;
+          q[3] = 2 * c[0];
+        };
+        return (x, y, q) => {
+          const xx = x * x, yy = y * y;
+          q[0] = c[0] * xx * x + c[1] * yy * y + c[3] * x * yy + c[4] * xx * y;
+          q[1] = c[5] * xx + c[8] * yy + c[9] * (x * y);
+          q[2] = c[6] * x + c[7] * y;
+          q[3] = c[2];
+        };
+      case 'g':
+        if (sphericalG) return (x, y, q) => {
+          const xx = x * x, yy = y * y, xy = x * y, t = xx + yy;
+          q[0] = 3 * c[0] * t * t - c[3] * (xx - yy) * t - c[4] * xy * t
+            + c[7] * (xx * xx - 6 * xx * yy + yy * yy) + c[8] * xy * (xx - yy);
+          q[1] = -3 * c[1] * x * t - 3 * c[2] * y * t + c[5] * x * (xx - 3 * yy) + c[6] * y * (3 * xx - yy);
+          q[2] = -24 * c[0] * t + 6 * c[3] * (xx - yy) + 6 * c[4] * xy;
+          q[3] = 4 * c[1] * x + 4 * c[2] * y;
+          q[4] = 8 * c[0];
+        };
+        return (x, y, q) => {
+          const xx = x * x, yy = y * y, xy = x * y;
+          q[0] = c[0] * xx * xx + c[1] * yy * yy + c[3] * xx * xy + c[5] * yy * xy + c[9] * xx * yy;
+          q[1] = c[4] * xx * x + c[6] * yy * y + c[12] * xx * y + c[13] * x * yy;
+          q[2] = c[10] * xx + c[11] * yy + c[14] * xy;
+          q[3] = c[7] * x + c[8] * y;
+          q[4] = c[2];
+        };
+    }
+  }
+
+  // Accumulate one contiguous row in primitive order, retaining double
+  // precision until the completed shell contribution reaches the grid.
+  function radialRow(row, amplitudes, ez) {
+    const length = row.length;
+    row.fill(0);
+    for (let p = 0; p < amplitudes.length; p++) {
+      const amplitude = amplitudes[p];
+      const start = p * length;
+      for (let k = 0; k < length; k++) row[k] += amplitude * ez[start + k];
+    }
+  }
+
+  function rowWriter(data, z, q, r, sp, degree) {
+    const n = r.length;
+    if (sp) return start => {
+      for (let k = 0; k < n; k++) data[start + k] += q[0] * r[k] + sp[k] * (q[1] + q[2] * z[k]);
+    };
+    switch (degree) {
+      case 0: return start => {
+        for (let k = 0; k < n; k++) data[start + k] += r[k] * q[0];
+      };
+      case 1: return start => {
+        for (let k = 0; k < n; k++) data[start + k] += r[k] * (q[0] + z[k] * q[1]);
+      };
+      case 2: return start => {
+        for (let k = 0; k < n; k++) data[start + k] += r[k] * (q[0] + z[k] * (q[1] + z[k] * q[2]));
+      };
+      case 3: return start => {
+        for (let k = 0; k < n; k++) data[start + k] += r[k] * (q[0] + z[k] * (q[1] + z[k] * (q[2] + z[k] * q[3])));
+      };
+      case 4: return start => {
+        for (let k = 0; k < n; k++) {
+          const v = z[k];
+          data[start + k] += r[k] * (q[0] + v * (q[1] + v * (q[2] + v * (q[3] + v * q[4]))));
         }
+      };
+    }
+  }
+
+  function accumulateBox(data, nxyz, axes, prepared) {
+    const { primitiveMeta, ranges, degree } = prepared;
+    const [[i0, i1], [j0, j1], [k0, k1]] = ranges;
+    const [, ny, nz] = nxyz;
+    const [ex, ey, ez] = axes.map((axis, i) => axisFactors(axis, ranges[i], primitiveMeta));
+    const [x, y, z] = axes.map(axis => axis.coord);
+    const np = primitiveMeta.length;
+    const a0 = new Float64Array(np), r0 = new Float64Array(k1 - k0);
+    const sp = prepared.shellLabel === 'sp';
+    const a1 = sp ? new Float64Array(np) : null;
+    const r1 = sp ? new Float64Array(k1 - k0) : null;
+    const q = new Float64Array(5);
+    const polynomial = rowPolynomial(prepared);
+    const write = rowWriter(data, z.slice(k0, k1), q, r0, r1, degree);
+    for (let i = i0; i < i1; i++) {
+      for (let j = j0; j < j1; j++) {
+        for (let p = 0; p < np; p++) {
+          const xy = ex[p * (i1 - i0) + i - i0] * ey[p * (j1 - j0) + j - j0];
+          a0[p] = primitiveMeta[p].coeff0 * xy;
+          if (sp) a1[p] = primitiveMeta[p].coeff1 * xy;
+        }
+        polynomial(x[i], y[j], q);
+        radialRow(r0, a0, ez);
+        if (sp) radialRow(r1, a1, ez);
+        write((i * ny + j) * nz + k0);
       }
     }
   }
