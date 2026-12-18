@@ -2326,6 +2326,7 @@
     setHintMessage,
     parseXYZ,
     handleSceneDropRecords,
+    clearAllLoadedFiles,
     setVolumes: value => { volumes = value; },
     setCurrentIndex: value => { currentIndex = value; },
     clearSceneMeshes,
@@ -9538,8 +9539,16 @@
     const previous = getMoldenGridSettings(record);
     const stepResult = parseMoldenGridStepInput(moldenGridStepEl && moldenGridStepEl.value, previous.stepAng);
     const paddingResult = parseMoldenGridPaddingInput(moldenGridPaddingEl && moldenGridPaddingEl.value, previous.paddingAng);
-    const nextStep = stepResult.ok ? stepResult.value : previous.stepAng;
-    const nextPadding = paddingResult.ok ? paddingResult.value : previous.paddingAng;
+    return applyMoldenGridSettings(record, {
+      spacing: stepResult.ok ? stepResult.value : previous.stepAng,
+      padding: paddingResult.ok ? paddingResult.value : previous.paddingAng,
+    }, options);
+  }
+
+  function applyMoldenGridSettings(record, input, options = {}) {
+    const previous = getMoldenGridSettings(record);
+    const nextStep = normalizeMoldenGridStepAng(input.spacing ?? previous.stepAng);
+    const nextPadding = normalizeMoldenGridPaddingAng(input.padding ?? previous.paddingAng);
     const changed = Math.abs(nextStep - previous.stepAng) > 1e-12 || Math.abs(nextPadding - previous.paddingAng) > 1e-12;
     record.moldenGridStepAng = nextStep;
     record.moldenGridPaddingAng = nextPadding;
@@ -10933,32 +10942,13 @@
   }
   if (emptyStateMethaneBtn) {
     emptyStateMethaneBtn.onclick = async () => {
-      const ok = await loadBundledVolumeSet([
-        './assets/data/methane/canonical_1.cube',
-        './assets/data/methane/canonical_2.cube',
-        './assets/data/methane/canonical_3.cube',
-        './assets/data/methane/canonical_4.cube',
-        './assets/data/methane/localized_1.cube',
-        './assets/data/methane/localized_2.cube',
-        './assets/data/methane/localized_3.cube',
-        './assets/data/methane/localized_4.cube',
-      ], 'methane valence orbitals');
+      const ok = await loadProductExample('methane-valence-orbitals');
       if (!ok) setHintMessage('Could not load methane valence orbitals. Check assets/data/methane.');
     };
   }
   if (emptyState2cBtn) {
     emptyState2cBtn.onclick = async () => {
-      const ok = await loadBundledVolumeSet([
-        './assets/data/2ccubes/orbital_0.2ccube',
-        './assets/data/2ccubes/orbital_1.2ccube',
-        './assets/data/2ccubes/orbital_2.2ccube',
-        './assets/data/2ccubes/orbital_3.2ccube',
-        './assets/data/2ccubes/orbital_4.2ccube',
-        './assets/data/2ccubes/orbital_5.2ccube',
-        './assets/data/2ccubes/orbital_6.2ccube',
-        './assets/data/2ccubes/orbital_7.2ccube',
-        './assets/data/2ccubes/orbital_8.2ccube',
-      ], '2-component cube set');
+      const ok = await loadProductExample('two-component-cubes');
       if (!ok) setHintMessage('Could not load 2-component cube set. Check assets/data/2ccubes.');
     };
   }
@@ -26440,7 +26430,7 @@
   });
 
   // Reset to the fitted pose of the focused scene.
-  viewReset.onclick = () => {
+  function resetFocusedView() {
     const defaultView = viewState.defaultViews.get(getFocusedScene());
     if (defaultView) {
       const defaultMode = defaultView.projectionMode === 'orthographic' ? 'orthographic' : 'perspective';
@@ -26456,7 +26446,8 @@
       applyCameraStrategy(false, null, null);
     }
     refreshViewUI();
-  };
+  }
+  viewReset.onclick = resetFocusedView;
   // View action: translate active molecule so mass center is at world origin.
   if (centerMassBtn) centerMassBtn.onclick = () => centerActiveMoleculeMassAtOrigin();
   // View action: center the camera target on the active molecule COM.
@@ -29892,13 +29883,12 @@
       applyVibrationPanelSettings(info, { playing: !vibrationRuntimeController.getPlaybackState().playing });
     };
   }
-  if (vibrationResetBtn) {
-    vibrationResetBtn.onclick = () => {
-      vibrationRuntimeController.setPlaybackState({ playing: false });
-      vibrationRuntimeController.setPlaybackState({ lastStepMs: 0 });
-      restoreActiveVibrationEquilibrium({ syncUi: true });
-    };
+  function resetVibrationPlayback() {
+    vibrationRuntimeController.setPlaybackState({ playing: false });
+    vibrationRuntimeController.setPlaybackState({ lastStepMs: 0 });
+    restoreActiveVibrationEquilibrium({ syncUi: true });
   }
+  if (vibrationResetBtn) vibrationResetBtn.onclick = resetVibrationPlayback;
   if (vibrationModeTableBody) {
     vibrationModeTableBody.onclick = (e) => {
       if (vibrationVideoController && vibrationVideoController.isRecording()) return;
@@ -31754,6 +31744,8 @@
   }
 
   const fileLoaderController = createFileLoader({
+    importExample: importProductExample,
+    importPubChem: importProductPubChem,
     getVolumes: () => volumes,
     setVolumes: (next) => { volumes = next; },
     setCurrentIndex: (next) => { currentIndex = next; },
@@ -32061,6 +32053,10 @@
 
   async function handleClearAllLoadedFilesClick() {
     if (!window.confirm('Clear all loaded files and their undo history?')) return;
+    await clearWorkspace();
+  }
+
+  function clearWorkspace() {
     if (getSceneOutliner().isRenaming()) finishOutlinerRename({ commit: true });
     closeCubeLayerContextMenu();
     closeCombinePopover();
@@ -32068,7 +32064,7 @@
     clearAllLoadedFiles();
     if (currentMode !== MODES.DISPLAY) setMode(MODES.DISPLAY);
     else updateEmptyStateVisibility();
-    await sessionRecovery?.startFresh({ discardCurrent: true });
+    return sessionRecovery?.startFresh({ discardCurrent: true });
   }
 
   /**
@@ -33400,7 +33396,7 @@
   });
   figurePanel=window.VibeMolFigurePanel.create({targets:figureTargets,sharedIso:figureSharedIso,limits:figureRenderer.limits,
     compose:figureComposer.compose,sceneName:()=>getFocusedScene()?.name||'vibemol',onOpenChange:()=>window.VibeMolWorkbench?.refresh()});
-  window.VibeMolFigure=Object.freeze({compose:figureComposer.compose,listTargets:figureTargets,limits:figureRenderer.limits,
+  window.VibeMolFigure=Object.freeze({targets:listProductFigureTargets,export:exportProductFigure,compose:figureComposer.compose,listTargets:figureTargets,limits:figureRenderer.limits,
     open:()=>{figurePanel.setOpen(true);window.VibeMolWorkbench?.open('figurePanel');},
     viewport:()=>({width:canvas.width,height:canvas.height,pixelRatio:readRendererViewportMetrics().dpr,...figureRenderer.cameraSnapshot()}),
   });
@@ -33411,8 +33407,8 @@
    * Load bundled sample data and make it the active record.
    * @returns {Promise<boolean>} `true` on success, `false` on fetch/parse failure.
    */
-  async function loadSampleCube() {
-    return fileLoaderController.loadSampleCube();
+  async function loadSampleCube(options) {
+    return fileLoaderController.loadSampleCube(options);
   }
 
   /**
@@ -33422,8 +33418,8 @@
    * @param {string} label
    * @returns {Promise<boolean>}
    */
-  async function loadBundledVolumeSet(filePaths, label) {
-    return fileLoaderController.loadBundledVolumeSet(filePaths, label);
+  async function loadBundledVolumeSet(filePaths, label, options = {}) {
+    return fileLoaderController.loadBundledVolumeSet(filePaths, label, options);
   }
 
   /**
@@ -33584,6 +33580,7 @@
     },
   });
   window.VibeMolSession = Object.freeze({
+    clear: clearProductSession,
     kind: sessionController.kind, version: sessionController.version,
     exportText: async options => { await fileLoaderController.whenIdle(); return sessionController.exportText(options); },
     export: async options => { await fileLoaderController.whenIdle(); return sessionController.export(options); },
@@ -33762,6 +33759,7 @@
     closeButton: document.getElementById('styleStudioClose'), onOpen: () => looksUi.scheduleSync(),
   });
   window.VibeMolAppearanceLooks = Object.freeze({
+    describe: listProductLooks, applyLook: applyProductLook,
     openStudio: () => { propertiesInspector?.setTab('look'); styleStudio.setOpen(true); window.VibeMolWorkbench?.open('inspector'); },
     closeStudio: () => styleStudio.setOpen(false),
     list: () => lookModule.builtins.map(look => ({ id: look.id, name: look.name, experimental: !!look.experimental })),
@@ -34171,6 +34169,341 @@
     }
   }
 
+  function productSceneEntry(scene) {
+    const sources = sceneSources.getSources().filter(({ record }) => record._sceneGraphSceneKey === scene.sceneKey);
+    return {
+      key: scene.sceneKey, name: scene.name, active: scene === getFocusedScene(), visible: scene.visible !== false,
+      atoms: getSceneMoleculeVolume(scene)?.atoms?.length ?? 0,
+      sources: sources.map(({ id, record }) => ({ id, name: record.name, kind: getVolumeSourceKind(record) })),
+      hasOrbitals: sources.some(({ record }) => record.vol.molden?.mos?.length > 0),
+      hasResults: sources.some(({ record }) => !!record.vol.results),
+      hasVibrations: sources.some(({ record }) => record.vol.vibration?.modes?.length > 0),
+    };
+  }
+
+  function listProductScenes(input = {}) {
+    return editApiCall(() => {
+      step3bRequest(input, []);
+      return { value: { scenes: sceneGraphController.getScenes().map(productSceneEntry) } };
+    });
+  }
+
+  function activeProductLook() {
+    const { styleRef, colorsRef, styleModified, colorsModified, label } = window.VibeMolAppearanceLooks.snapshot();
+    return { styleRef, colorsRef, styleModified, colorsModified, label };
+  }
+
+  function listProductLooks(input = {}) {
+    return editApiCall(() => {
+      step3bRequest(input, []);
+      return { value: { looks: window.VibeMolAppearanceLooks.list(), active: activeProductLook() } };
+    });
+  }
+
+  function listProductFigureTargets(input = {}) {
+    return editApiCall(() => {
+      step3bRequest(input, []);
+      return { value: { targets: figureTargets(), limits: figureRenderer.limits() } };
+    });
+  }
+
+  function validateProductPose(input) {
+    step3bRequest(input, ['position', 'target', 'up', 'zoom', 'orbit', 'reset']);
+    const absolute = ['position', 'target', 'up', 'zoom'];
+    if (input.reset !== undefined && (typeof input.reset !== 'boolean'
+        || (input.reset && absolute.some(key => Object.hasOwn(input, key))))) {
+      editApiFault('invalid-params', 'reset', input.reset, 'boolean', 'Reset cannot be combined with absolute camera fields.');
+    }
+    for (const key of ['position', 'target', 'up']) {
+      const v = input[key];
+      if (v !== undefined && !(Array.isArray(v) && v.length === 3 && v.every(Number.isFinite))) {
+        editApiFault('invalid-params', key, v, 'three finite numbers');
+      }
+    }
+    const { zoom, orbit } = input;
+    if (zoom !== undefined && (!Number.isFinite(zoom) || zoom <= 0 || zoom < controls.minZoom || zoom > controls.maxZoom)) {
+      editApiFault('invalid-params', 'zoom', zoom, [controls.minZoom, Number.isFinite(controls.maxZoom) ? controls.maxZoom : null],
+        'Choose a positive zoom within the camera limits.');
+    }
+    if (orbit !== undefined) {
+      step3bRequest(orbit, ['azimuth', 'elevation']);
+      for (const key of ['azimuth', 'elevation']) {
+        if (!Number.isFinite(orbit[key]) || Math.abs(orbit[key]) > 360) {
+          editApiFault('invalid-params', 'orbit.' + key, orbit[key] ?? null, [-360, 360]);
+        }
+      }
+    }
+  }
+
+  function applyProductPose(input) {
+    const target = input.target ? new THREE.Vector3(...input.target) : controls.target.clone();
+    const position = input.position ? new THREE.Vector3(...input.position) : camera.position.clone();
+    const up = input.up ? new THREE.Vector3(...input.up) : camera.up.clone();
+    const offset = position.clone().sub(target);
+    if (!offset.lengthSq() || !Number.isFinite(offset.lengthSq())) {
+      editApiFault('invalid-params', 'position', position.toArray(), 'a finite nonzero distance from target');
+    }
+    if (!Number.isFinite(up.lengthSq()) || !up.clone().cross(offset).lengthSq()) {
+      editApiFault('invalid-params', 'up', up.toArray(), 'nonzero and not parallel to the viewing direction');
+    }
+    if (input.orbit) {
+      const radians = Math.PI / 180;
+      up.normalize();
+      offset.applyAxisAngle(up, input.orbit.azimuth * radians);
+      // Camera right is forward × up. Negative pitch lifts the eye toward up.
+      const right = up.clone().cross(offset).normalize();
+      const pitch = -input.orbit.elevation * radians;
+      offset.applyAxisAngle(right, pitch);
+      up.applyAxisAngle(right, pitch);
+      position.copy(target).add(offset);
+    }
+    controls.target.copy(target);
+    camera.position.copy(position);
+    camera.up.copy(up);
+    if (input.zoom !== undefined) camera.zoom = input.zoom;
+    camera.lookAt(target);
+    updateActiveCameraProjection(currentViewportMetrics.cssWidth, currentViewportMetrics.cssHeight);
+  }
+
+  function setProductPose(input = {}) {
+    const result = editApiCall(() => {
+      validateProductPose(input);
+      step3bRequireIdle();
+      if (input.reset) resetFocusedView();
+      if (!input.reset || input.orbit) applyProductPose(input);
+      return { value: null };
+    });
+    return result.ok ? setProductView() : result;
+  }
+
+  function activateProductScene(input = {}) {
+    return editApiCall(() => {
+      step3bRequest(input, ['key', 'solo']);
+      if (currentMode === MODES.EDIT) {
+        const error = new Error('Leave Edit mode before activating a scene.');
+        error.editApi = { code: 'not-available', path: 'mode', message: error.message, details: { mode: 'edit' } };
+        throw error;
+      }
+      const scenes = sceneGraphController.getScenes();
+      const scene = scenes.find(item => typeof input.key === 'string' && item.sceneKey === input.key);
+      if (!scene) editApiFault('invalid-params', 'key', input.key ?? null, scenes.map(item => item.sceneKey), 'Unknown scene key.');
+      if (input.solo !== undefined && typeof input.solo !== 'boolean') editApiFault('invalid-params', 'solo', input.solo, 'boolean');
+      step3bRequireIdle();
+      setSceneHeaderActive(scene);
+      if (input.solo && showOnlySceneGraphScene(scene)) {
+        rebuildScene({ preserveView: true, syncGraph: false });
+        renderSceneOutliner();
+      }
+      return { value: productSceneEntry(scene) };
+    });
+  }
+
+  function applyProductLook(input = {}) {
+    return editApiCall(() => {
+      step3bRequest(input, ['style', 'colors']);
+      const { style, colors } = input;
+      if (style === undefined && colors === undefined) editApiFault('invalid-params', 'request', input, 'style or colors');
+      const looks = window.VibeMolAppearanceLooks;
+      const ids = looks.list().map(look => look.id);
+      for (const field of ['style', 'colors']) {
+        if (input[field] !== undefined && !ids.includes(input[field])) {
+          editApiFault('invalid-params', field, input[field], ids, 'Unknown built-in look.');
+        }
+      }
+      step3bRequireIdle();
+      // A gallery tile applies both components in a single native Look step.
+      if (style !== undefined) looks.apply(style, { includeColors: style === colors });
+      if (colors !== undefined && colors !== style) looks.applyColors(colors);
+      return { value: { active: activeProductLook() } };
+    });
+  }
+
+  function productBusyFault(message) {
+    const error = new Error(message);
+    error.editApi = { code: 'not-available', path: 'busy', message, details: { busy: true } };
+    throw error;
+  }
+
+  function productFigurePlan(input) {
+    step3bRequest(input, ['targets', 'cols', 'gutter', 'border', 'camera', 'sharedIso', 'iso', 'sharedLook',
+      'widthIn', 'dpi', 'width', 'background', 'format', 'labelPosition', 'fontPt']);
+    if (figureComposer.isBusy()) productBusyFault('Finish the current preview, load, calculation, or export first.');
+    const all = figureTargets();
+    if (!all.length) editApiFault('not-available', 'targets', [], 'Figure panels', 'No Figure targets are available.');
+    const targets = input.targets === undefined ? all.map(({ id }) => ({ id })) : input.targets;
+    if (!Array.isArray(targets)) editApiFault('invalid-params', 'targets', targets, 'array');
+    for (const field of ['border', 'sharedIso', 'sharedLook']) {
+      if (input[field] !== undefined && typeof input[field] !== 'boolean') editApiFault('invalid-params', field, input[field], 'boolean');
+    }
+    for (const field of ['cols', 'gutter', 'iso', 'widthIn', 'dpi', 'width', 'fontPt']) {
+      if (input[field] !== undefined && !Number.isFinite(input[field])) editApiFault('invalid-params', field, input[field], 'finite number');
+    }
+    if (input.iso !== undefined && input.iso <= 0) editApiFault('invalid-params', 'iso', input.iso, 'positive number');
+    if (input.width !== undefined && !Number.isInteger(input.width)) editApiFault('invalid-params', 'width', input.width, 'integer');
+    let plan;
+    try { plan = window.VibeMolFigureComposer.layout(targets.length, input, figureRenderer.limits().panel); }
+    catch (error) { editApiFault('invalid-params', 'layout', targets.length, 'valid layout', error.message); }
+    if (plan.error) editApiFault('invalid-params', 'layout', [plan.width, plan.height], 'valid layout', plan.error);
+    const labels = new Map();
+    for (const target of targets) {
+      step3bRequest(target, ['id', 'label']);
+      const panel = all.find(item => item.id === target.id);
+      if (!panel || labels.has(target.id) || (target.label !== undefined && typeof target.label !== 'string')) {
+        editApiFault('invalid-params', 'targets', target, all.map(item => item.id), 'Choose distinct available Figure panels and string labels.');
+      }
+      labels.set(target.id, target.label === undefined ? window.VibeMolFigureComposer.stem(panel.name) : target.label.slice(0, 500));
+    }
+    return { plan, labels };
+  }
+
+  async function exportProductFigure(input = {}) {
+    let layout;
+    const checked = editApiCall(() => {
+      layout = productFigurePlan(input);
+      return { value: null };
+    });
+    if (!checked.ok) return checked;
+    const { plan, labels } = layout;
+    const panels = [];
+    try {
+      const blob = await figureComposer.compose({ ...input, onPanel({ layerId, position, quaternion, zoom }) {
+        panels.push({ id: layerId, label: labels.get(layerId), position, quaternion, zoom });
+      } });
+      if (4 * Math.ceil(blob.size / 3) > 40_000_000) {
+        return editApiCall(() => editApiFault('failed', 'image', blob.size, '40 MB encoded', 'The Figure exceeds the 40 MB response limit.'));
+      }
+      const dataBase64 = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result.split(',')[1]);
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(blob);
+      });
+      return editApiCall(() => ({ value: { mime: blob.type, width: plan.width, height: plan.height, dataBase64, panels } }));
+    } catch (error) {
+      return editApiCall(() => { throw error; });
+    }
+  }
+
+  function loadProductExample(id, options) {
+    if (id === 'sample-cube') return loadSampleCube(options);
+    if (id === 'methane-valence-orbitals') return loadBundledVolumeSet([
+      './assets/data/methane/canonical_1.cube',
+      './assets/data/methane/canonical_2.cube',
+      './assets/data/methane/canonical_3.cube',
+      './assets/data/methane/canonical_4.cube',
+      './assets/data/methane/localized_1.cube',
+      './assets/data/methane/localized_2.cube',
+      './assets/data/methane/localized_3.cube',
+      './assets/data/methane/localized_4.cube',
+    ], 'methane valence orbitals', options);
+    if (id === 'two-component-cubes') return loadBundledVolumeSet([
+      './assets/data/2ccubes/orbital_0.2ccube',
+      './assets/data/2ccubes/orbital_1.2ccube',
+      './assets/data/2ccubes/orbital_2.2ccube',
+      './assets/data/2ccubes/orbital_3.2ccube',
+      './assets/data/2ccubes/orbital_4.2ccube',
+      './assets/data/2ccubes/orbital_5.2ccube',
+      './assets/data/2ccubes/orbital_6.2ccube',
+      './assets/data/2ccubes/orbital_7.2ccube',
+      './assets/data/2ccubes/orbital_8.2ccube',
+    ], '2-component cube set', options);
+    editApiFault('invalid-params', 'id', id ?? null, 'a bundled example id', 'Unknown bundled example.');
+  }
+
+  function validateProductLoad(input, fields) {
+    step3bRequest(input, [...fields, 'clearFirst']);
+    if (input.clearFirst !== undefined && typeof input.clearFirst !== 'boolean') {
+      editApiFault('invalid-params', 'clearFirst', input.clearFirst, 'boolean');
+    }
+    step3bRequireIdle();
+  }
+
+  async function importProductExample(input = {}) {
+    let pending;
+    const check = editApiCall(() => {
+      validateProductLoad(input, ['id']);
+      pending = loadProductExample(input.id, { clearFirst: input.clearFirst !== false, receipt: true });
+      return { value: null };
+    });
+    if (!check.ok) return check;
+    try {
+      const receipt = await pending;
+      return editApiCall(() => {
+        if (!receipt.ok) editApiFault('failed', 'id', receipt, 'loaded example', receipt.error);
+        return { value: receipt };
+      });
+    } catch (error) {
+      return editApiCall(() => { throw error; });
+    }
+  }
+
+  async function importProductPubChem(input = {}) {
+    const checked = editApiCall(() => {
+      validateProductLoad(input, ['query', 'cid']);
+      const valid = input.cid === undefined
+        ? typeof input.query === 'string' && input.query.trim().length > 0 && input.query.length <= 200
+        : input.query === undefined && Number.isSafeInteger(input.cid) && input.cid > 0;
+      if (!valid) editApiFault('invalid-params', 'query', input, 'one name (1–200 characters) or positive integer CID');
+      if (pubchemController.isBusy()) productBusyFault('A PubChem import is already in progress.');
+      return { value: null };
+    });
+    if (!checked.ok) return checked;
+    const outcome = await pubchemController.loadPubChemCompound(input.query, input);
+    return editApiCall(() => {
+      if (outcome.error) throw Object.assign(new Error(outcome.error.message), { editApi: outcome.error });
+      const record = volumes[outcome.index];
+      return { value: { ...outcome.value, sceneKey: record._sceneGraphSceneKey, metadata: record.pubchemMeta ?? outcome.metadata } };
+    });
+  }
+
+  async function clearProductSession(input = {}) {
+    const checked = editApiCall(() => {
+      step3bRequest(input, []);
+      step3bRequireIdle();
+      return { value: { cleared: { scenes: sceneGraphController.getScenes().length, structures: volumes.length } } };
+    });
+    if (!checked.ok) return checked;
+    try {
+      await clearWorkspace();
+      return checked;
+    } catch (error) {
+      return editApiCall(() => { throw error; });
+    }
+  }
+
+  function configureProductGrid(input = {}) {
+    return editApiCall(() => {
+      step3bRequest(input, ['spacing', 'padding']);
+      if (!Object.keys(input).length) editApiFault('invalid-params', 'request', input, 'spacing or padding');
+      for (const [field, min, max] of [['spacing', 0.12, 1.2], ['padding', 0.5, 8]]) {
+        const value = input[field];
+        if (value !== undefined && (!Number.isFinite(value) || value < min || value > max)) {
+          editApiFault('invalid-params', field, value, [min, max]);
+        }
+      }
+      step3bRequireIdle();
+      const { record } = moldenProductSource();
+      clearMoldenGridCommitDebounce();
+      const { rendered } = applyMoldenGridSettings(record, input);
+      const settings = getMoldenGridSettings(record);
+      const { nxyz: grid } = buildMoldenGridSpec(record.vol, settings);
+      return { value: { spacing: settings.stepAng, padding: settings.paddingAng, grid,
+        points: grid[0] * grid[1] * grid[2], rendered } };
+    });
+  }
+
+  function resetProductVibration(input = {}) {
+    return editApiCall(() => {
+      step3bRequest(input, []);
+      step3bRequireIdle();
+      if (!getActiveVibrationInfo().enabled) {
+        editApiFault('not-available', 'vibrations', null, 'vibrational modes', 'There are no vibrational modes in the active file.');
+      }
+      resetVibrationPlayback();
+      return { value: readVibrationCommandValue() };
+    });
+  }
+
   function readProductMode() {
     const mode = currentMode === MODES.DISPLAY ? 'view' : currentMode === MODES.MEASURE ? 'measure' : currentMode;
     return { mode, surfacesSuppressed: surfaceRenderSuppressed };
@@ -34479,9 +34812,10 @@
 
   const orbitalProductApi = Object.freeze({
     list: listProductOrbitals, show: showProductOrbitals, hide: hideProductOrbitals, configure: configureProductOrbitals,
-    setView: setProductView, setMode: setProductMode, snapshot: snapshotProductView,
+    configureGrid: configureProductGrid, setPose: setProductPose, setView: setProductView, setMode: setProductMode, snapshot: snapshotProductView,
   });
-  window.VibeMolOrbitals=Object.freeze({list:orbitalProductApi.list,show:orbitalProductApi.show,hide:orbitalProductApi.hide,configure:orbitalProductApi.configure,setView:orbitalProductApi.setView,setMode:orbitalProductApi.setMode,snapshot:orbitalProductApi.snapshot});
+  window.VibeMolScenes = Object.freeze({ list: listProductScenes, activate: activateProductScene });
+  window.VibeMolOrbitals=Object.freeze({list:orbitalProductApi.list,show:orbitalProductApi.show,hide:orbitalProductApi.hide,configure:orbitalProductApi.configure,configureGrid:orbitalProductApi.configureGrid,setPose:orbitalProductApi.setPose,setView:orbitalProductApi.setView,setMode:orbitalProductApi.setMode,snapshot:orbitalProductApi.snapshot});
 
 
   function readVibrationCommandValue() {
@@ -34599,7 +34933,7 @@
     return changeProductResult(input, false);
   }
 
-  window.VibeMolResults=Object.freeze({describe:describeProductResults,listVibrations:listProductVibrations,setVibration:setProductVibration,show:showProductResult,hide:hideProductResult});
+  window.VibeMolResults=Object.freeze({describe:describeProductResults,listVibrations:listProductVibrations,setVibration:setProductVibration,resetVibration:resetProductVibration,show:showProductResult,hide:hideProductResult});
 
   function vectorProductTarget(record = getFocusedScene()?.moleculeRecord) {
     const source = sceneSources.getSources().find(item => item.record === record);

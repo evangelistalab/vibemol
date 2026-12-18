@@ -26,6 +26,8 @@ test('the public namespaces and complete command inventory match their contracts
   const { commands, host } = fixture();
   assert.deepEqual(Object.keys(host.VibeMolCommandRegistry).sort(), ['createCommandRegistry', 'validateParams']);
   assert.deepEqual(Object.keys(commands).sort(), ['describe', 'kind', 'list', 'run', 'version']);
+  assert.equal(inventory.length, 51);
+  assert.deepEqual(inventory.map(row => row.id), inventory.map(row => row.id).sort());
   assert.deepEqual(plain(commands.list()), inventory);
   for (const descriptor of inventory) assert.deepEqual(plain(commands.describe(descriptor.id)), descriptor);
   assert.equal(commands.describe('app.unknown'), null);
@@ -286,3 +288,36 @@ test('results and vibration commands preserve readbacks and distinguish refused 
     ['VibeMolResults.setVibration', [set]],
   ]);
 });
+
+const gapCases = [
+  ['scene.list', 'VibeMolScenes.list', {}, { key: 'missing' }],
+  ['looks.list', 'VibeMolAppearanceLooks.describe', {}, { settings: true }],
+  ['figure.targets', 'VibeMolFigure.targets', {}, { ids: [] }],
+  ['view.pose', 'VibeMolOrbitals.setPose', { position: [5, 0, 0], orbit: { azimuth: -360, elevation: 360 } },
+    { orbit: { azimuth: -361, elevation: 0 } }],
+  ['scene.activate', 'VibeMolScenes.activate', { key: 'a', solo: true }, { solo: true }],
+  ['looks.apply', 'VibeMolAppearanceLooks.applyLook', { style: 'basic', colors: 'ink' }, { colors: [] }],
+  ['figure.export', 'VibeMolFigure.export', { targets: [{ id: 'a', label: 'π' }], format: 'svg' }, { cols: 13 }],
+  ['files.importExample', 'VibeMolEmbed.importExample', { id: 'sample-cube' }, { id: 'missing' }],
+  ['files.importPubChem', 'VibeMolEmbed.importPubChem', { cid: 241, clearFirst: false }, { cid: 0 }],
+  ['session.clear', 'VibeMolSession.clear', {}, { confirm: true }],
+  ['orbitals.configureGrid', 'VibeMolOrbitals.configureGrid', { spacing: 0.12, padding: 8 }, { padding: 8.1 }],
+  ['vibrations.reset', 'VibeMolResults.resetVibration', {}, { playing: false }],
+];
+
+for (const [id, target, valid, invalid] of gapCases) {
+  test(id + ' validates its schema and preserves product outcomes', async () => {
+    let response = success({ applied: true });
+    const { commands, calls } = fixture({ [target]: () => response });
+    assert.equal(commands.describe(id).target, target);
+    assert.equal((await commands.run(id, invalid)).error.code, 'invalid-params');
+    assert.equal(calls.length, 0);
+    assert.deepEqual(plain(await commands.run(id, valid)), response);
+    assert.deepEqual(plain(calls), [[target, [valid]]]);
+    for (const code of ['invalid-params', 'not-available', 'failed', 'rejected']) {
+      response = { ok: false, error: { code, message: 'refused', details: { reason: 'test' } } };
+      assert.deepEqual(plain(await commands.run(id, valid)), response);
+    }
+    assert.equal((await fixture().commands.run(id, valid)).error.code, 'not-available');
+  });
+}

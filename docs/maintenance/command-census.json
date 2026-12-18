@@ -201,6 +201,80 @@
       ]
     },
     {
+      "id": "figure.export",
+      "title": "Export a Figure grid as PNG or SVG",
+      "mutates": false,
+      "undo": "none",
+      "target": "VibeMolFigure.export",
+      "targets": [
+        {
+          "name": "VibeMolFigure.export",
+          "file": "assets/app/js/app.js",
+          "kind": "method"
+        }
+      ],
+      "status": "divergent",
+      "counterparts": [
+        "[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"[data-export]\"]"
+      ]
+    },
+    {
+      "id": "figure.targets",
+      "title": "List Figure panels and rendering limits",
+      "mutates": false,
+      "undo": "none",
+      "target": "VibeMolFigure.targets",
+      "targets": [
+        {
+          "name": "VibeMolFigure.targets",
+          "file": "assets/app/js/app.js",
+          "kind": "method"
+        }
+      ],
+      "status": "divergent",
+      "counterparts": [
+        "[\"assets/app/js/figure-panel.js\",\"<callback> > create\",\"click\",\"[data-refresh]\"]"
+      ]
+    },
+    {
+      "id": "files.importExample",
+      "title": "Load a bundled example",
+      "mutates": true,
+      "undo": "reset",
+      "target": "VibeMolEmbed.importExample",
+      "targets": [
+        {
+          "name": "VibeMolEmbed.importExample",
+          "file": "assets/app/js/file-loader.js",
+          "kind": "method"
+        }
+      ],
+      "status": "divergent",
+      "counterparts": [
+        "[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#emptyState2cBtn\"]",
+        "[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#emptyStateMethaneBtn\"]",
+        "[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#emptyStateSampleBtn\"]"
+      ]
+    },
+    {
+      "id": "files.importPubChem",
+      "title": "Load a PubChem structure by name or CID",
+      "mutates": true,
+      "undo": "reset",
+      "target": "VibeMolEmbed.importPubChem",
+      "targets": [
+        {
+          "name": "VibeMolEmbed.importPubChem",
+          "file": "assets/app/js/file-loader.js",
+          "kind": "method"
+        }
+      ],
+      "status": "divergent",
+      "counterparts": [
+        "[\"assets/app/js/pubchem.js\",\"<callback> > createPubChemController > bindControls\",\"click\",\"els.pubchemLoadBtn\"]"
+      ]
+    },
+    {
       "id": "files.load",
       "title": "Load embedded files (may prompt for XYZ units)",
       "mutates": true,
@@ -295,6 +369,45 @@
       ]
     },
     {
+      "id": "looks.apply",
+      "title": "Apply a built-in style or color scheme",
+      "mutates": true,
+      "undo": "step",
+      "target": "VibeMolAppearanceLooks.applyLook",
+      "targets": [
+        {
+          "name": "VibeMolAppearanceLooks.applyLook",
+          "file": "assets/app/js/app.js",
+          "kind": "method"
+        }
+      ],
+      "status": "divergent",
+      "counterparts": [
+        "[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"<button>\",1]",
+        "[\"assets/app/js/looks-ui.js\",\"<callback> > createController\",\"change\",\"#appearanceLookPreset\"]",
+        "[\"assets/app/js/looks-ui.js\",\"<callback> > createController\",\"change\",\"$('lookColorPreset')\"]",
+        "[\"assets/app/js/looks-ui.js\",\"<callback> > createController\",\"change\",\"$('lookPreset')\"]"
+      ]
+    },
+    {
+      "id": "looks.list",
+      "title": "List built-in looks and the active style and colors",
+      "mutates": false,
+      "undo": "none",
+      "target": "VibeMolAppearanceLooks.describe",
+      "targets": [
+        {
+          "name": "VibeMolAppearanceLooks.describe",
+          "file": "assets/app/js/app.js",
+          "kind": "method"
+        }
+      ],
+      "status": "divergent",
+      "counterparts": [
+        "[\"assets/app/js/style-studio.js\",\"<callback> > createController\",\"click\",\"#styleStudioBtn\"]"
+      ]
+    },
+    {
       "id": "orbitals.configure",
       "title": "Set Molden orbital appearance",
       "mutates": true,
@@ -313,6 +426,29 @@
         "[\"assets/app/js/app.js\",\"<callback>\",\"change\",\"#opacity\"]",
         "[\"assets/app/js/app.js\",\"<callback>\",\"input\",\"#iso\"]",
         "[\"assets/app/js/app.js\",\"<callback>\",\"input\",\"#opacity\"]"
+      ]
+    },
+    {
+      "id": "orbitals.configureGrid",
+      "title": "Set orbital grid spacing or padding in angstroms",
+      "mutates": true,
+      "undo": "none",
+      "target": "VibeMolOrbitals.configureGrid",
+      "targets": [
+        {
+          "name": "VibeMolOrbitals.configureGrid",
+          "file": "assets/app/js/app.js",
+          "kind": "method"
+        }
+      ],
+      "status": "divergent",
+      "counterparts": [
+        "[\"assets/app/js/app.js\",\"<callback>\",\"blur\",\"#moldenGridPadding\"]",
+        "[\"assets/app/js/app.js\",\"<callback>\",\"blur\",\"#moldenGridStep\"]",
+        "[\"assets/app/js/app.js\",\"<callback>\",\"input\",\"#moldenGridPadding\"]",
+        "[\"assets/app/js/app.js\",\"<callback>\",\"input\",\"#moldenGridStep\"]",
+        "[\"assets/app/js/app.js\",\"<callback>\",\"keydown\",\"#moldenGridPadding\"]",
+        "[\"assets/app/js/app.js\",\"<callback>\",\"keydown\",\"#moldenGridStep\"]"
       ]
     },
     {
@@ -452,6 +588,60 @@
       "status": "divergent",
       "counterparts": [
         "[\"assets/app/js/results-panel.js\",\"<callback> > addSwitch\",\"change\",\"<input>\"]"
+      ]
+    },
+    {
+      "id": "scene.activate",
+      "title": "Focus a scene and optionally show it alone",
+      "mutates": true,
+      "undo": "none",
+      "target": "VibeMolScenes.activate",
+      "targets": [
+        {
+          "name": "VibeMolScenes.activate",
+          "file": "assets/app/js/app.js",
+          "kind": "method"
+        }
+      ],
+      "status": "divergent",
+      "counterparts": [
+        "[\"assets/app/js/scene-outliner.js\",\"<callback> > createSceneOutliner > renderSceneOutliner\",\"click\",\"<div>\"]"
+      ]
+    },
+    {
+      "id": "scene.list",
+      "title": "List workspace scenes and their sources",
+      "mutates": false,
+      "undo": "none",
+      "target": "VibeMolScenes.list",
+      "targets": [
+        {
+          "name": "VibeMolScenes.list",
+          "file": "assets/app/js/app.js",
+          "kind": "method"
+        }
+      ],
+      "status": "divergent",
+      "counterparts": [
+        "[\"assets/app/js/scene-outliner.js\",\"<callback> > createSceneOutliner > renderSceneOutliner\",\"click\",\"<span>\",1]"
+      ]
+    },
+    {
+      "id": "session.clear",
+      "title": "Clear all loaded files and history",
+      "mutates": true,
+      "undo": "reset",
+      "target": "VibeMolSession.clear",
+      "targets": [
+        {
+          "name": "VibeMolSession.clear",
+          "file": "assets/app/js/app.js",
+          "kind": "method"
+        }
+      ],
+      "status": "divergent",
+      "counterparts": [
+        "[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#clearBtn\"]"
       ]
     },
     {
@@ -646,6 +836,24 @@
       "counterparts": []
     },
     {
+      "id": "vibrations.reset",
+      "title": "Stop vibrations and restore the equilibrium geometry",
+      "mutates": true,
+      "undo": "none",
+      "target": "VibeMolResults.resetVibration",
+      "targets": [
+        {
+          "name": "VibeMolResults.resetVibration",
+          "file": "assets/app/js/app.js",
+          "kind": "method"
+        }
+      ],
+      "status": "divergent",
+      "counterparts": [
+        "[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#vibrationResetBtn\"]"
+      ]
+    },
+    {
       "id": "vibrations.set",
       "title": "Set the active vibrational mode and playback settings",
       "mutates": true,
@@ -665,6 +873,24 @@
         "[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#vibrationModeTableBody\"]",
         "[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#vibrationPlayBtn\"]",
         "[\"assets/app/js/vibration.js\",\"<callback> > createVibrationController > syncVibrationControls\",\"change\",\"#vibrationShowArrows\"]"
+      ]
+    },
+    {
+      "id": "view.pose",
+      "title": "Set or orbit the camera pose",
+      "mutates": true,
+      "undo": "none",
+      "target": "VibeMolOrbitals.setPose",
+      "targets": [
+        {
+          "name": "VibeMolOrbitals.setPose",
+          "file": "assets/app/js/app.js",
+          "kind": "method"
+        }
+      ],
+      "status": "divergent",
+      "counterparts": [
+        "[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#viewReset\"]"
       ]
     },
     {
@@ -737,6 +963,14 @@
   ],
   "divergentPairs": [
     {
+      "key": "[\"assets/app/js/app.js\",\"<callback>\",\"blur\",\"#moldenGridPadding\"]",
+      "command": "orbitals.configureGrid"
+    },
+    {
+      "key": "[\"assets/app/js/app.js\",\"<callback>\",\"blur\",\"#moldenGridStep\"]",
+      "command": "orbitals.configureGrid"
+    },
+    {
       "key": "[\"assets/app/js/app.js\",\"<callback>\",\"change\",\"#iso\"]",
       "command": "orbitals.configure"
     },
@@ -751,6 +985,22 @@
     {
       "key": "[\"assets/app/js/app.js\",\"<callback>\",\"change\",\"#vibrationSpeed\"]",
       "command": "vibrations.set"
+    },
+    {
+      "key": "[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#clearBtn\"]",
+      "command": "session.clear"
+    },
+    {
+      "key": "[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#emptyState2cBtn\"]",
+      "command": "files.importExample"
+    },
+    {
+      "key": "[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#emptyStateMethaneBtn\"]",
+      "command": "files.importExample"
+    },
+    {
+      "key": "[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#emptyStateSampleBtn\"]",
+      "command": "files.importExample"
     },
     {
       "key": "[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#modeCalculationsBtn\"]",
@@ -789,6 +1039,22 @@
       "command": "vibrations.set"
     },
     {
+      "key": "[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#vibrationResetBtn\"]",
+      "command": "vibrations.reset"
+    },
+    {
+      "key": "[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#viewReset\"]",
+      "command": "view.pose"
+    },
+    {
+      "key": "[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"<button>\",1]",
+      "command": "looks.apply"
+    },
+    {
+      "key": "[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"[data-export]\"]",
+      "command": "figure.export"
+    },
+    {
       "key": "[\"assets/app/js/app.js\",\"<callback>\",\"drop\",\"#drop\"]",
       "command": "files.load"
     },
@@ -809,8 +1075,24 @@
       "command": "orbitals.configure"
     },
     {
+      "key": "[\"assets/app/js/app.js\",\"<callback>\",\"input\",\"#moldenGridPadding\"]",
+      "command": "orbitals.configureGrid"
+    },
+    {
+      "key": "[\"assets/app/js/app.js\",\"<callback>\",\"input\",\"#moldenGridStep\"]",
+      "command": "orbitals.configureGrid"
+    },
+    {
       "key": "[\"assets/app/js/app.js\",\"<callback>\",\"input\",\"#opacity\"]",
       "command": "orbitals.configure"
+    },
+    {
+      "key": "[\"assets/app/js/app.js\",\"<callback>\",\"keydown\",\"#moldenGridPadding\"]",
+      "command": "orbitals.configureGrid"
+    },
+    {
+      "key": "[\"assets/app/js/app.js\",\"<callback>\",\"keydown\",\"#moldenGridStep\"]",
+      "command": "orbitals.configureGrid"
     },
     {
       "key": "[\"assets/app/js/app.js\",\"<callback>\",\"keydown\",\"keyboard 'global' v\"]",
@@ -881,6 +1163,10 @@
       "command": "calculations.selectShell"
     },
     {
+      "key": "[\"assets/app/js/figure-panel.js\",\"<callback> > create\",\"click\",\"[data-refresh]\"]",
+      "command": "figure.targets"
+    },
+    {
       "key": "[\"assets/app/js/file-loader.js\",\"<callback> > createFileLoader > installFileInput\",\"change\",\"#fileInput\"]",
       "command": "files.load"
     },
@@ -891,6 +1177,22 @@
     {
       "key": "[\"assets/app/js/file-loader.js\",\"<callback> > createFileLoader > installFileInput\",\"change\",\"#sessionFileInput\"]",
       "command": "session.import"
+    },
+    {
+      "key": "[\"assets/app/js/looks-ui.js\",\"<callback> > createController\",\"change\",\"#appearanceLookPreset\"]",
+      "command": "looks.apply"
+    },
+    {
+      "key": "[\"assets/app/js/looks-ui.js\",\"<callback> > createController\",\"change\",\"$('lookColorPreset')\"]",
+      "command": "looks.apply"
+    },
+    {
+      "key": "[\"assets/app/js/looks-ui.js\",\"<callback> > createController\",\"change\",\"$('lookPreset')\"]",
+      "command": "looks.apply"
+    },
+    {
+      "key": "[\"assets/app/js/pubchem.js\",\"<callback> > createPubChemController > bindControls\",\"click\",\"els.pubchemLoadBtn\"]",
+      "command": "files.importPubChem"
     },
     {
       "key": "[\"assets/app/js/results-panel.js\",\"<callback> > addSwitch\",\"change\",\"<input>\"]",
@@ -929,6 +1231,18 @@
       "command": "vectors.remove"
     },
     {
+      "key": "[\"assets/app/js/scene-outliner.js\",\"<callback> > createSceneOutliner > renderSceneOutliner\",\"click\",\"<div>\"]",
+      "command": "scene.activate"
+    },
+    {
+      "key": "[\"assets/app/js/scene-outliner.js\",\"<callback> > createSceneOutliner > renderSceneOutliner\",\"click\",\"<span>\",1]",
+      "command": "scene.list"
+    },
+    {
+      "key": "[\"assets/app/js/style-studio.js\",\"<callback> > createController\",\"click\",\"#styleStudioBtn\"]",
+      "command": "looks.list"
+    },
+    {
       "key": "[\"assets/app/js/vibration.js\",\"<callback> > createVibrationController > syncVibrationControls\",\"change\",\"#vibrationShowArrows\"]",
       "command": "vibrations.set"
     },
@@ -953,16 +1267,16 @@
     },
     "edit": {
       "P1": 0,
-      "P2": 291,
+      "P2": 289,
       "P3": 0
     },
     "export": {
-      "P1": 29,
+      "P1": 27,
       "P2": 0,
       "P3": 11
     },
     "files": {
-      "P1": 18,
+      "P1": 15,
       "P2": 0,
       "P3": 8
     },
@@ -972,7 +1286,7 @@
       "P3": 137
     },
     "looks": {
-      "P1": 81,
+      "P1": 76,
       "P2": 0,
       "P3": 10
     },
@@ -982,9 +1296,9 @@
       "P3": 1
     },
     "orbitals": {
-      "P1": 9,
+      "P1": 5,
       "P2": 0,
-      "P3": 8
+      "P3": 6
     },
     "results": {
       "P1": 0,
@@ -993,7 +1307,7 @@
     },
     "scene": {
       "P1": 0,
-      "P2": 102,
+      "P2": 100,
       "P3": 42
     },
     "session": {
@@ -1002,12 +1316,12 @@
       "P3": 1
     },
     "vibrations": {
-      "P1": 2,
+      "P1": 1,
       "P2": 0,
       "P3": 3
     },
     "view": {
-      "P1": 14,
+      "P1": 13,
       "P2": 0,
       "P3": 0
     }
@@ -1135,8 +1449,8 @@
     {"key":"[\"assets/app/js/app.js\",\"<callback> > refreshEditAddFragmentControls\",\"click\",\"<button>\"]","family":"edit","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback> > refreshEditAddMoleculeControls\",\"click\",\"<button>\"]","family":"edit","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback> > updateBuildPaletteFilter\",\"click\",\"<button>\"]","family":"edit","priority":"P2","matchedCommands":[]},
-    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"blur\",\"#moldenGridPadding\"]","family":"orbitals","priority":"P3","matchedCommands":[]},
-    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"blur\",\"#moldenGridStep\"]","family":"orbitals","priority":"P3","matchedCommands":[]},
+    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"blur\",\"#moldenGridPadding\"]","family":"orbitals","priority":null,"matchedCommands":["orbitals.configureGrid"]},
+    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"blur\",\"#moldenGridStep\"]","family":"orbitals","priority":null,"matchedCommands":["orbitals.configureGrid"]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"change\",\"#autoIsoBtn\"]","family":"edit","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"change\",\"#autoRot\"]","family":"edit","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"change\",\"#bgColor\"]","family":"looks","priority":"P1","matchedCommands":[]},
@@ -1194,17 +1508,17 @@
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#appearanceResetConfirmBtn\"]","family":"looks","priority":"P1","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#batchBtn\"]","family":"export","priority":"P1","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#centerMassBtn\"]","family":"edit","priority":"P2","matchedCommands":[]},
-    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#clearBtn\"]","family":"files","priority":"P1","matchedCommands":[]},
+    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#clearBtn\"]","family":"files","priority":null,"matchedCommands":["session.clear"]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#coordsPanelBtn\"]","family":"edit","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#coordsPanelClose\"]","family":"edit","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#coordsUnitsBtn\"]","family":"edit","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#copyXYZ\"]","family":"edit","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#downloadXYZ\"]","family":"export","priority":"P1","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#elementColorBtn\"]","family":"interface","priority":"P3","matchedCommands":[]},
-    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#emptyState2cBtn\"]","family":"edit","priority":"P2","matchedCommands":[]},
-    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#emptyStateMethaneBtn\"]","family":"edit","priority":"P2","matchedCommands":[]},
+    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#emptyState2cBtn\"]","family":"edit","priority":null,"matchedCommands":["files.importExample"]},
+    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#emptyStateMethaneBtn\"]","family":"edit","priority":null,"matchedCommands":["files.importExample"]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#emptyStateOpenBtn\"]","family":"files","priority":"P3","matchedCommands":[]},
-    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#emptyStateSampleBtn\"]","family":"files","priority":"P1","matchedCommands":[]},
+    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#emptyStateSampleBtn\"]","family":"files","priority":null,"matchedCommands":["files.importExample"]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#helpBtn\"]","family":"interface","priority":"P3","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#helpClose\"]","family":"interface","priority":"P3","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#helpOverlay\"]","family":"interface","priority":"P3","matchedCommands":[]},
@@ -1243,17 +1557,17 @@
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#vibrationPanelBtn\"]","family":"vibrations","priority":"P3","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#vibrationPanelClose\"]","family":"vibrations","priority":"P3","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#vibrationPlayBtn\"]","family":"vibrations","priority":null,"matchedCommands":["vibrations.set"]},
-    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#vibrationResetBtn\"]","family":"vibrations","priority":"P1","matchedCommands":[]},
+    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#vibrationResetBtn\"]","family":"vibrations","priority":null,"matchedCommands":["vibrations.reset"]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#viewCopyCamBtn\"]","family":"view","priority":"P1","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#viewCopyShiftBtn\"]","family":"view","priority":"P1","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#viewCopyTargetBtn\"]","family":"view","priority":"P1","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#viewInspectorBtn\"]","family":"edit","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#viewPanelBtn\"]","family":"edit","priority":"P2","matchedCommands":[]},
-    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#viewReset\"]","family":"view","priority":"P1","matchedCommands":[]},
-    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"<button>\",1]","family":"looks","priority":"P1","matchedCommands":[]},
+    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#viewReset\"]","family":"view","priority":null,"matchedCommands":["view.pose"]},
+    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"<button>\",1]","family":"looks","priority":null,"matchedCommands":["looks.apply"]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"<button>\",2]","family":"edit","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"<div>\"]","family":"interface","priority":"P3","matchedCommands":[]},
-    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"[data-export]\"]","family":"export","priority":"P1","matchedCommands":[]},
+    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"[data-export]\"]","family":"export","priority":null,"matchedCommands":["figure.export"]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"document\"]","family":"edit","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"els.editSelectionAddFragmentCueButtonEl\"]","family":"edit","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"els.editSelectionCoordinationCueButtonEl\"]","family":"edit","priority":"P2","matchedCommands":[]},
@@ -1283,8 +1597,8 @@
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"input\",\"#dofFocusRange\"]","family":"looks","priority":"P1","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"input\",\"#iso\"]","family":"edit","priority":null,"matchedCommands":["orbitals.configure"]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"input\",\"#moldenEnergyFilter\"]","family":"orbitals","priority":"P1","matchedCommands":[]},
-    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"input\",\"#moldenGridPadding\"]","family":"orbitals","priority":"P1","matchedCommands":[]},
-    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"input\",\"#moldenGridStep\"]","family":"orbitals","priority":"P1","matchedCommands":[]},
+    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"input\",\"#moldenGridPadding\"]","family":"orbitals","priority":null,"matchedCommands":["orbitals.configureGrid"]},
+    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"input\",\"#moldenGridStep\"]","family":"orbitals","priority":null,"matchedCommands":["orbitals.configureGrid"]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"input\",\"#moleculeAtomRadiusScale\"]","family":"looks","priority":"P1","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"input\",\"#moleculeBondRadiusScale\"]","family":"looks","priority":"P1","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"input\",\"#moleculeFogDepth\"]","family":"looks","priority":"P1","matchedCommands":[]},
@@ -1300,8 +1614,8 @@
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"input\",\"els.elementColorPicker\"]","family":"edit","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"input\",\"els.pubchemQueryInput\"]","family":"files","priority":"P1","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"keydown\",\"#helpOverlay\"]","family":"edit","priority":"P2","matchedCommands":[]},
-    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"keydown\",\"#moldenGridPadding\"]","family":"orbitals","priority":"P1","matchedCommands":[]},
-    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"keydown\",\"#moldenGridStep\"]","family":"orbitals","priority":"P1","matchedCommands":[]},
+    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"keydown\",\"#moldenGridPadding\"]","family":"orbitals","priority":null,"matchedCommands":["orbitals.configureGrid"]},
+    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"keydown\",\"#moldenGridStep\"]","family":"orbitals","priority":null,"matchedCommands":["orbitals.configureGrid"]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"keydown\",\"<div>\"]","family":"edit","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"keydown\",\"<section>\",1]","family":"edit","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"keydown\",\"<section>\",2]","family":"edit","priority":"P2","matchedCommands":[]},
@@ -1491,7 +1805,7 @@
     {"key":"[\"assets/app/js/figure-panel.js\",\"<callback> > create\",\"change\",\"document\"]","family":"export","priority":"P1","matchedCommands":[]},
     {"key":"[\"assets/app/js/figure-panel.js\",\"<callback> > create\",\"click\",\"$(selector)\"]","family":"export","priority":"P1","matchedCommands":[]},
     {"key":"[\"assets/app/js/figure-panel.js\",\"<callback> > create\",\"click\",\"[data-close]\"]","family":"export","priority":"P1","matchedCommands":[]},
-    {"key":"[\"assets/app/js/figure-panel.js\",\"<callback> > create\",\"click\",\"[data-refresh]\"]","family":"export","priority":"P1","matchedCommands":[]},
+    {"key":"[\"assets/app/js/figure-panel.js\",\"<callback> > create\",\"click\",\"[data-refresh]\"]","family":"export","priority":null,"matchedCommands":["figure.targets"]},
     {"key":"[\"assets/app/js/figure-panel.js\",\"<callback> > create\",\"keydown\",\"document\"]","family":"export","priority":"P1","matchedCommands":[]},
     {"key":"[\"assets/app/js/figure-panel.js\",\"<callback> > create\",\"pointerdown\",\"document\"]","family":"export","priority":"P1","matchedCommands":[]},
     {"key":"[\"assets/app/js/file-loader.js\",\"<callback> > createFileLoader > installFileInput\",\"change\",\"#fileInput\"]","family":"files","priority":null,"matchedCommands":["files.load","preset.import"]},
@@ -1505,10 +1819,10 @@
     {"key":"[\"assets/app/js/floating-panels.js\",\"<callback> > register\",\"pointerup\",\"panel\"]","family":"edit","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/floating-panels.js\",\"<callback>\",\"resize\",\"global\"]","family":"interface","priority":"P3","matchedCommands":[]},
     {"key":"[\"assets/app/js/looks-ui.js\",\"<callback> > createController > <callback>\",\"click\",\"<button>\"]","family":"looks","priority":"P1","matchedCommands":[]},
-    {"key":"[\"assets/app/js/looks-ui.js\",\"<callback> > createController\",\"change\",\"#appearanceLookPreset\"]","family":"looks","priority":"P1","matchedCommands":[]},
-    {"key":"[\"assets/app/js/looks-ui.js\",\"<callback> > createController\",\"change\",\"$('lookColorPreset')\"]","family":"looks","priority":"P1","matchedCommands":[]},
+    {"key":"[\"assets/app/js/looks-ui.js\",\"<callback> > createController\",\"change\",\"#appearanceLookPreset\"]","family":"looks","priority":null,"matchedCommands":["looks.apply"]},
+    {"key":"[\"assets/app/js/looks-ui.js\",\"<callback> > createController\",\"change\",\"$('lookColorPreset')\"]","family":"looks","priority":null,"matchedCommands":["looks.apply"]},
     {"key":"[\"assets/app/js/looks-ui.js\",\"<callback> > createController\",\"change\",\"$('lookFileInput')\"]","family":"looks","priority":"P1","matchedCommands":[]},
-    {"key":"[\"assets/app/js/looks-ui.js\",\"<callback> > createController\",\"change\",\"$('lookPreset')\"]","family":"looks","priority":"P1","matchedCommands":[]},
+    {"key":"[\"assets/app/js/looks-ui.js\",\"<callback> > createController\",\"change\",\"$('lookPreset')\"]","family":"looks","priority":null,"matchedCommands":["looks.apply"]},
     {"key":"[\"assets/app/js/looks-ui.js\",\"<callback> > createController\",\"change\",\"$('lookSaved')\"]","family":"looks","priority":"P1","matchedCommands":[]},
     {"key":"[\"assets/app/js/looks-ui.js\",\"<callback> > createController\",\"click\",\"$('lookClearDefault')\"]","family":"looks","priority":"P1","matchedCommands":[]},
     {"key":"[\"assets/app/js/looks-ui.js\",\"<callback> > createController\",\"click\",\"$('lookDefault')\"]","family":"looks","priority":"P1","matchedCommands":[]},
@@ -1542,7 +1856,7 @@
     {"key":"[\"assets/app/js/properties-inspector.js\",\"<callback> > createController\",\"click\",\"#inspectorClose\"]","family":"edit","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/properties-inspector.js\",\"<callback> > createController\",\"click\",\"$(id)\"]","family":"interface","priority":"P3","matchedCommands":[]},
     {"key":"[\"assets/app/js/properties-inspector.js\",\"<callback> > createController\",\"keydown\",\"[role=\\\"tablist\\\"]\"]","family":"edit","priority":"P2","matchedCommands":[]},
-    {"key":"[\"assets/app/js/pubchem.js\",\"<callback> > createPubChemController > bindControls\",\"click\",\"els.pubchemLoadBtn\"]","family":"files","priority":"P1","matchedCommands":[]},
+    {"key":"[\"assets/app/js/pubchem.js\",\"<callback> > createPubChemController > bindControls\",\"click\",\"els.pubchemLoadBtn\"]","family":"files","priority":null,"matchedCommands":["files.importPubChem"]},
     {"key":"[\"assets/app/js/pubchem.js\",\"<callback> > createPubChemController > bindControls\",\"keydown\",\"els.pubchemQueryInput\"]","family":"files","priority":"P1","matchedCommands":[]},
     {"key":"[\"assets/app/js/results-panel.js\",\"<callback> > addSwitch\",\"change\",\"<input>\"]","family":"results","priority":null,"matchedCommands":["results.hide","results.show"]},
     {"key":"[\"assets/app/js/results-panel.js\",\"<callback> > connect\",\"click\",\"#resultsPanelBtn\"]","family":"results","priority":"P3","matchedCommands":[]},
@@ -1613,9 +1927,9 @@
     {"key":"[\"assets/app/js/scene-outliner.js\",\"<callback> > createSceneOutliner > renderOutlinerVectors\",\"click\",\"<button>\",2]","family":"vectors","priority":null,"matchedCommands":["vectors.hide","vectors.show"]},
     {"key":"[\"assets/app/js/scene-outliner.js\",\"<callback> > createSceneOutliner > renderOutlinerVectors\",\"click\",\"<button>\",3]","family":"vectors","priority":null,"matchedCommands":["vectors.remove"]},
     {"key":"[\"assets/app/js/scene-outliner.js\",\"<callback> > createSceneOutliner > renderSceneOutliner\",\"blur\",\"<input>\"]","family":"scene","priority":"P3","matchedCommands":[]},
-    {"key":"[\"assets/app/js/scene-outliner.js\",\"<callback> > createSceneOutliner > renderSceneOutliner\",\"click\",\"<div>\"]","family":"scene","priority":"P2","matchedCommands":[]},
+    {"key":"[\"assets/app/js/scene-outliner.js\",\"<callback> > createSceneOutliner > renderSceneOutliner\",\"click\",\"<div>\"]","family":"scene","priority":null,"matchedCommands":["scene.activate"]},
     {"key":"[\"assets/app/js/scene-outliner.js\",\"<callback> > createSceneOutliner > renderSceneOutliner\",\"click\",\"<input>\"]","family":"scene","priority":"P3","matchedCommands":[]},
-    {"key":"[\"assets/app/js/scene-outliner.js\",\"<callback> > createSceneOutliner > renderSceneOutliner\",\"click\",\"<span>\",1]","family":"scene","priority":"P2","matchedCommands":[]},
+    {"key":"[\"assets/app/js/scene-outliner.js\",\"<callback> > createSceneOutliner > renderSceneOutliner\",\"click\",\"<span>\",1]","family":"scene","priority":null,"matchedCommands":["scene.list"]},
     {"key":"[\"assets/app/js/scene-outliner.js\",\"<callback> > createSceneOutliner > renderSceneOutliner\",\"click\",\"<span>\",2]","family":"scene","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/scene-outliner.js\",\"<callback> > createSceneOutliner > renderSceneOutliner\",\"contextmenu\",\"<div>\"]","family":"scene","priority":"P3","matchedCommands":[]},
     {"key":"[\"assets/app/js/scene-outliner.js\",\"<callback> > createSceneOutliner > renderSceneOutliner\",\"dblclick\",\"<input>\"]","family":"scene","priority":"P3","matchedCommands":[]},
@@ -1689,7 +2003,7 @@
     {"key":"[\"assets/app/js/scene-outliner.js\",\"<callback> > createSceneOutliner\",\"dragover\",\"#sceneOutlinerBody\"]","family":"scene","priority":"P3","matchedCommands":[]},
     {"key":"[\"assets/app/js/scene-outliner.js\",\"<callback> > createSceneOutliner\",\"drop\",\"#sceneOutlinerBody\"]","family":"scene","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/scene-outliner.js\",\"<callback> > createSceneOutliner\",\"pointerdown\",\"document\"]","family":"scene","priority":"P2","matchedCommands":[]},
-    {"key":"[\"assets/app/js/style-studio.js\",\"<callback> > createController\",\"click\",\"#styleStudioBtn\"]","family":"looks","priority":"P1","matchedCommands":[]},
+    {"key":"[\"assets/app/js/style-studio.js\",\"<callback> > createController\",\"click\",\"#styleStudioBtn\"]","family":"looks","priority":null,"matchedCommands":["looks.list"]},
     {"key":"[\"assets/app/js/style-studio.js\",\"<callback> > createController\",\"click\",\"#styleStudioClose\"]","family":"looks","priority":"P1","matchedCommands":[]},
     {"key":"[\"assets/app/js/style-studio.js\",\"<callback> > createController\",\"keydown\",\"#styleStudio\"]","family":"looks","priority":"P1","matchedCommands":[]},
     {"key":"[\"assets/app/js/style-studio.js\",\"<callback> > createController\",\"keyup\",\"#styleStudio\"]","family":"looks","priority":"P3","matchedCommands":[]},

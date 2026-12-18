@@ -3,11 +3,11 @@
 <!-- command-census: generated start -->
 ## Static inventory
 
-The registry contains **39 commands**, of which **13** are API-only. The census found **853** interface action registrations, including static controls without a resolved registration.
+The registry contains **51 commands**, of which **13** are API-only. The census found **853** interface action registrations, including static controls without a resolved registration.
 
 | Same path | Divergent | P1 gaps | P2 gaps | P3 gaps |
 | ---: | ---: | ---: | ---: | ---: |
-| 11 | 42 | 155 | 420 | 225 |
+| 11 | 64 | 139 | 416 | 223 |
 
 The [committed inventory](command-census.json) identifies registrations by file, enclosing function, event and selector, with an ordinal for otherwise identical keys. Repeated interface rows rendered from data share a registration. Run `make census-full` for source locations, potential reachability sets, frame waits and unresolved call sites in `out/test-artifacts/command-census/command-census-full.json`.
 
@@ -25,12 +25,19 @@ Counterparts are matched by intent. A pair shares a path when the static graph f
 | `edit.enter` | `VibeMolEdit.enter` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 4 | divergent | `none` |
 | `edit.getSelection` | `VibeMolEdit.getSelection` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 0 | API-only | `none` |
 | `edit.setSelection` | `VibeMolEdit.resolveSelection` in [`assets/app/js/app.js`](../../assets/app/js/app.js), `VibeMolEdit.setSelection` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 1 | divergent | `none` |
+| `figure.export` | `VibeMolFigure.export` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 1 | divergent | `none` |
+| `figure.targets` | `VibeMolFigure.targets` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 1 | divergent | `none` |
+| `files.importExample` | `VibeMolEmbed.importExample` in [`assets/app/js/file-loader.js`](../../assets/app/js/file-loader.js) | 3 | divergent | `reset` |
+| `files.importPubChem` | `VibeMolEmbed.importPubChem` in [`assets/app/js/file-loader.js`](../../assets/app/js/file-loader.js) | 1 | divergent | `reset` |
 | `files.load` | `VibeMolEmbed.loadFiles` in [`assets/app/js/file-loader.js`](../../assets/app/js/file-loader.js) | 5 | divergent | `reset` |
 | `forte2.export` | `VibeMolForte2.export` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 1 | divergent | `none` |
 | `history.redo` | `VibeMolHistory.redo` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 2 | same path | `navigate` |
 | `history.state` | `VibeMolHistory.state` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 0 | API-only | `none` |
 | `history.undo` | `VibeMolHistory.undo` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 2 | same path | `navigate` |
+| `looks.apply` | `VibeMolAppearanceLooks.applyLook` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 4 | divergent | `step` |
+| `looks.list` | `VibeMolAppearanceLooks.describe` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 1 | divergent | `none` |
 | `orbitals.configure` | `VibeMolOrbitals.configure` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 4 | divergent | `step` |
+| `orbitals.configureGrid` | `VibeMolOrbitals.configureGrid` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 6 | divergent | `none` |
 | `orbitals.hide` | `VibeMolOrbitals.hide` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 1 | divergent | `none` |
 | `orbitals.list` | `VibeMolOrbitals.list` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 0 | API-only | `none` |
 | `orbitals.show` | `VibeMolOrbitals.show` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 2 | divergent | `none` |
@@ -39,6 +46,9 @@ Counterparts are matched by intent. A pair shares a path when the static graph f
 | `results.describe` | `VibeMolResults.describe` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 0 | API-only | `none` |
 | `results.hide` | `VibeMolResults.hide` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 1 | divergent | `none` |
 | `results.show` | `VibeMolResults.show` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 1 | divergent | `none` |
+| `scene.activate` | `VibeMolScenes.activate` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 1 | divergent | `none` |
+| `scene.list` | `VibeMolScenes.list` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 1 | divergent | `none` |
+| `session.clear` | `VibeMolSession.clear` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 1 | divergent | `reset` |
 | `session.export` | `VibeMolSession.exportText` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 1 | same path | `none` |
 | `session.import` | `VibeMolSession.importText` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 2 | mixed | `reset` |
 | `structure.export` | `VibeMolStructure.exportActiveText` in [`assets/app/js/structure-transport.js`](../../assets/app/js/structure-transport.js) | 1 | divergent | `none` |
@@ -50,7 +60,9 @@ Counterparts are matched by intent. A pair shares a path when the static graph f
 | `vectors.setAtoms` | `VibeMolVectors.setAtoms` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 0 | API-only | `step` |
 | `vectors.show` | `vmVectorDisplay.request` in [`assets/app/js/vectors-model.js`](../../assets/app/js/vectors-model.js) | 2 | divergent | `none` |
 | `vibrations.list` | `VibeMolResults.listVibrations` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 0 | API-only | `none` |
+| `vibrations.reset` | `VibeMolResults.resetVibration` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 1 | divergent | `none` |
 | `vibrations.set` | `VibeMolResults.setVibration` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 5 | divergent | `none` |
+| `view.pose` | `VibeMolOrbitals.setPose` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 1 | divergent | `none` |
 | `view.set` | `VibeMolOrbitals.setView` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 3 | divergent | `none` |
 | `view.setMode` | `VibeMolOrbitals.setMode` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 12 | divergent | `none` |
 | `view.snapshot` | `VibeMolOrbitals.snapshot` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 1 | divergent | `none` |
@@ -59,10 +71,16 @@ Counterparts are matched by intent. A pair shares a path when the static graph f
 
 | Source | Enclosing function | Action | Interface implementation | Command | Command implementation |
 | --- | --- | --- | --- | --- | --- |
+| [`assets/app/js/app.js`](../../assets/app/js/app.js) | `<callback>` | blur #moldenGridPadding | applyMoldenGridSettings | `orbitals.configureGrid` | `configureProductGrid` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
+| [`assets/app/js/app.js`](../../assets/app/js/app.js) | `<callback>` | blur #moldenGridStep | applyMoldenGridSettings | `orbitals.configureGrid` | `configureProductGrid` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
 | [`assets/app/js/app.js`](../../assets/app/js/app.js) | `<callback>` | change #iso | isoInput.oninput | `orbitals.configure` | `configureProductOrbitals` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
 | [`assets/app/js/app.js`](../../assets/app/js/app.js) | `<callback>` | change #opacity | handleOpacityInput | `orbitals.configure` | `configureProductOrbitals` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
 | [`assets/app/js/app.js`](../../assets/app/js/app.js) | `<callback>` | change #vibrationAmplitude | applyVibrationPanelSettings | `vibrations.set` | `setProductVibration` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
 | [`assets/app/js/app.js`](../../assets/app/js/app.js) | `<callback>` | change #vibrationSpeed | applyVibrationPanelSettings | `vibrations.set` | `setProductVibration` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
+| [`assets/app/js/app.js`](../../assets/app/js/app.js) | `<callback>` | click #clearBtn | clearWorkspace | `session.clear` | `clearProductSession` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
+| [`assets/app/js/app.js`](../../assets/app/js/app.js) | `<callback>` | click #emptyState2cBtn | loadProductExample | `files.importExample` | `importProductExample` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
+| [`assets/app/js/app.js`](../../assets/app/js/app.js) | `<callback>` | click #emptyStateMethaneBtn | loadProductExample | `files.importExample` | `importProductExample` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
+| [`assets/app/js/app.js`](../../assets/app/js/app.js) | `<callback>` | click #emptyStateSampleBtn | loadSampleCube | `files.importExample` | `importProductExample` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
 | [`assets/app/js/app.js`](../../assets/app/js/app.js) | `<callback>` | click #modeCalculationsBtn | setMode | `view.setMode` | `setProductMode` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
 | [`assets/app/js/app.js`](../../assets/app/js/app.js) | `<callback>` | click #modeDisplayBtn | setMode | `view.setMode` | `setProductMode` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
 | [`assets/app/js/app.js`](../../assets/app/js/app.js) | `<callback>` | click #modeEditBtn | setMode | `edit.enter` | `enterEditApi` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
@@ -72,12 +90,20 @@ Counterparts are matched by intent. A pair shares a path when the static graph f
 | [`assets/app/js/app.js`](../../assets/app/js/app.js) | `<callback>` | click #saveStructureBtn | saveCurrentStructureToFile | `structure.export` | `exportActiveText` in [`assets/app/js/structure-transport.js`](../../assets/app/js/structure-transport.js) |
 | [`assets/app/js/app.js`](../../assets/app/js/app.js) | `<callback>` | click #vibrationModeTableBody | applyVibrationPanelSettings | `vibrations.set` | `setProductVibration` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
 | [`assets/app/js/app.js`](../../assets/app/js/app.js) | `<callback>` | click #vibrationPlayBtn | applyVibrationPanelSettings | `vibrations.set` | `setProductVibration` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
+| [`assets/app/js/app.js`](../../assets/app/js/app.js) | `<callback>` | click #vibrationResetBtn | resetVibrationPlayback | `vibrations.reset` | `resetProductVibration` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
+| [`assets/app/js/app.js`](../../assets/app/js/app.js) | `<callback>` | click #viewReset | resetFocusedView | `view.pose` | `setProductPose` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
+| [`assets/app/js/app.js`](../../assets/app/js/app.js) | `<callback>` | click <button> | choose | `looks.apply` | `applyProductLook` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
+| [`assets/app/js/app.js`](../../assets/app/js/app.js) | `<callback>` | click [data-export] | compose | `figure.export` | `exportProductFigure` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
 | [`assets/app/js/app.js`](../../assets/app/js/app.js) | `<callback>` | drop #drop | handleFileDrop | `files.load` | `loadFiles` in [`assets/app/js/file-loader.js`](../../assets/app/js/file-loader.js) |
 | [`assets/app/js/app.js`](../../assets/app/js/app.js) | `<callback>` | drop #emptyState | handleFileDrop | `files.load` | `loadFiles` in [`assets/app/js/file-loader.js`](../../assets/app/js/file-loader.js) |
 | [`assets/app/js/app.js`](../../assets/app/js/app.js) | `<callback>` | drop #emptyStateCard | handleFileDrop | `files.load` | `loadFiles` in [`assets/app/js/file-loader.js`](../../assets/app/js/file-loader.js) |
 | [`assets/app/js/app.js`](../../assets/app/js/app.js) | `<callback>` | drop #emptyStateDropZone | handleFileDrop | `files.load` | `loadFiles` in [`assets/app/js/file-loader.js`](../../assets/app/js/file-loader.js) |
 | [`assets/app/js/app.js`](../../assets/app/js/app.js) | `<callback>` | input #iso | isoInput.oninput | `orbitals.configure` | `configureProductOrbitals` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
+| [`assets/app/js/app.js`](../../assets/app/js/app.js) | `<callback>` | input #moldenGridPadding | applyMoldenGridSettings | `orbitals.configureGrid` | `configureProductGrid` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
+| [`assets/app/js/app.js`](../../assets/app/js/app.js) | `<callback>` | input #moldenGridStep | applyMoldenGridSettings | `orbitals.configureGrid` | `configureProductGrid` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
 | [`assets/app/js/app.js`](../../assets/app/js/app.js) | `<callback>` | input #opacity | handleOpacityInput | `orbitals.configure` | `configureProductOrbitals` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
+| [`assets/app/js/app.js`](../../assets/app/js/app.js) | `<callback>` | keydown #moldenGridPadding | applyMoldenGridSettings | `orbitals.configureGrid` | `configureProductGrid` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
+| [`assets/app/js/app.js`](../../assets/app/js/app.js) | `<callback>` | keydown #moldenGridStep | applyMoldenGridSettings | `orbitals.configureGrid` | `configureProductGrid` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
 | [`assets/app/js/app.js`](../../assets/app/js/app.js) | `<callback>` | keydown keyboard | setMode | `view.setMode` | `setProductMode` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
 | [`assets/app/js/app.js`](../../assets/app/js/app.js) | `<callback>` | keydown keyboard | setMode | `edit.enter` | `enterEditApi` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
 | [`assets/app/js/app.js`](../../assets/app/js/app.js) | `<callback>` | keydown keyboard | setMode | `view.setMode` | `setProductMode` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
@@ -95,9 +121,14 @@ Counterparts are matched by intent. A pair shares a path when the static graph f
 | [`assets/app/js/calculations-panel.js`](../../assets/app/js/calculations-panel.js) | `<callback> > create > field` | change <select> | field change handler | `calculations.configure` | `state` in [`assets/app/js/app.js`](../../assets/app/js/app.js), `configure` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
 | [`assets/app/js/calculations-panel.js`](../../assets/app/js/calculations-panel.js) | `<callback> > create` | click [data-copy] | generate | `forte2.export` | `export` in [`assets/app/js/forte2-format.js`](../../assets/app/js/forte2-format.js) |
 | [`assets/app/js/calculations-picker.js`](../../assets/app/js/calculations-picker.js) | `<callback> > create > sync` | click <button> | Calculations picker shell toggle | `calculations.selectShell` | `state` in [`assets/app/js/app.js`](../../assets/app/js/app.js), `selectShell` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
+| [`assets/app/js/figure-panel.js`](../../assets/app/js/figure-panel.js) | `<callback> > create` | click [data-refresh] | sync | `figure.targets` | `listProductFigureTargets` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
 | [`assets/app/js/file-loader.js`](../../assets/app/js/file-loader.js) | `<callback> > createFileLoader > installFileInput` | change #fileInput | handleFiles | `files.load` | `loadFiles` in [`assets/app/js/file-loader.js`](../../assets/app/js/file-loader.js) |
 | [`assets/app/js/file-loader.js`](../../assets/app/js/file-loader.js) | `<callback> > createFileLoader > installFileInput` | change #fileInput | handleFiles | `preset.import` | `import` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
 | [`assets/app/js/file-loader.js`](../../assets/app/js/file-loader.js) | `<callback> > createFileLoader > installFileInput` | change #sessionFileInput | handleFiles | `session.import` | `importText` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
+| [`assets/app/js/looks-ui.js`](../../assets/app/js/looks-ui.js) | `<callback> > createController` | change #appearanceLookPreset | choose | `looks.apply` | `applyProductLook` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
+| [`assets/app/js/looks-ui.js`](../../assets/app/js/looks-ui.js) | `<callback> > createController` | change $('lookColorPreset') | chooseColors | `looks.apply` | `applyProductLook` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
+| [`assets/app/js/looks-ui.js`](../../assets/app/js/looks-ui.js) | `<callback> > createController` | change $('lookPreset') | choose | `looks.apply` | `applyProductLook` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
+| [`assets/app/js/pubchem.js`](../../assets/app/js/pubchem.js) | `<callback> > createPubChemController > bindControls` | click els.pubchemLoadBtn | loadPubChemCompound | `files.importPubChem` | `importProductPubChem` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
 | [`assets/app/js/results-panel.js`](../../assets/app/js/results-panel.js) | `<callback> > addSwitch` | change <input> | changeProductResult | `results.hide` | `hideProductResult` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
 | [`assets/app/js/results-panel.js`](../../assets/app/js/results-panel.js) | `<callback> > addSwitch` | change <input> | changeProductResult | `results.show` | `showProductResult` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
 | [`assets/app/js/scene-outliner.js`](../../assets/app/js/scene-outliner.js) | `<callback> > createSceneOutliner > renderOutlinerLayer` | click <span> | orbitals group / layer visibility branch | `orbitals.hide` | `hideProductOrbitals` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
@@ -107,6 +138,9 @@ Counterparts are matched by intent. A pair shares a path when the static graph f
 | [`assets/app/js/scene-outliner.js`](../../assets/app/js/scene-outliner.js) | `<callback> > createSceneOutliner > renderOutlinerVectors` | click <button> | setProductVectorVisibility | `vectors.hide` | `request` in [`assets/app/js/vectors-model.js`](../../assets/app/js/vectors-model.js) |
 | [`assets/app/js/scene-outliner.js`](../../assets/app/js/scene-outliner.js) | `<callback> > createSceneOutliner > renderOutlinerVectors` | click <button> | setProductVectorVisibility | `vectors.show` | `request` in [`assets/app/js/vectors-model.js`](../../assets/app/js/vectors-model.js) |
 | [`assets/app/js/scene-outliner.js`](../../assets/app/js/scene-outliner.js) | `<callback> > createSceneOutliner > renderOutlinerVectors` | click <button> | removeProductVector | `vectors.remove` | `removeProductVectors` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
+| [`assets/app/js/scene-outliner.js`](../../assets/app/js/scene-outliner.js) | `<callback> > createSceneOutliner > renderSceneOutliner` | click <div> | setSceneHeaderActive | `scene.activate` | `activateProductScene` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
+| [`assets/app/js/scene-outliner.js`](../../assets/app/js/scene-outliner.js) | `<callback> > createSceneOutliner > renderSceneOutliner` | click <span> | renderSceneOutliner | `scene.list` | `listProductScenes` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
+| [`assets/app/js/style-studio.js`](../../assets/app/js/style-studio.js) | `<callback> > createController` | click #styleStudioBtn | sync | `looks.list` | `listProductLooks` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
 | [`assets/app/js/vibration.js`](../../assets/app/js/vibration.js) | `<callback> > createVibrationController > syncVibrationControls` | change #vibrationShowArrows | onDisplacementToggle | `vibrations.set` | `setProductVibration` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
 | [`index.html`](../../index.html) | `<markup>` | native or delegated #projectionOrthographicBtn | setProjectionMode | `view.set` | `setProductView` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
 | [`index.html`](../../index.html) | `<markup>` | native or delegated #projectionPerspectiveBtn | setProjectionMode | `view.set` | `setProductView` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
@@ -117,18 +151,18 @@ Counterparts are matched by intent. A pair shares a path when the static graph f
 | Family | P1 | P2 | P3 |
 | --- | ---: | ---: | ---: |
 | calculations | 0 | 16 | 1 |
-| edit | 0 | 291 | 0 |
-| export | 29 | 0 | 11 |
-| files | 18 | 0 | 8 |
+| edit | 0 | 289 | 0 |
+| export | 27 | 0 | 11 |
+| files | 15 | 0 | 8 |
 | interface | 0 | 0 | 137 |
-| looks | 81 | 0 | 10 |
+| looks | 76 | 0 | 10 |
 | measurements | 0 | 11 | 1 |
-| orbitals | 9 | 0 | 8 |
+| orbitals | 5 | 0 | 6 |
 | results | 0 | 0 | 3 |
-| scene | 0 | 102 | 42 |
+| scene | 0 | 100 | 42 |
 | session | 2 | 0 | 1 |
-| vibrations | 2 | 0 | 3 |
-| view | 14 | 0 | 0 |
+| vibrations | 1 | 0 | 3 |
+| view | 13 | 0 | 0 |
 
 <!-- command-census: generated end -->
 
@@ -199,6 +233,8 @@ The playback cases retain the geometry sampled at each live playback phase. The 
 | view | 14 | 0 | 0 |
 
 ### Top ten P1 proposals
+
+**2026-12-17.** VibeMol 0.10.24 delivered `history.*`. VibeMol 0.10.32 covers the remaining proposals and adds `scene.list` and `scene.activate`. Like the other envelope commands, the new commands classify as divergent under the census root rule. The rule checks whether the UI reaches the public command target directly or transitively. Calling a shared internal function alone does not qualify.
 
 These proposals group the underlying user tasks across action registrations. They are recommendations for Step 6.
 

@@ -83,6 +83,25 @@ test('the orbital exposure cannot publish an extra method',()=>{
  assert.notEqual(changed,source);
  assert.throws(()=>audit(changed),/Exact VibeMolOrbitals exposure/);
 });
+test('Track A exposures reject a single altered character and Reset is assigned once',()=>{
+ for(const [ns,member] of [['VibeMolOrbitals','setPose'],['VibeMolResults','resetVibration'],['VibeMolScenes','activate']]) {
+  const start=source.indexOf('window.'+ns);
+  const index=source.indexOf(member,source.indexOf('window.'+ns+(ns==='VibeMolScenes'?' =':'='),start));
+  assert(index>start);
+  const changed=source.slice(0,index)+'X'+source.slice(index+1);
+  assert.throws(()=>audit(changed),error=>{
+   console.log(ns,error.message.split('\n')[0]);
+   return error.message.includes('Exact '+ns+' exposure');
+  });
+ }
+ const reset='viewReset.onclick = resetFocusedView;';
+ const twice=source.replace(reset,reset+'\n  '+reset);
+ assert.notEqual(twice,source);
+ assert.throws(()=>audit(twice),error=>{
+  console.log('Second assignment',error.message.split('\n')[0]);
+  return error.message.includes('Exactly one viewReset.onclick assignment');
+ });
+});
 test('a mutable vector product API binding is rejected',()=>{
  const changed=source.replace('const vectorProductApi','let vectorProductApi');assert.notEqual(changed,source);
  assert.throws(()=>audit(changed),/module let/);
@@ -156,6 +175,22 @@ test('record mode updates exactly one authorized function and preserves the reas
  restored.productChanges[name]=contract.productChanges[name];
  assert.deepEqual(restored,contract);
  audit(changed,result.productChanges);
+});
+test('Track A recording continues all three historical statements and appends its reason only once',()=>{
+ const {recordProductChanges}=require('../../tools/audit-edit-api.cjs');
+ const previous=JSON.parse(cp.execFileSync('git',['show','c0eafc9e1e8910cca16b7ff94f790e3deca80d34:tests/baselines/edit-api.json'],{cwd:root}));
+ const targets=['statement:fileLoadInlineErrors','statement:figureViewportScale','statement:property:viewReset.onclick'];
+ const reason='Expose the twelve authorized 0.10.32 Track A commands through shared scene, camera, appearance, Figure, load, session, grid and vibration operations.';
+ const recorded=recordProductChanges(root,source,previous,previous,targets,reason);
+ const repeated=recordProductChanges(root,source,recorded,recorded,targets,reason);
+ for(const key of ['statement:fileLoadInlineErrors','statement:figureViewportScale','statement:viewReset']) {
+  const prior=previous.productChanges[key],entry=recorded.productChanges[key];
+  assert.equal(entry.before,prior.before,key);
+  assert.equal(entry.reason,prior.reason+' '+reason,key);
+  assert.deepEqual(repeated.productChanges[key],entry,key);
+  assert.deepEqual(contract.productChanges[key],entry,key);
+ }
+ assert(!Object.hasOwn(recorded.productChanges,'statement:property:viewReset.onclick'));
 });
 test('record mode rejects edits to baseCommit or original fingerprints',()=>{
  const {recordProductChanges}=require('../../tools/audit-edit-api.cjs');

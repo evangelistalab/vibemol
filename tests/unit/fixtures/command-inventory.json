@@ -298,6 +298,175 @@
     "undo": "none"
   },
   {
+    "id": "figure.export",
+    "title": "Export a Figure grid as PNG or SVG",
+    "params": {
+      "type": "object",
+      "properties": {
+        "targets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "cols": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 12
+        },
+        "gutter": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "border": {
+          "type": "boolean"
+        },
+        "camera": {
+          "type": "string",
+          "enum": [
+            "current",
+            "fit"
+          ]
+        },
+        "sharedIso": {
+          "type": "boolean"
+        },
+        "iso": {
+          "type": "number",
+          "minimum": 0
+        },
+        "sharedLook": {
+          "type": "boolean"
+        },
+        "widthIn": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 40
+        },
+        "dpi": {
+          "type": "number",
+          "minimum": 36,
+          "maximum": 2400
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 16,
+          "maximum": 32767
+        },
+        "background": {
+          "type": "string",
+          "enum": [
+            "transparent",
+            "look",
+            "white"
+          ]
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "png",
+            "svg"
+          ]
+        },
+        "labelPosition": {
+          "type": "string",
+          "enum": [
+            "below",
+            "overlay"
+          ]
+        },
+        "fontPt": {
+          "type": "number",
+          "minimum": 4,
+          "maximum": 48
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "mutates": false,
+    "target": "VibeMolFigure.export",
+    "undo": "none"
+  },
+  {
+    "id": "figure.targets",
+    "title": "List Figure panels and rendering limits",
+    "params": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "mutates": false,
+    "target": "VibeMolFigure.targets",
+    "undo": "none"
+  },
+  {
+    "id": "files.importExample",
+    "title": "Load a bundled example",
+    "params": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "enum": [
+            "sample-cube",
+            "methane-valence-orbitals",
+            "two-component-cubes"
+          ]
+        },
+        "clearFirst": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "mutates": true,
+    "target": "VibeMolEmbed.importExample",
+    "undo": "reset"
+  },
+  {
+    "id": "files.importPubChem",
+    "title": "Load a PubChem structure by name or CID",
+    "params": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string"
+        },
+        "cid": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "clearFirst": {
+          "type": "boolean"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "mutates": true,
+    "target": "VibeMolEmbed.importPubChem",
+    "undo": "reset"
+  },
+  {
     "id": "files.load",
     "title": "Load embedded files (may prompt for XYZ units)",
     "params": {
@@ -531,6 +700,39 @@
     "target": "VibeMolHistory.undo"
   },
   {
+    "id": "looks.apply",
+    "title": "Apply a built-in style or color scheme",
+    "params": {
+      "type": "object",
+      "properties": {
+        "style": {
+          "type": "string"
+        },
+        "colors": {
+          "type": "string"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "mutates": true,
+    "target": "VibeMolAppearanceLooks.applyLook",
+    "undo": "step"
+  },
+  {
+    "id": "looks.list",
+    "title": "List built-in looks and the active style and colors",
+    "params": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "mutates": false,
+    "target": "VibeMolAppearanceLooks.describe",
+    "undo": "none"
+  },
+  {
     "id": "orbitals.configure",
     "title": "Set Molden orbital appearance",
     "params": {
@@ -561,6 +763,30 @@
     "mutates": true,
     "target": "VibeMolOrbitals.configure",
     "undo": "step"
+  },
+  {
+    "id": "orbitals.configureGrid",
+    "title": "Set orbital grid spacing or padding in angstroms",
+    "params": {
+      "type": "object",
+      "properties": {
+        "spacing": {
+          "type": "number",
+          "minimum": 0.12,
+          "maximum": 1.2
+        },
+        "padding": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 8
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "mutates": true,
+    "target": "VibeMolOrbitals.configureGrid",
+    "undo": "none"
   },
   {
     "id": "orbitals.hide",
@@ -776,6 +1002,54 @@
     "mutates": true,
     "target": "VibeMolResults.show",
     "undo": "none"
+  },
+  {
+    "id": "scene.activate",
+    "title": "Focus a scene and optionally show it alone",
+    "params": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "solo": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "key"
+      ],
+      "additionalProperties": false
+    },
+    "mutates": true,
+    "target": "VibeMolScenes.activate",
+    "undo": "none"
+  },
+  {
+    "id": "scene.list",
+    "title": "List workspace scenes and their sources",
+    "params": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "mutates": false,
+    "target": "VibeMolScenes.list",
+    "undo": "none"
+  },
+  {
+    "id": "session.clear",
+    "title": "Clear all loaded files and history",
+    "params": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "mutates": true,
+    "target": "VibeMolSession.clear",
+    "undo": "reset"
   },
   {
     "id": "session.export",
@@ -1043,6 +1317,19 @@
     "undo": "none"
   },
   {
+    "id": "vibrations.reset",
+    "title": "Stop vibrations and restore the equilibrium geometry",
+    "params": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "mutates": true,
+    "target": "VibeMolResults.resetVibration",
+    "undo": "none"
+  },
+  {
     "id": "vibrations.set",
     "title": "Set the active vibrational mode and playback settings",
     "params": {
@@ -1075,6 +1362,71 @@
     },
     "mutates": true,
     "target": "VibeMolResults.setVibration",
+    "undo": "none"
+  },
+  {
+    "id": "view.pose",
+    "title": "Set or orbit the camera pose",
+    "params": {
+      "type": "object",
+      "properties": {
+        "position": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "target": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "up": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "zoom": {
+          "type": "number",
+          "minimum": 0
+        },
+        "reset": {
+          "type": "boolean"
+        },
+        "orbit": {
+          "type": "object",
+          "properties": {
+            "azimuth": {
+              "type": "number",
+              "minimum": -360,
+              "maximum": 360
+            },
+            "elevation": {
+              "type": "number",
+              "minimum": -360,
+              "maximum": 360
+            }
+          },
+          "required": [
+            "azimuth",
+            "elevation"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "mutates": true,
+    "target": "VibeMolOrbitals.setPose",
     "undo": "none"
   },
   {

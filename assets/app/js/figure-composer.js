@@ -72,8 +72,9 @@
   function create(deps) {
     let running = false, canceled = false;
     const list = () => global.VibeMolSceneExport.listTargets(deps.graph);
+    const isBusy = () => running || deps.busy();
     async function compose(input = {}) {
-      if (running || deps.busy()) throw new Error('Finish the current load, calculation, or export first.');
+      if (isBusy()) throw new Error('Finish the current load, calculation, or export first.');
       const all = list(), requested = input.targets || all.map(t => t.layer.id);
       const targets = requested.map(item => {
         const id = typeof item === 'string' ? item : item.layerId || item.id || item.layer?.id;
@@ -137,7 +138,7 @@
         return input.preview ? blob : pngDensity(blob, options.dpi);
       } finally { running=false; canvas.width=1;canvas.height=1; }
     }
-    return Object.freeze({ compose, cancel:() => { canceled = true; }, isRunning:() => running, list });
+    return Object.freeze({ compose, isBusy, cancel:() => { canceled = true; }, isRunning:() => running, list });
   }
   global.VibeMolFigureComposer = Object.freeze({ defaults, layout, svg, pngDensity, stem, create, MAX_PIXELS, MAX_PANELS });
 })(typeof window !== 'undefined' ? window : globalThis);

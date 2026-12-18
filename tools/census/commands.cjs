@@ -24,6 +24,8 @@ function requireLiteral(site, type) {
 
 function schema(site) {
   if (site.isStringLiteral() || site.isNumericLiteral() || site.isBooleanLiteral()) return site.node.value;
+  // Babel represents the negative azimuth/elevation bound as unary minus.
+  if (site.isUnaryExpression({ operator: '-' }) && site.get('argument').isNumericLiteral()) return -site.node.argument.value;
   if (site.isNullLiteral()) return null;
   if (site.isArrayExpression()) return site.get('elements').map(schema);
   if (site.isObjectExpression()) {

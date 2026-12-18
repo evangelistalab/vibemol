@@ -1,8 +1,8 @@
 {
   "baseline": {
-    "commit": "28ae91a53b620023edb7e2681381a33bf76a3206",
-    "tag": "v0.10.31",
-    "appSha256": "0f38e4704bb671fd41d85ad3cc342fcb7c6d43632840a73c23a8a5e3c065ed5b",
+    "commit": "5a6e6c85ac4245958409a62bae1b199157318c34",
+    "tag": "v0.10.32",
+    "appSha256": "0612af59ed03100b6b8c672b639e60c05d31878b19687258bc0c12b1add3e1a2",
     "viewport": {
       "width": 1512,
       "height": 1000
@@ -18,20 +18,20 @@
       0
     ],
     "metrics": {
-      "lines": 34773,
-      "functionDeclarations": 1323,
+      "lines": 35104,
+      "functionDeclarations": 1347,
       "letDeclarations": 248,
       "constDeclarations": 597
     },
     "captureProvenance": {
       "os": "Linux",
-      "osRelease": "7.0.0-1018-aws",
+      "osRelease": "7.0.0-1020-azure",
       "architecture": "x86_64",
       "browserName": "chromium",
       "browserVersion": "156.0.8078.4",
       "ci": {
         "provider": "GitHub Actions",
-        "runUrl": "https://github.com/evangelistalab/vibemol/actions/runs/48620545633",
+        "runUrl": "https://github.com/evangelistalab/vibemol/actions/runs/50217536196",
         "runAttempt": "1",
         "runnerImage": "ubuntu24"
       }
@@ -61,8 +61,8 @@
     "identical": true,
     "exact": true,
     "captureSha256PerRun": [
-      "bb618f8025dae1064557580e887d456f0a2d2efee4cde91c8ae40d2f9ce32bec",
-      "bb618f8025dae1064557580e887d456f0a2d2efee4cde91c8ae40d2f9ce32bec"
+      "99ac6f07868f66ed21316626bf0ff650103cda5fda137e265d2cc8db240704f4",
+      "99ac6f07868f66ed21316626bf0ff650103cda5fda137e265d2cc8db240704f4"
     ]
   },
   "api": {
@@ -72,7 +72,9 @@
     "VibeMolAppearanceLooks": [
       "apply",
       "applyColors",
+      "applyLook",
       "closeStudio",
+      "describe",
       "edit",
       "list",
       "material",
@@ -341,14 +343,18 @@
       "isTransitionMetalAtomicNumber"
     ],
     "VibeMolEmbed": [
+      "importExample",
+      "importPubChem",
       "loadFiles",
       "version"
     ],
     "VibeMolFigure": [
       "compose",
+      "export",
       "limits",
       "listTargets",
       "open",
+      "targets",
       "viewport"
     ],
     "VibeMolFigureComposer": [
@@ -496,9 +502,11 @@
     ],
     "VibeMolOrbitals": [
       "configure",
+      "configureGrid",
       "hide",
       "list",
       "setMode",
+      "setPose",
       "setView",
       "show",
       "snapshot"
@@ -555,6 +563,7 @@
       "describe",
       "hide",
       "listVibrations",
+      "resetVibration",
       "setVibration",
       "show"
     ],
@@ -638,7 +647,12 @@
     "VibeMolSceneSources": [
       "createSceneSources"
     ],
+    "VibeMolScenes": [
+      "activate",
+      "list"
+    ],
     "VibeMolSession": [
+      "clear",
       "export",
       "exportText",
       "import",
@@ -948,7 +962,7 @@
       "resolveId"
     ]
   },
-  "goldenSha256": "b2775dd60ec5f00deea58fe68b9e0be4eda1b46cb3d80ecb466fb652648f1e80",
+  "goldenSha256": "bf512e2b5a41b034c73360b6f82ab57b1c35db755315e9c6aadee7a121dfa284",
   "pixelDiagnostic": {
     "hashesPerRun": 64,
     "changedSnapshots": []

@@ -1019,8 +1019,8 @@
     },
     "statement:viewReset": {
       "before": "57fdab808c0dcf9040aa640dc34c627a58dc04179b21dc8f8b46da0ee5e5f9b5",
-      "after": "0f8b6fea731d233bb8d1c329f84099ca212cfce51c6c9591577f2f03660f21d6",
-      "reason": "Restore the focused scene camera default or fit the current scene if it has no recorded fit.",
+      "after": "e476eb9110b1b5aea74c2ae4e70716f12821748a5f9cc268853ea0ac18d4966d",
+      "reason": "Restore the focused scene camera default or fit the current scene if it has no recorded fit. Expose the twelve authorized 0.10.32 Track A commands through shared scene, camera, appearance, Figure, load, session, grid and vibration operations.",
       "units": []
     },
     "statement:recenterShortcut": {
@@ -1071,31 +1071,21 @@
     },
     "statement:fileLoadInlineErrors": {
       "before": "a72eb12bde3c30697b44941a5b634c120310949a55e28652709dff9e1286543c",
-      "after": "be9030a16d22dde1c8417f54cfdd06df45cd1ed2fb73c6ecd25b52a9ae9f27e7",
-      "reason": "Use the existing hint for import failures without a second browser dialog.",
+      "after": "947e9e9525584fbf85fc1a4483f08ae18da1f4d090aee76181f3e8dbc4ebd818",
+      "reason": "Use the existing hint for import failures without a second browser dialog. Expose the twelve authorized 0.10.32 Track A commands through shared scene, camera, appearance, Figure, load, session, grid and vibration operations.",
       "units": []
     },
     "handleClearAllLoadedFilesClick": {
       "before": "f8e00239db1b37f34979ac70bdb2be733c4bb4fcc596d9657f4baebee061bb16",
-      "after": "8b0ccb96a68f83ec016e9bbb7f4054a26edc6e55a751b0c70db70549e24ece28",
-      "reason": "Confirm Clear files before removing data and suppress the cleared workspace autosave on reload.",
+      "after": "fd238a017e92bb3c688bc5abd0c09ed6fcf057af267a7f30d67db1d96559d09a",
+      "reason": "Expose the twelve authorized 0.10.32 Track A commands through shared scene, camera, appearance, Figure, load, session, grid and vibration operations.",
       "units": [
         {
           "file": "app.js",
           "name": "handleClearAllLoadedFilesClick",
-          "count": 11,
+          "count": 1,
           "inputs": [
-            "MODES",
-            "clearAllLoadedFiles",
-            "closeCombinePopover",
-            "closeCubeLayerContextMenu",
-            "closeEditModeTransientPopovers",
-            "currentMode",
-            "finishOutlinerRename",
-            "getSceneOutliner",
-            "sessionRecovery",
-            "setMode",
-            "updateEmptyStateVisibility"
+            "clearWorkspace"
           ]
         }
       ]
@@ -2191,8 +2181,8 @@
     },
     "statement:figureViewportScale": {
       "before": "51a9c44f4082980a81527131f32f28e7b1e49d04ebb9d15315ece69c657b85ea",
-      "after": "9a7dbc6521405f6d48ed0160caea2b1b1b38a9b208a5309a95ea1c6f916773de",
-      "reason": "Report the backing buffer scale alongside device-pixel dimensions.",
+      "after": "ead6c36c089aaae18ed1dd4a358c2ab7b43b1e2c71b19a219c96cbe3a4773d6c",
+      "reason": "Report the backing buffer scale alongside device-pixel dimensions. Expose the twelve authorized 0.10.32 Track A commands through shared scene, camera, appearance, Figure, load, session, grid and vibration operations.",
       "units": []
     },
     "statement:trajectoryEditHint": {
@@ -3725,6 +3715,527 @@
       "after": "89aab780e936d90d7f94c2b1f9d22bec5ff9418472cdfcbdb6e8623f86733e22",
       "reason": "Label frontier orbitals and place dividers within the orbital set or spin channel (0.10.31).",
       "units": []
+    },
+    "statement:window.VibeMolScenes": {
+      "before": null,
+      "after": "98e2597e6cf4dbc2780563b6132fb68b69eb53af863a99bdc69b81c7f9b7c2bf",
+      "reason": "Expose the twelve authorized 0.10.32 Track A commands through shared scene, camera, appearance, Figure, load, session, grid and vibration operations.",
+      "units": []
+    },
+    "statement:if:vibrationResetBtn": {
+      "before": "81a85a419d72a45af3d718fa8bac799251a406d1d14ffa32a8e088894c2e9115",
+      "after": "ac32dfba9ddc255291f1ab6f75ce702af89bc1319dc75ccb55c828edab739877",
+      "reason": "Expose the twelve authorized 0.10.32 Track A commands through shared scene, camera, appearance, Figure, load, session, grid and vibration operations.",
+      "units": []
+    },
+    "statement:if:emptyStateMethaneBtn": {
+      "before": "29e7cfe78269ddb05598c7d6d9e74c47361952f52e0d50486855e0e7bbbbaecf",
+      "after": "3cb7b30c67c73a8c107c51f00f6eda53ab03caee0fc4fce674ed7003b83992bb",
+      "reason": "Expose the twelve authorized 0.10.32 Track A commands through shared scene, camera, appearance, Figure, load, session, grid and vibration operations.",
+      "units": []
+    },
+    "statement:if:emptyState2cBtn": {
+      "before": "9e4feddc13ee0040517fe6daa6849eac948b3d3ef9696085c7abfb420047fb11",
+      "after": "a8f39f0d91330c0e828f663a84364f67ff5bdada814d6189c5c1643ff2a6ccd6",
+      "reason": "Expose the twelve authorized 0.10.32 Track A commands through shared scene, camera, appearance, Figure, load, session, grid and vibration operations.",
+      "units": []
+    },
+    "statement:window.VibeMolSession": {
+      "before": "cdddbb7b5d83db85f56cd00ac832255ec8aaf58d77218739cca91031684e2db1",
+      "after": "d0d411b3d46ce9fadd2174674ad3ab8c8bafc72148cc85ee0056fba11de4bbcf",
+      "reason": "Expose the twelve authorized 0.10.32 Track A commands through shared scene, camera, appearance, Figure, load, session, grid and vibration operations.",
+      "units": []
+    },
+    "statement:window.VibeMolAppearanceLooks": {
+      "before": "856467f2fe43ddafad71d6204ea7bebb872f4dfae563c93e1f12ba5b72562c07",
+      "after": "ea9782005d04b30dc356dda610edbe4bf7238e60351db30b403d1e0330fadbb0",
+      "reason": "Expose the twelve authorized 0.10.32 Track A commands through shared scene, camera, appearance, Figure, load, session, grid and vibration operations.",
+      "units": []
+    },
+    "statement:pubchemController": {
+      "before": "ded52f4538f6906950170f2ea82b996683fa5da9ce8fa0e2199e874460cf4465",
+      "after": "2e8324a84509a6fce906076bf9f680fa8883fbca01844c8cc4cf096744d251d5",
+      "reason": "Expose the twelve authorized 0.10.32 Track A commands through shared scene, camera, appearance, Figure, load, session, grid and vibration operations.",
+      "units": []
+    },
+    "loadSampleCube": {
+      "before": "d96f4d7becdc271df02874a8ff0eea200709f8196cdd5f39f2d3aa175d0387bd",
+      "after": "996f2ad6afc97efb963e067a25cbfe8e7bff9de6e75f9a67be3be37d63bc22df",
+      "reason": "Expose the twelve authorized 0.10.32 Track A commands through shared scene, camera, appearance, Figure, load, session, grid and vibration operations.",
+      "units": []
+    },
+    "loadBundledVolumeSet": {
+      "before": "f1d9dd206470e3227c892c7f4117355af399823b97811bceb44db6e48ccec39d",
+      "after": "fc6fcacf3846e633ca99696437eb84490c9366bb3d57190cb2652a28dfca6a21",
+      "reason": "Expose the twelve authorized 0.10.32 Track A commands through shared scene, camera, appearance, Figure, load, session, grid and vibration operations.",
+      "units": []
+    },
+    "commitMoldenGridInputs": {
+      "before": "f0812112de7f7b6bd62044b6c7d8b381c5f3ac196d3ab591dfce1bd8435b6c93",
+      "after": "a326a3046d3c01b3e3cefabdc22b2600df2a25d2033aace03de89425f6143043",
+      "reason": "Expose the twelve authorized 0.10.32 Track A commands through shared scene, camera, appearance, Figure, load, session, grid and vibration operations.",
+      "units": []
+    },
+    "productSceneEntry": {
+      "before": null,
+      "after": "0d1912cd8c2502814490ef31206601b23fbd2f738a6bbdc5020e8bda71655cd9",
+      "reason": "Expose the twelve authorized 0.10.32 Track A commands through shared scene, camera, appearance, Figure, load, session, grid and vibration operations.",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "productSceneEntry",
+          "count": 4,
+          "inputs": [
+            "getFocusedScene",
+            "getSceneMoleculeVolume",
+            "getVolumeSourceKind",
+            "sceneSources"
+          ]
+        }
+      ]
+    },
+    "listProductScenes": {
+      "before": null,
+      "after": "d046969d8ddf54dcbbe4649da0aaeb643ec4234e139b688d42c26de172bc1321",
+      "reason": "Expose the twelve authorized 0.10.32 Track A commands through shared scene, camera, appearance, Figure, load, session, grid and vibration operations.",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "listProductScenes",
+          "count": 4,
+          "inputs": [
+            "editApiCall",
+            "productSceneEntry",
+            "sceneGraphController",
+            "step3bRequest"
+          ]
+        }
+      ]
+    },
+    "activeProductLook": {
+      "before": null,
+      "after": "94e07d23daeeb9d9989348a9327d4c8b65e0606fdd679e19162f312332cbe574",
+      "reason": "Expose the twelve authorized 0.10.32 Track A commands through shared scene, camera, appearance, Figure, load, session, grid and vibration operations.",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "activeProductLook",
+          "count": 0,
+          "inputs": []
+        }
+      ]
+    },
+    "listProductLooks": {
+      "before": null,
+      "after": "6a0263e6851f6ec3549f18ad4d6a82199a5753eb4008ce22a1f17bf2d07b0ad4",
+      "reason": "Expose the twelve authorized 0.10.32 Track A commands through shared scene, camera, appearance, Figure, load, session, grid and vibration operations.",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "listProductLooks",
+          "count": 3,
+          "inputs": [
+            "activeProductLook",
+            "editApiCall",
+            "step3bRequest"
+          ]
+        }
+      ]
+    },
+    "listProductFigureTargets": {
+      "before": null,
+      "after": "4b7598af75db4dfc049c0fcb747387dda50df8b590b79054e90d3d48a4ee3c4d",
+      "reason": "Expose the twelve authorized 0.10.32 Track A commands through shared scene, camera, appearance, Figure, load, session, grid and vibration operations.",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "listProductFigureTargets",
+          "count": 4,
+          "inputs": [
+            "editApiCall",
+            "figureRenderer",
+            "figureTargets",
+            "step3bRequest"
+          ]
+        }
+      ]
+    },
+    "resetFocusedView": {
+      "before": null,
+      "after": "c1cec9d94556a7e551f7025f237ad5b9ef126a08d0c6a861afb423919b2d3da1",
+      "reason": "Expose the twelve authorized 0.10.32 Track A commands through shared scene, camera, appearance, Figure, load, session, grid and vibration operations.",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "resetFocusedView",
+          "count": 10,
+          "inputs": [
+            "applyCameraStrategy",
+            "camera",
+            "contentGroup",
+            "controls",
+            "getFocusedScene",
+            "getViewportSize",
+            "refreshViewUI",
+            "setProjectionMode",
+            "updateActiveCameraProjection",
+            "viewState"
+          ]
+        }
+      ]
+    },
+    "validateProductPose": {
+      "before": null,
+      "after": "2c6ea1f5c8cd5172e3af1b4acfa186f00680b6c73e5d8f5cf79c45e494e2463a",
+      "reason": "Expose the twelve authorized 0.10.32 Track A commands through shared scene, camera, appearance, Figure, load, session, grid and vibration operations.",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "validateProductPose",
+          "count": 3,
+          "inputs": [
+            "controls",
+            "editApiFault",
+            "step3bRequest"
+          ]
+        }
+      ]
+    },
+    "applyProductPose": {
+      "before": null,
+      "after": "00aa5d113c3b4b52a015a662b207a467677e3037964e2ab9c740b283af500d89",
+      "reason": "Expose the twelve authorized 0.10.32 Track A commands through shared scene, camera, appearance, Figure, load, session, grid and vibration operations.",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "applyProductPose",
+          "count": 6,
+          "inputs": [
+            "THREE",
+            "camera",
+            "controls",
+            "currentViewportMetrics",
+            "editApiFault",
+            "updateActiveCameraProjection"
+          ]
+        }
+      ]
+    },
+    "setProductPose": {
+      "before": null,
+      "after": "69f5ebe010e6a919e4d944ce9b61b94c9f4fdc9e4ef3c34ae1e4e6af01971f7f",
+      "reason": "Expose the twelve authorized 0.10.32 Track A commands through shared scene, camera, appearance, Figure, load, session, grid and vibration operations.",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "setProductPose",
+          "count": 6,
+          "inputs": [
+            "applyProductPose",
+            "editApiCall",
+            "resetFocusedView",
+            "setProductView",
+            "step3bRequireIdle",
+            "validateProductPose"
+          ]
+        }
+      ]
+    },
+    "activateProductScene": {
+      "before": null,
+      "after": "797e96aa609ca660a378d8ee51169d5ac42dbf52941fa6767f62b27f777191a3",
+      "reason": "Expose the twelve authorized 0.10.32 Track A commands through shared scene, camera, appearance, Figure, load, session, grid and vibration operations.",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "activateProductScene",
+          "count": 12,
+          "inputs": [
+            "MODES",
+            "currentMode",
+            "editApiCall",
+            "editApiFault",
+            "productSceneEntry",
+            "rebuildScene",
+            "renderSceneOutliner",
+            "sceneGraphController",
+            "setSceneHeaderActive",
+            "showOnlySceneGraphScene",
+            "step3bRequest",
+            "step3bRequireIdle"
+          ]
+        }
+      ]
+    },
+    "applyProductLook": {
+      "before": null,
+      "after": "d1a1321b5d6c8a970ecc8be09aaa22c20206e9b6e78092769a701cf68273ad83",
+      "reason": "Expose the twelve authorized 0.10.32 Track A commands through shared scene, camera, appearance, Figure, load, session, grid and vibration operations.",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "applyProductLook",
+          "count": 5,
+          "inputs": [
+            "activeProductLook",
+            "editApiCall",
+            "editApiFault",
+            "step3bRequest",
+            "step3bRequireIdle"
+          ]
+        }
+      ]
+    },
+    "productBusyFault": {
+      "before": null,
+      "after": "9d7327a6793997cfd4070cc9879a996447070086f4ca81aaaf4395d452d06cf9",
+      "reason": "Expose the twelve authorized 0.10.32 Track A commands through shared scene, camera, appearance, Figure, load, session, grid and vibration operations.",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "productBusyFault",
+          "count": 0,
+          "inputs": []
+        }
+      ]
+    },
+    "productFigurePlan": {
+      "before": null,
+      "after": "24598b5e8d14181aed7b0900cf95c62a673c10da7c9fd74f6282c71808d964c5",
+      "reason": "Expose the twelve authorized 0.10.32 Track A commands through shared scene, camera, appearance, Figure, load, session, grid and vibration operations.",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "productFigurePlan",
+          "count": 6,
+          "inputs": [
+            "editApiFault",
+            "figureComposer",
+            "figureRenderer",
+            "figureTargets",
+            "productBusyFault",
+            "step3bRequest"
+          ]
+        }
+      ]
+    },
+    "exportProductFigure": {
+      "before": null,
+      "after": "3875532b2b61fc2a4130bb5b6f7ed42ee7e06cfca33ab0e933891fbe7c44e53c",
+      "reason": "Expose the twelve authorized 0.10.32 Track A commands through shared scene, camera, appearance, Figure, load, session, grid and vibration operations.",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "exportProductFigure",
+          "count": 4,
+          "inputs": [
+            "editApiCall",
+            "editApiFault",
+            "figureComposer",
+            "productFigurePlan"
+          ]
+        }
+      ]
+    },
+    "loadProductExample": {
+      "before": null,
+      "after": "303e4089b68235b992482262dfd859c81bab5b398cd7e821e480c0b22a23c6f6",
+      "reason": "Expose the twelve authorized 0.10.32 Track A commands through shared scene, camera, appearance, Figure, load, session, grid and vibration operations.",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "loadProductExample",
+          "count": 3,
+          "inputs": [
+            "editApiFault",
+            "loadBundledVolumeSet",
+            "loadSampleCube"
+          ]
+        }
+      ]
+    },
+    "validateProductLoad": {
+      "before": null,
+      "after": "8134b4db811255dd11512d9a75de5ce4e055498a209cf46a3cd4f1e02fb72b22",
+      "reason": "Expose the twelve authorized 0.10.32 Track A commands through shared scene, camera, appearance, Figure, load, session, grid and vibration operations.",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "validateProductLoad",
+          "count": 3,
+          "inputs": [
+            "editApiFault",
+            "step3bRequest",
+            "step3bRequireIdle"
+          ]
+        }
+      ]
+    },
+    "importProductExample": {
+      "before": null,
+      "after": "a776e7e7e817f303d6b33553053adc016218d92d6755ba9a2f24334df8bcaf61",
+      "reason": "Expose the twelve authorized 0.10.32 Track A commands through shared scene, camera, appearance, Figure, load, session, grid and vibration operations.",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "importProductExample",
+          "count": 4,
+          "inputs": [
+            "editApiCall",
+            "editApiFault",
+            "loadProductExample",
+            "validateProductLoad"
+          ]
+        }
+      ]
+    },
+    "importProductPubChem": {
+      "before": null,
+      "after": "68b1680e09b47bab6e8a57b9c9e1397e5fdb94ddf165a3679fb90ec4e8c3b83d",
+      "reason": "Expose the twelve authorized 0.10.32 Track A commands through shared scene, camera, appearance, Figure, load, session, grid and vibration operations.",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "importProductPubChem",
+          "count": 6,
+          "inputs": [
+            "editApiCall",
+            "editApiFault",
+            "productBusyFault",
+            "pubchemController",
+            "validateProductLoad",
+            "volumes"
+          ]
+        }
+      ]
+    },
+    "clearWorkspace": {
+      "before": null,
+      "after": "61be3fd21de16c5031474777a72d788e4fe88ce9e16cffb9810baf4dc7733c2a",
+      "reason": "Expose the twelve authorized 0.10.32 Track A commands through shared scene, camera, appearance, Figure, load, session, grid and vibration operations.",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "clearWorkspace",
+          "count": 11,
+          "inputs": [
+            "MODES",
+            "clearAllLoadedFiles",
+            "closeCombinePopover",
+            "closeCubeLayerContextMenu",
+            "closeEditModeTransientPopovers",
+            "currentMode",
+            "finishOutlinerRename",
+            "getSceneOutliner",
+            "sessionRecovery",
+            "setMode",
+            "updateEmptyStateVisibility"
+          ]
+        }
+      ]
+    },
+    "clearProductSession": {
+      "before": null,
+      "after": "bad9135e1d0436f2d083be2660b4fc025a4c5fffa4215fabd7160d49c4e1b2b3",
+      "reason": "Expose the twelve authorized 0.10.32 Track A commands through shared scene, camera, appearance, Figure, load, session, grid and vibration operations.",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "clearProductSession",
+          "count": 6,
+          "inputs": [
+            "clearWorkspace",
+            "editApiCall",
+            "sceneGraphController",
+            "step3bRequest",
+            "step3bRequireIdle",
+            "volumes"
+          ]
+        }
+      ]
+    },
+    "applyMoldenGridSettings": {
+      "before": null,
+      "after": "1a823866ec780f69d9c74a4a55929ac7a5c589768fafccc504df6784660a31ee",
+      "reason": "Expose the twelve authorized 0.10.32 Track A commands through shared scene, camera, appearance, Figure, load, session, grid and vibration operations.",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "applyMoldenGridSettings",
+          "count": 9,
+          "inputs": [
+            "buildMoldenOrbitalItems",
+            "formatMoldenGridSummary",
+            "getMoldenGridSettings",
+            "moldenGridPaddingEl",
+            "moldenGridStepEl",
+            "moldenGridSummary",
+            "normalizeMoldenGridPaddingAng",
+            "normalizeMoldenGridStepAng",
+            "requestMoldenOrbitalRender"
+          ]
+        }
+      ]
+    },
+    "configureProductGrid": {
+      "before": null,
+      "after": "f7a1454ebf7de22e8a045a8d0aafe9af4c6a22ebe868b61d347d97866275354b",
+      "reason": "Expose the twelve authorized 0.10.32 Track A commands through shared scene, camera, appearance, Figure, load, session, grid and vibration operations.",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "configureProductGrid",
+          "count": 9,
+          "inputs": [
+            "applyMoldenGridSettings",
+            "buildMoldenGridSpec",
+            "clearMoldenGridCommitDebounce",
+            "editApiCall",
+            "editApiFault",
+            "getMoldenGridSettings",
+            "moldenProductSource",
+            "step3bRequest",
+            "step3bRequireIdle"
+          ]
+        }
+      ]
+    },
+    "resetVibrationPlayback": {
+      "before": null,
+      "after": "4824838db302de8c224b2684a4714f872cd4a808b8739d020bfe0dc99e880125",
+      "reason": "Expose the twelve authorized 0.10.32 Track A commands through shared scene, camera, appearance, Figure, load, session, grid and vibration operations.",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "resetVibrationPlayback",
+          "count": 2,
+          "inputs": [
+            "restoreActiveVibrationEquilibrium",
+            "vibrationRuntimeController"
+          ]
+        }
+      ]
+    },
+    "resetProductVibration": {
+      "before": null,
+      "after": "1b8646523d83c2064efeaf60d9892014ce3739255f0421c686d669b4eb1b9d75",
+      "reason": "Expose the twelve authorized 0.10.32 Track A commands through shared scene, camera, appearance, Figure, load, session, grid and vibration operations.",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "resetProductVibration",
+          "count": 7,
+          "inputs": [
+            "editApiCall",
+            "editApiFault",
+            "getActiveVibrationInfo",
+            "readVibrationCommandValue",
+            "resetVibrationPlayback",
+            "step3bRequest",
+            "step3bRequireIdle"
+          ]
+        }
+      ]
     }
   },
   "placementChanges": {
@@ -4212,7 +4723,7 @@
   "singleHistoryChanges": {
     "app.js": {
       "before": "949b9a347a3ddb1c6754337f1f5c7ea95b74f4bd7035dbfba0c17e339359c268",
-      "after": "bb330148b7a4029d0a2dfdf26fd4554d798973cb1772ddadb2ba209b41f87eb4",
+      "after": "0612af59ed03100b6b8c672b639e60c05d31878b19687258bc0c12b1add3e1a2",
       "functions": {
         "runAppearanceEdit": {
           "before": "b1bb311b3fe80686d50457e63737d33876c51cab3142208091799eb000faa020",

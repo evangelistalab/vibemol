@@ -96,6 +96,13 @@ test('the detailed inventory retains diagnostics outside the committed format', 
   assert.doesNotMatch(compact, /"(?:line|column|reachable|unresolved|unresolvedCalls|frameWaits)"\s*:/);
 });
 
+test('a signed numeric bound is literal and cannot evaluate an expression', t => {
+  const run = fixture(t);
+  const withBound = value => registry.replace("object(), true", "object({angle:{type:'number', minimum:" + value + "}}), true");
+  assert.equal(run(app, withBound('-360')).commands[0].params.properties.angle.minimum, -360);
+  assert.throws(() => run(app, withBound('-getBound()')), /Unsupported command parameter expression/);
+});
+
 test('committed command coverage census matches the current app', () => {
   execFileSync(process.execPath, ['tools/census/command_census.cjs', '--check'], {
     cwd: new URL('../../', import.meta.url),

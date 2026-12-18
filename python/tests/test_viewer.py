@@ -267,10 +267,26 @@ def test_widget_version_matches_project_metadata():
     project = pyproject.read_text().split("[project]", 1)[1].split("\n[", 1)[0]
     version = re.search(r'^version\s*=\s*"([^"]+)"$', project, re.MULTILINE)
     assert version is not None
-    assert __version__ == version[1] == "0.8.0"
+    assert __version__ == version[1] == "0.9.0"
 
 
 @pytest.mark.parametrize(("method", "args", "kwargs", "command", "expected"), [
+    ("scenes", (), {}, "scene.list", {}),
+    ("activate_scene", ("s1",), {}, "scene.activate", {"key": "s1", "solo": False}),
+    ("activate_scene", ("s1",), {"solo": True}, "scene.activate", {"key": "s1", "solo": True}),
+    ("set_pose", (), {"position": (1, 2, 3), "zoom": 2}, "view.pose",
+     {"position": [1, 2, 3], "zoom": 2, "reset": False}),
+    ("set_pose", (), {"reset": True, "orbit": {"azimuth": 90, "elevation": 5}}, "view.pose",
+     {"reset": True, "orbit": {"azimuth": 90, "elevation": 5}}),
+    ("looks", (), {}, "looks.list", {}),
+    ("apply_look", (), {"style": "basic"}, "looks.apply", {"style": "basic"}),
+    ("figure_targets", (), {}, "figure.targets", {}),
+    ("load_example", ("sample-cube",), {}, "files.importExample", {"id": "sample-cube", "clearFirst": True}),
+    ("load_pubchem", ("benzene",), {}, "files.importPubChem", {"query": "benzene", "clearFirst": False}),
+    ("load_pubchem", (), {"cid": 241, "clear_first": True}, "files.importPubChem", {"cid": 241, "clearFirst": True}),
+    ("clear", (), {}, "session.clear", {}),
+    ("configure_grid", (), {"spacing": 0.3}, "orbitals.configureGrid", {"spacing": 0.3}),
+    ("reset_vibration", (), {}, "vibrations.reset", {}),
     ("orbitals", (), {}, "orbitals.list", {}),
     ("describe_results", (), {}, "results.describe", {}),
     ("show_result", ("forces",), {"state": 0}, "results.show", {"quantity": "forces", "state": 0}),
@@ -313,6 +329,28 @@ def test_scientific_widget_requests_are_asynchronous(viewer, method, args, kwarg
     assert sent[0] == {"kind": "request", "id": sent[0]["id"], "command": command, "params": expected}
     deliver(model, kind="response", id=sent[0]["id"], result={"ok": True, "value": {"name": method}})
     assert future.result() == {"name": method}
+
+
+@pytest.mark.parametrize("fmt", ["png", "svg"])
+def test_figure_display(viewer, fmt):
+    from base64 import b64decode, b64encode
+    from IPython.display import SVG
+
+    model, sent = viewer
+    targets = [{"id": "layer", "label": "π"}]
+    future = model.export_figure(targets, width=512, format=fmt)
+    assert isinstance(future, CommandFuture) and not future.done()
+    assert sent[-1]["command"] == "figure.export"
+    assert sent[-1]["params"] == {"targets": targets, "width": 512, "format": fmt}
+    mime = "image/png" if fmt == "png" else "image/svg+xml"
+    data = b64decode("iVBORw0KGgo=") if fmt == "png" else "<svg><text>π</text></svg>".encode()
+    payload = {"mime": mime, "dataBase64": b64encode(data).decode()}
+    deliver(model, kind="response", id=sent[-1]["id"], result={"ok": True, "value": payload})
+    result = future.result()
+    if fmt == "png":
+        assert isinstance(result, Image) and result.data == data
+    else:
+        assert isinstance(result, SVG) and "π" in result.data
 
 
 def test_snapshot_returns_an_image_and_preserves_release_errors(viewer):

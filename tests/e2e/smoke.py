@@ -911,7 +911,9 @@ def drag_bond_order_cue_to(page, target_order: int) -> None:
     current_order = int(state.get('order', -1))
     if current_order == target_order:
         return
-    cue_box = page.locator('#editSelectionBondOrderCueButton').bounding_box()
+    bond_order_cue = page.locator('#editSelectionBondOrderCueButton')
+    bond_order_cue.wait_for(state="visible")
+    cue_box = bond_order_cue.bounding_box()
     if not cue_box:
         raise AssertionError('Bond-order cue is not visible')
     cue_x = cue_box['x'] + cue_box['width'] * 0.5
@@ -3875,7 +3877,9 @@ def main() -> int:
                     Number(atom.z) || 0,
                 ])"""
             )
-            orbit_cue_box = page.locator('#editSelectionBondOrbitCueButton').bounding_box()
+            bond_orbit_cue = page.locator('#editSelectionBondOrbitCueButton')
+            bond_orbit_cue.wait_for(state="visible")
+            orbit_cue_box = bond_orbit_cue.bounding_box()
             if not orbit_cue_box:
                 raise AssertionError('Bond orbit cue is not visible')
             orbit_x = orbit_cue_box['x'] + orbit_cue_box['width'] * 0.5
@@ -3916,7 +3920,9 @@ def main() -> int:
                     return !!cue && cue.distanceVisible === true;
                 }"""
             )
-            distance_cue_box = page.locator('#editSelectionBondDistanceCueButton').bounding_box()
+            bond_distance_cue = page.locator('#editSelectionBondDistanceCueButton')
+            bond_distance_cue.wait_for(state="visible")
+            distance_cue_box = bond_distance_cue.bounding_box()
             if not distance_cue_box:
                 raise AssertionError('Bond distance cue is not visible')
             distance_cue_x = distance_cue_box['x'] + distance_cue_box['width'] * 0.5

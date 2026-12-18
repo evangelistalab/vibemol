@@ -19,6 +19,32 @@ const shortcutModes = new Map([
 
 function matchingIntent(action) {
   if (action.readBindings?.includes('VibeMolAssets.version')) return counterpart(['app.info'], 'VibeMolAssets.version');
+  if (action.event === 'click') {
+    if (target(action, '#viewReset')) return counterpart(['view.pose'], 'resetFocusedView');
+    if (target(action, '#clearBtn')) return counterpart(['session.clear'], 'clearWorkspace');
+    if (target(action, '#vibrationResetBtn')) return counterpart(['vibrations.reset'], 'resetVibrationPlayback');
+    if (target(action, '#emptyStateSampleBtn')) return counterpart(['files.importExample'], 'loadSampleCube');
+    if (target(action, '#emptyStateMethaneBtn', '#emptyState2cBtn')) return counterpart(['files.importExample'], 'loadProductExample');
+    if (inModule(action, 'pubchem') && action.receiver === 'els.pubchemLoadBtn') {
+      return counterpart(['files.importPubChem'], 'loadPubChemCompound');
+    }
+    if (inModule(action, 'scene-outliner') && action.owner === 'buildOutlinerRow'
+        && action.enclosingFunction.endsWith(' > renderSceneOutliner')) {
+      if (action.receiver === 'row') return counterpart(['scene.activate'], 'setSceneHeaderActive');
+      if (action.receiver === 'twisty') return counterpart(['scene.list'], 'renderSceneOutliner');
+    }
+    if (inModule(action, 'looks-ui') && action.receiver === 'card') return counterpart(['looks.apply'], 'choose');
+    if (target(action, '#styleStudioBtn')) return counterpart(['looks.list'], 'sync');
+    if (inModule(action, 'figure-panel') && target(action, '[data-export]')) return counterpart(['figure.export'], 'compose');
+    if (inModule(action, 'figure-panel') && target(action, '[data-refresh]')) return counterpart(['figure.targets'], 'sync');
+  }
+  if (action.event === 'change' && inModule(action, 'looks-ui')) {
+    if (target(action, "$('lookPreset')", '#appearanceLookPreset')) return counterpart(['looks.apply'], 'choose');
+    if (target(action, "$('lookColorPreset')")) return counterpart(['looks.apply'], 'chooseColors');
+  }
+  if (['input', 'keydown', 'blur'].includes(action.event) && target(action, '#moldenGridStep', '#moldenGridPadding')) {
+    return counterpart(['orbitals.configureGrid'], 'applyMoldenGridSettings');
+  }
   if (action.event === 'click' && target(action, '#undoBtn', '#redoBtn')) {
     return action.target === '#undoBtn' ? counterpart(['history.undo'], 'undoLastEditAction')
       : counterpart(['history.redo'], 'redoLastEditAction');
