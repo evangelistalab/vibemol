@@ -1,67 +1,20 @@
 {
   "schemaVersion": 2,
-  "baseCommit": "c0eafc9e1e8910cca16b7ff94f790e3deca80d34",
-  "baselineGzipSha256": "f4f4c7822c1cf22dcacdb3e3ec4057a41bc5522e567a523ae4f9a4ed9ce6639d",
+  "baseCommit": "50a5e0d2ffb7da86d4ee05313765fe16db18f1c4",
+  "baselineGzipSha256": "4e4238f799178deca8002031b7e9d0ef500780a49a7133cf3a507deddd7ab489",
   "captures": 102,
   "delta": [
     {
       "operation": "add-api-namespace",
-      "namespace": "VibeMolScenes",
+      "namespace": "VibeMolMoldenGrid",
       "members": [
-        "activate",
-        "list"
+        "accumulateShell",
+        "buildAxisTables",
+        "countShellFunctions",
+        "estimateWork",
+        "evaluate"
       ]
-    },
-    {
-      "operation": "add-api-member",
-      "namespace": "VibeMolAppearanceLooks",
-      "member": "applyLook"
-    },
-    {
-      "operation": "add-api-member",
-      "namespace": "VibeMolAppearanceLooks",
-      "member": "describe"
-    },
-    {
-      "operation": "add-api-member",
-      "namespace": "VibeMolEmbed",
-      "member": "importExample"
-    },
-    {
-      "operation": "add-api-member",
-      "namespace": "VibeMolEmbed",
-      "member": "importPubChem"
-    },
-    {
-      "operation": "add-api-member",
-      "namespace": "VibeMolFigure",
-      "member": "export"
-    },
-    {
-      "operation": "add-api-member",
-      "namespace": "VibeMolFigure",
-      "member": "targets"
-    },
-    {
-      "operation": "add-api-member",
-      "namespace": "VibeMolOrbitals",
-      "member": "configureGrid"
-    },
-    {
-      "operation": "add-api-member",
-      "namespace": "VibeMolOrbitals",
-      "member": "setPose"
-    },
-    {
-      "operation": "add-api-member",
-      "namespace": "VibeMolResults",
-      "member": "resetVibration"
-    },
-    {
-      "operation": "add-api-member",
-      "namespace": "VibeMolSession",
-      "member": "clear"
     }
   ],
-  "authority": "Francesco authorized the twelve Track A product members for VibeMol 0.10.32, including the new VibeMolScenes namespace."
+  "authority": "Francesco authorized the shared Molden and Results grid evaluator and its five members for VibeMol 0.10.33."
 }
