@@ -1020,7 +1020,7 @@
     "statement:viewReset": {
       "before": "57fdab808c0dcf9040aa640dc34c627a58dc04179b21dc8f8b46da0ee5e5f9b5",
       "after": "e476eb9110b1b5aea74c2ae4e70716f12821748a5f9cc268853ea0ac18d4966d",
-      "reason": "Expose the twelve authorized 0.10.32 Track A commands through shared scene, camera, appearance, Figure, load, session, grid and vibration operations.",
+      "reason": "Restore the focused scene camera default or fit the current scene if it has no recorded fit. Expose the twelve authorized 0.10.32 Track A commands through shared scene, camera, appearance, Figure, load, session, grid and vibration operations.",
       "units": []
     },
     "statement:recenterShortcut": {

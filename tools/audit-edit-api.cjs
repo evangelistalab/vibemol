@@ -556,7 +556,7 @@ function recordProductChanges(root, source, contract, pinned, names, reason, {un
   assert.equal(new Set(specs.map(unit=>unit.file+':'+unit.name)).size,specs.length,name+' has duplicate helper units');
   const measured=kernelInventory(root,specs,source);
   assert(measured.every(row=>row.count<15),name+' requires fewer than 15 inputs per helper unit: '+JSON.stringify(measured));
-  const historical=name==='statement:fileLoadInlineErrors'||name==='statement:figureViewportScale';
+  const historical=['statement:fileLoadInlineErrors','statement:figureViewportScale','statement:viewReset'].includes(name);
   const recordedReason=historical?(prior.reason.endsWith(reason)?prior.reason:prior.reason+' '+reason):reason;
   Object.defineProperty(result.productChanges,name,{value:{before,after,reason:recordedReason,units:measured},
    enumerable:true,writable:true,configurable:true});
