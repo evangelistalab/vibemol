@@ -146,6 +146,7 @@ const privateProductChanges = [
       'importProductExample','importProductPubChem','clearWorkspace','clearProductSession','applyMoldenGridSettings',
       'configureProductGrid','resetVibrationPlayback','resetProductVibration','statement:window.VibeMolScenes',
       'syncResultsPanel','openResultsFrequencies','setResultsPanelOpen',
+      'statement:moldenGridJobs','startMoldenGridJob','moldenGridCacheKey',
 ];
 
 function applyLegacyStatementMoves(legacy, current, moves, productChanges, hash) {

@@ -25,6 +25,7 @@ from checkpoint_contract import require_phase_counts
 from helpers import ensure_artifact_dir, read_app_version, run_http_server, write_failure_artifacts
 from history_commands import run_history_cases
 from registry_gaps import run_registry_gap_cases
+from molden_grid import run_molden_grid_cases
 from step3b_product_apis import step3b_command_cases
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -700,8 +701,10 @@ MOLDEN_GRID_OBSERVER = """() => {
     api = {...original, createGridStore: options => {
       const store = original.createGridStore(options);
       return {...store, get: (source, key, evaluate) => store.get(source, key, () => {
-        window.__moldenGridBuilds.push({name:source.name, index:Number(key.split('|')[0])});
-        return evaluate();
+        const grid = evaluate();
+        // A deferred miss publishes nothing until the worker returns.
+        if (grid) window.__moldenGridBuilds.push({name:source.name, index:Number(key.split('|')[0])});
+        return grid;
       })};
     }};
   }});
@@ -1936,6 +1939,8 @@ def run_browser_sections(sections):
                     continue
                 run = original[section]
                 with timed_section(section):
+                    if section == 'molden_browsing':
+                        run_molden_grid_cases(browser, url, MOLDEN_GRID_OBSERVER)
                     context = browser.new_context(viewport={'width': 1440, 'height': 1000})
                     page = context.new_page()
                     errors, console_errors, dialogs = [], [], []

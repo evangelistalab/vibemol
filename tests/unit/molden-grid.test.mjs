@@ -175,7 +175,7 @@ function gridInputs(vol) {
   return { origin, stepBohr, nxyz, centers, atomBlocks: vol.molden.basis.atomBlocks, angularFlags: vol.molden.angularFlags };
 }
 
-test('screening limits absolute error and the unscreened Part A reference matches 0.10.32 byte for byte', () => {
+test('screening limits absolute error and unscreened bytes match 0.10.32 except for the sign of zero', () => {
   const thresholds = [-0.02, -0.0001, 0.0001, 0.02];
   for (const file of fixtures) {
     const vol = loadFixture(file);
@@ -195,6 +195,17 @@ test('screening limits absolute error and the unscreened Part A reference matche
       assert.deepEqual([...baseline.nxyz], inputs.nxyz);
       const full = grid.evaluate({ ...request, tau: 0 });
       const referenceFull = partA.evaluate({ ...request, tau: 0 });
+      // Compare the running evaluator directly with the release as 32-bit
+      // words. The only allowed change is the sign bit of two zero values.
+      const releasedWords = new Uint32Array(baseline.data.buffer);
+      const actualWords = new Uint32Array(full.buffer);
+      assert.equal(actualWords.length, releasedWords.length);
+      for (let i = 0; i < actualWords.length; i++) {
+        if (releasedWords[i] !== actualWords[i]) {
+          assert.ok(baseline.data[i] === 0 && full[i] === 0,
+            JSON.stringify({ file, mo: moIndex + 1, i, expected: releasedWords[i], actual: actualWords[i] }));
+        }
+      }
       differences(referenceFull, full, fullDiff);
       // The release-to-Part A check is byte-exact. The row loop hoists
       // primitive factors, which can change the sign of underflowed zeros.
@@ -221,9 +232,67 @@ test('screening limits absolute error and the unscreened Part A reference matche
       }
     }
     console.log('[grid accuracy]', JSON.stringify({ ...evidence, fullDiff, screenedDiff }));
+    assert.equal(fullDiff.differing, fullDiff.signedZeros, JSON.stringify(fullDiff));
     assert.ok(fullDiff.maxError <= 1e-7, JSON.stringify(fullDiff));
     assert.ok(screenedDiff.maxError <= 1e-7, JSON.stringify(screenedDiff));
     assert.ok(evidence.maxError <= 1e-7, JSON.stringify(evidence));
     if (file.includes('lattice')) assert.ok(evidence.minWork >= 2000000);
+  }
+});
+
+// Drive the production scheduler with worker failures and a controlled clock.
+// The browser gate above the scheduler uses real worker replies and real grids.
+test('grid worker construction, post, error, messageerror and timeout use the same synchronous evaluator', () => {
+  const app = readFileSync(new URL('../../assets/app/js/app.js', import.meta.url), 'utf8');
+  const start = app.indexOf('  function startMoldenGridJob(');
+  const scheduler = app.slice(start, app.indexOf('\n  }\n', start) + 4);
+  const vol = loadFixture('results/water_lattice_5x4x3.molden');
+  const inputs = { ...gridInputs(vol), moIndex: 0, coefficients: vol.molden.mos[0].coefficients };
+  const expected = grid.evaluate(inputs);
+  for (const failure of ['constructor', 'postMessage', 'error', 'messageerror', 'timeout', 'obsolete']) {
+    let timeout, delay, posted, terminated = 0, renders = 0, result;
+    class Worker {
+      constructor() {
+        if (failure === 'constructor') throw new Error(failure);
+      }
+      postMessage(message) {
+        if (failure === 'postMessage') throw new Error(failure);
+        posted = message;
+      }
+      terminate() { terminated++; }
+    }
+    const record = { vol, moldenMoIndex: -1 };
+    const job = { record, vol, cacheKey: 'grid', inputs, assemble: data => data, selection: -1,
+      render() { renders++; } };
+    const jobs = { serial: 0, latest: job };
+    const scope = {
+      window: { Worker, VibeMolAssets: { url: x => x }, VibeMolMoldenGrid: grid,
+        setTimeout(fn, ms) { timeout = fn; delay = ms; }, clearTimeout() { timeout = null; } },
+      scientificBufferOwner: { copy: structuredClone }, moldenGridJobs: jobs, volumes: [record],
+      currentIndex: 0, moldenPendingRowIndex: 0, getMoldenGridSettings: () => ({}),
+      moldenGridCacheKey: () => record.key ?? 'grid', syncMoldenOrbitalsPanel: () => {},
+      orbitalGridStore: { get(source, key, build) { result = build(); return result; } },
+    };
+    compileFunction(scheduler + '\nreturn startMoldenGridJob;', Object.keys(scope))(...Object.values(scope))(job);
+    if (posted) {
+      assert.equal(delay, 60000);
+      assert.notEqual(posted.inputs.coefficients.buffer, inputs.coefficients.buffer);
+      jobs.worker.onmessage({ data: { id: posted.id + 1, data: expected } });
+      assert.equal(renders, 0, 'ignore mismatched reply id');
+      if (failure === 'obsolete') {
+        record.key = 'new settings';
+        jobs.worker.onmessage({ data: { id: posted.id, data: expected } });
+        assert.equal(renders, 0);
+        assert.equal(result, undefined);
+        assert.equal(jobs.latest, null);
+        continue;
+      }
+      if (failure === 'timeout') timeout();
+      else jobs.worker['on' + failure]({ preventDefault() {} });
+    }
+    assert.equal(timeout, null, failure);
+    assert.equal(terminated, failure === 'constructor' ? 0 : 1, failure);
+    assert.equal(renders, 1, failure);
+    assert.deepEqual(Buffer.from(result.buffer), Buffer.from(expected.buffer), failure);
   }
 });

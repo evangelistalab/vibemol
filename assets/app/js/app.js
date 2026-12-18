@@ -1417,6 +1417,7 @@
 
   const ArithmeticGrid = window.VibeMolArithmeticGrid || {};
   const orbitalGridStore = window.VibeMolGridStore.createGridStore({ publishGrid: grid => scientificBufferOwner.publishVolume(grid) });
+  const moldenGridJobs = { worker: null, serial: 0, active: null, queued: null, latest: null };
   const arithmeticRunner = window.VibeMolArithmeticRunner.createArithmeticRunner();
   if (![ArithmeticGrid.compute, ArithmeticGrid.validateInputGrids, ArithmeticGrid.formatResampleNotice].every(fn => typeof fn === 'function')) {
     throw new Error('VibeMolArithmeticGrid is not loaded. Ensure assets/app/js/arithmetic-grid.js is included before assets/app/js/app.js.');
@@ -9481,10 +9482,85 @@
     return { ok: true, value: normalizeMoldenGridPaddingAng(next) };
   }
 
+  // A superseded computation can still populate its source's LRU. Keep only
+  // the last waiting selection, and never send two jobs to the worker at once.
+  function startMoldenGridJob(job) {
+    const jobs = moldenGridJobs;
+    if (jobs.active) {
+      job.wasQueued = true;
+      jobs.queued = job;
+      return;
+    }
+    jobs.active = job;
+    const { record, vol, cacheKey, inputs, assemble } = job;
+    const isCurrent = () => volumes.includes(record) && record.vol === vol
+      && moldenGridCacheKey(record, inputs.moIndex, getMoldenGridSettings(record)) === cacheKey;
+    const id = ++jobs.serial;
+    const finish = (data, skip = false) => {
+      if (jobs.active !== job) return;
+      window.clearTimeout(job.timer);
+      jobs.active = null;
+      if (jobs.worker) {
+        jobs.worker.onmessage = null;
+        jobs.worker.onmessageerror = null;
+        jobs.worker.onerror = null;
+      }
+      if (!skip && !data) {
+        jobs.worker?.terminate();
+        jobs.worker = null;
+      }
+      try {
+        const valid = isCurrent();
+        if (valid && !skip) {
+          orbitalGridStore.get(record, cacheKey, () =>
+            assemble(data || window.VibeMolMoldenGrid.evaluate(inputs)));
+        }
+        if (jobs.latest === job) {
+          jobs.latest = null;
+          if (valid && volumes[currentIndex] === record && record.moldenMoIndex === job.selection
+            && moldenPendingRowIndex === inputs.moIndex) {
+            job.render();
+          } else {
+            moldenPendingRowIndex = -1;
+            syncMoldenOrbitalsPanel(volumes[currentIndex]);
+          }
+        }
+      } finally {
+        const queued = jobs.queued;
+        jobs.queued = null;
+        if (queued) startMoldenGridJob(queued);
+      }
+    };
+    // The source or its cache may have changed while the job was queued.
+    if (job.wasQueued && (!isCurrent() || orbitalGridStore.get(record, cacheKey, () => null))) {
+      finish(null, true);
+      return;
+    }
+    try {
+      if (!jobs.worker) jobs.worker = new window.Worker(window.VibeMolAssets.url('./assets/app/js/molden-grid-worker.js'));
+      const worker = jobs.worker;
+      worker.onmessage = ({ data }) => {
+        if (data.id === id) finish(data.data);
+      };
+      worker.onmessageerror = () => finish(null);
+      worker.onerror = event => {
+        event.preventDefault();
+        finish(null);
+      };
+      job.timer = window.setTimeout(() => finish(null), 60000);
+      // The scientific owner protects the basis and coefficients with proxies.
+      // Only an independent copy of the inputs can cross the worker boundary.
+      const inputs = scientificBufferOwner.copy(job.inputs);
+      worker.postMessage({ id, inputs });
+    } catch {
+      finish(null);
+    }
+  }
+
   /**
    * Trigger Molden cube generation for one orbital row.
    * @param {number} rowIndex
-   * @param {{selectOnly?:boolean}=} options
+   * @param {{selectOnly?:boolean, interactive?:boolean}=} options
    * @returns {boolean}
    */
   function requestMoldenOrbitalRender(rowIndex, options = {}) {
@@ -9498,31 +9574,53 @@
       setHintMessage(`Orbital surface unavailable (${surface.code}).`);
       return false;
     }
-    record.moldenMoIndex = rowIndex;
-    ensureMoldenGridForRecord(record, vol);
-    const layer = sceneSources.addOrbital(record, rowIndex);
-    syncSceneGraphFromVolumes({ preferActiveRecord: true });
-    if (layer && options.selectOnly) setActiveSceneGraphLayer(layer.id, {
-      ensureSceneVisible: true,
-      ensureOrbitalGroupVisible: true,
-      ensureLayerVisible: true,
-      forceSingleCubeVisibility: true,
-      expandPath: true,
-      rebuild: false,
-    });
-    moldenPendingRowIndex = rowIndex;
-    syncMoldenOrbitalsPanel(record);
-    // Coalesce rapid selections so the final click is the one rendered.
-    if (moldenRenderFrameId) window.cancelAnimationFrame(moldenRenderFrameId);
-    moldenRenderFrameId = window.requestAnimationFrame(() => {
-      moldenRenderFrameId = 0;
-      try {
-        rebuildScene({ preserveView: true });
-      } finally {
-        moldenPendingRowIndex = -1;
-        syncMoldenOrbitalsPanel(currentIndex >= 0 ? volumes[currentIndex] : null);
+    const jobs = moldenGridJobs;
+    jobs.latest = null;
+    jobs.queued = null;
+    const render = () => {
+      record.moldenMoIndex = rowIndex;
+      ensureMoldenGridForRecord(record, vol);
+      const layer = sceneSources.addOrbital(record, rowIndex);
+      syncSceneGraphFromVolumes({ preferActiveRecord: true });
+      if (layer && options.selectOnly) setActiveSceneGraphLayer(layer.id, {
+        ensureSceneVisible: true,
+        ensureOrbitalGroupVisible: true,
+        ensureLayerVisible: true,
+        forceSingleCubeVisibility: true,
+        expandPath: true,
+        rebuild: false,
+      });
+      moldenPendingRowIndex = rowIndex;
+      syncMoldenOrbitalsPanel(record);
+      // Coalesce rapid selections so the final click is the one rendered.
+      if (moldenRenderFrameId) window.cancelAnimationFrame(moldenRenderFrameId);
+      moldenRenderFrameId = window.requestAnimationFrame(() => {
+        moldenRenderFrameId = 0;
+        try {
+          rebuildScene({ preserveView: true });
+        } finally {
+          if (!moldenGridJobs.latest) moldenPendingRowIndex = -1;
+          syncMoldenOrbitalsPanel(currentIndex >= 0 ? volumes[currentIndex] : null);
+        }
+      });
+    };
+    if ((options.selectOnly || options.interactive) && typeof window.Worker === 'function'
+      && window.location.protocol !== 'file:' && !window.VSCODE_BASE_URI) {
+      const job = { record, vol, render, selectOnly: !!options.selectOnly, selection: record.moldenMoIndex };
+      evaluateMoldenGrid(record, rowIndex, job);
+      if (job.inputs) {
+        moldenPendingRowIndex = rowIndex;
+        syncMoldenOrbitalsPanel(record);
+        if (jobs.active?.record === record && jobs.active.vol === vol && jobs.active.cacheKey === job.cacheKey) {
+          jobs.latest = Object.assign(jobs.active, job);
+        } else {
+          jobs.latest = job;
+          startMoldenGridJob(job);
+        }
+        return true;
       }
-    });
+    }
+    render();
     return true;
   }
 
@@ -9557,11 +9655,16 @@
     if (moldenGridSummary) moldenGridSummary.textContent = formatMoldenGridSummary(record);
     if (!changed || options.triggerRender === false) return { changed, rendered: false };
     const items = buildMoldenOrbitalItems(record);
-    const selectedIndex = Number.isInteger(record.moldenMoIndex) ? record.moldenMoIndex : -1;
-    if (selectedIndex < 0 || selectedIndex >= items.length) return { changed, rendered: false };
+    const pending = moldenGridJobs.latest;
+    const resume = options.triggerRender === true && pending?.record === record;
+    const selectedIndex = resume ? pending.inputs.moIndex : record.moldenMoIndex;
+    if (!Number.isInteger(selectedIndex) || selectedIndex < 0 || selectedIndex >= items.length) return { changed, rendered: false };
     return {
       changed,
-      rendered: requestMoldenOrbitalRender(selectedIndex),
+      rendered: requestMoldenOrbitalRender(selectedIndex, {
+        interactive: options.triggerRender === true,
+        selectOnly: resume && pending.selectOnly,
+      }),
     };
   }
 
@@ -11185,12 +11288,14 @@
     return window.VibeMolMoldenGrid.accumulateShell(data, nxyz, xAxis, yAxis, zAxis, shell, moCoefficients, angularFlags);
   }
 
-  /**
-   * Evaluate the selected Molden orbital onto a regular scalar grid.
-   * @param {*} record
-   * @param {*} vol
-   */
-  function evaluateMoldenGrid(record, requestedIndex) {
+  function moldenGridCacheKey(record, moIndex, gridSettings) {
+    const atomSignature = buildMoldenAtomSignature(record.vol);
+    return `${moIndex}|${gridSettings.stepAng.toFixed(2)}|${gridSettings.paddingAng.toFixed(1)}|${atomSignature}`;
+  }
+
+  // Only an interactive request supplies a job. A deferred cache miss returns
+  // null, which the store does not publish or retain.
+  function evaluateMoldenGrid(record, requestedIndex, job) {
     const vol = record && record.vol;
     if (!record || !vol || vol.kind !== 'molden' || !vol.molden) return;
     const molden = vol.molden;
@@ -11206,20 +11311,19 @@
       return null;
     }
     const gridSettings = getMoldenGridSettings(record);
-    const atomSignature = buildMoldenAtomSignature(vol);
-    const cacheKey = `${moIndex}|${gridSettings.stepAng.toFixed(2)}|${gridSettings.paddingAng.toFixed(1)}|${atomSignature}`;
+    const cacheKey = moldenGridCacheKey(record, moIndex, gridSettings);
     return orbitalGridStore.get(record, cacheKey, () => {
       const grid = buildMoldenGridSpec(vol, gridSettings);
       const centers = vol.atoms.map(atom => {
         const center = atomUnitsToAng(vol, atom).multiplyScalar(ANG_TO_BOHR);
         return [center.x, center.y, center.z];
       });
-      const data = window.VibeMolMoldenGrid.evaluate({
+      const inputs = {
         centers, atomBlocks, angularFlags: molden.angularFlags || {}, coefficients: mo.coefficients,
         origin: grid.origin, stepBohr: grid.stepBohr, nxyz: grid.nxyz, moIndex,
-      });
+      };
       const [, ny, nz] = grid.nxyz;
-      return Object.assign({}, vol, {
+      const assemble = data => Object.assign({}, vol, {
         kind: 'molden',
         moldenMoIndex: moIndex,
         origin: grid.origin.slice(),
@@ -11229,6 +11333,12 @@
         idx: (i, j, k) => (i * ny + j) * nz + k,
         isoHint: DEFAULT_ISO_VALUE,
       });
+      const workerThreshold = 2000000;
+      if (job && window.VibeMolMoldenGrid.estimateWork(inputs) >= workerThreshold) {
+        Object.assign(job, { inputs, assemble, cacheKey });
+        return null;
+      }
+      return assemble(window.VibeMolMoldenGrid.evaluate(inputs));
     });
   }
 

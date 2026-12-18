@@ -52,7 +52,8 @@
           "synchronized_trajectories"
         ],
         "checkpointCounts": {
-          "first-molden-surface-camera": 4
+          "first-molden-surface-camera": 4,
+          "molden-grid-completion": 1
         }
       },
       "commands-and-embed": {
