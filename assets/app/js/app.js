@@ -11156,14 +11156,7 @@
    * @returns {{coord:Float64Array,sq:Float64Array}}
    */
   function buildMoldenAxisTables(count, originBohr, stepBohr, centerBohr) {
-    const coord = new Float64Array(count);
-    const sq = new Float64Array(count);
-    for (let i = 0; i < count; i++) {
-      const delta = originBohr + stepBohr * i - centerBohr;
-      coord[i] = delta;
-      sq[i] = delta * delta;
-    }
-    return { coord, sq };
+    return window.VibeMolMoldenGrid.buildAxisTables(count, originBohr, stepBohr, centerBohr);
   }
 
   /**
@@ -11173,14 +11166,7 @@
    * @returns {number}
    */
   function countMoldenShellFunctionCount(label, angularFlags) {
-    const shell = String(label || '').trim().toLowerCase();
-    if (shell === 's') return 1;
-    if (shell === 'p') return 3;
-    if (shell === 'sp') return 4;
-    if (shell === 'd') return angularFlags && angularFlags.d === 'spherical' ? 5 : 6;
-    if (shell === 'f') return angularFlags && angularFlags.f === 'spherical' ? 7 : 10;
-    if (shell === 'g') return angularFlags && angularFlags.g === 'spherical' ? 9 : 15;
-    throw new Error(`Unsupported Molden shell label "${label}".`);
+    return window.VibeMolMoldenGrid.countShellFunctions(label, angularFlags);
   }
 
   /**
@@ -11196,181 +11182,7 @@
    * @param {{d?:string,f?:string,g?:string}} angularFlags
    */
   function accumulateMoldenShellContribution(data, nxyz, xAxis, yAxis, zAxis, shell, moCoefficients, angularFlags) {
-    const shellLabel = String(shell && shell.label || '').trim().toLowerCase();
-    const angularMomentum = ['s', 'p', 'd', 'f', 'g'].indexOf(shellLabel === 'sp' ? 's' : shellLabel);
-    if (angularMomentum < 0) throw new Error(`Unsupported Molden shell label "${shellLabel}".`);
-    const axialMoment = [1, 1, 3, 15, 105][angularMomentum]; // (2L - 1)!!
-    const sphericalD = angularFlags?.d === 'spherical';
-    const sphericalF = angularFlags?.f === 'spherical';
-    const sphericalG = angularFlags?.g === 'spherical';
-    // Radial factors normalize the axial Cartesian primitive. Apply the
-    // remaining angular factors to the MO weights once per shell.
-    let angularFactors;
-    if (shellLabel === 'd') {
-      const sqrt3 = Math.sqrt(3);
-      angularFactors = sphericalD
-        ? [0.5, sqrt3, sqrt3, sqrt3 / 2, sqrt3]
-        : [1, 1, 1, sqrt3, sqrt3, sqrt3];
-    } else if (shellLabel === 'f') {
-      const sqrt15 = Math.sqrt(15);
-      const sqrt5 = Math.sqrt(5);
-      const f1 = Math.sqrt(6) / 4;
-      const f3 = Math.sqrt(10) / 4;
-      angularFactors = sphericalF
-        ? [0.5, f1, f1, sqrt15 / 2, sqrt15, f3, f3]
-        : [1, 1, 1, sqrt5, sqrt5, sqrt5, sqrt5, sqrt5, sqrt5, sqrt15];
-    } else if (shellLabel === 'g') {
-      const sqrt5 = Math.sqrt(5);
-      const sqrt7 = Math.sqrt(7);
-      const sqrt35 = Math.sqrt(35);
-      const g1 = Math.sqrt(5 / 8);
-      const g3 = Math.sqrt(35 / 8);
-      const pairs = Math.sqrt(105) / 3;
-      angularFactors = sphericalG
-        ? [1 / 8, g1, g1, sqrt5 / 4, sqrt5 / 2, g3, g3, sqrt35 / 8, sqrt35 / 2]
-        : [1, 1, 1, sqrt7, sqrt7, sqrt7, sqrt7, sqrt7, sqrt7, pairs, pairs, pairs, sqrt35, sqrt35, sqrt35];
-    }
-    const coeffs = angularFactors
-      ? Float64Array.from(moCoefficients, (value, index) => value * angularFactors[index])
-      : moCoefficients;
-    const [nx, ny, nz] = nxyz;
-    const exByPrimitiveX = [];
-    const exByPrimitiveY = [];
-    const exByPrimitiveZ = [];
-    const primitiveMeta = [];
-    const primitives = Array.isArray(shell && shell.primitives) ? shell.primitives : [];
-    for (const primitive of primitives) {
-      const exponent = Number(primitive && primitive.exponent);
-      if (!(Number.isFinite(exponent) && exponent > 0)) continue;
-      const exX = new Float64Array(nx);
-      const exY = new Float64Array(ny);
-      const exZ = new Float64Array(nz);
-      for (let i = 0; i < nx; i++) exX[i] = Math.exp(-exponent * xAxis.sq[i]);
-      for (let j = 0; j < ny; j++) exY[j] = Math.exp(-exponent * yAxis.sq[j]);
-      for (let k = 0; k < nz; k++) exZ[k] = Math.exp(-exponent * zAxis.sq[k]);
-      exByPrimitiveX.push(exX);
-      exByPrimitiveY.push(exY);
-      exByPrimitiveZ.push(exZ);
-      const sNorm = Math.pow(2 * exponent / Math.PI, 0.75);
-      const axialNorm = sNorm * Math.sqrt(Math.pow(4 * exponent, angularMomentum) / axialMoment);
-      primitiveMeta.push({
-        coeff0: axialNorm * (Number(primitive.coefficients?.[0]) || 0),
-        coeff1: shellLabel === 'sp' ? sNorm * Math.sqrt(4 * exponent) * (Number(primitive.coefficients?.[1]) || 0) : 0,
-      });
-    }
-    if (primitiveMeta.length === 0) return;
-    const idx = (i, j, k) => (i * ny + j) * nz + k;
-
-    for (let i = 0; i < nx; i++) {
-      const x = xAxis.coord[i];
-      const xx = x * x;
-      for (let j = 0; j < ny; j++) {
-        const y = yAxis.coord[j];
-        const yy = y * y;
-        const xy = x * y;
-        for (let k = 0; k < nz; k++) {
-          const z = zAxis.coord[k];
-          const zz = z * z;
-          const xz = x * z;
-          const yz = y * z;
-          const xyz = xy * z;
-          let radial0 = 0;
-          let radial1 = 0;
-          for (let p = 0; p < primitiveMeta.length; p++) {
-            const base = exByPrimitiveX[p][i] * exByPrimitiveY[p][j] * exByPrimitiveZ[p][k];
-            radial0 += primitiveMeta[p].coeff0 * base;
-            radial1 += primitiveMeta[p].coeff1 * base;
-          }
-          let value = 0;
-          if (shellLabel === 's') {
-            value = coeffs[0] * radial0;
-          } else if (shellLabel === 'p') {
-            value = radial0 * (coeffs[0] * x + coeffs[1] * y + coeffs[2] * z);
-          } else if (shellLabel === 'sp') {
-            value = coeffs[0] * radial0 + radial1 * (coeffs[1] * x + coeffs[2] * y + coeffs[3] * z);
-          } else if (shellLabel === 'd') {
-            if (sphericalD) {
-              value = radial0 * (
-                coeffs[0] * (2 * zz - xx - yy) +
-                coeffs[1] * xz +
-                coeffs[2] * yz +
-                coeffs[3] * (xx - yy) +
-                coeffs[4] * xy
-              );
-            } else {
-              value = radial0 * (
-                coeffs[0] * xx +
-                coeffs[1] * yy +
-                coeffs[2] * zz +
-                coeffs[3] * xy +
-                coeffs[4] * xz +
-                coeffs[5] * yz
-              );
-            }
-          } else if (shellLabel === 'f') {
-            if (sphericalF) {
-              value = radial0 * (
-                coeffs[0] * (z * (2 * zz - 3 * xx - 3 * yy)) +
-                coeffs[1] * (x * (4 * zz - xx - yy)) +
-                coeffs[2] * (y * (4 * zz - xx - yy)) +
-                coeffs[3] * (z * (xx - yy)) +
-                coeffs[4] * xyz +
-                coeffs[5] * (x * (xx - 3 * yy)) +
-                coeffs[6] * (y * (3 * xx - yy))
-              );
-            } else {
-              value = radial0 * (
-                coeffs[0] * (xx * x) +
-                coeffs[1] * (yy * y) +
-                coeffs[2] * (zz * z) +
-                coeffs[3] * (x * yy) +
-                coeffs[4] * (xx * y) +
-                coeffs[5] * (xx * z) +
-                coeffs[6] * (x * zz) +
-                coeffs[7] * (y * zz) +
-                coeffs[8] * (yy * z) +
-                coeffs[9] * xyz
-              );
-            }
-          } else if (shellLabel === 'g') {
-            if (sphericalG) {
-              const transverseSq = xx + yy;
-              const g2 = 6 * zz - transverseSq;
-              value = radial0 * (
-                coeffs[0] * (8 * zz * zz - 24 * zz * transverseSq + 3 * transverseSq * transverseSq) +
-                coeffs[1] * (xz * (4 * zz - 3 * transverseSq)) +
-                coeffs[2] * (yz * (4 * zz - 3 * transverseSq)) +
-                coeffs[3] * ((xx - yy) * g2) +
-                coeffs[4] * (xy * g2) +
-                coeffs[5] * (xz * (xx - 3 * yy)) +
-                coeffs[6] * (yz * (3 * xx - yy)) +
-                coeffs[7] * (xx * xx - 6 * xx * yy + yy * yy) +
-                coeffs[8] * (xy * (xx - yy))
-              );
-            } else {
-              value = radial0 * (
-                coeffs[0] * (xx * xx) +
-                coeffs[1] * (yy * yy) +
-                coeffs[2] * (zz * zz) +
-                coeffs[3] * (xx * xy) +
-                coeffs[4] * (xx * xz) +
-                coeffs[5] * (yy * xy) +
-                coeffs[6] * (yy * yz) +
-                coeffs[7] * (zz * xz) +
-                coeffs[8] * (zz * yz) +
-                coeffs[9] * (xx * yy) +
-                coeffs[10] * (xx * zz) +
-                coeffs[11] * (yy * zz) +
-                coeffs[12] * (x * xyz) +
-                coeffs[13] * (y * xyz) +
-                coeffs[14] * (z * xyz)
-              );
-            }
-          }
-          data[idx(i, j, k)] += value;
-        }
-      }
-    }
+    return window.VibeMolMoldenGrid.accumulateShell(data, nxyz, xAxis, yAxis, zAxis, shell, moCoefficients, angularFlags);
   }
 
   /**
@@ -11398,32 +11210,15 @@
     const cacheKey = `${moIndex}|${gridSettings.stepAng.toFixed(2)}|${gridSettings.paddingAng.toFixed(1)}|${atomSignature}`;
     return orbitalGridStore.get(record, cacheKey, () => {
       const grid = buildMoldenGridSpec(vol, gridSettings);
-      const [nx, ny, nz] = grid.nxyz;
-      const data = new Float32Array(nx * ny * nz);
-      const angularFlags = molden.angularFlags || {};
-      let aoOffset = 0;
-      for (const atomBlock of atomBlocks) {
-        const atomIndex = Number(atomBlock && atomBlock.atomIndex);
-        const atom = Array.isArray(vol.atoms) ? vol.atoms[atomIndex] : null;
-        if (!atom) throw new Error(`Molden MO rendering failed: basis atom index ${atomIndex + 1} is out of range.`);
+      const centers = vol.atoms.map(atom => {
         const center = atomUnitsToAng(vol, atom).multiplyScalar(ANG_TO_BOHR);
-        const xAxis = buildMoldenAxisTables(nx, grid.origin[0], grid.stepBohr, center.x);
-        const yAxis = buildMoldenAxisTables(ny, grid.origin[1], grid.stepBohr, center.y);
-        const zAxis = buildMoldenAxisTables(nz, grid.origin[2], grid.stepBohr, center.z);
-        const shells = Array.isArray(atomBlock && atomBlock.shells) ? atomBlock.shells : [];
-        for (const shell of shells) {
-          const flags = shell?.angularRepresentation
-            ? { ...angularFlags, [shell.label]: shell.angularRepresentation }
-            : angularFlags;
-          const count = countMoldenShellFunctionCount(shell && shell.label, flags);
-          if (aoOffset + count > mo.coefficients.length) {
-            throw new Error(`Molden MO rendering failed: MO ${moIndex + 1} is missing coefficients for shell "${shell && shell.label}" on atom ${atomIndex + 1}.`);
-          }
-          const coeffs = mo.coefficients.subarray(aoOffset, aoOffset + count);
-          accumulateMoldenShellContribution(data, grid.nxyz, xAxis, yAxis, zAxis, shell, coeffs, flags);
-          aoOffset += count;
-        }
-      }
+        return [center.x, center.y, center.z];
+      });
+      const data = window.VibeMolMoldenGrid.evaluate({
+        centers, atomBlocks, angularFlags: molden.angularFlags || {}, coefficients: mo.coefficients,
+        origin: grid.origin, stepBohr: grid.stepBohr, nxyz: grid.nxyz, moIndex,
+      });
+      const [, ny, nz] = grid.nxyz;
       return Object.assign({}, vol, {
         kind: 'molden',
         moldenMoIndex: moIndex,
@@ -11433,7 +11228,7 @@
         data,
         idx: (i, j, k) => (i * ny + j) * nz + k,
         isoHint: DEFAULT_ISO_VALUE,
-    });
+      });
     });
   }
 
