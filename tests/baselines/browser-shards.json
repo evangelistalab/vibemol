@@ -39,7 +39,8 @@
           "batch_export"
         ],
         "checkpointCounts": {
-          "atomic-identity-rejection": 24
+          "atomic-identity-rejection": 24,
+          "molden-grid-completion": 1
         }
       },
       "orbitals-and-scenes": {

@@ -1933,8 +1933,8 @@
     },
     "accumulateMoldenShellContribution": {
       "before": "368e9cedd07585e20a2ec2974b6c9f16dd917fe0c549409799c22b5aaef1622d",
-      "after": "dd54bade25dabf3ff49398db8ed5ffd76a62fb2fb4438a8e417460194427104e",
-      "reason": "Normalize Molden Gaussian primitives and angular components, and evaluate spherical and Cartesian g shells, before evaluating molecular orbitals.",
+      "after": "2c5ebd8506a275e8cac3167980f1fe020e39fd081f0b8b39a578d7004b6ad63a",
+      "reason": "Normalize Molden Gaussian primitives and angular components, and evaluate spherical and Cartesian g shells, before evaluating molecular orbitals. Screen Molden and Results shells in the shared orbital grid evaluator (0.10.33).",
       "units": [
         {
           "file": "app.js",
@@ -2103,8 +2103,8 @@
     },
     "requestMoldenOrbitalRender": {
       "before": "6389d73db2539f11f5d0e3085061de303547e6e58b04a9ae3b923748c2434517",
-      "after": "eeafb3a90c96802fbc7a8409fd7ba7e27220937672cb45c118845796a642dff0",
-      "reason": "Reveal a hidden Orbitals group when an orbital is shown from its panel or by command (0.10.31).",
+      "after": "77944c649f5db79facd54beac2e603bb8983778a4ae409006d7a151c048d1f3e",
+      "reason": "Reveal a hidden Orbitals group when an orbital is shown from its panel or by command (0.10.31). Evaluate large interactive orbital grids in a worker and publish current replies through the shared grid cache (0.10.33).",
       "units": []
     },
     "createAutoHydrogenGeometryResolver": {
@@ -3378,8 +3378,8 @@
     },
     "evaluateMoldenGrid": {
       "before": "d9a2529e69db1410772a6faf37f8a9ae193642e07231bfe43599191f899f9731",
-      "after": "9d3a9cd81e1080ac3e096671ea7594fb690ef6aea468980d9cdcb6c13f7b7f2f",
-      "reason": "Load results orbitals and high-precision vibrations through the existing evaluator and vibration normalization (0.10.20).",
+      "after": "6d97f87d86e38aa27cb3cae97bbc0bba98fc5d0386cc048097f302023993d75d",
+      "reason": "Load results orbitals and high-precision vibrations through the existing evaluator and vibration normalization (0.10.20). Screen Molden and Results shells in the shared orbital grid evaluator (0.10.33). Evaluate large interactive orbital grids in a worker and publish current replies through the shared grid cache (0.10.33).",
       "units": []
     },
     "parseVibrationDisplacements": {
@@ -4156,17 +4156,18 @@
     },
     "applyMoldenGridSettings": {
       "before": null,
-      "after": "1a823866ec780f69d9c74a4a55929ac7a5c589768fafccc504df6784660a31ee",
-      "reason": "Expose the twelve authorized 0.10.32 Track A commands through shared scene, camera, appearance, Figure, load, session, grid and vibration operations.",
+      "after": "c8b646a02454e0b0540001896945481616b0c18405d9aa2fb0d2458b0b569e5d",
+      "reason": "Expose the twelve authorized 0.10.32 Track A commands through shared scene, camera, appearance, Figure, load, session, grid and vibration operations. Evaluate large interactive orbital grids in a worker and publish current replies through the shared grid cache (0.10.33).",
       "units": [
         {
           "file": "app.js",
           "name": "applyMoldenGridSettings",
-          "count": 9,
+          "count": 10,
           "inputs": [
             "buildMoldenOrbitalItems",
             "formatMoldenGridSummary",
             "getMoldenGridSettings",
+            "moldenGridJobs",
             "moldenGridPaddingEl",
             "moldenGridStepEl",
             "moldenGridSummary",
@@ -4233,6 +4234,74 @@
             "resetVibrationPlayback",
             "step3bRequest",
             "step3bRequireIdle"
+          ]
+        }
+      ]
+    },
+    "buildMoldenAxisTables": {
+      "before": "7df70b2ca64ec9e53b86b5a0e339a0e0f9d91837a2dd3356a8a1bbff3f56022b",
+      "after": "dfdd62931c681427b50b860a18ec5a6d0f27e1355861742e04806181aa793f53",
+      "reason": "Screen Molden and Results shells in the shared orbital grid evaluator (0.10.33).",
+      "units": []
+    },
+    "countMoldenShellFunctionCount": {
+      "before": "7357857a432a90aa3efed6c10e08105b40c4966c15a99c0d54e2cb7ba1bebc39",
+      "after": "d31cf1f707d2ee499a073d3177bbe37feb903c0c07e792c4e878b9fa30963568",
+      "reason": "Screen Molden and Results shells in the shared orbital grid evaluator (0.10.33).",
+      "units": []
+    },
+    "statement:MOLDEN_GRID_MAX_AXIS": {
+      "before": "dcca21a20d41ae2e407f3c561dcd7c9d7629edebabbbce9d03d94c90a456f743",
+      "after": "41771123e7c90281b3fa7350c3d1b9c18f70146ccf5f6ee65714fea5c05abd34",
+      "reason": "Raise the Molden and Results grid limits to 256 per axis and a 2,500,000-point coarsening threshold (0.10.33).",
+      "units": []
+    },
+    "statement:MOLDEN_GRID_MAX_TOTAL_POINTS": {
+      "before": "aabac4fe9f7d5d32a1c45f133e0c1502bf94a7f5d44d9a35da17c24b955646cf",
+      "after": "798076d50fb262dfbc8a550f0ded185a85e59ce23069c75279c8f1852d483866",
+      "reason": "Raise the Molden and Results grid limits to 256 per axis and a 2,500,000-point coarsening threshold (0.10.33).",
+      "units": []
+    },
+    "statement:moldenGridJobs": {
+      "before": null,
+      "after": "ad9efd34a481484cb8a854e9abd1f778f6f965274668744fc2594158ecf4901b",
+      "reason": "Evaluate large interactive orbital grids in a worker and publish current replies through the shared grid cache (0.10.33).",
+      "units": []
+    },
+    "startMoldenGridJob": {
+      "before": null,
+      "after": "c906bd0e321fa027ad41ecc2deaadcd8cf3b423d9871c3e8a6b8d937dfe9b3be",
+      "reason": "Evaluate large interactive orbital grids in a worker and publish current replies through the shared grid cache (0.10.33).",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "startMoldenGridJob",
+          "count": 9,
+          "inputs": [
+            "currentIndex",
+            "getMoldenGridSettings",
+            "moldenGridCacheKey",
+            "moldenGridJobs",
+            "moldenPendingRowIndex",
+            "orbitalGridStore",
+            "scientificBufferOwner",
+            "syncMoldenOrbitalsPanel",
+            "volumes"
+          ]
+        }
+      ]
+    },
+    "moldenGridCacheKey": {
+      "before": null,
+      "after": "0524ad2e7253ae0cacb1cc08a6574e141d316762661302a34d974c242e0d40e9",
+      "reason": "Evaluate large interactive orbital grids in a worker and publish current replies through the shared grid cache (0.10.33).",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "moldenGridCacheKey",
+          "count": 1,
+          "inputs": [
+            "buildMoldenAtomSignature"
           ]
         }
       ]
@@ -4723,7 +4792,7 @@
   "singleHistoryChanges": {
     "app.js": {
       "before": "949b9a347a3ddb1c6754337f1f5c7ea95b74f4bd7035dbfba0c17e339359c268",
-      "after": "0612af59ed03100b6b8c672b639e60c05d31878b19687258bc0c12b1add3e1a2",
+      "after": "d252f7b1893c9c4fca22e67f977e0424ee380137913553becf56c2847268d6d2",
       "functions": {
         "runAppearanceEdit": {
           "before": "b1bb311b3fe80686d50457e63737d33876c51cab3142208091799eb000faa020",

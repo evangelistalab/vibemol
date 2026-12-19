@@ -14,11 +14,12 @@ const { VibeMolParsers: { parseMolden }, VibeMolResultsFormat: { toRecords } } =
 
 const { formatOrbitalSpinGlyph } = loadGlobalModule('src/components/VmListPopover.js').VibeMolListPopover;
 
+const gridWindow = loadGlobalModule('assets/app/js/molden-grid.js');
 function appFunction(name, dependencies = {}) {
   const start = app.indexOf(`  function ${name}(`);
   const end = app.indexOf('\n  }\n', start);
   assert.ok(start >= 0 && end > start, name);
-  return vm.runInNewContext(`(${app.slice(start, end + 4)})`, dependencies);
+  return vm.runInNewContext(`(${app.slice(start, end + 4)})`, { window: gridWindow, ...dependencies });
 }
 const gridAxis = appFunction('buildMoldenAxisTables');
 const count = appFunction('countMoldenShellFunctionCount');

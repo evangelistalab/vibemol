@@ -463,6 +463,15 @@
         "getSceneGraphAwarePresetPublicApi"
       ],
       "expectedStatus": "passed"
+    },
+    {
+      "label": "0.10.33 Molden and Results orbital grid",
+      "before": "50a5e0d2ffb7da86d4ee05313765fe16db18f1c4",
+      "worktree": ".",
+      "modules": [
+        "assets/app/js/molden-grid.js"
+      ],
+      "expectedStatus": "passed"
     }
   ]
 }

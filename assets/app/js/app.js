@@ -24,9 +24,9 @@
   const AUTO_ISO_WORKER_TIMEOUT_MS = 15000;
   const MOLDEN_GRID_PADDING_ANG = 3.0;
   const MOLDEN_GRID_TARGET_STEP_ANG = 0.35;
-  const MOLDEN_GRID_MAX_AXIS = 84;
+  const MOLDEN_GRID_MAX_AXIS = 256;
   const MOLDEN_GRID_MIN_AXIS = 36;
-  const MOLDEN_GRID_MAX_TOTAL_POINTS = 360000;
+  const MOLDEN_GRID_MAX_TOTAL_POINTS = 2500000;
   const UI_THEME_STORAGE_KEY = 'vibemol.uiTheme';
   const AUTOSAVE_STORAGE_KEY = 'vibemol.autosavePreset';
   const launchParams = new URLSearchParams(window.location.search);
@@ -1417,6 +1417,7 @@
 
   const ArithmeticGrid = window.VibeMolArithmeticGrid || {};
   const orbitalGridStore = window.VibeMolGridStore.createGridStore({ publishGrid: grid => scientificBufferOwner.publishVolume(grid) });
+  const moldenGridJobs = { worker: null, serial: 0, active: null, queued: null, latest: null };
   const arithmeticRunner = window.VibeMolArithmeticRunner.createArithmeticRunner();
   if (![ArithmeticGrid.compute, ArithmeticGrid.validateInputGrids, ArithmeticGrid.formatResampleNotice].every(fn => typeof fn === 'function')) {
     throw new Error('VibeMolArithmeticGrid is not loaded. Ensure assets/app/js/arithmetic-grid.js is included before assets/app/js/app.js.');
@@ -9481,10 +9482,85 @@
     return { ok: true, value: normalizeMoldenGridPaddingAng(next) };
   }
 
+  // A superseded computation can still populate its source's LRU. Keep only
+  // the last waiting selection, and never send two jobs to the worker at once.
+  function startMoldenGridJob(job) {
+    const jobs = moldenGridJobs;
+    if (jobs.active) {
+      job.wasQueued = true;
+      jobs.queued = job;
+      return;
+    }
+    jobs.active = job;
+    const { record, vol, cacheKey, inputs, assemble } = job;
+    const isCurrent = () => volumes.includes(record) && record.vol === vol
+      && moldenGridCacheKey(record, inputs.moIndex, getMoldenGridSettings(record)) === cacheKey;
+    const id = ++jobs.serial;
+    const finish = (data, skip = false) => {
+      if (jobs.active !== job) return;
+      window.clearTimeout(job.timer);
+      jobs.active = null;
+      if (jobs.worker) {
+        jobs.worker.onmessage = null;
+        jobs.worker.onmessageerror = null;
+        jobs.worker.onerror = null;
+      }
+      if (!skip && !data) {
+        jobs.worker?.terminate();
+        jobs.worker = null;
+      }
+      try {
+        const valid = isCurrent();
+        if (valid && !skip) {
+          orbitalGridStore.get(record, cacheKey, () =>
+            assemble(data || window.VibeMolMoldenGrid.evaluate(inputs)));
+        }
+        if (jobs.latest === job) {
+          jobs.latest = null;
+          if (valid && volumes[currentIndex] === record && record.moldenMoIndex === job.selection
+            && moldenPendingRowIndex === inputs.moIndex) {
+            job.render();
+          } else {
+            moldenPendingRowIndex = -1;
+            syncMoldenOrbitalsPanel(volumes[currentIndex]);
+          }
+        }
+      } finally {
+        const queued = jobs.queued;
+        jobs.queued = null;
+        if (queued) startMoldenGridJob(queued);
+      }
+    };
+    // The source or its cache may have changed while the job was queued.
+    if (job.wasQueued && (!isCurrent() || orbitalGridStore.get(record, cacheKey, () => null))) {
+      finish(null, true);
+      return;
+    }
+    try {
+      if (!jobs.worker) jobs.worker = new window.Worker(window.VibeMolAssets.url('./assets/app/js/molden-grid-worker.js'));
+      const worker = jobs.worker;
+      worker.onmessage = ({ data }) => {
+        if (data.id === id) finish(data.data);
+      };
+      worker.onmessageerror = () => finish(null);
+      worker.onerror = event => {
+        event.preventDefault();
+        finish(null);
+      };
+      job.timer = window.setTimeout(() => finish(null), 60000);
+      // The scientific owner protects the basis and coefficients with proxies.
+      // Only an independent copy of the inputs can cross the worker boundary.
+      const inputs = scientificBufferOwner.copy(job.inputs);
+      worker.postMessage({ id, inputs });
+    } catch {
+      finish(null);
+    }
+  }
+
   /**
    * Trigger Molden cube generation for one orbital row.
    * @param {number} rowIndex
-   * @param {{selectOnly?:boolean}=} options
+   * @param {{selectOnly?:boolean, interactive?:boolean}=} options
    * @returns {boolean}
    */
   function requestMoldenOrbitalRender(rowIndex, options = {}) {
@@ -9498,31 +9574,53 @@
       setHintMessage(`Orbital surface unavailable (${surface.code}).`);
       return false;
     }
-    record.moldenMoIndex = rowIndex;
-    ensureMoldenGridForRecord(record, vol);
-    const layer = sceneSources.addOrbital(record, rowIndex);
-    syncSceneGraphFromVolumes({ preferActiveRecord: true });
-    if (layer && options.selectOnly) setActiveSceneGraphLayer(layer.id, {
-      ensureSceneVisible: true,
-      ensureOrbitalGroupVisible: true,
-      ensureLayerVisible: true,
-      forceSingleCubeVisibility: true,
-      expandPath: true,
-      rebuild: false,
-    });
-    moldenPendingRowIndex = rowIndex;
-    syncMoldenOrbitalsPanel(record);
-    // Coalesce rapid selections so the final click is the one rendered.
-    if (moldenRenderFrameId) window.cancelAnimationFrame(moldenRenderFrameId);
-    moldenRenderFrameId = window.requestAnimationFrame(() => {
-      moldenRenderFrameId = 0;
-      try {
-        rebuildScene({ preserveView: true });
-      } finally {
-        moldenPendingRowIndex = -1;
-        syncMoldenOrbitalsPanel(currentIndex >= 0 ? volumes[currentIndex] : null);
+    const jobs = moldenGridJobs;
+    jobs.latest = null;
+    jobs.queued = null;
+    const render = () => {
+      record.moldenMoIndex = rowIndex;
+      ensureMoldenGridForRecord(record, vol);
+      const layer = sceneSources.addOrbital(record, rowIndex);
+      syncSceneGraphFromVolumes({ preferActiveRecord: true });
+      if (layer && options.selectOnly) setActiveSceneGraphLayer(layer.id, {
+        ensureSceneVisible: true,
+        ensureOrbitalGroupVisible: true,
+        ensureLayerVisible: true,
+        forceSingleCubeVisibility: true,
+        expandPath: true,
+        rebuild: false,
+      });
+      moldenPendingRowIndex = rowIndex;
+      syncMoldenOrbitalsPanel(record);
+      // Coalesce rapid selections so the final click is the one rendered.
+      if (moldenRenderFrameId) window.cancelAnimationFrame(moldenRenderFrameId);
+      moldenRenderFrameId = window.requestAnimationFrame(() => {
+        moldenRenderFrameId = 0;
+        try {
+          rebuildScene({ preserveView: true });
+        } finally {
+          if (!moldenGridJobs.latest) moldenPendingRowIndex = -1;
+          syncMoldenOrbitalsPanel(currentIndex >= 0 ? volumes[currentIndex] : null);
+        }
+      });
+    };
+    if ((options.selectOnly || options.interactive) && typeof window.Worker === 'function'
+      && window.location.protocol !== 'file:' && !window.VSCODE_BASE_URI) {
+      const job = { record, vol, render, selectOnly: !!options.selectOnly, selection: record.moldenMoIndex };
+      evaluateMoldenGrid(record, rowIndex, job);
+      if (job.inputs) {
+        moldenPendingRowIndex = rowIndex;
+        syncMoldenOrbitalsPanel(record);
+        if (jobs.active?.record === record && jobs.active.vol === vol && jobs.active.cacheKey === job.cacheKey) {
+          jobs.latest = Object.assign(jobs.active, job);
+        } else {
+          jobs.latest = job;
+          startMoldenGridJob(job);
+        }
+        return true;
       }
-    });
+    }
+    render();
     return true;
   }
 
@@ -9557,11 +9655,16 @@
     if (moldenGridSummary) moldenGridSummary.textContent = formatMoldenGridSummary(record);
     if (!changed || options.triggerRender === false) return { changed, rendered: false };
     const items = buildMoldenOrbitalItems(record);
-    const selectedIndex = Number.isInteger(record.moldenMoIndex) ? record.moldenMoIndex : -1;
-    if (selectedIndex < 0 || selectedIndex >= items.length) return { changed, rendered: false };
+    const pending = moldenGridJobs.latest;
+    const resume = options.triggerRender === true && pending?.record === record;
+    const selectedIndex = resume ? pending.inputs.moIndex : record.moldenMoIndex;
+    if (!Number.isInteger(selectedIndex) || selectedIndex < 0 || selectedIndex >= items.length) return { changed, rendered: false };
     return {
       changed,
-      rendered: requestMoldenOrbitalRender(selectedIndex),
+      rendered: requestMoldenOrbitalRender(selectedIndex, {
+        interactive: options.triggerRender === true,
+        selectOnly: resume && pending.selectOnly,
+      }),
     };
   }
 
@@ -11156,14 +11259,7 @@
    * @returns {{coord:Float64Array,sq:Float64Array}}
    */
   function buildMoldenAxisTables(count, originBohr, stepBohr, centerBohr) {
-    const coord = new Float64Array(count);
-    const sq = new Float64Array(count);
-    for (let i = 0; i < count; i++) {
-      const delta = originBohr + stepBohr * i - centerBohr;
-      coord[i] = delta;
-      sq[i] = delta * delta;
-    }
-    return { coord, sq };
+    return window.VibeMolMoldenGrid.buildAxisTables(count, originBohr, stepBohr, centerBohr);
   }
 
   /**
@@ -11173,14 +11269,7 @@
    * @returns {number}
    */
   function countMoldenShellFunctionCount(label, angularFlags) {
-    const shell = String(label || '').trim().toLowerCase();
-    if (shell === 's') return 1;
-    if (shell === 'p') return 3;
-    if (shell === 'sp') return 4;
-    if (shell === 'd') return angularFlags && angularFlags.d === 'spherical' ? 5 : 6;
-    if (shell === 'f') return angularFlags && angularFlags.f === 'spherical' ? 7 : 10;
-    if (shell === 'g') return angularFlags && angularFlags.g === 'spherical' ? 9 : 15;
-    throw new Error(`Unsupported Molden shell label "${label}".`);
+    return window.VibeMolMoldenGrid.countShellFunctions(label, angularFlags);
   }
 
   /**
@@ -11196,189 +11285,17 @@
    * @param {{d?:string,f?:string,g?:string}} angularFlags
    */
   function accumulateMoldenShellContribution(data, nxyz, xAxis, yAxis, zAxis, shell, moCoefficients, angularFlags) {
-    const shellLabel = String(shell && shell.label || '').trim().toLowerCase();
-    const angularMomentum = ['s', 'p', 'd', 'f', 'g'].indexOf(shellLabel === 'sp' ? 's' : shellLabel);
-    if (angularMomentum < 0) throw new Error(`Unsupported Molden shell label "${shellLabel}".`);
-    const axialMoment = [1, 1, 3, 15, 105][angularMomentum]; // (2L - 1)!!
-    const sphericalD = angularFlags?.d === 'spherical';
-    const sphericalF = angularFlags?.f === 'spherical';
-    const sphericalG = angularFlags?.g === 'spherical';
-    // Radial factors normalize the axial Cartesian primitive. Apply the
-    // remaining angular factors to the MO weights once per shell.
-    let angularFactors;
-    if (shellLabel === 'd') {
-      const sqrt3 = Math.sqrt(3);
-      angularFactors = sphericalD
-        ? [0.5, sqrt3, sqrt3, sqrt3 / 2, sqrt3]
-        : [1, 1, 1, sqrt3, sqrt3, sqrt3];
-    } else if (shellLabel === 'f') {
-      const sqrt15 = Math.sqrt(15);
-      const sqrt5 = Math.sqrt(5);
-      const f1 = Math.sqrt(6) / 4;
-      const f3 = Math.sqrt(10) / 4;
-      angularFactors = sphericalF
-        ? [0.5, f1, f1, sqrt15 / 2, sqrt15, f3, f3]
-        : [1, 1, 1, sqrt5, sqrt5, sqrt5, sqrt5, sqrt5, sqrt5, sqrt15];
-    } else if (shellLabel === 'g') {
-      const sqrt5 = Math.sqrt(5);
-      const sqrt7 = Math.sqrt(7);
-      const sqrt35 = Math.sqrt(35);
-      const g1 = Math.sqrt(5 / 8);
-      const g3 = Math.sqrt(35 / 8);
-      const pairs = Math.sqrt(105) / 3;
-      angularFactors = sphericalG
-        ? [1 / 8, g1, g1, sqrt5 / 4, sqrt5 / 2, g3, g3, sqrt35 / 8, sqrt35 / 2]
-        : [1, 1, 1, sqrt7, sqrt7, sqrt7, sqrt7, sqrt7, sqrt7, pairs, pairs, pairs, sqrt35, sqrt35, sqrt35];
-    }
-    const coeffs = angularFactors
-      ? Float64Array.from(moCoefficients, (value, index) => value * angularFactors[index])
-      : moCoefficients;
-    const [nx, ny, nz] = nxyz;
-    const exByPrimitiveX = [];
-    const exByPrimitiveY = [];
-    const exByPrimitiveZ = [];
-    const primitiveMeta = [];
-    const primitives = Array.isArray(shell && shell.primitives) ? shell.primitives : [];
-    for (const primitive of primitives) {
-      const exponent = Number(primitive && primitive.exponent);
-      if (!(Number.isFinite(exponent) && exponent > 0)) continue;
-      const exX = new Float64Array(nx);
-      const exY = new Float64Array(ny);
-      const exZ = new Float64Array(nz);
-      for (let i = 0; i < nx; i++) exX[i] = Math.exp(-exponent * xAxis.sq[i]);
-      for (let j = 0; j < ny; j++) exY[j] = Math.exp(-exponent * yAxis.sq[j]);
-      for (let k = 0; k < nz; k++) exZ[k] = Math.exp(-exponent * zAxis.sq[k]);
-      exByPrimitiveX.push(exX);
-      exByPrimitiveY.push(exY);
-      exByPrimitiveZ.push(exZ);
-      const sNorm = Math.pow(2 * exponent / Math.PI, 0.75);
-      const axialNorm = sNorm * Math.sqrt(Math.pow(4 * exponent, angularMomentum) / axialMoment);
-      primitiveMeta.push({
-        coeff0: axialNorm * (Number(primitive.coefficients?.[0]) || 0),
-        coeff1: shellLabel === 'sp' ? sNorm * Math.sqrt(4 * exponent) * (Number(primitive.coefficients?.[1]) || 0) : 0,
-      });
-    }
-    if (primitiveMeta.length === 0) return;
-    const idx = (i, j, k) => (i * ny + j) * nz + k;
-
-    for (let i = 0; i < nx; i++) {
-      const x = xAxis.coord[i];
-      const xx = x * x;
-      for (let j = 0; j < ny; j++) {
-        const y = yAxis.coord[j];
-        const yy = y * y;
-        const xy = x * y;
-        for (let k = 0; k < nz; k++) {
-          const z = zAxis.coord[k];
-          const zz = z * z;
-          const xz = x * z;
-          const yz = y * z;
-          const xyz = xy * z;
-          let radial0 = 0;
-          let radial1 = 0;
-          for (let p = 0; p < primitiveMeta.length; p++) {
-            const base = exByPrimitiveX[p][i] * exByPrimitiveY[p][j] * exByPrimitiveZ[p][k];
-            radial0 += primitiveMeta[p].coeff0 * base;
-            radial1 += primitiveMeta[p].coeff1 * base;
-          }
-          let value = 0;
-          if (shellLabel === 's') {
-            value = coeffs[0] * radial0;
-          } else if (shellLabel === 'p') {
-            value = radial0 * (coeffs[0] * x + coeffs[1] * y + coeffs[2] * z);
-          } else if (shellLabel === 'sp') {
-            value = coeffs[0] * radial0 + radial1 * (coeffs[1] * x + coeffs[2] * y + coeffs[3] * z);
-          } else if (shellLabel === 'd') {
-            if (sphericalD) {
-              value = radial0 * (
-                coeffs[0] * (2 * zz - xx - yy) +
-                coeffs[1] * xz +
-                coeffs[2] * yz +
-                coeffs[3] * (xx - yy) +
-                coeffs[4] * xy
-              );
-            } else {
-              value = radial0 * (
-                coeffs[0] * xx +
-                coeffs[1] * yy +
-                coeffs[2] * zz +
-                coeffs[3] * xy +
-                coeffs[4] * xz +
-                coeffs[5] * yz
-              );
-            }
-          } else if (shellLabel === 'f') {
-            if (sphericalF) {
-              value = radial0 * (
-                coeffs[0] * (z * (2 * zz - 3 * xx - 3 * yy)) +
-                coeffs[1] * (x * (4 * zz - xx - yy)) +
-                coeffs[2] * (y * (4 * zz - xx - yy)) +
-                coeffs[3] * (z * (xx - yy)) +
-                coeffs[4] * xyz +
-                coeffs[5] * (x * (xx - 3 * yy)) +
-                coeffs[6] * (y * (3 * xx - yy))
-              );
-            } else {
-              value = radial0 * (
-                coeffs[0] * (xx * x) +
-                coeffs[1] * (yy * y) +
-                coeffs[2] * (zz * z) +
-                coeffs[3] * (x * yy) +
-                coeffs[4] * (xx * y) +
-                coeffs[5] * (xx * z) +
-                coeffs[6] * (x * zz) +
-                coeffs[7] * (y * zz) +
-                coeffs[8] * (yy * z) +
-                coeffs[9] * xyz
-              );
-            }
-          } else if (shellLabel === 'g') {
-            if (sphericalG) {
-              const transverseSq = xx + yy;
-              const g2 = 6 * zz - transverseSq;
-              value = radial0 * (
-                coeffs[0] * (8 * zz * zz - 24 * zz * transverseSq + 3 * transverseSq * transverseSq) +
-                coeffs[1] * (xz * (4 * zz - 3 * transverseSq)) +
-                coeffs[2] * (yz * (4 * zz - 3 * transverseSq)) +
-                coeffs[3] * ((xx - yy) * g2) +
-                coeffs[4] * (xy * g2) +
-                coeffs[5] * (xz * (xx - 3 * yy)) +
-                coeffs[6] * (yz * (3 * xx - yy)) +
-                coeffs[7] * (xx * xx - 6 * xx * yy + yy * yy) +
-                coeffs[8] * (xy * (xx - yy))
-              );
-            } else {
-              value = radial0 * (
-                coeffs[0] * (xx * xx) +
-                coeffs[1] * (yy * yy) +
-                coeffs[2] * (zz * zz) +
-                coeffs[3] * (xx * xy) +
-                coeffs[4] * (xx * xz) +
-                coeffs[5] * (yy * xy) +
-                coeffs[6] * (yy * yz) +
-                coeffs[7] * (zz * xz) +
-                coeffs[8] * (zz * yz) +
-                coeffs[9] * (xx * yy) +
-                coeffs[10] * (xx * zz) +
-                coeffs[11] * (yy * zz) +
-                coeffs[12] * (x * xyz) +
-                coeffs[13] * (y * xyz) +
-                coeffs[14] * (z * xyz)
-              );
-            }
-          }
-          data[idx(i, j, k)] += value;
-        }
-      }
-    }
+    return window.VibeMolMoldenGrid.accumulateShell(data, nxyz, xAxis, yAxis, zAxis, shell, moCoefficients, angularFlags);
   }
 
-  /**
-   * Evaluate the selected Molden orbital onto a regular scalar grid.
-   * @param {*} record
-   * @param {*} vol
-   */
-  function evaluateMoldenGrid(record, requestedIndex) {
+  function moldenGridCacheKey(record, moIndex, gridSettings) {
+    const atomSignature = buildMoldenAtomSignature(record.vol);
+    return `${moIndex}|${gridSettings.stepAng.toFixed(2)}|${gridSettings.paddingAng.toFixed(1)}|${atomSignature}`;
+  }
+
+  // Only an interactive request supplies a job. A deferred cache miss returns
+  // null, which the store does not publish or retain.
+  function evaluateMoldenGrid(record, requestedIndex, job) {
     const vol = record && record.vol;
     if (!record || !vol || vol.kind !== 'molden' || !vol.molden) return;
     const molden = vol.molden;
@@ -11394,37 +11311,19 @@
       return null;
     }
     const gridSettings = getMoldenGridSettings(record);
-    const atomSignature = buildMoldenAtomSignature(vol);
-    const cacheKey = `${moIndex}|${gridSettings.stepAng.toFixed(2)}|${gridSettings.paddingAng.toFixed(1)}|${atomSignature}`;
+    const cacheKey = moldenGridCacheKey(record, moIndex, gridSettings);
     return orbitalGridStore.get(record, cacheKey, () => {
       const grid = buildMoldenGridSpec(vol, gridSettings);
-      const [nx, ny, nz] = grid.nxyz;
-      const data = new Float32Array(nx * ny * nz);
-      const angularFlags = molden.angularFlags || {};
-      let aoOffset = 0;
-      for (const atomBlock of atomBlocks) {
-        const atomIndex = Number(atomBlock && atomBlock.atomIndex);
-        const atom = Array.isArray(vol.atoms) ? vol.atoms[atomIndex] : null;
-        if (!atom) throw new Error(`Molden MO rendering failed: basis atom index ${atomIndex + 1} is out of range.`);
+      const centers = vol.atoms.map(atom => {
         const center = atomUnitsToAng(vol, atom).multiplyScalar(ANG_TO_BOHR);
-        const xAxis = buildMoldenAxisTables(nx, grid.origin[0], grid.stepBohr, center.x);
-        const yAxis = buildMoldenAxisTables(ny, grid.origin[1], grid.stepBohr, center.y);
-        const zAxis = buildMoldenAxisTables(nz, grid.origin[2], grid.stepBohr, center.z);
-        const shells = Array.isArray(atomBlock && atomBlock.shells) ? atomBlock.shells : [];
-        for (const shell of shells) {
-          const flags = shell?.angularRepresentation
-            ? { ...angularFlags, [shell.label]: shell.angularRepresentation }
-            : angularFlags;
-          const count = countMoldenShellFunctionCount(shell && shell.label, flags);
-          if (aoOffset + count > mo.coefficients.length) {
-            throw new Error(`Molden MO rendering failed: MO ${moIndex + 1} is missing coefficients for shell "${shell && shell.label}" on atom ${atomIndex + 1}.`);
-          }
-          const coeffs = mo.coefficients.subarray(aoOffset, aoOffset + count);
-          accumulateMoldenShellContribution(data, grid.nxyz, xAxis, yAxis, zAxis, shell, coeffs, flags);
-          aoOffset += count;
-        }
-      }
-      return Object.assign({}, vol, {
+        return [center.x, center.y, center.z];
+      });
+      const inputs = {
+        centers, atomBlocks, angularFlags: molden.angularFlags || {}, coefficients: mo.coefficients,
+        origin: grid.origin, stepBohr: grid.stepBohr, nxyz: grid.nxyz, moIndex,
+      };
+      const [, ny, nz] = grid.nxyz;
+      const assemble = data => Object.assign({}, vol, {
         kind: 'molden',
         moldenMoIndex: moIndex,
         origin: grid.origin.slice(),
@@ -11433,7 +11332,13 @@
         data,
         idx: (i, j, k) => (i * ny + j) * nz + k,
         isoHint: DEFAULT_ISO_VALUE,
-    });
+      });
+      const workerThreshold = 2000000;
+      if (job && window.VibeMolMoldenGrid.estimateWork(inputs) >= workerThreshold) {
+        Object.assign(job, { inputs, assemble, cacheKey });
+        return null;
+      }
+      return assemble(window.VibeMolMoldenGrid.evaluate(inputs));
     });
   }
 

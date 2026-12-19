@@ -5,11 +5,12 @@ import vm from 'node:vm';
 import { loadGlobalModule } from './load-global-module.mjs';
 
 const source = readFileSync(new URL('../../assets/app/js/app.js', import.meta.url), 'utf8');
+const gridWindow = loadGlobalModule('assets/app/js/molden-grid.js');
 function extractFunction(name) {
   const start = source.indexOf(`  function ${name}(`);
   const end = source.indexOf('\n  }\n', start);
   assert.ok(start >= 0 && end > start, `Expected the app’s ${name} function`);
-  return vm.runInNewContext(`(${source.slice(start, end + 4)})`);
+  return vm.runInNewContext(`(${source.slice(start, end + 4)})`, { window: gridWindow });
 }
 const accumulate = extractFunction('accumulateMoldenShellContribution');
 

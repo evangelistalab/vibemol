@@ -86,3 +86,16 @@ assert uhf.converged
 assert tuple(int(occupations.sum()) for occupations in uhf.mo_occ) == (2, 1)
 molden.from_scf(uhf, "li_uhf_ccpvdz_pyscf.molden", ignore_h=False)
 ```
+
+### Synthetic water lattice for orbital grid tests
+
+[make_water_lattice.py](make_water_lattice.py) generates
+`water_lattice_5x4x3.molden` from the Psi4 water fixture
+`water_rhf_ccpvdz_psi4.molden`. Run it with Python 3.10 or later. It translates
+60 copies of water by multiples of 3.1 Å on a 5 × 4 × 3 lattice and retains
+their cc-pVDZ shells (180 atoms, 1,440 basis functions). The four rows use
+water MOs 2, 3, (4 + 5)/√2 and (4 − 5)/√2, scaled by 1/√60 per site.
+Both mixtures use the mean of the two source energies. The first row has constant sign and
+the next three alternate sign along x, y and z. These four synthetic rows
+exercise rendering and cache behavior. They do not describe a calculated
+electronic state of a water cluster.
