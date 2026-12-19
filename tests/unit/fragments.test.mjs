@@ -234,3 +234,39 @@ test('cyclohexane is a complete C6H12 chair template', () => {
     cyclohexane.atoms[bond.i].Z === 1 || cyclohexane.atoms[bond.j].Z === 1
   )).length, 12);
 });
+
+test('catalog readiness follows the latest manifest, including failure and offline startup', async () => {
+  const pending = [];
+  const host = loadGlobalModule('assets/app/js/fragments.js', {
+    globals: {
+      URL, location: { protocol: 'https:', href: 'https://test.invalid/' },
+      fetch: () => new Promise((resolve, reject) => pending.push({ resolve, reject })),
+    },
+  });
+  const api = host.VibeMolFragments;
+  const count = api.getCatalogEntries().length;
+  const sample = async () => structuredClone(await api.ready());
+  assert.deepEqual(await sample(), { loaded: false, count });
+  const first = api.loadFragmentLibraryFromManifest();
+  let completed = false;
+  const during = sample().then(status => { completed = true; return status; });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(completed, false);
+  pending.shift().resolve({ ok: true, json: async () => ({ entries: [api.getCatalogEntryById('methyl')] }) });
+  assert.equal((await first).count, 1);
+  assert.deepEqual(await during, { loaded: true, count: 1 });
+  assert.deepEqual(await sample(), { loaded: true, count: 1 });
+
+  const older = api.loadFragmentLibraryFromManifest();
+  const latest = api.loadFragmentLibraryFromManifest();
+  const loading = sample();
+  pending.pop().reject(new Error('offline'));
+  await assert.rejects(latest, /offline/);
+  assert.deepEqual(await loading, { loaded: false, count: 1 });
+  assert.deepEqual(await sample(), { loaded: false, count: 1 });
+  host.location.protocol = 'file:';
+  assert.equal((await api.loadFragmentLibraryFromManifest()).skippedExternal, true);
+  pending.shift().reject(new Error('superseded'));
+  await assert.rejects(older, /superseded/);
+  assert.deepEqual(await sample(), { loaded: true, count });
+});

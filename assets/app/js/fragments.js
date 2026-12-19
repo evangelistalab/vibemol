@@ -1431,13 +1431,27 @@
   /** Backward-compatible alias. */
   function buildFragmentInstance(fragmentId) { return buildCatalogInstance(fragmentId); }
 
+  // Preserve the original load promise (including its rejection) for the UI.
+  // A command waits on the latest attempt and can still use the built-ins on failure.
+  let latestLoad = Promise.resolve(false);
+
+  async function ready() {
+    return { loaded: await latestLoad, count: FRAGMENT_LIBRARY.length };
+  }
+
   /**
    * Load one external catalog manifest with XYZ-backed atoms.
    * Manifest shape: { entries:[...] } with legacy support for { fragments:[...] }.
    * @param {string} manifestUrl
    * @returns {Promise<{ok:boolean,count:number,source:string,errors:string[]}>}
    */
-  async function loadFragmentLibraryFromManifest(manifestUrl = './assets/fragments/library.json') {
+  function loadFragmentLibraryFromManifest(manifestUrl = './assets/fragments/library.json') {
+    const load = readManifest(manifestUrl);
+    latestLoad = load.then(result => result.ok || result.skippedExternal === true, () => false);
+    return load;
+  }
+
+  async function readManifest(manifestUrl) {
     const url = String(manifestUrl || '').trim() || './assets/fragments/library.json';
     const protocol = (typeof location !== 'undefined' && location && typeof location.protocol === 'string')
       ? location.protocol.toLowerCase()
@@ -1525,6 +1539,7 @@
     getFragmentById,
     buildFragmentInstance,
     loadFragmentLibraryFromManifest,
+    ready,
     resetFragmentLibraryToBuiltins,
   });
 })();

@@ -10,6 +10,7 @@ const success = value => ({ ok: true, value });
 
 function fixture(targets = {}) {
   const host = loadGlobalModules(scripts, { globals: { structuredClone } });
+  host.VibeMolFragments = { ready: async () => ({ loaded: true, count: 50 }) };
   const calls = [];
   for (const [target, callback] of Object.entries(targets)) {
     const [namespace, method] = target.split('.');
@@ -26,7 +27,7 @@ test('the public namespaces and complete command inventory match their contracts
   const { commands, host } = fixture();
   assert.deepEqual(Object.keys(host.VibeMolCommandRegistry).sort(), ['createCommandRegistry', 'validateParams']);
   assert.deepEqual(Object.keys(commands).sort(), ['describe', 'kind', 'list', 'run', 'version']);
-  assert.equal(inventory.length, 51);
+  assert.equal(inventory.length, 57);
   assert.deepEqual(inventory.map(row => row.id), inventory.map(row => row.id).sort());
   assert.deepEqual(plain(commands.list()), inventory);
   for (const descriptor of inventory) assert.deepEqual(plain(commands.describe(descriptor.id)), descriptor);
@@ -321,3 +322,112 @@ for (const [id, target, valid, invalid] of gapCases) {
     assert.equal((await fixture().commands.run(id, valid)).error.code, 'not-available');
   });
 }
+
+const system = { systemId: 'scene-a', fingerprint: 'before' };
+const selector = { kind: 'labels', labels: ['C1'] };
+const position = [0, 0, 0];
+const placement = { system: { new: true }, operation: 'placeAtom', hydrogens: 'adjust', warnings: 'reject',
+  element: 'C', position };
+const sites = { system, anchor: selector, bondOrder: 1, element: 6 };
+const delta = [1, 0, 0];
+const resolution = Object.freeze({ atomIds: ['carbon'] });
+const mutation = { state: 'none' };
+const error = { code: 'APPLY_FAILED', path: 'request', message: 'Edit refused', details: { actual: 1, expected: 2 } };
+const rejectedEdit = { ok: false, error: { code: 'rejected', message: error.message, details: { ...error, mutation } } };
+
+for (const [id, member, params, args, invalid, step] of [
+  ['build.catalog', 'listBuildCatalog', {}, [], { entryId: 'methyl' }, false],
+  ['build.sites', 'listBuildSites', sites, [sites], { ...sites, system: { new: true } }, false],
+  ['build.validate', 'validateBuild', placement, [{ ...placement, system: 'new' }], { ...placement, position: [1] }, false],
+  ['build.apply', 'applyBuild', placement, [{ ...placement, system: 'new' }], { ...placement, bondOrder: 5 }, true],
+  ['edit.translate', 'translate', { selector, delta }, [resolution, delta], { selector, delta: [1, 0] }, true],
+  ['edit.copySelection', 'copySelection', { selector }, [resolution], { selector: {} }, false],
+]) {
+  test(id + ' validates, forwards only the requested arguments and keeps full receipts', async () => {
+    const target = 'VibeMolEdit.' + member;
+    const resolver = 'VibeMolEdit.resolveSelection';
+    const receipt = { value: { created: ['carbon'] }, context: system, requested: params, applied: context,
+      changed: step, mutation: { state: step ? 'applied' : 'none' } };
+    let answer = { ok: true, ...receipt };
+    let resolved = success(resolution);
+    const { commands, calls } = fixture({
+      [resolver]: () => resolved,
+      [target]: first => {
+        if (params.selector) assert.equal(first, resolution);
+        return answer;
+      },
+    });
+    const description = commands.describe(id);
+    assert.equal(description.target, target);
+    assert.equal(description.mutates, step);
+    assert.equal(description.undo, step ? 'step' : 'none');
+    assert.equal((await commands.run(id, invalid)).error.code, 'invalid-params');
+    assert.equal(calls.length, 0);
+    assert.deepEqual(plain(await commands.run(id, params)), success(receipt));
+    assert.deepEqual(plain(calls), [...(params.selector ? [[resolver, [selector]]] : []), [target, args]]);
+    answer = { ok: false, error, mutation };
+    assert.deepEqual(plain(await commands.run(id, params)), rejectedEdit);
+    if (params.selector) {
+      calls.length = 0;
+      resolved = answer;
+      assert.deepEqual(plain(await commands.run(id, params)), rejectedEdit);
+      assert.deepEqual(plain(calls), [[resolver, [selector]]]);
+    }
+  });
+}
+
+test('Build leaves mixed and incomplete system references and operation checks to the product', async () => {
+  for (const [id, member] of [['build.validate', 'validateBuild'], ['build.apply', 'applyBuild']]) {
+    const target = 'VibeMolEdit.' + member;
+    const { commands, calls } = fixture({ [target]: () => ({ ok: false, error, mutation }) });
+    for (const ref of [system, {}, { new: false }, { systemId: 'only' }, { ...system, new: true }]) {
+      const request = { ...placement, system: ref, operation: 'attachFragment', bondOrder: 4 };
+      assert.deepEqual(plain(await commands.run(id, request)), rejectedEdit);
+      assert.deepEqual(plain(calls.at(-1)), [target, [request]]);
+    }
+    for (const key of ['system', 'operation', 'warnings', 'hydrogens']) {
+      const request = { ...placement };
+      delete request[key];
+      assert.equal((await commands.run(id, request)).error.code, 'invalid-params');
+    }
+    for (const extra of [{ signal: {} }, { quaternion: [0, 0, 1] }, { element: 1.5 }, { system: 'new' }]) {
+      assert.equal((await commands.run(id, { ...placement, ...extra })).error.code, 'invalid-params');
+    }
+    assert.equal(calls.length, 5);
+  }
+});
+
+test('files.load validates explicit XYZ units and preserves the per-file receipt', async () => {
+  const receipt = { ...fileReceipt, xyzUnits: [{ name: 'water.xyz', units: 'bohr', converted: true, prompted: false }] };
+  const { commands, calls } = fixture({ 'VibeMolEmbed.loadFiles': () => receipt });
+  for (const units of ['prompt', 'angstrom', 'bohr']) {
+    assert.deepEqual(plain(await commands.run('files.load', { files, options: { units } })), success(receipt));
+    assert.deepEqual(plain(calls.at(-1)), ['VibeMolEmbed.loadFiles', [files, { units }]]);
+  }
+  for (const units of [null, 'Angstrom', 'au', 1]) {
+    const result = await commands.run('files.load', { files, options: { units } });
+    assert.equal(result.error.code, 'invalid-params');
+    assert.equal(result.error.details[0].path, '$.options.units');
+  }
+  assert.equal(calls.length, 3);
+});
+
+test('only the four Build commands wait for the catalog and proceed even when loading fails', async () => {
+  const { host, commands, calls } = fixture(Object.fromEntries([
+    'listBuildCatalog', 'listBuildSites', 'validateBuild', 'applyBuild', 'resolveSelection', 'translate', 'copySelection',
+  ].map(member => ['VibeMolEdit.' + member, () => success(resolution)])));
+  const { promise, resolve } = Promise.withResolvers();
+  let waits = 0;
+  host.VibeMolFragments.ready = () => { waits++; return promise; };
+  const pending = [commands.run('build.catalog'), commands.run('build.sites', sites),
+    commands.run('build.validate', placement), commands.run('build.apply', placement)];
+  assert.equal((await commands.run('edit.translate', { selector, delta })).ok, true);
+  assert.equal((await commands.run('edit.copySelection', { selector })).ok, true);
+  assert.equal(waits, 4);
+  assert.deepEqual(calls.map(([member]) => member), ['VibeMolEdit.resolveSelection', 'VibeMolEdit.translate',
+    'VibeMolEdit.resolveSelection', 'VibeMolEdit.copySelection']);
+  resolve({ loaded: false, count: 48 });
+  for (const result of await Promise.all(pending)) assert.equal(result.ok, true);
+  assert.deepEqual(calls.slice(4).map(([member]) => member), ['VibeMolEdit.listBuildCatalog', 'VibeMolEdit.listBuildSites',
+    'VibeMolEdit.validateBuild', 'VibeMolEdit.applyBuild']);
+});

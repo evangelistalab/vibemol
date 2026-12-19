@@ -677,3 +677,86 @@ test('invalid results are refused before replacing the working scene', async () 
   assert.match(reply.error, /Only results format version 1 is supported/);
   assert.equal(getVolumes(), initial);
 });
+
+const trajectoryFile = { name: 'trajectory.xyz', text: bohrTrajectory };
+const vectorFile = { name: 'arrows.xyz', text: '1\nVibeMolVectors=[{"name":"test","color":"#112233","scale":1}]\nC 1 2 3 4 5 6\n' };
+
+for (const units of ['bohr', 'angstrom']) {
+  test('explicit ' + units + ' skips the prompt and applies only to XYZ atoms and frames', async () => {
+    const ignore = { kind: 'cube', units: 'bohr', atoms: [{ x: 4 }] };
+    const { controller, getVolumes } = createController({
+      parseXYZ: parseXyz, parseCube: () => ignore,
+      hasXyzBondCandidates: () => { throw new Error('No inference for explicit units'); },
+    });
+    const result = await controller.getPublicEmbedApi().loadFiles([
+      trajectoryFile, { name: 'density.cube', text: 'density' }, { name: 'one.xyz', text: '1\nSingle\nC 2 -3 4\n' },
+    ], { units });
+    assert.equal(result.ok, true, JSON.stringify(result));
+    const converted = units === 'bohr';
+    assert.deepEqual(structuredClone(result.xyzUnits), ['trajectory.xyz', 'one.xyz'].map(name =>
+      ({ name, units, converted, prompted: false })));
+    const scale = converted ? 0.529177210903 : 1;
+    const [first, cube, single] = getVolumes().map(record => record.vol);
+    assert.equal(first.units, 'angstrom');
+    assert.equal(single.atoms[0].x, 2 * scale);
+    assert.equal(cube.atoms[0].x, 4);
+    assert.equal(cube.units, 'bohr');
+    const original = parseXyz(bohrTrajectory);
+    for (const [i, atom] of first.atoms.entries()) {
+      for (const axis of ['x', 'y', 'z']) assert.equal(atom[axis], original.atoms[i][axis] * scale);
+    }
+    assert.deepEqual(first.trajectory.frames, original.trajectory.frames.map(frame => frame.map(x => x * scale)));
+  });
+}
+
+test('prompt receipts identify actual decisions, including a vector file that bypasses confirmation', async () => {
+  const { controller } = createController({ parseXYZ: parseXyz, hasXyzBondCandidates: () => false,
+    confirmUser: message => message.includes('trajectory.xyz') });
+  const result = await controller.loadEmbeddedFiles([trajectoryFile, vectorFile, { ...trajectoryFile, name: 'keep.xyz' }],
+    { units: 'prompt' });
+  assert.equal(result.ok, true, JSON.stringify(result));
+  assert.deepEqual(structuredClone(result.xyzUnits), [
+    { name: 'trajectory.xyz', units: 'bohr', converted: true, prompted: true },
+    { name: 'arrows.xyz', units: 'angstrom', converted: false, prompted: false },
+    { name: 'keep.xyz', units: 'angstrom', converted: false, prompted: true },
+  ]);
+});
+
+test('unit refusals preserve the workspace for replacement and append, even with valid files first', async () => {
+  const existing = { name: 'original.xyz', vol: parseXyz(bohrTrajectory) };
+  let parsed = 0;
+  const { controller, getVolumes, events } = createController({
+    volumes: [existing], parseXYZ: text => { parsed++; return parseXyz(text); },
+  });
+  const api = controller.getPublicEmbedApi();
+  for (const units of ['au', null, false]) {
+    const rejected = await api.loadFiles([trajectoryFile], { units });
+    assert.equal(rejected.ok, false);
+    assert.match(rejected.error, /units/);
+    assert.equal(parsed, 0);
+  }
+  for (const clearFirst of [true, false]) {
+    const result = await api.loadFiles([trajectoryFile, vectorFile], { clearFirst, units: 'bohr' });
+    assert.equal(result.ok, false);
+    assert.equal(result.loadedCount, 0);
+    assert.match(result.error, /arrows\.xyz/);
+    assert.deepEqual(getVolumes(), [existing]);
+    assert.equal(getVolumes()[0], existing);
+    assert.deepEqual(events, []);
+  }
+});
+
+test('the legacy message keeps the prompt and the original receipt even if a units option is supplied', async () => {
+  const prompts = [], messages = [];
+  const { controller, getVolumes } = createController({
+    parseXYZ: parseXyz, hasXyzBondCandidates: () => false, confirmUser: message => { prompts.push(message); return false; },
+  });
+  await controller.handleEmbeddedLoadMessage({
+    data: { type: 'vibemol:load-files', options: { units: 'bohr' }, files: [trajectoryFile] },
+    source: { postMessage: message => messages.push(structuredClone(message)) },
+  });
+  assert.equal(prompts.length, 1);
+  assert.equal(getVolumes()[0].vol.atoms[0].x, 2);
+  assert.deepEqual(messages, [{ type: 'vibemol:load-files:result', requestId: null,
+    ok: true, loadedCount: 1, loadedNames: ['trajectory.xyz'] }]);
+});
