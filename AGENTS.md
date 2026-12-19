@@ -1,5 +1,44 @@
 # AGENTS.md
 
+## 0.10.33 release — 2026-12-18
+
+- **VibeMol 0.10.33** shipped in [PR #155](https://github.com/evangelistalab/vibemol/pull/155).
+  Merge `a34d1d5c3be600edc3d7ac8b948f36fa06244f2c` and tested head
+  `a47327201e8f56057a80f1dcab8c582c09a054ce` share tree
+  `7ea1b4c8226ff627a246dec01a2d6d3cf0be407e`. Annotated tag
+  `v0.10.33` (object `a51058f13eb0c5bd53d80f14c4656c22b7169eb3`)
+  points to the merge. Molden and Results now share a screened grid
+  evaluator. Large interactive selections use a worker. Commands remain
+  synchronous, and the main thread still builds the surface mesh.
+- [Acceptance run 50432145075](https://github.com/evangelistalab/vibemol/actions/runs/50432145075)
+  passed all 22 jobs on attempt 1. It verified 39/0/39 with an empty
+  accepted set, both exporters, all command and embed completion records,
+  one grid completion, the 115/26 Edit API matrix and 68 Forte2 cases.
+  Both workers matched 102 captures exactly, with eight identity contexts
+  meeting all minima. Units, WebKit, all 35 construction stages and 625
+  widget tests passed. The Forte2 and Psi4 path checks found no applicable
+  changes. App-scope let bindings stayed at 258/260.
+- [Recording 50363647906](https://github.com/evangelistalab/vibemol/actions/runs/50363647906)
+  produced four identical serializations of 102 captures. The only API
+  addition was `VibeMolMoldenGrid` with five members. Projection changed
+  exactly 204 version leaves and preserved capture provenance.
+- The grid cases moved to `imports` after [run 50370052955](https://github.com/evangelistalab/vibemol/actions/runs/50370052955).
+  Against [base run 50230494116](https://github.com/evangelistalab/vibemol/actions/runs/50230494116),
+  `orbitals-and-scenes` took 1,037.45 s vs 1,036.46 s. The approved
+  comparison uses the raw increase of 0.99 s. Edit Picking fell from
+  403.11 s to 383.52 s, inflating the normalized increase to 53.98 s.
+  `structure-and-imports` added 149.38 s after normalization, within
+  240 s. Its shard finished 12 min 54 s before the longest browser shard.
+- [Pages run 50441654207](https://github.com/evangelistalab/vibemol/actions/runs/50441654207)
+  deployed the merge. Both index routes, 151 linked versioned assets and
+  the grid worker matched the merge byte-for-byte. Live embed `ready` and
+  `app.info` returned 0.10.33 and command version 1. The registry listed
+  all 51 expected commands. For the water lattice, the worker returned
+  102,600 floats with the same hash as CI. The first orbital appeared
+  without synchronous fallback. The automatic [main run 50441655539](https://github.com/evangelistalab/vibemol/actions/runs/50441655539)
+  is monitored separately under the merge rule.
+  [Release notes](docs/releases/v0.10.33.md)
+
 ## 0.10.32 release — 2026-12-18
 
 - **VibeMol 0.10.32** shipped in [PR #154](https://github.com/evangelistalab/vibemol/pull/154).
