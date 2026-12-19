@@ -111,6 +111,8 @@ silently recenter them).
 
 ## Build transactions
 
+The [Build commands](commands.md#build) expose these operations to command clients and return the full Edit receipt.
+
 ```js
 const c = VibeMolEdit.context().value;
 const request = {

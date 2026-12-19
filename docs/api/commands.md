@@ -19,6 +19,13 @@ supersedes “Do not add undo”. Step 3b and Track A supersede “Do not modify
 product operations directly. The Edit API, command protocol and history kinds
 are unchanged.
 
+On 2026-12-19 Francesco authorized six Track A2 commands for VibeMol 0.10.34
+(`build.catalog`, `build.sites`, `build.validate`, `build.apply`, `edit.translate`
+and `edit.copySelection`), the `files.load` option `options.units` and the
+`xyzUnits` receipt field. He also authorized `VibeMolFragments.ready()`
+to let the four Build commands wait for the catalog. The Edit API and
+the embed bridge's startup signal stay unchanged.
+
 ## Discovery and execution
 
 `window.VibeMolCommands` has `kind: 'vibemol.commands'`, `version: 1`, `list()`, `describe(id)` and `run(id, params = {})`. `list()` returns descriptors sorted by ID. `describe(id)` returns a descriptor or `null`. Both return data you can serialize as JSON.
@@ -96,6 +103,12 @@ A command’s reply never waits for the page to draw. By the time a command succ
 | `edit.getSelection` | `VibeMolEdit.getSelection` | No |
 | `edit.setSelection` | `VibeMolEdit.resolveSelection`, then `VibeMolEdit.setSelection` | Yes |
 | `edit.clearSelection` | `VibeMolEdit.clearSelection` | Yes |
+| `build.catalog` | `VibeMolEdit.listBuildCatalog` | No |
+| `build.sites` | `VibeMolEdit.listBuildSites` | No |
+| `build.validate` | `VibeMolEdit.validateBuild` | No |
+| `build.apply` | `VibeMolEdit.applyBuild` | Yes |
+| `edit.translate` | `VibeMolEdit.resolveSelection`, then `VibeMolEdit.translate` | Yes |
+| `edit.copySelection` | `VibeMolEdit.resolveSelection`, then `VibeMolEdit.copySelection` | No |
 | `calculations.ready` | `VibeMolCalculations.ready` | No |
 | `calculations.selectShell` | `VibeMolCalculations.selectShell` | Yes |
 | `calculations.state` | `VibeMolCalculations.state` | No |
@@ -114,8 +127,7 @@ Enter Edit explicitly before changing atom selection. `edit.setSelection` accept
 
 `preset.import` preserves the product receipt, including applied keys and warnings from relaxed imports.
 
-`files.load` can open a browser confirmation for an XYZ with at least two atoms and no bond candidates at angstrom distances. The call waits for a response before continuing. Accepting converts from bohr to angstroms. Dismissing keeps the original coordinates. Unattended clients need a dialog handler for this case.
-
+For unattended XYZ loads, set [`options.units`](#xyz-units) to `angstrom` or `bohr`.
 
 `view.set` uses the native axis gizmo's snap. On the +z and −z axes, OrbitControls applies a pole guard of at most 1 × 10⁻⁶ radians. The lateral camera offset is at most the distance to the target multiplied by 1 × 10⁻⁶.
 
@@ -250,6 +262,62 @@ filter reveals it in the table. Amplitude ranges from 0 to 8 and speed from
 no modes. Vibration changes add no Edit history step and resolve as soon as the
 settings are applied.
 
+### Build
+
+Use `edit.enter({tool: 'build'})` before writing. For an existing molecule,
+call `edit.context` and copy its `systemId` and `fingerprint` into `system`.
+For a new molecule, use `system: {new: true}` even in an empty workspace.
+Only this exact object requests a new system. Structural writes require a
+static molecule. A trajectory, vibration, cube or Molden source gives
+`SOURCE_NOT_EDITABLE`.
+
+1. Send the request to `build.validate`. It predicts the result without
+   allocating permanent IDs or adding an Undo step.
+2. Inspect the prediction, then send the same request to `build.apply`.
+   The Edit API checks it again and reads back the applied structure.
+3. Use the successful receipt's `context` for the next request. A write
+   can invalidate the old fingerprint. After Undo or Redo, read
+   `edit.context` again.
+
+| Command | Parameters and receipt | Undo |
+| --- | --- | --- |
+| `build.catalog` | No parameters. `receipt.value` lists `entryId`, `entryKind`, `name`, `attachModes` and `fusion` for each entry. | `none` |
+| `build.sites` | Supply an existing `system`, an `anchor` predicate for one atom, `bondOrder` (1–4) and either `element` or `entryId`. Optional fields are `entryKind`, `geometryId` and `frameQuaternion`. `receipt.value` includes open sites with directions, replacement hydrogens and geometry choices. | `none` |
+| `build.validate` | Supply the Build request below. `receipt.value.predicted` contains the candidate structure. | `none` |
+| `build.apply` | Supply the same request. The receipt includes created and removed IDs in `value`, the applied structure and the new context. | `step` |
+| `edit.translate` | Supply `selector` and `delta: [x, y, z]` in Å. The receipt includes the applied coordinates and the new context. | `step` |
+| `edit.copySelection` | Supply `selector`. Pass `receipt.value`, a version 1 selection envelope, to `insertSelection`. This leaves the OS clipboard alone. | `none` |
+
+The four `build.*` commands wait up to 10 seconds for
+`VibeMolFragments.ready()` before calling the Edit API. If the manifest
+fails or the wait expires, they use the catalog currently available.
+`ready()` itself resolves to `{loaded, count}` when the latest attempt
+settles. A skipped external load in a local file uses the built-ins and
+counts as loaded. Translation and copying proceed immediately.
+
+Pass Build fields directly as command parameters. Every request supplies
+`system`, `operation`, `hydrogens` (`preserve` or `adjust`) and `warnings`
+(`reject` or `allow`). The [Build operation table](edit-build-api.md#build-transactions)
+lists the additional fields for `placeAtom`, `placeCatalog`, `growAtom`,
+`attachFragment`, `replaceHydrogen`, `fuseFragment` and `insertSelection`.
+The product rejects fields that belong to another operation. Use selection
+[predicates](edit-build-api.md#calls-and-authority) for `anchor`, `hydrogen`,
+`host` and `selector`. The viewer resolves selections in the same call.
+
+On success, read `reply.value` to get the Edit receipt. It retains every
+field except `ok`, including `value`, `context`, `requested`, `applied`,
+`changed` and `mutation` when present. The older Edit commands return only
+the product's `value`. Build clients need the fingerprint and mutation
+status to decide what to do next.
+
+A product refusal has `error.code` equal to `rejected`. Its `error.details`
+contains the product's `code`, `path`, `message`, `details` and `mutation`.
+For example, `MODE_REQUIRED` means enter Edit first. If the code is
+`STALE_CONTEXT`, inspect the current molecule before preparing a new
+request. Never automatically retry `APPLY_FAILED` or `APPLIED_MISMATCH`.
+A schema error such as `bondOrder: 5` gives `invalid-params` before the
+Edit API runs.
+
 ### Scenes
 
 `scene.list({})` returns `{scenes}` in outliner order. Each scene includes
@@ -374,7 +442,7 @@ structure activates it when applied and preserves the camera pose.
 
 | Undo class | Effect | Commands |
 | --- | --- | --- |
-| `step` | One entry for an effective change | `vectors.setAtoms`, `vectors.setArrow`, `vectors.remove`, `vectors.clear`, `orbitals.configure`, `preset.import`, `looks.apply` |
+| `step` | One entry for an effective change | `build.apply`, `edit.translate`, `vectors.setAtoms`, `vectors.setArrow`, `vectors.remove`, `vectors.clear`, `orbitals.configure`, `preset.import`, `looks.apply` |
 | `reset` | Clear Undo and Redo on successful load or clear | `files.load` (including append), `session.import`, `files.importExample`, `files.importPubChem`, `session.clear` |
 | `navigate` | Move one entry between Undo and Redo | `history.undo`, `history.redo` |
 | `none` | Leave both stacks unchanged | All other commands |
@@ -393,9 +461,25 @@ the active surface's local settings. The Look library stays available, and
 autosave follows the restored state. Standalone camera, mode, selection,
 visibility, playback and Calculations changes leave history alone.
 
-### Proposed follow-up
+### XYZ units
 
-A separately authorized product change could add a `units: 'prompt' | 'angstrom' | 'bohr'` option so clients can give a unit explicitly.
+Set `options.units` in `files.load` to choose how to read XYZ positions.
+Other formats ignore the option.
+
+| Value | Behavior |
+| --- | --- |
+| `prompt` (default) | Ask only for an XYZ with at least two atoms, no vector declaration and no bond candidates at ångström distances. Accept to convert from bohr or dismiss to keep ångströms. |
+| `angstrom` | Keep coordinates as supplied without asking. |
+| `bohr` | Multiply every atom position and every trajectory frame by 0.529177210903 to convert to ångströms without asking. |
+
+For XYZ inputs the load receipt includes `xyzUnits`, one
+`{name, units, converted, prompted}` entry per file. The unit is the input
+unit, `bohr` or `angstrom`. The two flags say whether conversion happened
+and whether the confirmation appeared. A vector declaration fixes the
+positions in ångströms. With `bohr`, the viewer names the conflicting file
+and refuses the batch before loading or clearing anything, even with
+`clearFirst: true`. The file picker, drops and legacy `vibemol:load-files`
+messages keep their interactive behavior.
 
 ## Browser console example
 
