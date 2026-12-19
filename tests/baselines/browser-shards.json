@@ -66,6 +66,7 @@
           "step3b-command-completion": 1,
           "history-command-completion": 1,
           "registry-gaps-completion": 1,
+          "build-commands-completion": 1,
           "embed-bridge-completion": 1
         }
       },

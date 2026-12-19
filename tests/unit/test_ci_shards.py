@@ -230,6 +230,7 @@ class BrowserJoinTests(unittest.TestCase):
                                    ('premerge','step3b-command-completion'),
                                    ('premerge','history-command-completion'),
                                    ('premerge','registry-gaps-completion'),
+                                   ('premerge','build-commands-completion'),
                                    ('premerge','molden-grid-completion'),
                                    ('build_panel','retired-cache-case')]:
             raw=self.paths[self.shard_for(suite)].parent/suite/'run.log'

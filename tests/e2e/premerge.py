@@ -25,6 +25,7 @@ from checkpoint_contract import require_phase_counts
 from helpers import ensure_artifact_dir, read_app_version, run_http_server, write_failure_artifacts
 from history_commands import run_history_cases
 from registry_gaps import run_registry_gap_cases
+from build_commands import run_build_command_cases
 from molden_grid import run_molden_grid_cases
 from step3b_product_apis import step3b_command_cases
 
@@ -1507,7 +1508,8 @@ def commands(page, dialogs):
     check('app.info versions', success('app.info'), dict(appVersion=app_version, commandVersion=1))
     water = (ROOT / 'assets/fragments/water.xyz').read_text()
     check('loaded water', success('files.load', {'files': [{'name': 'water.xyz', 'text': water}]}),
-          dict(ok=True, loadedCount=1, loadedNames=['water.xyz']))
+          dict(ok=True, loadedCount=1, loadedNames=['water.xyz'],
+               xyzUnits=[dict(name='water.xyz', units='angstrom', converted=False, prompted=False)]))
     fresh_options = success('calculations.state')['options']
     success('calculations.configure', fresh_options)
     check('fresh Calculations options round trip', success('calculations.state')['options'], fresh_options)
@@ -1597,7 +1599,8 @@ def commands(page, dialogs):
           {'ok': False, 'error': {'code': 'unknown-command', 'message': 'Unknown command id'}})
     helium = {'name': 'separated.xyz', 'text': '2\nSeparated helium atoms\nHe 0 0 0\nHe 12 0 0\n'}
     check('ambiguous XYZ load settles', success('files.load', {'files': [helium]}),
-          dict(ok=True, loadedCount=1, loadedNames=['separated.xyz']))
+          dict(ok=True, loadedCount=1, loadedNames=['separated.xyz'],
+               xyzUnits=[dict(name='separated.xyz', units='angstrom', converted=False, prompted=True)]))
     check('ambiguous XYZ confirmation', dialogs, [{
         'type': 'confirm',
         'message': 'No bonds were detected in "separated.xyz" using angstrom coordinates.\n\n'
@@ -1709,7 +1712,9 @@ def embed_bridge(page, url):
     check('fragment stripped', viewer.evaluate('location.hash'), '')
 
     send('water', 'files.load', {'files': [{'name': 'water.xyz', 'text': (ROOT/'assets/fragments/water.xyz').read_text()}]})
-    check('load response', response('water'), dict(ok=True, value=dict(ok=True, loadedCount=1, loadedNames=['water.xyz'])))
+    check('load response', response('water'), dict(ok=True, value=dict(
+        ok=True, loadedCount=1, loadedNames=['water.xyz'],
+        xyzUnits=[dict(name='water.xyz', units='angstrom', converted=False, prompted=False)])))
     initial = dict(atomIds=[], indices=[], count=0)
     calculations = viewer.evaluate("async () => (await VibeMolCommands.run('calculations.state')).value")
     expected = [dict(selection=initial, calculations=calculations)]
@@ -1932,6 +1937,7 @@ def run_browser_sections(sections):
                         run_commands(browser, url)
                         run_history_cases(browser, url)
                         run_registry_gap_cases(browser, url)
+                        run_build_command_cases(browser, url)
                     continue
                 if section == 'run_embed_bridge':
                     with timed_section(section):

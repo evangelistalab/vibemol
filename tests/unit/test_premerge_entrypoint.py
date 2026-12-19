@@ -57,6 +57,7 @@ class PremergeEntrypointTests(unittest.TestCase):
             history = stack.enter_context(patch.object(premerge, 'run_history_cases'))
             grids = stack.enter_context(patch.object(premerge, 'run_molden_grid_cases'))
             gaps = stack.enter_context(patch.object(premerge, 'run_registry_gap_cases'))
+            builds = stack.enter_context(patch.object(premerge, 'run_build_command_cases'))
             stack.enter_context(patch.object(premerge, 'run_embed_bridge', embed_bridge))
             stack.enter_context(patch.object(edit_api, 'run_matrix', matrix))
             stack.enter_context(patch.object(edit_testing_adapters, 'run_matrix', bridges))
@@ -64,6 +65,7 @@ class PremergeEntrypointTests(unittest.TestCase):
         history.assert_called_once_with(browser, 'http://fixture')
         grids.assert_called_once_with(browser, 'http://fixture', premerge.MOLDEN_GRID_OBSERVER)
         gaps.assert_called_once_with(browser, 'http://fixture')
+        builds.assert_called_once_with(browser, 'http://fixture')
         self.assertEqual(calls, ['commands', 'embed bridge', 'matrix', 'bridges'])
         self.assertEqual(browser.new_context.call_count, 18)
 

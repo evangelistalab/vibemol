@@ -50,11 +50,13 @@ def command_classes(browser, url):
         definitions = page.evaluate('() => VibeMolCommands.list()')
     # The next phase exercises the new commands with their native controls and
     # recorded network inputs. Keep the original 39-command inventory exact.
+    from build_commands import CLASSES as build_classes
     from registry_gaps import CLASSES
     check('Track A Undo inventory', {row['id']: row['undo'] for row in definitions if row['id'] in CLASSES}, CLASSES)
+    check('Track A2 Undo inventory', {row['id']: row['undo'] for row in definitions if row['id'] in build_classes}, build_classes)
     counts = Counter(row['undo'] for row in definitions)
-    check('complete Undo inventory', counts, {'none': 37, 'step': 7, 'reset': 5, 'navigate': 2})
-    definitions = [row for row in definitions if row['id'] not in CLASSES]
+    check('complete Undo inventory', counts, {'none': 41, 'step': 9, 'reset': 5, 'navigate': 2})
+    definitions = [row for row in definitions if row['id'] not in CLASSES and row['id'] not in build_classes]
     check('original Undo inventory', Counter(row['undo'] for row in definitions), CLASS_COUNTS)
     labels = {'preset.import': 'Preset', 'orbitals.configure': 'Orbitals'}
     for descriptor in definitions:
