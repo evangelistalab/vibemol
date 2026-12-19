@@ -1937,7 +1937,6 @@ def run_browser_sections(sections):
                         run_commands(browser, url)
                         run_history_cases(browser, url)
                         run_registry_gap_cases(browser, url)
-                        run_build_command_cases(browser, url)
                     continue
                 if section == 'run_embed_bridge':
                     with timed_section(section):
@@ -1947,6 +1946,7 @@ def run_browser_sections(sections):
                 with timed_section(section):
                     if section == 'imports':
                         run_molden_grid_cases(browser, url, MOLDEN_GRID_OBSERVER)
+                        run_build_command_cases(browser, url)
                     context = browser.new_context(viewport={'width': 1440, 'height': 1000})
                     page = context.new_page()
                     errors, console_errors, dialogs = [], [], []

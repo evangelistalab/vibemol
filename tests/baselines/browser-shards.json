@@ -40,7 +40,8 @@
         ],
         "checkpointCounts": {
           "atomic-identity-rejection": 24,
-          "molden-grid-completion": 1
+          "molden-grid-completion": 1,
+          "build-commands-completion": 1
         }
       },
       "orbitals-and-scenes": {
@@ -66,7 +67,6 @@
           "step3b-command-completion": 1,
           "history-command-completion": 1,
           "registry-gaps-completion": 1,
-          "build-commands-completion": 1,
           "embed-bridge-completion": 1
         }
       },
