@@ -1,5 +1,46 @@
 # AGENTS.md
 
+## 0.10.34 release — 2026-12-19
+
+- **VibeMol 0.10.34** shipped in [PR #156](https://github.com/evangelistalab/vibemol/pull/156).
+  Merge `c50a28b59c862cd9d1cee034406bc5c2e10705fa` and tested head
+  `26f9896126fef91c21217ce8b49b4395168cd0cc` share tree
+  `46fd755aa69494b6c095c84610f86fb1b1728f9e`. Annotated tag
+  `v0.10.34` (object `2eef71dd80d3cc812ff63d392dfc65302b4b73d3`)
+  points to the merge. Six Build and Edit commands bring the registry
+  to 57. `files.load` accepts explicit XYZ units. The matching notebook
+  helpers are in vibemol-widget 0.10.0.
+- [Acceptance run 50551023846](https://github.com/evangelistalab/vibemol/actions/runs/50551023846)
+  passed all 22 jobs on attempt 1. It verified 39/0/39 with an empty
+  accepted set, both exporters, all command, embed and grid completions,
+  115/26 Edit API records and 68 Forte2 cases. Both workers matched
+  102 captures with an exact repeat and eight identity contexts meeting
+  all minima. Units, WebKit, 35 construction stages and 632 widget tests
+  passed. Published Forte2 passed 59 tests with two skips. The Psi4
+  path check found no applicable changes. App-scope let bindings stayed
+  at 258/260.
+- [Recording 50533606569](https://github.com/evangelistalab/vibemol/actions/runs/50533606569)
+  produced four identical serializations. The only addition in each of
+  102 captures was `VibeMolFragments.ready`. The version projection
+  changed 204 leaves and preserved capture provenance.
+- After [run 50545095751](https://github.com/evangelistalab/vibemol/actions/runs/50545095751),
+  the Build checks moved to `imports` immediately after the grid checks.
+  They took 113.69 s against a 150 s limit. `structure-and-imports` took
+  442.04 s and `commands-and-embed` took 671.09 s. Francesco accepted
+  the 4 min 18 s lead against the 5 min target because `balanced-6`,
+  which now runs Build, finished with the middle group of shards.
+  `balanced-7` remained the longest shard. The plan was unchanged.
+- [Pages run 50553452651](https://github.com/evangelistalab/vibemol/actions/runs/50553452651)
+  deployed the merge. Both index routes, 151 linked versioned assets
+  and the grid worker matched the merge byte-for-byte. Live embed
+  `ready` and `app.info` reported 0.10.34 and command version 1.
+  `VibeMolCommands.list()` matched all 57 expected IDs. A `build.catalog`
+  request sent directly in the `ready` handler returned all 50 entries,
+  identical to the catalog ten seconds later. The automatic
+  [main run 50553454064](https://github.com/evangelistalab/vibemol/actions/runs/50553454064)
+  is monitored separately under the merge rule.
+  [Release notes](docs/releases/v0.10.34.md)
+
 ## 0.10.33 release — 2026-12-18
 
 - **VibeMol 0.10.33** shipped in [PR #155](https://github.com/evangelistalab/vibemol/pull/155).
