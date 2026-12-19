@@ -111,8 +111,31 @@ function matchingIntent(action) {
   if (action.event === 'click' && inModule(action, 'calculations-picker') && action.registrationVariable === 'chip') {
     return counterpart(['calculations.selectShell'], 'Calculations picker shell toggle');
   }
+  // Enter commits the active Build operator. Input and blur only update the draft or its controls.
+  if (action.event === 'keydown' && action.registration.file === APP && action.source === 'listener') {
+    if (action.owner === 'bindAddAtomOperatorCoordInput') return counterpart(['build.apply'], 'finalizeAddAtomOperatorSession');
+    if (action.owner === 'bindMoleculeOperatorInput') return counterpart(['build.apply'], 'commitMoleculePlacement');
+    if (action.target === 'window' && action.handler === 'e => {') {
+      return counterpart(['build.apply'], 'finalizeAddAtomOperatorSession / commitMoleculePlacement');
+    }
+  }
+  if (inModule(action, 'edit-ui') && action.owner === 'createSelectionPositionController'
+      && ['change', 'keydown'].includes(action.event)) {
+    return counterpart(['edit.translate'], 'commit / setSelectionPosition');
+  }
+  if (action.registration.file === APP && action.target === 'window') {
+    if (action.event === 'copy' && action.handler === 'handleStructureCopy') {
+      return counterpart(['edit.copySelection'], 'copyEditSelectionToClipboard');
+    }
+    if (action.event === 'paste') return counterpart(['build.apply'], 'pasteEditClipboardSelection');
+  }
+  if (action.event === 'pointerdown' && action.registration.file === APP && action.target === '#canvas') {
+    return counterpart(['build.apply'], 'commitAtomAtHaloGhost / commitFragmentAttachAtWorld');
+  }
+  // A move can still be cancelled until pointerup records the history entry.
   if (action.event === 'pointerup' && action.registration.file === APP && action.target === '#canvas') {
-    return counterpart(['edit.setSelection', 'edit.clearSelection'], 'canvas Edit selection branch');
+    return counterpart(['edit.setSelection', 'edit.clearSelection', 'build.apply', 'edit.translate'],
+      'canvas Edit selection branch / handleUnifiedEditControllerPointerUp');
   }
   return null;
 }

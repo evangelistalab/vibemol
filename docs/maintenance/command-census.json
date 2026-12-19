@@ -41,8 +41,22 @@
           "kind": "method"
         }
       ],
-      "status": "API-only",
-      "counterparts": []
+      "status": "mixed",
+      "counterparts": [
+        "[\"assets/app/js/app.js\",\"<callback> > buildEditAddControls > bindAddAtomOperatorCoordInput\",\"keydown\",\"#editAddAtomOperatorX\"]",
+        "[\"assets/app/js/app.js\",\"<callback> > buildEditAddControls > bindAddAtomOperatorCoordInput\",\"keydown\",\"#editAddAtomOperatorY\"]",
+        "[\"assets/app/js/app.js\",\"<callback> > buildEditAddControls > bindAddAtomOperatorCoordInput\",\"keydown\",\"#editAddAtomOperatorZ\"]",
+        "[\"assets/app/js/app.js\",\"<callback> > buildEditAddControls > bindMoleculeOperatorInput\",\"keydown\",\"#editAddMoleculeOperatorRotX\"]",
+        "[\"assets/app/js/app.js\",\"<callback> > buildEditAddControls > bindMoleculeOperatorInput\",\"keydown\",\"#editAddMoleculeOperatorRotY\"]",
+        "[\"assets/app/js/app.js\",\"<callback> > buildEditAddControls > bindMoleculeOperatorInput\",\"keydown\",\"#editAddMoleculeOperatorRotZ\"]",
+        "[\"assets/app/js/app.js\",\"<callback> > buildEditAddControls > bindMoleculeOperatorInput\",\"keydown\",\"#editAddMoleculeOperatorX\"]",
+        "[\"assets/app/js/app.js\",\"<callback> > buildEditAddControls > bindMoleculeOperatorInput\",\"keydown\",\"#editAddMoleculeOperatorY\"]",
+        "[\"assets/app/js/app.js\",\"<callback> > buildEditAddControls > bindMoleculeOperatorInput\",\"keydown\",\"#editAddMoleculeOperatorZ\"]",
+        "[\"assets/app/js/app.js\",\"<callback>\",\"keydown\",\"window\",1]",
+        "[\"assets/app/js/app.js\",\"<callback>\",\"paste\",\"window\"]",
+        "[\"assets/app/js/app.js\",\"<callback>\",\"pointerdown\",\"#canvas\"]",
+        "[\"assets/app/js/app.js\",\"<callback>\",\"pointerup\",\"#canvas\"]"
+      ]
     },
     {
       "id": "build.catalog",
@@ -222,8 +236,10 @@
           "kind": "method"
         }
       ],
-      "status": "API-only",
-      "counterparts": []
+      "status": "divergent",
+      "counterparts": [
+        "[\"assets/app/js/app.js\",\"<callback>\",\"copy\",\"window\"]"
+      ]
     },
     {
       "id": "edit.enter",
@@ -303,8 +319,12 @@
           "kind": "method"
         }
       ],
-      "status": "API-only",
-      "counterparts": []
+      "status": "divergent",
+      "counterparts": [
+        "[\"assets/app/js/app.js\",\"<callback>\",\"pointerup\",\"#canvas\"]",
+        "[\"assets/app/js/edit-ui.js\",\"<callback> > createSelectionPositionController\",\"change\",\"input\"]",
+        "[\"assets/app/js/edit-ui.js\",\"<callback> > createSelectionPositionController\",\"keydown\",\"input\"]"
+      ]
     },
     {
       "id": "figure.export",
@@ -1069,6 +1089,42 @@
   ],
   "divergentPairs": [
     {
+      "key": "[\"assets/app/js/app.js\",\"<callback> > buildEditAddControls > bindAddAtomOperatorCoordInput\",\"keydown\",\"#editAddAtomOperatorX\"]",
+      "command": "build.apply"
+    },
+    {
+      "key": "[\"assets/app/js/app.js\",\"<callback> > buildEditAddControls > bindAddAtomOperatorCoordInput\",\"keydown\",\"#editAddAtomOperatorY\"]",
+      "command": "build.apply"
+    },
+    {
+      "key": "[\"assets/app/js/app.js\",\"<callback> > buildEditAddControls > bindAddAtomOperatorCoordInput\",\"keydown\",\"#editAddAtomOperatorZ\"]",
+      "command": "build.apply"
+    },
+    {
+      "key": "[\"assets/app/js/app.js\",\"<callback> > buildEditAddControls > bindMoleculeOperatorInput\",\"keydown\",\"#editAddMoleculeOperatorRotX\"]",
+      "command": "build.apply"
+    },
+    {
+      "key": "[\"assets/app/js/app.js\",\"<callback> > buildEditAddControls > bindMoleculeOperatorInput\",\"keydown\",\"#editAddMoleculeOperatorRotY\"]",
+      "command": "build.apply"
+    },
+    {
+      "key": "[\"assets/app/js/app.js\",\"<callback> > buildEditAddControls > bindMoleculeOperatorInput\",\"keydown\",\"#editAddMoleculeOperatorRotZ\"]",
+      "command": "build.apply"
+    },
+    {
+      "key": "[\"assets/app/js/app.js\",\"<callback> > buildEditAddControls > bindMoleculeOperatorInput\",\"keydown\",\"#editAddMoleculeOperatorX\"]",
+      "command": "build.apply"
+    },
+    {
+      "key": "[\"assets/app/js/app.js\",\"<callback> > buildEditAddControls > bindMoleculeOperatorInput\",\"keydown\",\"#editAddMoleculeOperatorY\"]",
+      "command": "build.apply"
+    },
+    {
+      "key": "[\"assets/app/js/app.js\",\"<callback> > buildEditAddControls > bindMoleculeOperatorInput\",\"keydown\",\"#editAddMoleculeOperatorZ\"]",
+      "command": "build.apply"
+    },
+    {
       "key": "[\"assets/app/js/app.js\",\"<callback>\",\"blur\",\"#moldenGridPadding\"]",
       "command": "orbitals.configureGrid"
     },
@@ -1161,6 +1217,10 @@
       "command": "figure.export"
     },
     {
+      "key": "[\"assets/app/js/app.js\",\"<callback>\",\"copy\",\"window\"]",
+      "command": "edit.copySelection"
+    },
+    {
       "key": "[\"assets/app/js/app.js\",\"<callback>\",\"drop\",\"#drop\"]",
       "command": "files.load"
     },
@@ -1245,12 +1305,24 @@
       "command": "view.setMode"
     },
     {
+      "key": "[\"assets/app/js/app.js\",\"<callback>\",\"keydown\",\"window\",1]",
+      "command": "build.apply"
+    },
+    {
+      "key": "[\"assets/app/js/app.js\",\"<callback>\",\"paste\",\"window\"]",
+      "command": "build.apply"
+    },
+    {
       "key": "[\"assets/app/js/app.js\",\"<callback>\",\"pointerup\",\"#canvas\"]",
       "command": "edit.clearSelection"
     },
     {
       "key": "[\"assets/app/js/app.js\",\"<callback>\",\"pointerup\",\"#canvas\"]",
       "command": "edit.setSelection"
+    },
+    {
+      "key": "[\"assets/app/js/app.js\",\"<callback>\",\"pointerup\",\"#canvas\"]",
+      "command": "edit.translate"
     },
     {
       "key": "[\"assets/app/js/axis-gizmo.js\",\"<callback> > create > <callback> > <callback>\",\"click\",\"<button>\"]",
@@ -1267,6 +1339,14 @@
     {
       "key": "[\"assets/app/js/calculations-picker.js\",\"<callback> > create > sync\",\"click\",\"<button>\",1]",
       "command": "calculations.selectShell"
+    },
+    {
+      "key": "[\"assets/app/js/edit-ui.js\",\"<callback> > createSelectionPositionController\",\"change\",\"input\"]",
+      "command": "edit.translate"
+    },
+    {
+      "key": "[\"assets/app/js/edit-ui.js\",\"<callback> > createSelectionPositionController\",\"keydown\",\"input\"]",
+      "command": "edit.translate"
     },
     {
       "key": "[\"assets/app/js/figure-panel.js\",\"<callback> > create\",\"click\",\"[data-refresh]\"]",
@@ -1373,7 +1453,7 @@
     },
     "edit": {
       "P1": 0,
-      "P2": 289,
+      "P2": 275,
       "P3": 0
     },
     "export": {
@@ -1389,7 +1469,7 @@
     "interface": {
       "P1": 0,
       "P2": 0,
-      "P3": 137
+      "P3": 136
     },
     "looks": {
       "P1": 76,
@@ -1451,9 +1531,9 @@
     {"key":"[\"assets/app/js/app.js\",\"<callback> > buildEditAddControls > bindAddAtomOperatorCoordInput\",\"input\",\"#editAddAtomOperatorX\"]","family":"edit","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback> > buildEditAddControls > bindAddAtomOperatorCoordInput\",\"input\",\"#editAddAtomOperatorY\"]","family":"edit","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback> > buildEditAddControls > bindAddAtomOperatorCoordInput\",\"input\",\"#editAddAtomOperatorZ\"]","family":"edit","priority":"P2","matchedCommands":[]},
-    {"key":"[\"assets/app/js/app.js\",\"<callback> > buildEditAddControls > bindAddAtomOperatorCoordInput\",\"keydown\",\"#editAddAtomOperatorX\"]","family":"edit","priority":"P2","matchedCommands":[]},
-    {"key":"[\"assets/app/js/app.js\",\"<callback> > buildEditAddControls > bindAddAtomOperatorCoordInput\",\"keydown\",\"#editAddAtomOperatorY\"]","family":"edit","priority":"P2","matchedCommands":[]},
-    {"key":"[\"assets/app/js/app.js\",\"<callback> > buildEditAddControls > bindAddAtomOperatorCoordInput\",\"keydown\",\"#editAddAtomOperatorZ\"]","family":"edit","priority":"P2","matchedCommands":[]},
+    {"key":"[\"assets/app/js/app.js\",\"<callback> > buildEditAddControls > bindAddAtomOperatorCoordInput\",\"keydown\",\"#editAddAtomOperatorX\"]","family":"edit","priority":null,"matchedCommands":["build.apply"]},
+    {"key":"[\"assets/app/js/app.js\",\"<callback> > buildEditAddControls > bindAddAtomOperatorCoordInput\",\"keydown\",\"#editAddAtomOperatorY\"]","family":"edit","priority":null,"matchedCommands":["build.apply"]},
+    {"key":"[\"assets/app/js/app.js\",\"<callback> > buildEditAddControls > bindAddAtomOperatorCoordInput\",\"keydown\",\"#editAddAtomOperatorZ\"]","family":"edit","priority":null,"matchedCommands":["build.apply"]},
     {"key":"[\"assets/app/js/app.js\",\"<callback> > buildEditAddControls > bindAddAtomOperatorCoordInput\",\"vm-escape-offers\",\"#editAddAtomOperatorX\"]","family":"interface","priority":"P3","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback> > buildEditAddControls > bindAddAtomOperatorCoordInput\",\"vm-escape-offers\",\"#editAddAtomOperatorY\"]","family":"interface","priority":"P3","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback> > buildEditAddControls > bindAddAtomOperatorCoordInput\",\"vm-escape-offers\",\"#editAddAtomOperatorZ\"]","family":"interface","priority":"P3","matchedCommands":[]},
@@ -1475,12 +1555,12 @@
     {"key":"[\"assets/app/js/app.js\",\"<callback> > buildEditAddControls > bindMoleculeOperatorInput\",\"input\",\"#editAddMoleculeOperatorX\"]","family":"edit","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback> > buildEditAddControls > bindMoleculeOperatorInput\",\"input\",\"#editAddMoleculeOperatorY\"]","family":"edit","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback> > buildEditAddControls > bindMoleculeOperatorInput\",\"input\",\"#editAddMoleculeOperatorZ\"]","family":"edit","priority":"P2","matchedCommands":[]},
-    {"key":"[\"assets/app/js/app.js\",\"<callback> > buildEditAddControls > bindMoleculeOperatorInput\",\"keydown\",\"#editAddMoleculeOperatorRotX\"]","family":"edit","priority":"P2","matchedCommands":[]},
-    {"key":"[\"assets/app/js/app.js\",\"<callback> > buildEditAddControls > bindMoleculeOperatorInput\",\"keydown\",\"#editAddMoleculeOperatorRotY\"]","family":"edit","priority":"P2","matchedCommands":[]},
-    {"key":"[\"assets/app/js/app.js\",\"<callback> > buildEditAddControls > bindMoleculeOperatorInput\",\"keydown\",\"#editAddMoleculeOperatorRotZ\"]","family":"edit","priority":"P2","matchedCommands":[]},
-    {"key":"[\"assets/app/js/app.js\",\"<callback> > buildEditAddControls > bindMoleculeOperatorInput\",\"keydown\",\"#editAddMoleculeOperatorX\"]","family":"edit","priority":"P2","matchedCommands":[]},
-    {"key":"[\"assets/app/js/app.js\",\"<callback> > buildEditAddControls > bindMoleculeOperatorInput\",\"keydown\",\"#editAddMoleculeOperatorY\"]","family":"edit","priority":"P2","matchedCommands":[]},
-    {"key":"[\"assets/app/js/app.js\",\"<callback> > buildEditAddControls > bindMoleculeOperatorInput\",\"keydown\",\"#editAddMoleculeOperatorZ\"]","family":"edit","priority":"P2","matchedCommands":[]},
+    {"key":"[\"assets/app/js/app.js\",\"<callback> > buildEditAddControls > bindMoleculeOperatorInput\",\"keydown\",\"#editAddMoleculeOperatorRotX\"]","family":"edit","priority":null,"matchedCommands":["build.apply"]},
+    {"key":"[\"assets/app/js/app.js\",\"<callback> > buildEditAddControls > bindMoleculeOperatorInput\",\"keydown\",\"#editAddMoleculeOperatorRotY\"]","family":"edit","priority":null,"matchedCommands":["build.apply"]},
+    {"key":"[\"assets/app/js/app.js\",\"<callback> > buildEditAddControls > bindMoleculeOperatorInput\",\"keydown\",\"#editAddMoleculeOperatorRotZ\"]","family":"edit","priority":null,"matchedCommands":["build.apply"]},
+    {"key":"[\"assets/app/js/app.js\",\"<callback> > buildEditAddControls > bindMoleculeOperatorInput\",\"keydown\",\"#editAddMoleculeOperatorX\"]","family":"edit","priority":null,"matchedCommands":["build.apply"]},
+    {"key":"[\"assets/app/js/app.js\",\"<callback> > buildEditAddControls > bindMoleculeOperatorInput\",\"keydown\",\"#editAddMoleculeOperatorY\"]","family":"edit","priority":null,"matchedCommands":["build.apply"]},
+    {"key":"[\"assets/app/js/app.js\",\"<callback> > buildEditAddControls > bindMoleculeOperatorInput\",\"keydown\",\"#editAddMoleculeOperatorZ\"]","family":"edit","priority":null,"matchedCommands":["build.apply"]},
     {"key":"[\"assets/app/js/app.js\",\"<callback> > buildEditAddControls > bindMoleculeOperatorInput\",\"vm-escape-offers\",\"#editAddMoleculeOperatorRotX\"]","family":"interface","priority":"P3","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback> > buildEditAddControls > bindMoleculeOperatorInput\",\"vm-escape-offers\",\"#editAddMoleculeOperatorRotY\"]","family":"interface","priority":"P3","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback> > buildEditAddControls > bindMoleculeOperatorInput\",\"vm-escape-offers\",\"#editAddMoleculeOperatorRotZ\"]","family":"interface","priority":"P3","matchedCommands":[]},
@@ -1683,7 +1763,7 @@
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"els.editSelectionMetalBondingCuePopoverEl\"]","family":"edit","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"contextmenu\",\"#canvas\"]","family":"interface","priority":"P3","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"contextmenu\",\"<div>\"]","family":"interface","priority":"P3","matchedCommands":[]},
-    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"copy\",\"window\"]","family":"interface","priority":"P3","matchedCommands":[]},
+    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"copy\",\"window\"]","family":"edit","priority":null,"matchedCommands":["edit.copySelection"]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"dblclick\",\"<div>\"]","family":"interface","priority":"P3","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"dragover\",\"#drop\"]","family":"files","priority":"P3","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"dragover\",\"#emptyState\"]","family":"files","priority":"P3","matchedCommands":[]},
@@ -1771,7 +1851,7 @@
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"keydown\",\"keyboard MODES.MEASURE o\"]","family":"edit","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"keydown\",\"keyboard MODES.MEASURE q\"]","family":"edit","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"keydown\",\"keyboard MODES.MEASURE t\"]","family":"edit","priority":"P2","matchedCommands":[]},
-    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"keydown\",\"window\",1]","family":"edit","priority":"P2","matchedCommands":[]},
+    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"keydown\",\"window\",1]","family":"edit","priority":null,"matchedCommands":["build.apply"]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"keydown\",\"window\",2]","family":"edit","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"keyup\",\"<div>\"]","family":"edit","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"keyup\",\"<section>\"]","family":"interface","priority":"P3","matchedCommands":[]},
@@ -1781,10 +1861,10 @@
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"mousemove\",\"window\"]","family":"interface","priority":"P3","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"mouseout\",\"document\"]","family":"interface","priority":"P3","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"mouseover\",\"document\"]","family":"interface","priority":"P3","matchedCommands":[]},
-    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"paste\",\"window\"]","family":"edit","priority":"P2","matchedCommands":[]},
+    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"paste\",\"window\"]","family":"edit","priority":null,"matchedCommands":["build.apply"]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"pointercancel\",\"#canvas\"]","family":"interface","priority":"P3","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"pointercancel\",\"document\"]","family":"interface","priority":"P3","matchedCommands":[]},
-    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"pointerdown\",\"#canvas\"]","family":"edit","priority":"P2","matchedCommands":[]},
+    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"pointerdown\",\"#canvas\"]","family":"edit","priority":null,"matchedCommands":["build.apply"]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"pointerdown\",\"#drop\"]","family":"edit","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"pointerdown\",\"#moldenInspectorBody\"]","family":"orbitals","priority":"P1","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"pointerdown\",\"<div>\"]","family":"interface","priority":"P3","matchedCommands":[]},
@@ -1804,7 +1884,7 @@
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"pointermove\",\"<div>\"]","family":"interface","priority":"P3","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"pointermove\",\"document\",1]","family":"edit","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"pointermove\",\"document\",2]","family":"edit","priority":"P2","matchedCommands":[]},
-    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"pointerup\",\"#canvas\"]","family":"edit","priority":null,"matchedCommands":["edit.clearSelection","edit.setSelection"]},
+    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"pointerup\",\"#canvas\"]","family":"edit","priority":null,"matchedCommands":["build.apply","edit.clearSelection","edit.setSelection","edit.translate"]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"pointerup\",\"#drop\"]","family":"edit","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"pointerup\",\"<div>\"]","family":"interface","priority":"P3","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"pointerup\",\"document\",1]","family":"edit","priority":"P2","matchedCommands":[]},
@@ -1891,10 +1971,10 @@
     {"key":"[\"assets/app/js/edit-ui.js\",\"<callback> > createAdaptiveMenuAutoHideController\",\"mouseenter\",\"menuEl\"]","family":"interface","priority":"P3","matchedCommands":[]},
     {"key":"[\"assets/app/js/edit-ui.js\",\"<callback> > createAdaptiveMenuAutoHideController\",\"mouseleave\",\"menuEl\"]","family":"interface","priority":"P3","matchedCommands":[]},
     {"key":"[\"assets/app/js/edit-ui.js\",\"<callback> > createSelectionPositionController\",\"blur\",\"input\"]","family":"interface","priority":"P3","matchedCommands":[]},
-    {"key":"[\"assets/app/js/edit-ui.js\",\"<callback> > createSelectionPositionController\",\"change\",\"input\"]","family":"edit","priority":"P2","matchedCommands":[]},
+    {"key":"[\"assets/app/js/edit-ui.js\",\"<callback> > createSelectionPositionController\",\"change\",\"input\"]","family":"edit","priority":null,"matchedCommands":["edit.translate"]},
     {"key":"[\"assets/app/js/edit-ui.js\",\"<callback> > createSelectionPositionController\",\"focus\",\"input\"]","family":"interface","priority":"P3","matchedCommands":[]},
     {"key":"[\"assets/app/js/edit-ui.js\",\"<callback> > createSelectionPositionController\",\"input\",\"input\"]","family":"edit","priority":"P2","matchedCommands":[]},
-    {"key":"[\"assets/app/js/edit-ui.js\",\"<callback> > createSelectionPositionController\",\"keydown\",\"input\"]","family":"edit","priority":"P2","matchedCommands":[]},
+    {"key":"[\"assets/app/js/edit-ui.js\",\"<callback> > createSelectionPositionController\",\"keydown\",\"input\"]","family":"edit","priority":null,"matchedCommands":["edit.translate"]},
     {"key":"[\"assets/app/js/edit-ui.js\",\"<callback> > createSelectionPositionController\",\"vm-escape-offers\",\"input\"]","family":"interface","priority":"P3","matchedCommands":[]},
     {"key":"[\"assets/app/js/embed-bridge.js\",\"<callback>\",\"change\",\"document\"]","family":"edit","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/embed-bridge.js\",\"<callback>\",\"keyup\",\"document\"]","family":"edit","priority":"P2","matchedCommands":[]},
