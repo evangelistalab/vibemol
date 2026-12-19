@@ -3,7 +3,7 @@
 <!-- command-census: generated start -->
 ## Static inventory
 
-The registry contains **51 commands**, of which **13** are API-only. The census found **853** interface action registrations, including static controls without a resolved registration.
+The registry contains **57 commands**, of which **19** are API-only. The census found **853** interface action registrations, including static controls without a resolved registration.
 
 | Same path | Divergent | P1 gaps | P2 gaps | P3 gaps |
 | ---: | ---: | ---: | ---: | ---: |
@@ -16,15 +16,21 @@ Counterparts are matched by intent. A pair shares a path when the static graph f
 | Command | Adapter targets | Interface counterparts | Mapping | Undo class |
 | --- | --- | ---: | --- | --- |
 | `app.info` | `VibeMolAssets.version` in [`assets/app/js/asset-urls.js`](../../assets/app/js/asset-urls.js), `VibeMolCommands.version` in [`assets/app/js/commands.js`](../../assets/app/js/commands.js) | 5 | same path | `none` |
+| `build.apply` | `VibeMolEdit.applyBuild` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 0 | API-only | `step` |
+| `build.catalog` | `VibeMolEdit.listBuildCatalog` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 0 | API-only | `none` |
+| `build.sites` | `VibeMolEdit.listBuildSites` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 0 | API-only | `none` |
+| `build.validate` | `VibeMolEdit.validateBuild` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 0 | API-only | `none` |
 | `calculations.configure` | `VibeMolCalculations.configure` in [`assets/app/js/app.js`](../../assets/app/js/app.js), `VibeMolCalculations.state` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 1 | divergent | `none` |
 | `calculations.ready` | `VibeMolCalculations.ready` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 0 | API-only | `none` |
 | `calculations.selectShell` | `VibeMolCalculations.selectShell` in [`assets/app/js/app.js`](../../assets/app/js/app.js), `VibeMolCalculations.state` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 1 | divergent | `none` |
 | `calculations.state` | `VibeMolCalculations.state` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 0 | API-only | `none` |
 | `edit.clearSelection` | `VibeMolEdit.clearSelection` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 1 | divergent | `none` |
 | `edit.context` | `VibeMolEdit.context` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 0 | API-only | `none` |
+| `edit.copySelection` | `VibeMolEdit.copySelection` in [`assets/app/js/app.js`](../../assets/app/js/app.js), `VibeMolEdit.resolveSelection` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 0 | API-only | `none` |
 | `edit.enter` | `VibeMolEdit.enter` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 4 | divergent | `none` |
 | `edit.getSelection` | `VibeMolEdit.getSelection` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 0 | API-only | `none` |
 | `edit.setSelection` | `VibeMolEdit.resolveSelection` in [`assets/app/js/app.js`](../../assets/app/js/app.js), `VibeMolEdit.setSelection` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 1 | divergent | `none` |
+| `edit.translate` | `VibeMolEdit.resolveSelection` in [`assets/app/js/app.js`](../../assets/app/js/app.js), `VibeMolEdit.translate` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 0 | API-only | `step` |
 | `figure.export` | `VibeMolFigure.export` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 1 | divergent | `none` |
 | `figure.targets` | `VibeMolFigure.targets` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 1 | divergent | `none` |
 | `files.importExample` | `VibeMolEmbed.importExample` in [`assets/app/js/file-loader.js`](../../assets/app/js/file-loader.js) | 3 | divergent | `reset` |

@@ -29,6 +29,70 @@
       ]
     },
     {
+      "id": "build.apply",
+      "title": "Apply a Build request",
+      "mutates": true,
+      "undo": "step",
+      "target": "VibeMolEdit.applyBuild",
+      "targets": [
+        {
+          "name": "VibeMolEdit.applyBuild",
+          "file": "assets/app/js/app.js",
+          "kind": "method"
+        }
+      ],
+      "status": "API-only",
+      "counterparts": []
+    },
+    {
+      "id": "build.catalog",
+      "title": "List the Build catalog fragments and molecules",
+      "mutates": false,
+      "undo": "none",
+      "target": "VibeMolEdit.listBuildCatalog",
+      "targets": [
+        {
+          "name": "VibeMolEdit.listBuildCatalog",
+          "file": "assets/app/js/app.js",
+          "kind": "method"
+        }
+      ],
+      "status": "API-only",
+      "counterparts": []
+    },
+    {
+      "id": "build.sites",
+      "title": "List open attachment sites on an anchor atom",
+      "mutates": false,
+      "undo": "none",
+      "target": "VibeMolEdit.listBuildSites",
+      "targets": [
+        {
+          "name": "VibeMolEdit.listBuildSites",
+          "file": "assets/app/js/app.js",
+          "kind": "method"
+        }
+      ],
+      "status": "API-only",
+      "counterparts": []
+    },
+    {
+      "id": "build.validate",
+      "title": "Check a Build request without applying it",
+      "mutates": false,
+      "undo": "none",
+      "target": "VibeMolEdit.validateBuild",
+      "targets": [
+        {
+          "name": "VibeMolEdit.validateBuild",
+          "file": "assets/app/js/app.js",
+          "kind": "method"
+        }
+      ],
+      "status": "API-only",
+      "counterparts": []
+    },
+    {
       "id": "calculations.configure",
       "title": "Configure the Calculations options",
       "mutates": true,
@@ -141,6 +205,27 @@
       "counterparts": []
     },
     {
+      "id": "edit.copySelection",
+      "title": "Copy selected atoms as a selection envelope",
+      "mutates": false,
+      "undo": "none",
+      "target": "VibeMolEdit.copySelection",
+      "targets": [
+        {
+          "name": "VibeMolEdit.copySelection",
+          "file": "assets/app/js/app.js",
+          "kind": "method"
+        },
+        {
+          "name": "VibeMolEdit.resolveSelection",
+          "file": "assets/app/js/app.js",
+          "kind": "method"
+        }
+      ],
+      "status": "API-only",
+      "counterparts": []
+    },
+    {
       "id": "edit.enter",
       "title": "Enter Edit mode",
       "mutates": true,
@@ -199,6 +284,27 @@
       "counterparts": [
         "[\"assets/app/js/app.js\",\"<callback>\",\"pointerup\",\"#canvas\"]"
       ]
+    },
+    {
+      "id": "edit.translate",
+      "title": "Move selected atoms by a vector",
+      "mutates": true,
+      "undo": "step",
+      "target": "VibeMolEdit.translate",
+      "targets": [
+        {
+          "name": "VibeMolEdit.resolveSelection",
+          "file": "assets/app/js/app.js",
+          "kind": "method"
+        },
+        {
+          "name": "VibeMolEdit.translate",
+          "file": "assets/app/js/app.js",
+          "kind": "method"
+        }
+      ],
+      "status": "API-only",
+      "counterparts": []
     },
     {
       "id": "figure.export",
