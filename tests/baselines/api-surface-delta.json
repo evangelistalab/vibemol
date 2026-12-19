@@ -1,20 +1,14 @@
 {
   "schemaVersion": 2,
-  "baseCommit": "50a5e0d2ffb7da86d4ee05313765fe16db18f1c4",
-  "baselineGzipSha256": "4e4238f799178deca8002031b7e9d0ef500780a49a7133cf3a507deddd7ab489",
+  "baseCommit": "da5129c5c56d07f9c4154820a9acfba4128414fa",
+  "baselineGzipSha256": "85b02c3adc6fbbc135c47ded940ac44285e35febe3c35329f9244d026aa2174f",
   "captures": 102,
   "delta": [
     {
-      "operation": "add-api-namespace",
-      "namespace": "VibeMolMoldenGrid",
-      "members": [
-        "accumulateShell",
-        "buildAxisTables",
-        "countShellFunctions",
-        "estimateWork",
-        "evaluate"
-      ]
+      "operation": "add-api-member",
+      "namespace": "VibeMolFragments",
+      "member": "ready"
     }
   ],
-  "authority": "Francesco authorized the shared Molden and Results grid evaluator and its five members for VibeMol 0.10.33."
+  "authority": "Francesco authorized VibeMolFragments.ready for Build command catalog readiness on 2026-12-19 (VibeMol 0.10.34)."
 }
