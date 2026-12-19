@@ -1,7 +1,7 @@
 {
   "baseline": {
-    "commit": "195d27c266ee91cce7d485d49b8f394187e07c98",
-    "tag": "v0.10.33",
+    "commit": "9f4b50ef0c9ec7332a437c3b2f25b9dc7b229fd0",
+    "tag": "declared-api-delta",
     "appSha256": "d252f7b1893c9c4fca22e67f977e0424ee380137913553becf56c2847268d6d2",
     "viewport": {
       "width": 1512,
@@ -31,12 +31,11 @@
       "browserVersion": "156.0.8078.4",
       "ci": {
         "provider": "GitHub Actions",
-        "runUrl": "https://github.com/evangelistalab/vibemol/actions/runs/50363647906",
+        "runUrl": "https://github.com/evangelistalab/vibemol/actions/runs/50533606569",
         "runAttempt": "1",
         "runnerImage": "ubuntu24"
       }
-    },
-    "recordingMode": "version-projection"
+    }
   },
   "captures": 102,
   "comparison": {
@@ -61,8 +60,8 @@
     "identical": true,
     "exact": true,
     "captureSha256PerRun": [
-      "563643e6764f9e8e025d19cc769aa08b57bed6511fea24d1afaef1a7853f55a8",
-      "563643e6764f9e8e025d19cc769aa08b57bed6511fea24d1afaef1a7853f55a8"
+      "8d0acdb6957cd306976091679351e9f13726ad323773761dfb77cb4bcfeb7cc9",
+      "8d0acdb6957cd306976091679351e9f13726ad323773761dfb77cb4bcfeb7cc9"
     ]
   },
   "api": {
@@ -397,6 +396,7 @@
       "getCatalogEntryById",
       "getFragmentById",
       "loadFragmentLibraryFromManifest",
+      "ready",
       "resetFragmentLibraryToBuiltins",
       "resolveCatalogQuery",
       "resolveFragmentQuery"
@@ -969,7 +969,7 @@
       "resolveId"
     ]
   },
-  "goldenSha256": "eb617745352fbff1200022c10580fe82ff648f2c5579209e747654d21e37fcae",
+  "goldenSha256": "2bdf3ebe147e30dc7b7bb496f7e84a5ccd2b3fed4b05af99de025f89a85a043e",
   "pixelDiagnostic": {
     "hashesPerRun": 64,
     "changedSnapshots": []
