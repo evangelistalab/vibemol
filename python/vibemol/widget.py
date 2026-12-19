@@ -206,6 +206,30 @@ class Viewer(anywidget.AnyWidget):
         options.setdefault("clearFirst", bool(clear_first))
         return self.run("files.load", files=records, options=options)
 
+    def build_catalog(self) -> CommandFuture:
+        """List available fragments and molecules in the Build catalog."""
+        return self.run("build.catalog")
+
+    def build_sites(self, **request) -> CommandFuture:
+        """List attachment sites for an anchor in the specified system."""
+        return self.run("build.sites", **request)
+
+    def validate_build(self, **request) -> CommandFuture:
+        """Predict a Build operation without changing the structure or history."""
+        return self.run("build.validate", **request)
+
+    def apply_build(self, **request) -> CommandFuture:
+        """Apply one Build operation and return the full receipt with the next context."""
+        return self.run("build.apply", **request)
+
+    def translate(self, selector, delta) -> CommandFuture:
+        """Move the atoms matching a selection predicate by a vector in angstroms."""
+        return self.run("edit.translate", selector=selector, delta=list(delta))
+
+    def copy_selection(self, selector) -> CommandFuture:
+        """Copy matching atoms into a selection envelope for insertSelection."""
+        return self.run("edit.copySelection", selector=selector)
+
     def load_results(self, doc, *, clear_first=True) -> CommandFuture:
         """Validate and load a v1 or v2 results document through the file command.
 

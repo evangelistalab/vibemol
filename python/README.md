@@ -51,6 +51,42 @@ print(loading.result())
 
 After making a selection in Edit mode, read `viewer.selection` from the next cell. `viewer.calculations` mirrors the Calculations state. Each widget instance displays one live viewer.
 
+### Build a molecule
+
+With vibemol-widget 0.10.0 and VibeMol 0.10.34, start a new molecule by
+asking the viewer to check a carbon placement. Each method returns a
+`CommandFuture`.
+
+```python
+viewer.run("edit.enter", tool="build")
+request = dict(system={"new": True}, operation="placeAtom", element="C",
+               position=[0, 0, 0], hydrogens="adjust", warnings="reject")
+prediction = viewer.validate_build(**request)
+```
+
+Inspect `prediction.result()["value"]` in a later cell. When the prediction
+looks right, run `applied = viewer.apply_build(**request)`. The carbon and
+its hydrogens form one Undo step. In a subsequent cell, use the returned
+context to inspect the carbon's attachment options.
+
+```python
+context = applied.result()["context"]
+system = {key: context[key] for key in ("systemId", "fingerprint")}
+carbon = {"kind": "labels", "labels": ["C1"]}
+sites = viewer.build_sites(system=system, anchor=carbon, element="O", bondOrder=1)
+catalog = viewer.build_catalog()
+```
+
+`viewer.copy_selection(carbon)` returns the selection envelope in its
+receipt's `value`. `viewer.translate(carbon, [1, 0, 0])` moves the selected
+atom by 1 Å along x and records an Undo step. See the
+[Build command reference](../docs/api/commands.md#build) for the seven
+operations, the catalog wait and how to handle refusals.
+
+For unattended XYZ loads, pass `viewer.load("water.xyz", units="angstrom")`
+or use `units="bohr"` to convert all frames. The default `"prompt"` can
+open a confirmation. The receipt's `xyzUnits` records the choice per file.
+
 ### Scene, camera and Figure commands
 
 With vibemol-widget 0.9.0 and VibeMol 0.10.32, queue a pose and export a

@@ -14,6 +14,9 @@
   });
   const choice = (...values) => ({ type: 'string', enum: values });
   const array = (items, bounds = {}) => ({ type: 'array', items, ...bounds });
+  const vec3 = array(number, { minItems: 3, maxItems: 3 });
+  const quat = array(number, { minItems: 4, maxItems: 4 });
+  const systemRef = object({ systemId: string, fingerprint: string, new: boolean });
   const nonemptyStrings = array(string, { minItems: 1 });
 
   // The product resolver checks kind-specific fields and nested predicates.
@@ -26,11 +29,12 @@
     seed: data, selectors: array(data, { minItems: 2 }), left: data, right: data,
   }, ['kind']);
 
-  function command(id, title, params, mutates, undo, target, { args = input => [input], outcome = 'value', report = false } = {}) {
+  function command(id, title, params, mutates, undo, target, { args = input => [input], outcome = 'value', report = false, before } = {}) {
     return {
       id, title, params, mutates, undo, target, outcome,
       run(input, api) {
-        const result = api.call(target, ...args(input));
+        const invoke = () => api.call(target, ...args(input));
+        const result = before ? before().then(invoke) : invoke();
         return report ? Promise.resolve(result).then(reportOutcome) : result;
       },
     };
@@ -79,7 +83,6 @@
 
   const orbitalIndex = { type: 'integer', minimum: 1, maximum: Number.MAX_SAFE_INTEGER };
   const orbitalIndices = array(orbitalIndex, { minItems: 1 });
-  const vector3 = array(number, { minItems: 3, maxItems: 3 });
   const dimension = { type: 'integer', minimum: 1, maximum: 4096 };
   const nonnegative = { type: 'number', minimum: 0 };
   const vectorLength = { ...nonnegative, maximum: 20 };
@@ -106,12 +109,12 @@
     command('vectors.list', 'List atom vector sets and free arrows', object(),
       false, 'none', 'VibeMolVectors.list', envelope),
     command('vectors.setAtoms', 'Set one vector per atom in structure order', object({
-      name: string, color: string, values: array(vector3), scale: nonnegative, maxLength: vectorLength,
+      name: string, color: string, values: array(vec3), scale: nonnegative, maxLength: vectorLength,
       atomicNumbers: array({ type: 'integer', minimum: 0, maximum: 100 }),
     }, ['name', 'color', 'values']), true, 'step', 'VibeMolVectors.setAtoms', envelope),
     command('vectors.setArrow', 'Set a free arrow on the active structure', object({
-      name: string, color: string, vector: vector3, scale: nonnegative, length: vectorLength,
-      anchor: choice('centerOfMass', 'point'), origin: vector3, heads: choice('tip', 'both'),
+      name: string, color: string, vector: vec3, scale: nonnegative, length: vectorLength,
+      anchor: choice('centerOfMass', 'point'), origin: vec3, heads: choice('tip', 'both'),
     }, ['name', 'color', 'vector']), true, 'step', 'VibeMolVectors.setArrow', envelope),
     command('vectors.remove', 'Remove a named vector set or free arrow', object({ name: string }, ['name']),
       true, 'step', 'VibeMolVectors.remove', envelope),
@@ -148,7 +151,7 @@
     command('figure.targets', 'List Figure panels and rendering limits', object(),
       false, 'none', 'VibeMolFigure.targets', envelope),
     command('view.pose', 'Set or orbit the camera pose', object({
-      position: vector3, target: vector3, up: vector3, zoom: nonnegative, reset: boolean,
+      position: vec3, target: vec3, up: vec3, zoom: nonnegative, reset: boolean,
       orbit: object({ azimuth: angle, elevation: angle }, ['azimuth', 'elevation']),
     }), true, 'none', 'VibeMolOrbitals.setPose', envelope),
     command('scene.activate', 'Focus a scene and optionally show it alone', object({
@@ -181,6 +184,85 @@
   ];
   const productEnvelopeIds = new Set([...step3bDefinitions, ...resultsDefinitions, ...registryGapDefinitions].map(definition => definition.id));
 
+  const element = { type: ['string', 'integer'] };
+  const entryKind = choice('fragment', 'molecule');
+  const bondOrder = { type: 'integer', minimum: 1, maximum: 4 };
+  // The Edit API checks which fields belong to each operation.
+  const buildRequest = object({
+    system: systemRef,
+    operation: choice('placeAtom', 'placeCatalog', 'growAtom', 'attachFragment', 'replaceHydrogen',
+      'fuseFragment', 'insertSelection'),
+    hydrogens: choice('preserve', 'adjust'), warnings: choice('reject', 'allow'),
+    element, position: vec3, coordination: string, entryId: string, entryKind, quaternion: quat,
+    anchor: predicate, hydrogen: predicate, host: predicate, direction: vec3,
+    bondOrder, attachPolicy: choice('append', 'replace_h', 'smart'), ligandType: choice('L', 'X'),
+    spinAngle: number, envelope: data,
+  }, ['system', 'operation', 'hydrogens', 'warnings']);
+
+  const catalogWaitMs = 10000;
+  async function waitForCatalog() {
+    let timeout;
+    try {
+      await Promise.race([
+        global.VibeMolFragments.ready(),
+        new Promise(resolve => { timeout = setTimeout(resolve, catalogWaitMs); }),
+      ]);
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+
+  function buildArgs(input) {
+    const { system } = input;
+    return [system.new === true && Object.keys(system).length === 1 ? { ...input, system: 'new' } : input];
+  }
+
+  const buildDefinitions = [
+    command('build.catalog', 'List the Build catalog fragments and molecules', object(),
+      false, 'none', 'VibeMolEdit.listBuildCatalog', { args: noArgs, before: waitForCatalog }),
+    command('build.sites', 'List open attachment sites on an anchor atom', object({
+      system: object({ systemId: string, fingerprint: string }, ['systemId', 'fingerprint']),
+      anchor: predicate, element, entryId: string, entryKind, bondOrder, geometryId: string, frameQuaternion: quat,
+    }, ['system', 'anchor', 'bondOrder']), false, 'none', 'VibeMolEdit.listBuildSites', { before: waitForCatalog }),
+    command('build.validate', 'Check a Build request without applying it', buildRequest,
+      false, 'none', 'VibeMolEdit.validateBuild', { args: buildArgs, before: waitForCatalog }),
+    command('build.apply', 'Apply a Build request', buildRequest,
+      true, 'step', 'VibeMolEdit.applyBuild', { args: buildArgs, before: waitForCatalog }),
+    {
+      id: 'edit.translate', title: 'Move selected atoms by a vector',
+      params: object({ selector: predicate, delta: vec3 }, ['selector', 'delta']),
+      mutates: true, undo: 'step', target: 'VibeMolEdit.translate',
+      run({ selector, delta }, api) {
+        const resolved = api.call('VibeMolEdit.resolveSelection', selector);
+        return resolved.ok === true ? api.call('VibeMolEdit.translate', resolved.value, delta) : resolved;
+      },
+    },
+    {
+      id: 'edit.copySelection', title: 'Copy selected atoms as a selection envelope',
+      params: object({ selector: predicate }, ['selector']),
+      mutates: false, undo: 'none', target: 'VibeMolEdit.copySelection',
+      run({ selector }, api) {
+        const resolved = api.call('VibeMolEdit.resolveSelection', selector);
+        return resolved.ok === true ? api.call('VibeMolEdit.copySelection', resolved.value) : resolved;
+      },
+    },
+  ];
+  const buildIds = new Set(buildDefinitions.map(definition => definition.id));
+
+  // Value outcomes preserve the Edit API's full readback, including the
+  // fingerprint for the next request and the mutation status on refusal.
+  function editReceipt(result) {
+    if (result?.ok === true) {
+      const { ok, ...receipt } = result;
+      return { ok, value: receipt };
+    }
+    if (result?.ok === false && result.error) {
+      const details = { ...result.error, mutation: result.mutation };
+      return { ok: false, error: { code: 'rejected', message: details.message, details } };
+    }
+    return { ok: false, error: { code: 'failed', message: 'Malformed Edit API receipt' } };
+  }
+
   const definitions = [
     {
       id: 'app.info', title: 'Get the app and command registry versions',
@@ -192,7 +274,8 @@
     },
     command('files.load', 'Load embedded files (may prompt for XYZ units)', object({
       files: array(object({ name: string, mimeType: string, text: string, base64: string }, ['name']), { minItems: 1 }),
-      options: object({ clearFirst: boolean, targetSceneKey: string, newScenes: boolean, extras: data }),
+      options: object({ clearFirst: boolean, targetSceneKey: string, newScenes: boolean, extras: data,
+        units: choice('prompt', 'angstrom', 'bohr') }),
     }, ['files']), true, 'reset', 'VibeMolEmbed.loadFiles', {
       ...envelope, report: true, args: ({ files, options }) => [files, options],
     }),
@@ -257,6 +340,7 @@
     ...step3bDefinitions,
     ...resultsDefinitions,
     ...registryGapDefinitions,
+    ...buildDefinitions,
   ];
 
   const { list, describe, run: runCommand } = global.VibeMolCommandRegistry.createCommandRegistry(definitions, {
@@ -264,6 +348,7 @@
   });
   async function run(id, params) {
     const result = await runCommand(id, params);
+    if (result.ok && buildIds.has(id)) return editReceipt(result.value);
     if (result.ok || result.error.code !== 'rejected') return result;
     if (id === 'files.load') {
       const failure = result.error.details?.resultsFailure;

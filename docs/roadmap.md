@@ -10,6 +10,7 @@ for verification and [AGENTS.md](../AGENTS.md) for release records.
 - **Track A, gating, releases as 0.10.32.** Twelve registry commands: `scene.list`, `scene.activate`, `view.pose`, `looks.list`, `looks.apply`, `figure.targets`, `figure.export`, `files.importExample`, `files.importPubChem`, `session.clear`, `orbitals.configureGrid`, `vibrations.reset`.
   - Each shares an internal function with its UI control.
   - No UI handler is routed through the registry, and the command bus stays stopped.
+- **Track A2, gating, releases as 0.10.34.** Six commands over the existing Build API: `build.catalog`, `build.sites`, `build.validate`, `build.apply`, `edit.translate` and `edit.copySelection`. `files.load` gains `options.units` (`prompt`, `angstrom` or `bohr`) so unattended clients never see the XYZ unit confirmation.
 - **Track B, gating, releases as 0.11.0.** The MCP server, with tools generated from `VibeMolCommands.list()`, and a CI job that drives it through an MCP client against headless Chromium.
 - **Track C, not gating.** The Psi4 adapter writes Results v2. A `(set, row)` orbital helper. `properties.entries` becomes stable once Forte2 exports AVAS `selection.score`.
 
@@ -17,9 +18,11 @@ for verification and [AGENTS.md](../AGENTS.md) for release records.
 - the server starts its own browser through Playwright, with a temporary profile; pairing with the user's open tab is out of 0.11;
 - no PyPI publication at 0.11.0; installation is from the `v0.11.0` git tag;
 - the server loads production `vibemol.org` by default, guarded by the command-version check, and `--url` selects a local server;
-- patch releases continue for Track A, and 0.11.0 is the MCP release.
+- patch releases continue for Tracks A and A2, and 0.11.0 is the MCP release.
 
-Track B starts after Track A is released. The paused AI connector prototype stays unmerged; the MCP server is new code.
+**Decided (Francesco, 2026-12-19):** the Build commands and the `files.load` unit option are 0.11.0 goals (Track A2).
+
+Track B starts after Tracks A and A2 are released. The paused AI connector prototype stays unmerged; the MCP server is new code.
 
 ## Delivered
 
@@ -33,7 +36,7 @@ Track B starts after Track A is released. The paused AI connector prototype stay
 | Figures | Publication grids and pinned-browser runner with explicit readiness/environment provenance. [Composer](figure-composer.md), [runner](../api/README.md). |
 | Appearance | Shared geometry/material/color/light settings, portable Looks, named libraries, Style Studio and Object/Look inspector. [Looks](appearance-looks.md). |
 | Scientific ownership | Private source buffers, copy boundaries, sealing and write-trap checks. [Ownership](maintenance/private-scientific-buffers.md). |
-| APIs | The [command registry](api/commands.md) exposes 39 commands through the [embed bridge](api/embed.md) and [notebook widget](../python/README.md). The [Results v2](formats/vibemol-results-v2.md) Python kit and browser reader validate the same scientific record. The twelve-method [Edit API](api/edit-build-api.md) and export-only [Forte2 ASET/AVAS interchange](forte2-interchange.md) remain available. |
+| APIs | The [command registry](api/commands.md) exposes 57 commands through the [embed bridge](api/embed.md) and [notebook widget](../python/README.md). The [Results v2](formats/vibemol-results-v2.md) Python kit and browser reader validate the same scientific record. The twelve-method [Edit API](api/edit-build-api.md) and export-only [Forte2 ASET/AVAS interchange](forte2-interchange.md) remain available. |
 | 0.10.3–0.10.8 | Live formula/electron count, mode badges/Help, water tutorial, parser/recovery repairs, conjugated bond matching, UFF aromatic typing, import camera fitting and Edit target/drag/placement repairs. |
 | 0.10.9 | Transition-metal site-based building, ligand/charge/bond controls, XYZ vector arrows and corrected diffuse-basis Molden normalization. [Vectors](xyz-vectors.md). |
 | 0.10.10 | App-settings reset, COM/alignment/gizmo tutorial steps, compact panel tabs with close/add/options. |

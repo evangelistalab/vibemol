@@ -3,11 +3,11 @@
 <!-- command-census: generated start -->
 ## Static inventory
 
-The registry contains **51 commands**, of which **13** are API-only. The census found **853** interface action registrations, including static controls without a resolved registration.
+The registry contains **57 commands**, of which **16** are API-only. The census found **853** interface action registrations, including static controls without a resolved registration.
 
 | Same path | Divergent | P1 gaps | P2 gaps | P3 gaps |
 | ---: | ---: | ---: | ---: | ---: |
-| 11 | 64 | 139 | 416 | 223 |
+| 13 | 77 | 139 | 402 | 222 |
 
 The [committed inventory](command-census.json) identifies registrations by file, enclosing function, event and selector, with an ordinal for otherwise identical keys. Repeated interface rows rendered from data share a registration. Run `make census-full` for source locations, potential reachability sets, frame waits and unresolved call sites in `out/test-artifacts/command-census/command-census-full.json`.
 
@@ -16,15 +16,21 @@ Counterparts are matched by intent. A pair shares a path when the static graph f
 | Command | Adapter targets | Interface counterparts | Mapping | Undo class |
 | --- | --- | ---: | --- | --- |
 | `app.info` | `VibeMolAssets.version` in [`assets/app/js/asset-urls.js`](../../assets/app/js/asset-urls.js), `VibeMolCommands.version` in [`assets/app/js/commands.js`](../../assets/app/js/commands.js) | 5 | same path | `none` |
+| `build.apply` | `VibeMolEdit.applyBuild` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 13 | mixed | `step` |
+| `build.catalog` | `VibeMolEdit.listBuildCatalog` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 0 | API-only | `none` |
+| `build.sites` | `VibeMolEdit.listBuildSites` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 0 | API-only | `none` |
+| `build.validate` | `VibeMolEdit.validateBuild` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 0 | API-only | `none` |
 | `calculations.configure` | `VibeMolCalculations.configure` in [`assets/app/js/app.js`](../../assets/app/js/app.js), `VibeMolCalculations.state` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 1 | divergent | `none` |
 | `calculations.ready` | `VibeMolCalculations.ready` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 0 | API-only | `none` |
 | `calculations.selectShell` | `VibeMolCalculations.selectShell` in [`assets/app/js/app.js`](../../assets/app/js/app.js), `VibeMolCalculations.state` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 1 | divergent | `none` |
 | `calculations.state` | `VibeMolCalculations.state` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 0 | API-only | `none` |
 | `edit.clearSelection` | `VibeMolEdit.clearSelection` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 1 | divergent | `none` |
 | `edit.context` | `VibeMolEdit.context` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 0 | API-only | `none` |
+| `edit.copySelection` | `VibeMolEdit.copySelection` in [`assets/app/js/app.js`](../../assets/app/js/app.js), `VibeMolEdit.resolveSelection` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 1 | divergent | `none` |
 | `edit.enter` | `VibeMolEdit.enter` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 4 | divergent | `none` |
 | `edit.getSelection` | `VibeMolEdit.getSelection` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 0 | API-only | `none` |
 | `edit.setSelection` | `VibeMolEdit.resolveSelection` in [`assets/app/js/app.js`](../../assets/app/js/app.js), `VibeMolEdit.setSelection` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 1 | divergent | `none` |
+| `edit.translate` | `VibeMolEdit.resolveSelection` in [`assets/app/js/app.js`](../../assets/app/js/app.js), `VibeMolEdit.translate` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 3 | divergent | `step` |
 | `figure.export` | `VibeMolFigure.export` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 1 | divergent | `none` |
 | `figure.targets` | `VibeMolFigure.targets` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 1 | divergent | `none` |
 | `files.importExample` | `VibeMolEmbed.importExample` in [`assets/app/js/file-loader.js`](../../assets/app/js/file-loader.js) | 3 | divergent | `reset` |
@@ -71,6 +77,15 @@ Counterparts are matched by intent. A pair shares a path when the static graph f
 
 | Source | Enclosing function | Action | Interface implementation | Command | Command implementation |
 | --- | --- | --- | --- | --- | --- |
+| [`assets/app/js/app.js`](../../assets/app/js/app.js) | `<callback> > buildEditAddControls > bindAddAtomOperatorCoordInput` | keydown #editAddAtomOperatorX | finalizeAddAtomOperatorSession | `build.apply` | `applyBuild` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
+| [`assets/app/js/app.js`](../../assets/app/js/app.js) | `<callback> > buildEditAddControls > bindAddAtomOperatorCoordInput` | keydown #editAddAtomOperatorY | finalizeAddAtomOperatorSession | `build.apply` | `applyBuild` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
+| [`assets/app/js/app.js`](../../assets/app/js/app.js) | `<callback> > buildEditAddControls > bindAddAtomOperatorCoordInput` | keydown #editAddAtomOperatorZ | finalizeAddAtomOperatorSession | `build.apply` | `applyBuild` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
+| [`assets/app/js/app.js`](../../assets/app/js/app.js) | `<callback> > buildEditAddControls > bindMoleculeOperatorInput` | keydown #editAddMoleculeOperatorRotX | commitMoleculePlacement | `build.apply` | `applyBuild` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
+| [`assets/app/js/app.js`](../../assets/app/js/app.js) | `<callback> > buildEditAddControls > bindMoleculeOperatorInput` | keydown #editAddMoleculeOperatorRotY | commitMoleculePlacement | `build.apply` | `applyBuild` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
+| [`assets/app/js/app.js`](../../assets/app/js/app.js) | `<callback> > buildEditAddControls > bindMoleculeOperatorInput` | keydown #editAddMoleculeOperatorRotZ | commitMoleculePlacement | `build.apply` | `applyBuild` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
+| [`assets/app/js/app.js`](../../assets/app/js/app.js) | `<callback> > buildEditAddControls > bindMoleculeOperatorInput` | keydown #editAddMoleculeOperatorX | commitMoleculePlacement | `build.apply` | `applyBuild` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
+| [`assets/app/js/app.js`](../../assets/app/js/app.js) | `<callback> > buildEditAddControls > bindMoleculeOperatorInput` | keydown #editAddMoleculeOperatorY | commitMoleculePlacement | `build.apply` | `applyBuild` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
+| [`assets/app/js/app.js`](../../assets/app/js/app.js) | `<callback> > buildEditAddControls > bindMoleculeOperatorInput` | keydown #editAddMoleculeOperatorZ | commitMoleculePlacement | `build.apply` | `applyBuild` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
 | [`assets/app/js/app.js`](../../assets/app/js/app.js) | `<callback>` | blur #moldenGridPadding | applyMoldenGridSettings | `orbitals.configureGrid` | `configureProductGrid` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
 | [`assets/app/js/app.js`](../../assets/app/js/app.js) | `<callback>` | blur #moldenGridStep | applyMoldenGridSettings | `orbitals.configureGrid` | `configureProductGrid` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
 | [`assets/app/js/app.js`](../../assets/app/js/app.js) | `<callback>` | change #iso | isoInput.oninput | `orbitals.configure` | `configureProductOrbitals` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
@@ -94,6 +109,7 @@ Counterparts are matched by intent. A pair shares a path when the static graph f
 | [`assets/app/js/app.js`](../../assets/app/js/app.js) | `<callback>` | click #viewReset | resetFocusedView | `view.pose` | `setProductPose` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
 | [`assets/app/js/app.js`](../../assets/app/js/app.js) | `<callback>` | click <button> | choose | `looks.apply` | `applyProductLook` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
 | [`assets/app/js/app.js`](../../assets/app/js/app.js) | `<callback>` | click [data-export] | compose | `figure.export` | `exportProductFigure` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
+| [`assets/app/js/app.js`](../../assets/app/js/app.js) | `<callback>` | copy window | copyEditSelectionToClipboard | `edit.copySelection` | `resolveSelection` in [`assets/app/js/app.js`](../../assets/app/js/app.js), `copySelection` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
 | [`assets/app/js/app.js`](../../assets/app/js/app.js) | `<callback>` | drop #drop | handleFileDrop | `files.load` | `loadFiles` in [`assets/app/js/file-loader.js`](../../assets/app/js/file-loader.js) |
 | [`assets/app/js/app.js`](../../assets/app/js/app.js) | `<callback>` | drop #emptyState | handleFileDrop | `files.load` | `loadFiles` in [`assets/app/js/file-loader.js`](../../assets/app/js/file-loader.js) |
 | [`assets/app/js/app.js`](../../assets/app/js/app.js) | `<callback>` | drop #emptyStateCard | handleFileDrop | `files.load` | `loadFiles` in [`assets/app/js/file-loader.js`](../../assets/app/js/file-loader.js) |
@@ -115,12 +131,17 @@ Counterparts are matched by intent. A pair shares a path when the static graph f
 | [`assets/app/js/app.js`](../../assets/app/js/app.js) | `<callback>` | keydown keyboard | setMode | `edit.enter` | `enterEditApi` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
 | [`assets/app/js/app.js`](../../assets/app/js/app.js) | `<callback>` | keydown keyboard | setMode | `view.setMode` | `setProductMode` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
 | [`assets/app/js/app.js`](../../assets/app/js/app.js) | `<callback>` | keydown keyboard | setMode | `view.setMode` | `setProductMode` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
-| [`assets/app/js/app.js`](../../assets/app/js/app.js) | `<callback>` | pointerup #canvas | canvas Edit selection branch | `edit.clearSelection` | `clearSelection` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
-| [`assets/app/js/app.js`](../../assets/app/js/app.js) | `<callback>` | pointerup #canvas | canvas Edit selection branch | `edit.setSelection` | `resolveSelection` in [`assets/app/js/app.js`](../../assets/app/js/app.js), `setSelection` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
+| [`assets/app/js/app.js`](../../assets/app/js/app.js) | `<callback>` | keydown window | finalizeAddAtomOperatorSession / commitMoleculePlacement | `build.apply` | `applyBuild` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
+| [`assets/app/js/app.js`](../../assets/app/js/app.js) | `<callback>` | paste window | pasteEditClipboardSelection | `build.apply` | `applyBuild` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
+| [`assets/app/js/app.js`](../../assets/app/js/app.js) | `<callback>` | pointerup #canvas | canvas Edit selection branch / handleUnifiedEditControllerPointerUp | `edit.clearSelection` | `clearSelection` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
+| [`assets/app/js/app.js`](../../assets/app/js/app.js) | `<callback>` | pointerup #canvas | canvas Edit selection branch / handleUnifiedEditControllerPointerUp | `edit.setSelection` | `resolveSelection` in [`assets/app/js/app.js`](../../assets/app/js/app.js), `setSelection` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
+| [`assets/app/js/app.js`](../../assets/app/js/app.js) | `<callback>` | pointerup #canvas | canvas Edit selection branch / handleUnifiedEditControllerPointerUp | `edit.translate` | `resolveSelection` in [`assets/app/js/app.js`](../../assets/app/js/app.js), `translate` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
 | [`assets/app/js/axis-gizmo.js`](../../assets/app/js/axis-gizmo.js) | `<callback> > create > <callback> > <callback>` | click <button> | setCameraAxisPreset | `view.set` | `setProductView` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
 | [`assets/app/js/calculations-panel.js`](../../assets/app/js/calculations-panel.js) | `<callback> > create > field` | change <select> | field change handler | `calculations.configure` | `state` in [`assets/app/js/app.js`](../../assets/app/js/app.js), `configure` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
 | [`assets/app/js/calculations-panel.js`](../../assets/app/js/calculations-panel.js) | `<callback> > create` | click [data-copy] | generate | `forte2.export` | `export` in [`assets/app/js/forte2-format.js`](../../assets/app/js/forte2-format.js) |
 | [`assets/app/js/calculations-picker.js`](../../assets/app/js/calculations-picker.js) | `<callback> > create > sync` | click <button> | Calculations picker shell toggle | `calculations.selectShell` | `state` in [`assets/app/js/app.js`](../../assets/app/js/app.js), `selectShell` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
+| [`assets/app/js/edit-ui.js`](../../assets/app/js/edit-ui.js) | `<callback> > createSelectionPositionController` | change input | commit / setSelectionPosition | `edit.translate` | `resolveSelection` in [`assets/app/js/app.js`](../../assets/app/js/app.js), `translate` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
+| [`assets/app/js/edit-ui.js`](../../assets/app/js/edit-ui.js) | `<callback> > createSelectionPositionController` | keydown input | commit / setSelectionPosition | `edit.translate` | `resolveSelection` in [`assets/app/js/app.js`](../../assets/app/js/app.js), `translate` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
 | [`assets/app/js/figure-panel.js`](../../assets/app/js/figure-panel.js) | `<callback> > create` | click [data-refresh] | sync | `figure.targets` | `listProductFigureTargets` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
 | [`assets/app/js/file-loader.js`](../../assets/app/js/file-loader.js) | `<callback> > createFileLoader > installFileInput` | change #fileInput | handleFiles | `files.load` | `loadFiles` in [`assets/app/js/file-loader.js`](../../assets/app/js/file-loader.js) |
 | [`assets/app/js/file-loader.js`](../../assets/app/js/file-loader.js) | `<callback> > createFileLoader > installFileInput` | change #fileInput | handleFiles | `preset.import` | `import` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
@@ -151,10 +172,10 @@ Counterparts are matched by intent. A pair shares a path when the static graph f
 | Family | P1 | P2 | P3 |
 | --- | ---: | ---: | ---: |
 | calculations | 0 | 16 | 1 |
-| edit | 0 | 289 | 0 |
+| edit | 0 | 275 | 0 |
 | export | 27 | 0 | 11 |
 | files | 15 | 0 | 8 |
-| interface | 0 | 0 | 137 |
+| interface | 0 | 0 | 136 |
 | looks | 76 | 0 | 10 |
 | measurements | 0 | 11 | 1 |
 | orbitals | 5 | 0 | 6 |

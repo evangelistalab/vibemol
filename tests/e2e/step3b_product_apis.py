@@ -536,8 +536,9 @@ def vibration_displacement_cases(page):
     files = [{'name': 'displace.xyz', 'text': xyz},
              {'name': 'displace.vib.json', 'text': json.dumps(sidecar)}]
     loaded = page.evaluate('files => VibeMolEmbed.loadFiles(files, {clearFirst:true})', files)
-    check('load displacement fixture', loaded, {'ok': True, 'loadedCount': 2,
-                                                'loadedNames': ['displace.xyz', 'displace.vib.json']})
+    check('load displacement fixture', loaded, {
+        'ok': True, 'loadedCount': 2, 'loadedNames': ['displace.xyz', 'displace.vib.json'],
+        'xyzUnits': [dict(name='displace.xyz', units='angstrom', converted=False, prompted=False)]})
     page.evaluate("() => VibeMolWorkbench.open('vibrationPanel')")
     toggle = page.get_by_role('checkbox', name='Show displacement arrows', exact=True)
     arrows = lambda: drawn_atom_arrows(page, 'vibrationDisplacementArrow')

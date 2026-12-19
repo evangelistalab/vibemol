@@ -267,10 +267,34 @@ def test_widget_version_matches_project_metadata():
     project = pyproject.read_text().split("[project]", 1)[1].split("\n[", 1)[0]
     version = re.search(r'^version\s*=\s*"([^"]+)"$', project, re.MULTILINE)
     assert version is not None
-    assert __version__ == version[1] == "0.9.0"
+    assert __version__ == version[1] == "0.10.0"
+
+
+C1 = {"kind": "labels", "labels": ["C1"]}
+SITES = {"system": {"systemId": "s1", "fingerprint": "s1:1"}, "anchor": C1, "element": "O", "bondOrder": 1}
+PLACE_C = {"operation": "placeAtom", "system": {"new": True}, "element": "C",
+           "position": [0, 0, 0], "hydrogens": "adjust", "warnings": "reject"}
+
+
+def test_load_forwards_xyz_units_and_returns_receipt(viewer):
+    model, sent = viewer
+    future = model.load(("single.xyz", "1\nSingle\nC 1 2 3\n"), units="angstrom")
+    assert isinstance(future, CommandFuture)
+    assert sent[0]["command"] == "files.load"
+    assert sent[0]["params"]["options"] == {"clearFirst": True, "units": "angstrom"}
+    receipt = {"ok": True, "loadedCount": 1, "loadedNames": ["single.xyz"],
+               "xyzUnits": [{"name": "single.xyz", "units": "angstrom", "converted": False, "prompted": False}]}
+    deliver(model, kind="response", id=sent[0]["id"], result={"ok": True, "value": receipt})
+    assert future.result() == receipt
 
 
 @pytest.mark.parametrize(("method", "args", "kwargs", "command", "expected"), [
+    ("build_catalog", (), {}, "build.catalog", {}),
+    ("build_sites", (), SITES, "build.sites", SITES),
+    ("validate_build", (), PLACE_C, "build.validate", PLACE_C),
+    ("apply_build", (), PLACE_C, "build.apply", PLACE_C),
+    ("translate", (C1, (1, 0, 0)), {}, "edit.translate", {"selector": C1, "delta": [1, 0, 0]}),
+    ("copy_selection", (C1,), {}, "edit.copySelection", {"selector": C1}),
     ("scenes", (), {}, "scene.list", {}),
     ("activate_scene", ("s1",), {}, "scene.activate", {"key": "s1", "solo": False}),
     ("activate_scene", ("s1",), {"solo": True}, "scene.activate", {"key": "s1", "solo": True}),

@@ -168,18 +168,24 @@
       throw new Error('Unsupported file format. Use XYZ, Cube (.cube, .cub, .2ccube), Molden, VibeMol session or preset, vibration JSON (.vib.json, .vmodes.json, .modes.json), ORCA .hess with its matching XYZ, Psi4 vibrational output (.dat, .out, .output), CFOUR .freq, or VibeMol results JSON.');
     }
 
-    async function resolveXyzUnits(item) {
-      const vol = item.vol;
-      if (item.fileKind !== 'xyz' || !vol || !Array.isArray(vol.atoms) || vol.atoms.length < 2) return;
-      // A vector declaration fixes the atom positions in angstroms.
-      if (vol.xyzVectors || deps.hasXyzBondCandidates(vol)) return;
-      const frameNote = vol.trajectory ? ' The same conversion will apply to every trajectory frame.' : '';
-      const convert = await deps.confirmUser(
-        `No bonds were detected in "${item.name}" using angstrom coordinates.\n\n` +
-        'These XYZ coordinates might be in bohr. Convert them to angstroms (1 bohr = 0.529177 angstrom)?' + frameNote +
-        '\n\nOK: convert from bohr.\nCancel: keep the original coordinates as angstroms.'
-      );
-      if (!convert) return;
+    function refuseUnits(message) {
+      return { ok: false, loadedCount: 0, loadedNames: [], error: message, failures: [message] };
+    }
+
+    async function resolveXyzUnits(item, units = 'prompt') {
+      const { vol, name } = item;
+      const prompted = units === 'prompt' && vol.atoms?.length >= 2
+        && !vol.xyzVectors && !deps.hasXyzBondCandidates(vol);
+      let convert = units === 'bohr';
+      if (prompted) {
+        const frameNote = vol.trajectory ? ' The same conversion will apply to every trajectory frame.' : '';
+        convert = await deps.confirmUser(
+          `No bonds were detected in "${item.name}" using angstrom coordinates.\n\n` +
+          'These XYZ coordinates might be in bohr. Convert them to angstroms (1 bohr = 0.529177 angstrom)?' + frameNote +
+          '\n\nOK: convert from bohr.\nCancel: keep the original coordinates as angstroms.'
+        );
+      }
+      if (!convert) return { name, units: 'angstrom', converted: false, prompted };
       for (const atom of vol.atoms) {
         atom.x *= deps.BOHR_TO_ANG;
         atom.y *= deps.BOHR_TO_ANG;
@@ -189,6 +195,7 @@
         for (let i = 0; i < frame.length; i++) frame[i] *= deps.BOHR_TO_ANG;
       }
       vol.units = 'angstrom';
+      return { name, units: 'bohr', converted: true, prompted };
     }
 
     function appendParsedVolumeRecord(name, vol, extras = null) {
@@ -336,6 +343,13 @@
         return { ok: false, loadedCount: 0, loadedNames: [], error: failures.join('\n'),
           failures: failures.slice(), resultsFailure };
       }
+      // Check the whole batch before importing a session, clearing, or scaling any input.
+      const xyz = primaries.filter(item => item.fileKind === 'xyz');
+      if (options.units === 'bohr') {
+        const conflict = xyz.find(item => item.vol.xyzVectors);
+        if (conflict) return refuseUnits(conflict.name + ': XYZ vectors require angstrom positions, incompatible with bohr.');
+      }
+      const xyzUnits = [];
       const successful = new Set();
       let vibrationWarning = '';
       const attempt = async (item, callback) => {
@@ -358,7 +372,7 @@
       if (primaries.length) {
         // Resolve units on staged XYZ data before replacement, bond inference,
         // scene-source registration, or vibration sidecar attachment.
-        for (const item of primaries) await resolveXyzUnits(item);
+        for (const item of xyz) xyzUnits.push(await resolveXyzUnits(item, options.units));
         if (options.clearFirst === true) clearAllLoadedFiles({ includeHint: false });
         const hasGrid = primaries.some(item => deps.hasVolumetricGrid(item.vol));
         const commitOptions = {
@@ -416,6 +430,7 @@
         ok: loadedNames.length > 0 && !failures.length,
         loadedCount: loadedNames.length,
         loadedNames,
+        ...(xyzUnits.length ? { xyzUnits } : {}),
         ...(warnings.length ? { warnings } : {}),
         ...(failures.length ? { error: failures.join('\n'), failures: failures.slice() } : {}),
       };
@@ -465,6 +480,9 @@
     }
 
     async function loadEmbeddedFiles(files, options = {}) {
+      if (options.units !== undefined && !['prompt', 'angstrom', 'bohr'].includes(options.units)) {
+        return refuseUnits('Unknown XYZ units. Expected prompt, angstrom or bohr.');
+      }
       const arr = Array.isArray(files) ? files : [];
       if (arr.length === 0) throw new Error('No files were provided for embedded load.');
       const fileObjects = arr.map((entry, i) => buildEmbeddedFile(entry, i));
@@ -482,7 +500,9 @@
         source.postMessage(Object.assign({ type: 'vibemol:load-files:result', requestId }, payload), targetOrigin);
       };
       try {
-        const result = await loadEmbeddedFiles(data.files, data.options || {});
+        // The legacy message always uses the interactive prompt and its original receipt.
+        const result = await loadEmbeddedFiles(data.files, { ...data.options, units: 'prompt' });
+        delete result.xyzUnits;
         postResult(result);
       } catch (err) {
         const message = err && err.message ? err.message : String(err);

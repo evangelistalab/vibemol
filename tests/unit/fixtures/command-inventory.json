@@ -9,8 +9,865 @@
       "additionalProperties": false
     },
     "mutates": false,
-    "target": "VibeMolAssets.version",
-    "undo": "none"
+    "undo": "none",
+    "target": "VibeMolAssets.version"
+  },
+  {
+    "id": "build.apply",
+    "title": "Apply a Build request",
+    "params": {
+      "type": "object",
+      "properties": {
+        "system": {
+          "type": "object",
+          "properties": {
+            "systemId": {
+              "type": "string"
+            },
+            "fingerprint": {
+              "type": "string"
+            },
+            "new": {
+              "type": "boolean"
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "operation": {
+          "type": "string",
+          "enum": [
+            "placeAtom",
+            "placeCatalog",
+            "growAtom",
+            "attachFragment",
+            "replaceHydrogen",
+            "fuseFragment",
+            "insertSelection"
+          ]
+        },
+        "hydrogens": {
+          "type": "string",
+          "enum": [
+            "preserve",
+            "adjust"
+          ]
+        },
+        "warnings": {
+          "type": "string",
+          "enum": [
+            "reject",
+            "allow"
+          ]
+        },
+        "element": {
+          "type": [
+            "string",
+            "integer"
+          ]
+        },
+        "position": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "coordination": {
+          "type": "string"
+        },
+        "entryId": {
+          "type": "string"
+        },
+        "entryKind": {
+          "type": "string",
+          "enum": [
+            "fragment",
+            "molecule"
+          ]
+        },
+        "quaternion": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "anchor": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "all",
+                "ids",
+                "element",
+                "labels",
+                "fragment",
+                "component",
+                "union",
+                "intersection",
+                "difference",
+                "piPlane"
+              ]
+            },
+            "ids": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            },
+            "labels": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            },
+            "element": {
+              "type": "string"
+            },
+            "instanceId": {
+              "type": "string"
+            },
+            "role": {
+              "type": "string",
+              "enum": [
+                "owned",
+                "footprint"
+              ]
+            },
+            "members": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            },
+            "seed": {
+              "type": "object"
+            },
+            "selectors": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              },
+              "minItems": 2
+            },
+            "left": {
+              "type": "object"
+            },
+            "right": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        },
+        "hydrogen": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "all",
+                "ids",
+                "element",
+                "labels",
+                "fragment",
+                "component",
+                "union",
+                "intersection",
+                "difference",
+                "piPlane"
+              ]
+            },
+            "ids": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            },
+            "labels": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            },
+            "element": {
+              "type": "string"
+            },
+            "instanceId": {
+              "type": "string"
+            },
+            "role": {
+              "type": "string",
+              "enum": [
+                "owned",
+                "footprint"
+              ]
+            },
+            "members": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            },
+            "seed": {
+              "type": "object"
+            },
+            "selectors": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              },
+              "minItems": 2
+            },
+            "left": {
+              "type": "object"
+            },
+            "right": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        },
+        "host": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "all",
+                "ids",
+                "element",
+                "labels",
+                "fragment",
+                "component",
+                "union",
+                "intersection",
+                "difference",
+                "piPlane"
+              ]
+            },
+            "ids": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            },
+            "labels": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            },
+            "element": {
+              "type": "string"
+            },
+            "instanceId": {
+              "type": "string"
+            },
+            "role": {
+              "type": "string",
+              "enum": [
+                "owned",
+                "footprint"
+              ]
+            },
+            "members": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            },
+            "seed": {
+              "type": "object"
+            },
+            "selectors": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              },
+              "minItems": 2
+            },
+            "left": {
+              "type": "object"
+            },
+            "right": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        },
+        "direction": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "bondOrder": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4
+        },
+        "attachPolicy": {
+          "type": "string",
+          "enum": [
+            "append",
+            "replace_h",
+            "smart"
+          ]
+        },
+        "ligandType": {
+          "type": "string",
+          "enum": [
+            "L",
+            "X"
+          ]
+        },
+        "spinAngle": {
+          "type": "number"
+        },
+        "envelope": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "system",
+        "operation",
+        "hydrogens",
+        "warnings"
+      ],
+      "additionalProperties": false
+    },
+    "mutates": true,
+    "undo": "step",
+    "target": "VibeMolEdit.applyBuild"
+  },
+  {
+    "id": "build.catalog",
+    "title": "List the Build catalog fragments and molecules",
+    "params": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "mutates": false,
+    "undo": "none",
+    "target": "VibeMolEdit.listBuildCatalog"
+  },
+  {
+    "id": "build.sites",
+    "title": "List open attachment sites on an anchor atom",
+    "params": {
+      "type": "object",
+      "properties": {
+        "system": {
+          "type": "object",
+          "properties": {
+            "systemId": {
+              "type": "string"
+            },
+            "fingerprint": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "systemId",
+            "fingerprint"
+          ],
+          "additionalProperties": false
+        },
+        "anchor": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "all",
+                "ids",
+                "element",
+                "labels",
+                "fragment",
+                "component",
+                "union",
+                "intersection",
+                "difference",
+                "piPlane"
+              ]
+            },
+            "ids": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            },
+            "labels": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            },
+            "element": {
+              "type": "string"
+            },
+            "instanceId": {
+              "type": "string"
+            },
+            "role": {
+              "type": "string",
+              "enum": [
+                "owned",
+                "footprint"
+              ]
+            },
+            "members": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            },
+            "seed": {
+              "type": "object"
+            },
+            "selectors": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              },
+              "minItems": 2
+            },
+            "left": {
+              "type": "object"
+            },
+            "right": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        },
+        "element": {
+          "type": [
+            "string",
+            "integer"
+          ]
+        },
+        "entryId": {
+          "type": "string"
+        },
+        "entryKind": {
+          "type": "string",
+          "enum": [
+            "fragment",
+            "molecule"
+          ]
+        },
+        "bondOrder": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4
+        },
+        "geometryId": {
+          "type": "string"
+        },
+        "frameQuaternion": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 4,
+          "maxItems": 4
+        }
+      },
+      "required": [
+        "system",
+        "anchor",
+        "bondOrder"
+      ],
+      "additionalProperties": false
+    },
+    "mutates": false,
+    "undo": "none",
+    "target": "VibeMolEdit.listBuildSites"
+  },
+  {
+    "id": "build.validate",
+    "title": "Check a Build request without applying it",
+    "params": {
+      "type": "object",
+      "properties": {
+        "system": {
+          "type": "object",
+          "properties": {
+            "systemId": {
+              "type": "string"
+            },
+            "fingerprint": {
+              "type": "string"
+            },
+            "new": {
+              "type": "boolean"
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "operation": {
+          "type": "string",
+          "enum": [
+            "placeAtom",
+            "placeCatalog",
+            "growAtom",
+            "attachFragment",
+            "replaceHydrogen",
+            "fuseFragment",
+            "insertSelection"
+          ]
+        },
+        "hydrogens": {
+          "type": "string",
+          "enum": [
+            "preserve",
+            "adjust"
+          ]
+        },
+        "warnings": {
+          "type": "string",
+          "enum": [
+            "reject",
+            "allow"
+          ]
+        },
+        "element": {
+          "type": [
+            "string",
+            "integer"
+          ]
+        },
+        "position": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "coordination": {
+          "type": "string"
+        },
+        "entryId": {
+          "type": "string"
+        },
+        "entryKind": {
+          "type": "string",
+          "enum": [
+            "fragment",
+            "molecule"
+          ]
+        },
+        "quaternion": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "anchor": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "all",
+                "ids",
+                "element",
+                "labels",
+                "fragment",
+                "component",
+                "union",
+                "intersection",
+                "difference",
+                "piPlane"
+              ]
+            },
+            "ids": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            },
+            "labels": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            },
+            "element": {
+              "type": "string"
+            },
+            "instanceId": {
+              "type": "string"
+            },
+            "role": {
+              "type": "string",
+              "enum": [
+                "owned",
+                "footprint"
+              ]
+            },
+            "members": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            },
+            "seed": {
+              "type": "object"
+            },
+            "selectors": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              },
+              "minItems": 2
+            },
+            "left": {
+              "type": "object"
+            },
+            "right": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        },
+        "hydrogen": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "all",
+                "ids",
+                "element",
+                "labels",
+                "fragment",
+                "component",
+                "union",
+                "intersection",
+                "difference",
+                "piPlane"
+              ]
+            },
+            "ids": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            },
+            "labels": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            },
+            "element": {
+              "type": "string"
+            },
+            "instanceId": {
+              "type": "string"
+            },
+            "role": {
+              "type": "string",
+              "enum": [
+                "owned",
+                "footprint"
+              ]
+            },
+            "members": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            },
+            "seed": {
+              "type": "object"
+            },
+            "selectors": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              },
+              "minItems": 2
+            },
+            "left": {
+              "type": "object"
+            },
+            "right": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        },
+        "host": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "all",
+                "ids",
+                "element",
+                "labels",
+                "fragment",
+                "component",
+                "union",
+                "intersection",
+                "difference",
+                "piPlane"
+              ]
+            },
+            "ids": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            },
+            "labels": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            },
+            "element": {
+              "type": "string"
+            },
+            "instanceId": {
+              "type": "string"
+            },
+            "role": {
+              "type": "string",
+              "enum": [
+                "owned",
+                "footprint"
+              ]
+            },
+            "members": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            },
+            "seed": {
+              "type": "object"
+            },
+            "selectors": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              },
+              "minItems": 2
+            },
+            "left": {
+              "type": "object"
+            },
+            "right": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        },
+        "direction": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "bondOrder": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4
+        },
+        "attachPolicy": {
+          "type": "string",
+          "enum": [
+            "append",
+            "replace_h",
+            "smart"
+          ]
+        },
+        "ligandType": {
+          "type": "string",
+          "enum": [
+            "L",
+            "X"
+          ]
+        },
+        "spinAngle": {
+          "type": "number"
+        },
+        "envelope": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "system",
+        "operation",
+        "hydrogens",
+        "warnings"
+      ],
+      "additionalProperties": false
+    },
+    "mutates": false,
+    "undo": "none",
+    "target": "VibeMolEdit.validateBuild"
   },
   {
     "id": "calculations.configure",
@@ -77,8 +934,8 @@
       "additionalProperties": false
     },
     "mutates": true,
-    "target": "VibeMolCalculations.configure",
-    "undo": "none"
+    "undo": "none",
+    "target": "VibeMolCalculations.configure"
   },
   {
     "id": "calculations.ready",
@@ -90,8 +947,8 @@
       "additionalProperties": false
     },
     "mutates": false,
-    "target": "VibeMolCalculations.ready",
-    "undo": "none"
+    "undo": "none",
+    "target": "VibeMolCalculations.ready"
   },
   {
     "id": "calculations.selectShell",
@@ -115,8 +972,8 @@
       "additionalProperties": false
     },
     "mutates": true,
-    "target": "VibeMolCalculations.selectShell",
-    "undo": "none"
+    "undo": "none",
+    "target": "VibeMolCalculations.selectShell"
   },
   {
     "id": "calculations.state",
@@ -128,8 +985,8 @@
       "additionalProperties": false
     },
     "mutates": false,
-    "target": "VibeMolCalculations.state",
-    "undo": "none"
+    "undo": "none",
+    "target": "VibeMolCalculations.state"
   },
   {
     "id": "edit.clearSelection",
@@ -141,8 +998,8 @@
       "additionalProperties": false
     },
     "mutates": true,
-    "target": "VibeMolEdit.clearSelection",
-    "undo": "none"
+    "undo": "none",
+    "target": "VibeMolEdit.clearSelection"
   },
   {
     "id": "edit.context",
@@ -154,8 +1011,98 @@
       "additionalProperties": false
     },
     "mutates": false,
-    "target": "VibeMolEdit.context",
-    "undo": "none"
+    "undo": "none",
+    "target": "VibeMolEdit.context"
+  },
+  {
+    "id": "edit.copySelection",
+    "title": "Copy selected atoms as a selection envelope",
+    "params": {
+      "type": "object",
+      "properties": {
+        "selector": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "all",
+                "ids",
+                "element",
+                "labels",
+                "fragment",
+                "component",
+                "union",
+                "intersection",
+                "difference",
+                "piPlane"
+              ]
+            },
+            "ids": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            },
+            "labels": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            },
+            "element": {
+              "type": "string"
+            },
+            "instanceId": {
+              "type": "string"
+            },
+            "role": {
+              "type": "string",
+              "enum": [
+                "owned",
+                "footprint"
+              ]
+            },
+            "members": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            },
+            "seed": {
+              "type": "object"
+            },
+            "selectors": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              },
+              "minItems": 2
+            },
+            "left": {
+              "type": "object"
+            },
+            "right": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "selector"
+      ],
+      "additionalProperties": false
+    },
+    "mutates": false,
+    "undo": "none",
+    "target": "VibeMolEdit.copySelection"
   },
   {
     "id": "edit.enter",
@@ -175,8 +1122,8 @@
       "additionalProperties": false
     },
     "mutates": true,
-    "target": "VibeMolEdit.enter",
-    "undo": "none"
+    "undo": "none",
+    "target": "VibeMolEdit.enter"
   },
   {
     "id": "edit.getSelection",
@@ -188,8 +1135,8 @@
       "additionalProperties": false
     },
     "mutates": false,
-    "target": "VibeMolEdit.getSelection",
-    "undo": "none"
+    "undo": "none",
+    "target": "VibeMolEdit.getSelection"
   },
   {
     "id": "edit.setSelection",
@@ -294,8 +1241,107 @@
       "additionalProperties": false
     },
     "mutates": true,
-    "target": "VibeMolEdit.setSelection",
-    "undo": "none"
+    "undo": "none",
+    "target": "VibeMolEdit.setSelection"
+  },
+  {
+    "id": "edit.translate",
+    "title": "Move selected atoms by a vector",
+    "params": {
+      "type": "object",
+      "properties": {
+        "selector": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "all",
+                "ids",
+                "element",
+                "labels",
+                "fragment",
+                "component",
+                "union",
+                "intersection",
+                "difference",
+                "piPlane"
+              ]
+            },
+            "ids": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            },
+            "labels": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            },
+            "element": {
+              "type": "string"
+            },
+            "instanceId": {
+              "type": "string"
+            },
+            "role": {
+              "type": "string",
+              "enum": [
+                "owned",
+                "footprint"
+              ]
+            },
+            "members": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            },
+            "seed": {
+              "type": "object"
+            },
+            "selectors": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              },
+              "minItems": 2
+            },
+            "left": {
+              "type": "object"
+            },
+            "right": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        },
+        "delta": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        }
+      },
+      "required": [
+        "selector",
+        "delta"
+      ],
+      "additionalProperties": false
+    },
+    "mutates": true,
+    "undo": "step",
+    "target": "VibeMolEdit.translate"
   },
   {
     "id": "figure.export",
@@ -398,8 +1444,8 @@
       "additionalProperties": false
     },
     "mutates": false,
-    "target": "VibeMolFigure.export",
-    "undo": "none"
+    "undo": "none",
+    "target": "VibeMolFigure.export"
   },
   {
     "id": "figure.targets",
@@ -411,8 +1457,8 @@
       "additionalProperties": false
     },
     "mutates": false,
-    "target": "VibeMolFigure.targets",
-    "undo": "none"
+    "undo": "none",
+    "target": "VibeMolFigure.targets"
   },
   {
     "id": "files.importExample",
@@ -438,8 +1484,8 @@
       "additionalProperties": false
     },
     "mutates": true,
-    "target": "VibeMolEmbed.importExample",
-    "undo": "reset"
+    "undo": "reset",
+    "target": "VibeMolEmbed.importExample"
   },
   {
     "id": "files.importPubChem",
@@ -463,8 +1509,8 @@
       "additionalProperties": false
     },
     "mutates": true,
-    "target": "VibeMolEmbed.importPubChem",
-    "undo": "reset"
+    "undo": "reset",
+    "target": "VibeMolEmbed.importPubChem"
   },
   {
     "id": "files.load",
@@ -511,6 +1557,14 @@
             },
             "extras": {
               "type": "object"
+            },
+            "units": {
+              "type": "string",
+              "enum": [
+                "prompt",
+                "angstrom",
+                "bohr"
+              ]
             }
           },
           "required": [],
@@ -523,8 +1577,8 @@
       "additionalProperties": false
     },
     "mutates": true,
-    "target": "VibeMolEmbed.loadFiles",
-    "undo": "reset"
+    "undo": "reset",
+    "target": "VibeMolEmbed.loadFiles"
   },
   {
     "id": "forte2.export",
@@ -657,8 +1711,8 @@
       "additionalProperties": false
     },
     "mutates": false,
-    "target": "VibeMolForte2.export",
-    "undo": "none"
+    "undo": "none",
+    "target": "VibeMolForte2.export"
   },
   {
     "id": "history.redo",
@@ -716,8 +1770,8 @@
       "additionalProperties": false
     },
     "mutates": true,
-    "target": "VibeMolAppearanceLooks.applyLook",
-    "undo": "step"
+    "undo": "step",
+    "target": "VibeMolAppearanceLooks.applyLook"
   },
   {
     "id": "looks.list",
@@ -729,8 +1783,8 @@
       "additionalProperties": false
     },
     "mutates": false,
-    "target": "VibeMolAppearanceLooks.describe",
-    "undo": "none"
+    "undo": "none",
+    "target": "VibeMolAppearanceLooks.describe"
   },
   {
     "id": "orbitals.configure",
@@ -761,8 +1815,8 @@
       "additionalProperties": false
     },
     "mutates": true,
-    "target": "VibeMolOrbitals.configure",
-    "undo": "step"
+    "undo": "step",
+    "target": "VibeMolOrbitals.configure"
   },
   {
     "id": "orbitals.configureGrid",
@@ -785,8 +1839,8 @@
       "additionalProperties": false
     },
     "mutates": true,
-    "target": "VibeMolOrbitals.configureGrid",
-    "undo": "none"
+    "undo": "none",
+    "target": "VibeMolOrbitals.configureGrid"
   },
   {
     "id": "orbitals.hide",
@@ -808,8 +1862,8 @@
       "additionalProperties": false
     },
     "mutates": true,
-    "target": "VibeMolOrbitals.hide",
-    "undo": "none"
+    "undo": "none",
+    "target": "VibeMolOrbitals.hide"
   },
   {
     "id": "orbitals.list",
@@ -821,8 +1875,8 @@
       "additionalProperties": false
     },
     "mutates": false,
-    "target": "VibeMolOrbitals.list",
-    "undo": "none"
+    "undo": "none",
+    "target": "VibeMolOrbitals.list"
   },
   {
     "id": "orbitals.show",
@@ -850,8 +1904,8 @@
       "additionalProperties": false
     },
     "mutates": true,
-    "target": "VibeMolOrbitals.show",
-    "undo": "none"
+    "undo": "none",
+    "target": "VibeMolOrbitals.show"
   },
   {
     "id": "preset.export",
@@ -870,8 +1924,8 @@
       "additionalProperties": false
     },
     "mutates": false,
-    "target": "VibeMolPreset.export",
-    "undo": "none"
+    "undo": "none",
+    "target": "VibeMolPreset.export"
   },
   {
     "id": "preset.import",
@@ -909,8 +1963,8 @@
       "additionalProperties": false
     },
     "mutates": true,
-    "target": "VibeMolPreset.import",
-    "undo": "step"
+    "undo": "step",
+    "target": "VibeMolPreset.import"
   },
   {
     "id": "results.describe",
@@ -922,8 +1976,8 @@
       "additionalProperties": false
     },
     "mutates": false,
-    "target": "VibeMolResults.describe",
-    "undo": "none"
+    "undo": "none",
+    "target": "VibeMolResults.describe"
   },
   {
     "id": "results.hide",
@@ -961,8 +2015,8 @@
       "additionalProperties": false
     },
     "mutates": true,
-    "target": "VibeMolResults.hide",
-    "undo": "none"
+    "undo": "none",
+    "target": "VibeMolResults.hide"
   },
   {
     "id": "results.show",
@@ -1000,8 +2054,8 @@
       "additionalProperties": false
     },
     "mutates": true,
-    "target": "VibeMolResults.show",
-    "undo": "none"
+    "undo": "none",
+    "target": "VibeMolResults.show"
   },
   {
     "id": "scene.activate",
@@ -1022,8 +2076,8 @@
       "additionalProperties": false
     },
     "mutates": true,
-    "target": "VibeMolScenes.activate",
-    "undo": "none"
+    "undo": "none",
+    "target": "VibeMolScenes.activate"
   },
   {
     "id": "scene.list",
@@ -1035,8 +2089,8 @@
       "additionalProperties": false
     },
     "mutates": false,
-    "target": "VibeMolScenes.list",
-    "undo": "none"
+    "undo": "none",
+    "target": "VibeMolScenes.list"
   },
   {
     "id": "session.clear",
@@ -1048,8 +2102,8 @@
       "additionalProperties": false
     },
     "mutates": true,
-    "target": "VibeMolSession.clear",
-    "undo": "reset"
+    "undo": "reset",
+    "target": "VibeMolSession.clear"
   },
   {
     "id": "session.export",
@@ -1066,8 +2120,8 @@
       "additionalProperties": false
     },
     "mutates": false,
-    "target": "VibeMolSession.exportText",
-    "undo": "none"
+    "undo": "none",
+    "target": "VibeMolSession.exportText"
   },
   {
     "id": "session.import",
@@ -1085,8 +2139,8 @@
       "additionalProperties": false
     },
     "mutates": true,
-    "target": "VibeMolSession.importText",
-    "undo": "reset"
+    "undo": "reset",
+    "target": "VibeMolSession.importText"
   },
   {
     "id": "structure.export",
@@ -1098,8 +2152,8 @@
       "additionalProperties": false
     },
     "mutates": false,
-    "target": "VibeMolStructure.exportActiveText",
-    "undo": "none"
+    "undo": "none",
+    "target": "VibeMolStructure.exportActiveText"
   },
   {
     "id": "vectors.clear",
@@ -1111,8 +2165,8 @@
       "additionalProperties": false
     },
     "mutates": true,
-    "target": "VibeMolVectors.clear",
-    "undo": "step"
+    "undo": "step",
+    "target": "VibeMolVectors.clear"
   },
   {
     "id": "vectors.hide",
@@ -1132,8 +2186,8 @@
       "additionalProperties": false
     },
     "mutates": true,
-    "target": "vmVectorDisplay.request",
-    "undo": "none"
+    "undo": "none",
+    "target": "vmVectorDisplay.request"
   },
   {
     "id": "vectors.list",
@@ -1145,8 +2199,8 @@
       "additionalProperties": false
     },
     "mutates": false,
-    "target": "VibeMolVectors.list",
-    "undo": "none"
+    "undo": "none",
+    "target": "VibeMolVectors.list"
   },
   {
     "id": "vectors.remove",
@@ -1164,8 +2218,8 @@
       "additionalProperties": false
     },
     "mutates": true,
-    "target": "VibeMolVectors.remove",
-    "undo": "step"
+    "undo": "step",
+    "target": "VibeMolVectors.remove"
   },
   {
     "id": "vectors.setArrow",
@@ -1227,8 +2281,8 @@
       "additionalProperties": false
     },
     "mutates": true,
-    "target": "VibeMolVectors.setArrow",
-    "undo": "step"
+    "undo": "step",
+    "target": "VibeMolVectors.setArrow"
   },
   {
     "id": "vectors.setAtoms",
@@ -1279,8 +2333,8 @@
       "additionalProperties": false
     },
     "mutates": true,
-    "target": "VibeMolVectors.setAtoms",
-    "undo": "step"
+    "undo": "step",
+    "target": "VibeMolVectors.setAtoms"
   },
   {
     "id": "vectors.show",
@@ -1300,8 +2354,8 @@
       "additionalProperties": false
     },
     "mutates": true,
-    "target": "vmVectorDisplay.request",
-    "undo": "none"
+    "undo": "none",
+    "target": "vmVectorDisplay.request"
   },
   {
     "id": "vibrations.list",
@@ -1313,8 +2367,8 @@
       "additionalProperties": false
     },
     "mutates": false,
-    "target": "VibeMolResults.listVibrations",
-    "undo": "none"
+    "undo": "none",
+    "target": "VibeMolResults.listVibrations"
   },
   {
     "id": "vibrations.reset",
@@ -1326,8 +2380,8 @@
       "additionalProperties": false
     },
     "mutates": true,
-    "target": "VibeMolResults.resetVibration",
-    "undo": "none"
+    "undo": "none",
+    "target": "VibeMolResults.resetVibration"
   },
   {
     "id": "vibrations.set",
@@ -1361,8 +2415,8 @@
       "additionalProperties": false
     },
     "mutates": true,
-    "target": "VibeMolResults.setVibration",
-    "undo": "none"
+    "undo": "none",
+    "target": "VibeMolResults.setVibration"
   },
   {
     "id": "view.pose",
@@ -1426,8 +2480,8 @@
       "additionalProperties": false
     },
     "mutates": true,
-    "target": "VibeMolOrbitals.setPose",
-    "undo": "none"
+    "undo": "none",
+    "target": "VibeMolOrbitals.setPose"
   },
   {
     "id": "view.set",
@@ -1461,8 +2515,8 @@
       "additionalProperties": false
     },
     "mutates": true,
-    "target": "VibeMolOrbitals.setView",
-    "undo": "none"
+    "undo": "none",
+    "target": "VibeMolOrbitals.setView"
   },
   {
     "id": "view.setMode",
@@ -1486,8 +2540,8 @@
       "additionalProperties": false
     },
     "mutates": true,
-    "target": "VibeMolOrbitals.setMode",
-    "undo": "none"
+    "undo": "none",
+    "target": "VibeMolOrbitals.setMode"
   },
   {
     "id": "view.snapshot",
@@ -1513,7 +2567,7 @@
       "additionalProperties": false
     },
     "mutates": false,
-    "target": "VibeMolOrbitals.snapshot",
-    "undo": "none"
+    "undo": "none",
+    "target": "VibeMolOrbitals.snapshot"
   }
 ]
