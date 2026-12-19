@@ -19,6 +19,7 @@ The manifest requires these raw JSON record cardinalities:
 | `tests/e2e/premerge.py` | `edit-api-rejection` | 26 |
 | `tests/e2e/premerge.py` | `edit-api-catalog-site` | 7 |
 | `tests/e2e/premerge.py` | `atomic-identity-rejection` | 24 |
+| `tests/e2e/premerge.py` | `molden-grid-completion` | 1 |
 | `tests/e2e/premerge.py` | `edit-testing-case` | 84 |
 | `tests/e2e/premerge.py` | `commands-completion` | 1 |
 | `tests/e2e/premerge.py` | `step3b-command-completion` | 1 |
@@ -26,7 +27,6 @@ The manifest requires these raw JSON record cardinalities:
 | `tests/e2e/premerge.py` | `registry-gaps-completion` | 1 |
 | `tests/e2e/premerge.py` | `embed-bridge-completion` | 1 |
 | `tests/e2e/premerge.py` | `first-molden-surface-camera` | 4 |
-| `tests/e2e/premerge.py` | `molden-grid-completion` | 1 |
 | `tests/e2e/smoke.py` | `video-activation` | 58 |
 | `tests/e2e/smoke.py` | `video-export-completion` | 2 |
 | `tests/e2e/smoke.py` | `smoke-spinor-launcher` | 8 |

@@ -39,7 +39,8 @@
           "batch_export"
         ],
         "checkpointCounts": {
-          "atomic-identity-rejection": 24
+          "atomic-identity-rejection": 24,
+          "molden-grid-completion": 1
         }
       },
       "orbitals-and-scenes": {
@@ -52,8 +53,7 @@
           "synchronized_trajectories"
         ],
         "checkpointCounts": {
-          "first-molden-surface-camera": 4,
-          "molden-grid-completion": 1
+          "first-molden-surface-camera": 4
         }
       },
       "commands-and-embed": {

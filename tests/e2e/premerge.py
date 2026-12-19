@@ -1939,7 +1939,7 @@ def run_browser_sections(sections):
                     continue
                 run = original[section]
                 with timed_section(section):
-                    if section == 'molden_browsing':
+                    if section == 'imports':
                         run_molden_grid_cases(browser, url, MOLDEN_GRID_OBSERVER)
                     context = browser.new_context(viewport={'width': 1440, 'height': 1000})
                     page = context.new_page()
