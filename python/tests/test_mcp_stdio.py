@@ -254,3 +254,41 @@ def test_signal_shutdown(app_url, sig):
             if proc.poll() is None:
                 proc.stdin.close()
                 proc.wait(timeout=10)
+
+
+def test_check_and_missing_browser(app_url, tmp_path):
+    def check(*args, missing=False):
+        env = os.environ.copy()
+        if missing:
+            env["PLAYWRIGHT_BROWSERS_PATH"] = str(tmp_path / "no-browsers")
+        proc = subprocess.run(["vibemol-mcp", "--check", "--url", app_url, *args],
+                              env=env, text=True, capture_output=True, timeout=45)
+        assert not proc.stdout and len(proc.stderr.splitlines()) == 1, proc
+        return proc
+
+    offline = check("--offline", missing=True)
+    assert offline.returncode == 0 and "results_check, results_summary" in offline.stderr
+    online = check()
+    assert online.returncode == 0, online.stderr
+    for version in (offline.stderr, online.stderr):
+        assert "vibemol-widget 0.11.0" in version and "mcp 2." in version and "Playwright " in version
+    for item in ("Chromium", app_url, "VibeMol ", "commandVersion 1", "57 commands", "50 catalog entries"):
+        assert item in online.stderr
+    missing = check(missing=True)
+    assert missing.returncode != 0 and "--offline" in missing.stderr
+    assert "python -m playwright install chromium" in missing.stderr and "--channel chrome" in missing.stderr
+
+
+def test_closed_page_recovers(app_url):
+    from vibemol.mcp.browser import Browser
+
+    async def exercise():
+        browser = Browser(app_url, (1024, 768))
+        try:
+            await browser.start()
+            await browser.page.close()
+            result = await browser.run("app.info", {})
+            assert result == {"ok": True, "value": browser.info} and browser.reset
+        finally:
+            await browser.close()
+    asyncio.run(exercise())
