@@ -27,7 +27,7 @@ test('the public namespaces and complete command inventory match their contracts
   const { commands, host } = fixture();
   assert.deepEqual(Object.keys(host.VibeMolCommandRegistry).sort(), ['createCommandRegistry', 'validateParams']);
   assert.deepEqual(Object.keys(commands).sort(), ['describe', 'kind', 'list', 'run', 'version']);
-  assert.equal(inventory.length, 57);
+  assert.equal(inventory.length, 60);
   assert.deepEqual(inventory.map(row => row.id), inventory.map(row => row.id).sort());
   assert.deepEqual(plain(commands.list()), inventory);
   for (const descriptor of inventory) assert.deepEqual(plain(commands.describe(descriptor.id)), descriptor);
@@ -296,6 +296,10 @@ const gapCases = [
   ['figure.targets', 'VibeMolFigure.targets', {}, { ids: [] }],
   ['view.pose', 'VibeMolOrbitals.setPose', { position: [5, 0, 0], orbit: { azimuth: -360, elevation: 360 } },
     { orbit: { azimuth: -361, elevation: 0 } }],
+  ['scene.look', 'VibeMolScenes.look', { key: 'a' }, {}],
+  ['scene.setLook', 'VibeMolScenes.setLook', { key: 'a', colors: null, elementColors: [{ element: 6, color: null }] },
+    { key: 'a', elementColors: [{ element: 'C' }] }],
+  ['scene.setVisible', 'VibeMolScenes.setVisible', { key: 'a', visible: false }, { key: 'a', visible: 1 }],
   ['scene.activate', 'VibeMolScenes.activate', { key: 'a', solo: true }, { solo: true }],
   ['looks.apply', 'VibeMolAppearanceLooks.applyLook', { style: 'basic', colors: 'ink' }, { colors: [] }],
   ['figure.export', 'VibeMolFigure.export', { targets: [{ id: 'a', label: 'π' }], format: 'svg' }, { cols: 13 }],

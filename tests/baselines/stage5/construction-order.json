@@ -472,6 +472,26 @@
         "assets/app/js/molden-grid.js"
       ],
       "expectedStatus": "passed"
+    },
+    {
+      "label": "0.12.0 Structure scene colours",
+      "before": "dbe7687a7637224941132525888182104f48b827",
+      "worktree": ".",
+      "consumers": [
+        "assets/app/js/appearance-looks.js",
+        "assets/app/js/properties-inspector.js",
+        "assets/app/js/scene-graph.js",
+        "assets/app/js/scene-outliner.js",
+        "assets/app/js/session-format.js",
+        "assets/app/js/session.js",
+        "assets/app/js/commands.js"
+      ],
+      "recheck": [
+        "readProductSceneLook",
+        "setProductSceneLook",
+        "setProductSceneVisible"
+      ],
+      "expectedStatus": "passed"
     }
   ]
 }

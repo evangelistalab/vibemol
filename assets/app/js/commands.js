@@ -154,6 +154,14 @@
       position: vec3, target: vec3, up: vec3, zoom: nonnegative, reset: boolean,
       orbit: object({ azimuth: angle, elevation: angle }, ['azimuth', 'elevation']),
     }), true, 'none', 'VibeMolOrbitals.setPose', envelope),
+    command('scene.look', 'Read the effective colors of a scene', object({ key: string }, ['key']),
+      false, 'none', 'VibeMolScenes.look', envelope),
+    command('scene.setLook', 'Set or inherit the colors of a scene', object({
+      key: string, colors: { type: ['string', 'null'] },
+      elementColors: array(object({ element: { type: ['string', 'integer'] }, color: { type: ['string', 'null'] } }, ['element', 'color'])),
+    }, ['key']), true, 'step', 'VibeMolScenes.setLook', envelope),
+    command('scene.setVisible', 'Show or hide one scene without changing focus', object({ key: string, visible: boolean }, ['key', 'visible']),
+      true, 'none', 'VibeMolScenes.setVisible', envelope),
     command('scene.activate', 'Focus a scene and optionally show it alone', object({
       key: string, solo: boolean,
     }, ['key']), true, 'none', 'VibeMolScenes.activate', envelope),

@@ -753,6 +753,60 @@
       ]
     },
     {
+      "id": "scene.look",
+      "title": "Read the effective colors of a scene",
+      "mutates": false,
+      "undo": "none",
+      "target": "VibeMolScenes.look",
+      "targets": [
+        {
+          "name": "VibeMolScenes.look",
+          "file": "assets/app/js/app.js",
+          "kind": "method"
+        }
+      ],
+      "status": "API-only",
+      "counterparts": []
+    },
+    {
+      "id": "scene.setLook",
+      "title": "Set or inherit the colors of a scene",
+      "mutates": true,
+      "undo": "step",
+      "target": "VibeMolScenes.setLook",
+      "targets": [
+        {
+          "name": "VibeMolScenes.setLook",
+          "file": "assets/app/js/app.js",
+          "kind": "method"
+        }
+      ],
+      "status": "divergent",
+      "counterparts": [
+        "[\"assets/app/js/properties-inspector.js\",\"<callback> > createController > elementRow\",\"change\",\"input\"]",
+        "[\"assets/app/js/properties-inspector.js\",\"<callback> > createController > elementRow\",\"click\",\"button\"]",
+        "[\"assets/app/js/properties-inspector.js\",\"<callback> > createController\",\"change\",\"select\"]"
+      ]
+    },
+    {
+      "id": "scene.setVisible",
+      "title": "Show or hide one scene without changing focus",
+      "mutates": true,
+      "undo": "none",
+      "target": "VibeMolScenes.setVisible",
+      "targets": [
+        {
+          "name": "VibeMolScenes.setVisible",
+          "file": "assets/app/js/app.js",
+          "kind": "method"
+        }
+      ],
+      "status": "divergent",
+      "counterparts": [
+        "[\"assets/app/js/scene-outliner.js\",\"<callback> > createSceneOutliner > renderSceneOutliner\",\"click\",\"<span>\",2]"
+      ]
+    },
+    {
       "id": "session.clear",
       "title": "Clear all loaded files and history",
       "mutates": true,
@@ -1377,6 +1431,18 @@
       "command": "looks.apply"
     },
     {
+      "key": "[\"assets/app/js/properties-inspector.js\",\"<callback> > createController > elementRow\",\"change\",\"input\"]",
+      "command": "scene.setLook"
+    },
+    {
+      "key": "[\"assets/app/js/properties-inspector.js\",\"<callback> > createController > elementRow\",\"click\",\"button\"]",
+      "command": "scene.setLook"
+    },
+    {
+      "key": "[\"assets/app/js/properties-inspector.js\",\"<callback> > createController\",\"change\",\"select\"]",
+      "command": "scene.setLook"
+    },
+    {
       "key": "[\"assets/app/js/pubchem.js\",\"<callback> > createPubChemController > bindControls\",\"click\",\"els.pubchemLoadBtn\"]",
       "command": "files.importPubChem"
     },
@@ -1423,6 +1489,10 @@
     {
       "key": "[\"assets/app/js/scene-outliner.js\",\"<callback> > createSceneOutliner > renderSceneOutliner\",\"click\",\"<span>\",1]",
       "command": "scene.list"
+    },
+    {
+      "key": "[\"assets/app/js/scene-outliner.js\",\"<callback> > createSceneOutliner > renderSceneOutliner\",\"click\",\"<span>\",2]",
+      "command": "scene.setVisible"
     },
     {
       "key": "[\"assets/app/js/style-studio.js\",\"<callback> > createController\",\"click\",\"#styleStudioBtn\"]",
@@ -1493,7 +1563,7 @@
     },
     "scene": {
       "P1": 0,
-      "P2": 100,
+      "P2": 99,
       "P3": 42
     },
     "session": {
@@ -2038,7 +2108,10 @@
     {"key":"[\"assets/app/js/periodic-table.js\",\"<callback> > createPeriodicTableController > bindControls\",\"click\",\"els.elementColorResetAll\"]","family":"looks","priority":"P1","matchedCommands":[]},
     {"key":"[\"assets/app/js/periodic-table.js\",\"<callback> > createPeriodicTableController > bindControls\",\"click\",\"els.elementColorResetOne\"]","family":"edit","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/periodic-table.js\",\"<callback> > createPeriodicTableController > ensurePeriodicTableScene\",\"pointerdown\",\"els.periodicTableCanvas\"]","family":"scene","priority":"P2","matchedCommands":[]},
+    {"key":"[\"assets/app/js/properties-inspector.js\",\"<callback> > createController > elementRow\",\"change\",\"input\"]","family":"edit","priority":null,"matchedCommands":["scene.setLook"]},
+    {"key":"[\"assets/app/js/properties-inspector.js\",\"<callback> > createController > elementRow\",\"click\",\"button\"]","family":"edit","priority":null,"matchedCommands":["scene.setLook"]},
     {"key":"[\"assets/app/js/properties-inspector.js\",\"<callback> > createController > toggle\",\"change\",\"control\"]","family":"edit","priority":"P2","matchedCommands":[]},
+    {"key":"[\"assets/app/js/properties-inspector.js\",\"<callback> > createController\",\"change\",\"select\"]","family":"edit","priority":null,"matchedCommands":["scene.setLook"]},
     {"key":"[\"assets/app/js/properties-inspector.js\",\"<callback> > createController\",\"click\",\"#inspectorClose\"]","family":"edit","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/properties-inspector.js\",\"<callback> > createController\",\"click\",\"$(id)\"]","family":"interface","priority":"P3","matchedCommands":[]},
     {"key":"[\"assets/app/js/properties-inspector.js\",\"<callback> > createController\",\"keydown\",\"[role=\\\"tablist\\\"]\"]","family":"edit","priority":"P2","matchedCommands":[]},
@@ -2116,7 +2189,7 @@
     {"key":"[\"assets/app/js/scene-outliner.js\",\"<callback> > createSceneOutliner > renderSceneOutliner\",\"click\",\"<div>\"]","family":"scene","priority":null,"matchedCommands":["scene.activate"]},
     {"key":"[\"assets/app/js/scene-outliner.js\",\"<callback> > createSceneOutliner > renderSceneOutliner\",\"click\",\"<input>\"]","family":"scene","priority":"P3","matchedCommands":[]},
     {"key":"[\"assets/app/js/scene-outliner.js\",\"<callback> > createSceneOutliner > renderSceneOutliner\",\"click\",\"<span>\",1]","family":"scene","priority":null,"matchedCommands":["scene.list"]},
-    {"key":"[\"assets/app/js/scene-outliner.js\",\"<callback> > createSceneOutliner > renderSceneOutliner\",\"click\",\"<span>\",2]","family":"scene","priority":"P2","matchedCommands":[]},
+    {"key":"[\"assets/app/js/scene-outliner.js\",\"<callback> > createSceneOutliner > renderSceneOutliner\",\"click\",\"<span>\",2]","family":"scene","priority":null,"matchedCommands":["scene.setVisible"]},
     {"key":"[\"assets/app/js/scene-outliner.js\",\"<callback> > createSceneOutliner > renderSceneOutliner\",\"contextmenu\",\"<div>\"]","family":"scene","priority":"P3","matchedCommands":[]},
     {"key":"[\"assets/app/js/scene-outliner.js\",\"<callback> > createSceneOutliner > renderSceneOutliner\",\"dblclick\",\"<input>\"]","family":"scene","priority":"P3","matchedCommands":[]},
     {"key":"[\"assets/app/js/scene-outliner.js\",\"<callback> > createSceneOutliner > renderSceneOutliner\",\"dblclick\",\"<span>\"]","family":"scene","priority":"P3","matchedCommands":[]},

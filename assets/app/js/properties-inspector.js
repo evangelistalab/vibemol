@@ -72,6 +72,14 @@
           <p class="vm-helper-text vm-structure-summary" hidden></p>
           <div id="inspectorStructureFields"></div>
         </section>
+        <section class="vm-appearance-section vm-scene-look" aria-label="Scene look" hidden>
+          <h3 class="vm-section-label">Scene look</h3>
+          <label class="vm-field-row"><span class="vm-field-label">Colours</span>
+            <select class="vm-scene-scheme" aria-label="Scene colours"></select>
+          </label>
+          <p class="vm-helper-text" hidden></p>
+          <div class="vm-scene-elements"></div>
+        </section>
       </div>
       <div id="inspectorLook" class="vm-properties-body" role="tabpanel" aria-labelledby="inspectorLookTab" hidden>
         <p class="vm-helper-text vm-properties-scope">Style and color scheme apply across the workspace. Object colors and opacity can override them.</p>
@@ -126,6 +134,73 @@
       toggle('inspectorStructureFields', 'inspector' + key[0].toUpperCase() + key.slice(1), label,
         s => s.molecules.map(layer => deps.getMoleculeDisplay(layer)[key]), value => deps.editMoleculeDisplay(key, value),
         s => key === 'showAtomLabelNumbers' && s.molecules.some(layer => !deps.getMoleculeDisplay(layer).showAtomLabels));
+    }
+
+    const sceneGroup = objectBody.querySelector('.vm-scene-look');
+    const sceneScheme = sceneGroup.querySelector('select');
+    const sceneNotice = sceneGroup.querySelector('p');
+    const sceneElements = sceneGroup.querySelector('.vm-scene-elements');
+    const mixedScheme = new Option('Mixed', 'mixed');
+    mixedScheme.disabled = true;
+    sceneScheme.add(mixedScheme);
+    sceneScheme.add(new Option('Inherit', ''));
+    for (const item of global.VibeMolLooks.builtins) sceneScheme.add(new Option(item.name, item.id));
+    sceneScheme.addEventListener('change', () => {
+      deps.editMoleculeDisplay('sceneLook', { colors: sceneScheme.value || null });
+    });
+    function elementRow({ Z, element }) {
+      const row = document.createElement('div');
+      row.className = 'vm-scene-element';
+      row.dataset.z = String(Z);
+      row.innerHTML = '<strong></strong><span class="vm-helper-text"></span><input type="color"><button type="button" class="vm-btn vm-btn--ghost vm-btn--sm">Inherit</button>';
+      row.querySelector('strong').textContent = element;
+      const swatch = row.querySelector('input'), inherit = row.querySelector('button');
+      swatch.setAttribute('aria-label', element + ' colour');
+      inherit.setAttribute('aria-label', 'Inherit ' + element + ' colour');
+      const commit = color => deps.editMoleculeDisplay('sceneLook', { elementColors: [{ Z, color }] });
+      // The native picker emits input while dragging. Only commit a confirmed colour.
+      swatch.addEventListener('change', () => commit(swatch.value));
+      inherit.addEventListener('click', () => commit(null));
+      return row;
+    }
+    function syncSceneLook(molecules) {
+      sceneGroup.hidden = !molecules.length;
+      if (!molecules.length) return;
+      const looks = molecules.map(layer => deps.getMoleculeDisplay(layer, { inspect: true }).sceneLook);
+      const mixed = looks.some(look => look.colorsRef !== looks[0].colorsRef);
+      mixedScheme.hidden = !mixed;
+      sceneScheme.value = mixed ? 'mixed' : looks[0].colorsRef || '';
+      const inactive = looks.filter(look => !look.elementColoring).length;
+      sceneNotice.hidden = !inactive;
+      sceneNotice.textContent = inactive === looks.length
+        ? 'Element colouring is off. Swatches are inactive.'
+        : 'Element colouring is off for some selected structures.';
+      const elements = new Map();
+      for (const look of looks) for (const entry of look.elements) {
+        if (!elements.has(entry.Z)) elements.set(entry.Z, []);
+        elements.get(entry.Z).push(entry);
+      }
+      const rows = Array.from(elements.values()).filter(entries => entries.some(entry => entry.atoms))
+        .sort((a, b) => a[0].Z - b[0].Z);
+      // Preserve focus and any open native picker across unrelated syncs.
+      const keys = rows.map(entries => entries[0].Z).join(',');
+      if (sceneElements.dataset.keys !== keys) {
+        sceneElements.replaceChildren(...rows.map(entries => elementRow(entries[0])));
+        sceneElements.dataset.keys = keys;
+      }
+      rows.forEach((entries, index) => {
+        const row = sceneElements.children[index], first = entries[0];
+        const swatch = row.querySelector('input'), inherit = row.querySelector('button');
+        const mixed = entries.some(e => e.color !== first.color || e.source !== first.source || e.active !== first.active);
+        const status = mixed ? 'Mixed' : first.source === 'scene-element' ? 'Set' : 'Inherited';
+        row.querySelector('span').textContent = status;
+        row.dataset.mixed = String(mixed);
+        swatch.disabled = !entries.some(e => e.active);
+        if (document.activeElement !== swatch || swatch.dataset.effective !== first.color) swatch.value = first.color;
+        swatch.dataset.effective = first.color;
+        swatch.title = mixed ? 'Mixed colours' : first.color;
+        inherit.disabled = !entries.some(e => e.source === 'scene-element');
+      });
     }
 
     const numbersRow = $('inspectorShowAtomLabelNumbers').closest('.vm-field-row');
@@ -194,6 +269,7 @@
       $('inspectorStructure').hidden = !molecules.length;
       $('inspectorStructureTitle').textContent = `Structure · ${molecules.length} selected`;
       renderStructureSummary(structureSummary, molecules.length === 1 ? molecules[0].record?.vol : null);
+      syncSceneLook(molecules);
       surfaces.hidden = !surfaceLayers.length;
       surfaces.querySelector('.vm-section-label').textContent = `Surfaces · ${surfaceLayers.length} selected`;
       const state = { objects, molecules, surfaces: surfaceLayers }; for (const update of controls) update(state);

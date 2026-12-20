@@ -3,11 +3,11 @@
 <!-- command-census: generated start -->
 ## Static inventory
 
-The registry contains **57 commands**, of which **16** are API-only. The census found **853** interface action registrations, including static controls without a resolved registration.
+The registry contains **60 commands**, of which **17** are API-only. The census found **856** interface action registrations, including static controls without a resolved registration.
 
 | Same path | Divergent | P1 gaps | P2 gaps | P3 gaps |
 | ---: | ---: | ---: | ---: | ---: |
-| 13 | 77 | 139 | 402 | 222 |
+| 13 | 81 | 139 | 401 | 222 |
 
 The [committed inventory](command-census.json) identifies registrations by file, enclosing function, event and selector, with an ordinal for otherwise identical keys. Repeated interface rows rendered from data share a registration. Run `make census-full` for source locations, potential reachability sets, frame waits and unresolved call sites in `out/test-artifacts/command-census/command-census-full.json`.
 
@@ -54,6 +54,9 @@ Counterparts are matched by intent. A pair shares a path when the static graph f
 | `results.show` | `VibeMolResults.show` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 1 | divergent | `none` |
 | `scene.activate` | `VibeMolScenes.activate` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 1 | divergent | `none` |
 | `scene.list` | `VibeMolScenes.list` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 1 | divergent | `none` |
+| `scene.look` | `VibeMolScenes.look` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 0 | API-only | `none` |
+| `scene.setLook` | `VibeMolScenes.setLook` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 3 | divergent | `step` |
+| `scene.setVisible` | `VibeMolScenes.setVisible` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 1 | divergent | `none` |
 | `session.clear` | `VibeMolSession.clear` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 1 | divergent | `reset` |
 | `session.export` | `VibeMolSession.exportText` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 1 | same path | `none` |
 | `session.import` | `VibeMolSession.importText` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 2 | mixed | `reset` |
@@ -149,6 +152,9 @@ Counterparts are matched by intent. A pair shares a path when the static graph f
 | [`assets/app/js/looks-ui.js`](../../assets/app/js/looks-ui.js) | `<callback> > createController` | change #appearanceLookPreset | choose | `looks.apply` | `applyProductLook` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
 | [`assets/app/js/looks-ui.js`](../../assets/app/js/looks-ui.js) | `<callback> > createController` | change $('lookColorPreset') | chooseColors | `looks.apply` | `applyProductLook` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
 | [`assets/app/js/looks-ui.js`](../../assets/app/js/looks-ui.js) | `<callback> > createController` | change $('lookPreset') | choose | `looks.apply` | `applyProductLook` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
+| [`assets/app/js/properties-inspector.js`](../../assets/app/js/properties-inspector.js) | `<callback> > createController > elementRow` | change input | editMoleculeDisplay | `scene.setLook` | `setProductSceneLook` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
+| [`assets/app/js/properties-inspector.js`](../../assets/app/js/properties-inspector.js) | `<callback> > createController > elementRow` | click button | editMoleculeDisplay | `scene.setLook` | `setProductSceneLook` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
+| [`assets/app/js/properties-inspector.js`](../../assets/app/js/properties-inspector.js) | `<callback> > createController` | change select | editMoleculeDisplay | `scene.setLook` | `setProductSceneLook` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
 | [`assets/app/js/pubchem.js`](../../assets/app/js/pubchem.js) | `<callback> > createPubChemController > bindControls` | click els.pubchemLoadBtn | loadPubChemCompound | `files.importPubChem` | `importProductPubChem` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
 | [`assets/app/js/results-panel.js`](../../assets/app/js/results-panel.js) | `<callback> > addSwitch` | change <input> | changeProductResult | `results.hide` | `hideProductResult` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
 | [`assets/app/js/results-panel.js`](../../assets/app/js/results-panel.js) | `<callback> > addSwitch` | change <input> | changeProductResult | `results.show` | `showProductResult` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
@@ -161,6 +167,7 @@ Counterparts are matched by intent. A pair shares a path when the static graph f
 | [`assets/app/js/scene-outliner.js`](../../assets/app/js/scene-outliner.js) | `<callback> > createSceneOutliner > renderOutlinerVectors` | click <button> | removeProductVector | `vectors.remove` | `removeProductVectors` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
 | [`assets/app/js/scene-outliner.js`](../../assets/app/js/scene-outliner.js) | `<callback> > createSceneOutliner > renderSceneOutliner` | click <div> | setSceneHeaderActive | `scene.activate` | `activateProductScene` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
 | [`assets/app/js/scene-outliner.js`](../../assets/app/js/scene-outliner.js) | `<callback> > createSceneOutliner > renderSceneOutliner` | click <span> | renderSceneOutliner | `scene.list` | `listProductScenes` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
+| [`assets/app/js/scene-outliner.js`](../../assets/app/js/scene-outliner.js) | `<callback> > createSceneOutliner > renderSceneOutliner` | click <span> | toggleVisibility | `scene.setVisible` | `setProductSceneVisible` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
 | [`assets/app/js/style-studio.js`](../../assets/app/js/style-studio.js) | `<callback> > createController` | click #styleStudioBtn | sync | `looks.list` | `listProductLooks` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
 | [`assets/app/js/vibration.js`](../../assets/app/js/vibration.js) | `<callback> > createVibrationController > syncVibrationControls` | change #vibrationShowArrows | onDisplacementToggle | `vibrations.set` | `setProductVibration` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
 | [`index.html`](../../index.html) | `<markup>` | native or delegated #projectionOrthographicBtn | setProjectionMode | `view.set` | `setProductView` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
@@ -180,7 +187,7 @@ Counterparts are matched by intent. A pair shares a path when the static graph f
 | measurements | 0 | 11 | 1 |
 | orbitals | 5 | 0 | 6 |
 | results | 0 | 0 | 3 |
-| scene | 0 | 100 | 42 |
+| scene | 0 | 99 | 42 |
 | session | 2 | 0 | 1 |
 | vibrations | 1 | 0 | 3 |
 | view | 13 | 0 | 0 |

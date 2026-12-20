@@ -326,3 +326,30 @@ test('session version 3 stores the original document and rebuilds the report and
   assert.deepEqual(structuredClone(restored.resultsDisplay), structuredClone(volume.resultsDisplay));
   await assert.rejects(format.decode(JSON.stringify({ ...encoded, sessionVersion: 2 })), /v2 results require session version 3/);
 });
+
+test('scene looks use canonical Structure-only overrides and survive session round trips', async () => {
+  const { ctx, fixture, capture, format } = setup();
+  const structure = scene => scene.layers.find(layer => layer.kind === 'molecule');
+  const live = structure(fixture.graph.getScenes()[0]);
+  const before = capture();
+  assert.equal(Object.hasOwn(structure(before.graph.scenes[0]), 'sceneLook'), false);
+  live.sceneLook = { settings: {} };
+  assert.equal(Object.hasOwn(structure(capture().graph.scenes[0]), 'sceneLook'), false);
+  const key = 'global.elementColorOverrides';
+  live.sceneLook = { colorsRef: 'kit', settings: { [key]: { 1: '#aabbcc', 118: '#012345' } } };
+  const snapshot = await format.decode(await format.encode(capture()));
+  assert.equal(snapshot.sessionVersion, before.sessionVersion);
+  const restored = ctx.VibeMolSessionModule.hydrate(snapshot);
+  assert.deepEqual(JSON.parse(JSON.stringify(structure(restored.graph.scenes[0]).sceneLook)), live.sceneLook);
+  assert.equal(Object.hasOwn(structure(restored.graph.scenes[1]), 'sceneLook'), false);
+  const layer = structure(snapshot.graph.scenes[0]);
+  for (const value of [null, {}, { colorsRef: 'unknown', settings: {} }, { styleRef: 'kit', settings: {} },
+    { settings: { 'global.elementColors': 1 } }, { settings: { 'global.backgroundColor': '#000000' } },
+    ...[{ 0: '#123456' }, { 119: '#123456' }, { '01': '#123456' }, { 6: '#ABCDEF' }, { 6: '#abc' }].map(map => ({ settings: { [key]: map } }))]) {
+    layer.sceneLook = value;
+    assert.throws(() => format.validate(snapshot), /invalid scene look/i);
+  }
+  delete layer.sceneLook;
+  snapshot.graph.scenes[0].layers.find(l => l.kind === 'cube').sceneLook = live.sceneLook;
+  assert.throws(() => format.validate(snapshot), /scene look requires a structure/i);
+});

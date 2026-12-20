@@ -9,7 +9,7 @@
   const SCENE_FIELDS = ['id', 'name', 'visible', 'expanded', 'sceneKey', 'sourceFile', 'kind', 'meta',
     'moleculeLayerId', 'orbitalsGroupId', 'measurementsGroupId', 'activeLayerId'];
   const LAYER_FIELDS = ['id', 'sceneId', 'parentId', 'kind', 'name', 'visible', 'expanded', 'labelId',
-    'moldenMoIndex', 'isSceneGraphDuplicate', 'atomCount', 'operation', 'inputs', 'nameUserEdited', 'cubeDataValid', 'moleculeDisplay'];
+    'moldenMoIndex', 'isSceneGraphDuplicate', 'atomCount', 'operation', 'inputs', 'nameUserEdited', 'cubeDataValid', 'moleculeDisplay', 'sceneLook'];
   const VIBRATION_FIELDS = ['kind', 'sourceName', 'units', 'atomCount', 'atomSymbols', 'modes',
     'modeIndex', 'amplitude', 'speed', 'phase', 'equilibrium', 'showArrows'];
   const disabledVibrations = new WeakMap();
@@ -131,6 +131,7 @@
           moleculeSourceId: ids.get(scene.moleculeRecord),
           layers: scene.layers.map(layer => {
             const out = Object.assign(pick(layer, LAYER_FIELDS), { sourceId: ids.get(layer.record) || null });
+            if (out.sceneLook && !out.sceneLook.colorsRef && !Object.keys(out.sceneLook.settings).length) delete out.sceneLook;
             if (graph.isCubeLikeLayer(layer)) Object.assign(out, graph.createCubeAppearance(layer));
             if (layer.cubeData && (layer.kind === 'arithmetic' || (!layer.record
               || (layer.isSceneGraphDuplicate && layer.record.vol.kind !== 'molden' && layer.cubeData !== layer.record.vol)))) {

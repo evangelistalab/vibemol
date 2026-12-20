@@ -1,14 +1,24 @@
 {
   "schemaVersion": 2,
-  "baseCommit": "da5129c5c56d07f9c4154820a9acfba4128414fa",
-  "baselineGzipSha256": "85b02c3adc6fbbc135c47ded940ac44285e35febe3c35329f9244d026aa2174f",
+  "baseCommit": "dbe7687a7637224941132525888182104f48b827",
+  "baselineGzipSha256": "c544a2ee2e1de42c9c9a687aecb0a2cb40667c51dc40c2fc9e8a87b312a7f593",
   "captures": 102,
   "delta": [
     {
       "operation": "add-api-member",
-      "namespace": "VibeMolFragments",
-      "member": "ready"
+      "namespace": "VibeMolScenes",
+      "member": "look"
+    },
+    {
+      "operation": "add-api-member",
+      "namespace": "VibeMolScenes",
+      "member": "setLook"
+    },
+    {
+      "operation": "add-api-member",
+      "namespace": "VibeMolScenes",
+      "member": "setVisible"
     }
   ],
-  "authority": "Francesco authorized VibeMolFragments.ready for Build command catalog readiness on 2026-12-19 (VibeMol 0.10.34)."
+  "authority": "Francesco authorized three VibeMolScenes members for scene colours and visibility on 2026-12-20 (VibeMol 0.12.0)."
 }
