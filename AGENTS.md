@@ -1,5 +1,43 @@
 # AGENTS.md
 
+## 0.10.35 release — 2026-12-19
+
+- **VibeMol 0.10.35** shipped in [PR #157](https://github.com/evangelistalab/vibemol/pull/157).
+  Merge `45747efdb383566069da0315c1f953798dba09d5` and tested head
+  `110da9349ac4f629f05c09298f6175664ca8c7bc` share tree
+  `513d02975038266f9259f74020b045ba85fec5b5`. Annotated tag
+  `v0.10.35` (object `87197d29debf6f402b490fcddc876d19cfea79bd`)
+  points to the merge. This maintenance release changes browser test
+  scheduling. The runtime changes only version strings.
+- The unchanged refresh tool used [50551023846](https://github.com/evangelistalab/vibemol/actions/runs/50551023846),
+  [50553454064](https://github.com/evangelistalab/vibemol/actions/runs/50553454064) and
+  [50553707414](https://github.com/evangelistalab/vibemol/actions/runs/50553707414).
+  Each of the 42 entries has three direct measurements. The 12 shards
+  have a target of 819.31 s. Premerge keeps all four parts and their
+  original sections and checkpoint counts.
+- [Acceptance run 50562274294](https://github.com/evangelistalab/vibemol/actions/runs/50562274294)
+  passed all 23 jobs on attempt 1. All 39 suites passed once with an empty
+  accepted set, both exporters, all command, embed and grid completions,
+  115/26 Edit API records and 68 Forte2 cases. The two workers matched
+  102 captures exactly, with eight identity contexts meeting all minima.
+  Units, WebKit, 35 construction stages and 632 widget tests passed.
+  The compatibility path checks found no applicable changes. App-scope
+  let bindings stayed at 258/260. The projection changed exactly 204
+  version leaves and preserved capture provenance.
+- The longest browser job was `balanced-3` at 22 min 24 s. The largest
+  contributors to the three warnings above 25% were Calculations on
+  `balanced-3`, Orbitals and Scenes on `balanced-5` and Camera Depth on
+  `balanced-10`. Francesco accepted the variation across runs and kept
+  the generated plan unchanged.
+- [Pages run 50564949844](https://github.com/evangelistalab/vibemol/actions/runs/50564949844)
+  deployed the merge. Both index routes, 151 linked versioned assets and
+  the grid worker matched the merge byte-for-byte. Live embed `ready` and
+  `app.info` returned 0.10.35 and command version 1. All 57 command IDs
+  matched. `build.catalog` at `ready` returned the same 50 entries as ten
+  seconds later. The automatic [main run 50564951188](https://github.com/evangelistalab/vibemol/actions/runs/50564951188)
+  is monitored separately under the merge rule.
+  [Release notes](docs/releases/v0.10.35.md)
+
 ## 0.10.34 release — 2026-12-19
 
 - **VibeMol 0.10.34** shipped in [PR #156](https://github.com/evangelistalab/vibemol/pull/156).
