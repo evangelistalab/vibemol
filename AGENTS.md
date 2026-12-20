@@ -1,5 +1,44 @@
 # AGENTS.md
 
+## 0.11.1 release — 2026-12-20
+
+- **VibeMol and vibemol-widget 0.11.1** shipped in [PR #159](https://github.com/evangelistalab/vibemol/pull/159).
+  Merge `359ac05aaf6b95aa968824350d1342c4e7e93b00` and tested head
+  `f5da8a6a4ed1d4d6de66d6c54fb18e5978a6fe69` share tree
+  `1fd34c1504584c9dbd0bb4b312f978b9e52f466d`. Annotated tag
+  `v0.11.1` (object `10a58e86d3e1f34dcbed4116621d656b5f6dac2f`)
+  points to the merge. [Release notes](docs/releases/v0.11.1.md)
+- Build names missing and unexpected fields. Grow and replace operations
+  adjust hydrogens on newly created atoms. Validation predicts the atom
+  count, Hill formula and charge that the applied operation returns.
+- [Acceptance run 50671657718](https://github.com/evangelistalab/vibemol/actions/runs/50671657718)
+  passed all 23 jobs on attempt 1. All 39 browser suites passed with an
+  empty accepted set, both exporters, all command, embed, grid and Build
+  completion records, 115 Edit API comparisons, 26 atomic rejections,
+  seven catalog sites and 68 Forte2 cases. Both workers matched 102
+  captures exactly, with all minima met in eight identity contexts.
+  Units, WebKit, all 35 construction stages and published Forte2
+  compatibility passed. The Psi4 path check found no applicable changes.
+  The widget job passed 632 widget tests and 37 MCP tests with zero
+  MCP skips. The projection changed only 204 version leaves.
+- The Build module took 150.042 s in CI. Francesco accepted the 0.042 s
+  overrun as runner variation. Locally, the module grew from 31.016 s
+  to 32.950 s (one-minute load 6.24–7.20 and 8.42–9.75, respectively).
+- [Pages run 50676878063](https://github.com/evangelistalab/vibemol/actions/runs/50676878063)
+  deployed the merge. Both index routes, all 151 linked versioned assets
+  and the grid worker matched the merge byte-for-byte. Live embed `ready`
+  and `app.info` reported 0.11.1 and command version 1. All 57 command
+  IDs matched. The 50 catalog entries at `ready` matched the second call
+  ten seconds later.
+- Clean pip and uvx installs from `v0.11.1` both passed `vibemol-mcp --check`
+  against vibemol.org with 57 commands and 50 catalog entries. Using the
+  tagged server with `hydrogens: "adjust"`, `placeAtom` gave `CH4`,
+  `replaceHydrogen` gave `C2H6` and `growAtom` along a replaceable
+  hydrogen direction from `build_sites` gave `C2H6O`. Validation matched
+  all three receipts. The final bonds confirmed ethanol.
+  The automatic [main run 50676879379](https://github.com/evangelistalab/vibemol/actions/runs/50676879379)
+  is monitored separately under the merge rule.
+
 ## 0.11.0 release — 2026-12-20
 
 - **VibeMol and vibemol-widget 0.11.0** shipped in [PR #158](https://github.com/evangelistalab/vibemol/pull/158).
