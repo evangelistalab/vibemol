@@ -350,7 +350,7 @@ jobs:
         with:
           python-version: '3.12.15'
       - name: Install widget and test dependencies
-        run: python -m pip install './python[test]'
+        run: python -m pip install './python[test,mcp]'
       - name: Install Playwright Chromium
         run: |
           bash tools/ci/use-ubuntu-archive.sh
@@ -363,6 +363,7 @@ jobs:
             python/tests/test_results.py python/tests/test_vibrations.py python/tests/test_results_panel.py \
             python/tests/test_psi4_basis.py \
             python/tests/test_results_v2_corpus.py python/tests/test_results_v2_references.py
+          python -m pytest -q python/tests/test_mcp_*.py --durations=0 --durations-min=0
       - name: Upload the JupyterLab screenshot
         uses: actions/upload-artifact@v4
         with:
