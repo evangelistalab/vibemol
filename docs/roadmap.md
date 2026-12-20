@@ -1,28 +1,20 @@
 # VibeMol product roadmap
 
-Reviewed **2026-12-15** for **0.10.31**. See the [current handoff](../VIBEMOL_CONTEXT.md)
+Reviewed **2026-12-19** for **0.11.0**. See the [current handoff](../VIBEMOL_CONTEXT.md)
 for verification and [AGENTS.md](../AGENTS.md) for release records.
 
-## Current priority
+## VibeMol 0.11
 
-**0.11: an AI agent can drive VibeMol.** 0.11 ships an MCP server (`vibemol-widget[mcp]`, `vibemol-mcp`). It exposes the command registry as tools, returns snapshots and Figure grids as images, and validates Results files offline.
+**An AI agent can drive VibeMol.** Version 0.11.0 ships an [MCP server](api/mcp.md) (`vibemol-widget[mcp]`, `vibemol-mcp`). It exposes the command registry as tools, returns snapshots and Figure grids as images, and validates Results files offline.
 
-- **Track A, gating, releases as 0.10.32.** Twelve registry commands: `scene.list`, `scene.activate`, `view.pose`, `looks.list`, `looks.apply`, `figure.targets`, `figure.export`, `files.importExample`, `files.importPubChem`, `session.clear`, `orbitals.configureGrid`, `vibrations.reset`.
+- **Track A, released in 0.10.32.** The registry gained twelve commands, `scene.list`, `scene.activate`, `view.pose`, `looks.list`, `looks.apply`, `figure.targets`, `figure.export`, `files.importExample`, `files.importPubChem`, `session.clear`, `orbitals.configureGrid`, `vibrations.reset`.
   - Each shares an internal function with its UI control.
   - No UI handler is routed through the registry, and the command bus stays stopped.
-- **Track A2, gating, releases as 0.10.34.** Six commands over the existing Build API: `build.catalog`, `build.sites`, `build.validate`, `build.apply`, `edit.translate` and `edit.copySelection`. `files.load` gains `options.units` (`prompt`, `angstrom` or `bohr`) so unattended clients never see the XYZ unit confirmation.
-- **Track B, gating, releases as 0.11.0.** The MCP server, with tools generated from `VibeMolCommands.list()`, and a CI job that drives it through an MCP client against headless Chromium.
+- **Track A2, released in 0.10.34.** The Build API gained six registry commands, `build.catalog`, `build.sites`, `build.validate`, `build.apply`, `edit.translate` and `edit.copySelection`. `files.load` gained `options.units` (`prompt`, `angstrom` or `bohr`) so unattended clients never see the XYZ unit confirmation.
+- **Track B, released in 0.11.0.** The server generates tools from all 57 commands in `VibeMolCommands.list()` and supplies four local tools. The widget job tests it through an MCP client against headless Chromium.
 - **Track C, not gating.** The Psi4 adapter writes Results v2. A `(set, row)` orbital helper. `properties.entries` becomes stable once Forte2 exports AVAS `selection.score`.
 
-**Decided (Francesco, 2026-12-15):**
-- the server starts its own browser through Playwright, with a temporary profile; pairing with the user's open tab is out of 0.11;
-- no PyPI publication at 0.11.0; installation is from the `v0.11.0` git tag;
-- the server loads production `vibemol.org` by default, guarded by the command-version check, and `--url` selects a local server;
-- patch releases continue for Tracks A and A2, and 0.11.0 is the MCP release.
-
-**Decided (Francesco, 2026-12-19):** the Build commands and the `files.load` unit option are 0.11.0 goals (Track A2).
-
-Track B starts after Tracks A and A2 are released. The paused AI connector prototype stays unmerged; the MCP server is new code.
+The server starts its own Playwright browser with a temporary profile. It loads `vibemol.org` by default, checks the command version and accepts a local deployment via `--url`. Install from the `v0.11.0` Git tag. The paused AI connector remains separate.
 
 ## Delivered
 

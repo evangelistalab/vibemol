@@ -1,0 +1,43 @@
+"""Short agent guidance attached to registry-provided titles."""
+
+INSTRUCTIONS = """Load a file with local_open_files, or send text with files_load.
+Inspect the workspace with scene_list, results_describe and orbitals_list.
+Present orbitals in View mode with view_setMode and orbitals_show.
+Capture with view_snapshot or figure_export. Use local_save_export to write files.
+Build with edit_enter, edit_context, build_validate and build_apply."""
+
+BUILD = (
+    "Call edit_enter with tool 'build', then edit_context, build_validate and build_apply. "
+    "Use system {new: true} for a new molecule or {systemId, fingerprint} from the current "
+    "context for an existing one. Each validation and write requires hydrogens "
+    "('preserve' or 'adjust') and warnings ('reject' or 'allow'). Use the receipt's context "
+    "for the next write. MODE_REQUIRED means enter Edit. For STALE_CONTEXT read edit_context "
+    "again and review the request. SOURCE_NOT_EDITABLE requires a static molecule. "
+    "Never automatically retry APPLY_FAILED or APPLIED_MISMATCH."
+)
+SELECTOR = (
+    "Use selector {kind: 'all'}, {kind: 'element', element: 'C'}, {kind: 'labels', "
+    "labels: ['C1']}, or {kind: 'ids', ids: [...]}. Labels count from 1 within each "
+    "element. Other kinds include fragment (instanceId, role, optional members), component "
+    "or piPlane (seed), union or intersection (selectors), and difference (left, right). "
+    "Use edit_context for stable IDs. Raw atom indices are not predicates."
+)
+
+NOTES = {
+    "build_catalog": "Inspect value for entryId, entryKind, attachModes and fusion support. " + BUILD,
+    "build_sites": "Use an existing system, one anchor, bondOrder and element or entryId. "
+                   "Pass the chosen direction into the Build request. " + BUILD,
+    "build_validate": "Inspect value.predicted without committing. " + BUILD,
+    "build_apply": "Send the same fields as the validated request. " + BUILD,
+    "edit_setSelection": "Call edit_enter first. " + SELECTOR,
+    "edit_translate": "Enter Edit and supply delta in angstroms. " + SELECTOR,
+    "edit_copySelection": "Use the returned value as the insertSelection envelope. " + SELECTOR,
+    "files_load": "Supply text or base64 with a name. Set options.units to angstrom or bohr for XYZ "
+                  "to avoid a confirmation. Use local_open_files for paths.",
+    "orbitals_show": "Surfaces are hidden outside View mode. Call view_setMode with mode 'view' first. "
+                     "Use one to eight distinct one-based indices from orbitals_list.",
+    "figure_export": "Get panel IDs from figure_targets. Use local_save_export to write PNG or SVG.",
+    "view_snapshot": "Defaults to the canvas size. The viewport sets the page size. "
+                     "Set width and height explicitly for exact dimensions, 1–4096 pixels each. "
+                     "Encoded images are limited to 40 MB.",
+}

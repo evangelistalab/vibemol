@@ -1,0 +1,517 @@
+{
+  "client": "MCP Python SDK, stdio",
+  "sessions": [
+    {
+      "offline": false,
+      "name": "vibemol",
+      "version": "0.11.0",
+      "calls": [
+        {
+          "tool": "app_info",
+          "arguments": {},
+          "isError": false,
+          "result": {
+            "appVersion": "0.10.35",
+            "commandVersion": 1
+          }
+        },
+        {
+          "tool": "edit_enter",
+          "arguments": {
+            "tool": "build"
+          },
+          "isError": false,
+          "result": {
+            "mode": "edit",
+            "tool": "build"
+          }
+        },
+        {
+          "tool": "edit_context",
+          "arguments": {},
+          "isError": true,
+          "result": {
+            "code": "rejected",
+            "message": "NO_SYSTEM",
+            "details": {
+              "code": "NO_SYSTEM",
+              "path": "system",
+              "message": "NO_SYSTEM",
+              "details": {
+                "actual": null,
+                "expected": "active molecular system"
+              }
+            }
+          }
+        },
+        {
+          "tool": "build_validate",
+          "arguments": {
+            "operation": "placeAtom",
+            "element": "O",
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "system": {
+              "new": true
+            },
+            "hydrogens": "adjust",
+            "warnings": "allow"
+          },
+          "isError": false,
+          "result": {
+            "value": {
+              "operation": "placeAtom",
+              "created": [
+                "@edit-api-atom:1",
+                "@edit-api-atom:2",
+                "@edit-api-atom:3"
+              ],
+              "removed": [],
+              "warnings": {
+                "overlapCount": 0,
+                "valencePressureCount": 0
+              },
+              "policy": null,
+              "predicted": {
+                "units": "angstrom",
+                "natoms": 3,
+                "atoms": [
+                  {
+                    "id": "@edit-api-atom:1",
+                    "Z": 8,
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "formalCharge": 0
+                  },
+                  {
+                    "id": "@edit-api-atom:2",
+                    "Z": 1,
+                    "x": 0.6062150379225921,
+                    "y": 0.5536736184778287,
+                    "z": 0.5536736184778287,
+                    "formalCharge": 0
+                  },
+                  {
+                    "id": "@edit-api-atom:3",
+                    "Z": 1,
+                    "x": 0.6062150379225921,
+                    "y": -0.5536736184778287,
+                    "z": -0.5536736184778287,
+                    "formalCharge": 0
+                  }
+                ],
+                "bonds": [
+                  {
+                    "id": "bond:@edit-api-atom:1:@edit-api-atom:2",
+                    "a": "@edit-api-atom:1",
+                    "b": "@edit-api-atom:2",
+                    "order": 1,
+                    "kind": "normal",
+                    "origin": "explicit",
+                    "style": "covalent"
+                  },
+                  {
+                    "id": "bond:@edit-api-atom:1:@edit-api-atom:3",
+                    "a": "@edit-api-atom:1",
+                    "b": "@edit-api-atom:3",
+                    "order": 1,
+                    "kind": "normal",
+                    "origin": "explicit",
+                    "style": "covalent"
+                  }
+                ],
+                "fragmentOps": [],
+                "annotations": {
+                  "builder": {
+                    "byAtomId": {}
+                  },
+                  "coordination": {
+                    "byAtomId": {}
+                  },
+                  "metalBonding": {
+                    "byAtomId": {}
+                  }
+                }
+              }
+            },
+            "context": {
+              "systemId": null,
+              "fingerprint": null,
+              "mode": "edit",
+              "units": "angstrom",
+              "source": {
+                "kind": "structure",
+                "staticStructure": true
+              },
+              "atoms": [],
+              "bonds": [],
+              "fragments": [],
+              "capabilities": {
+                "selection": true,
+                "structuralWrite": true
+              },
+              "interactions": {
+                "move": false,
+                "rotate": false,
+                "transform": false,
+                "marquee": false,
+                "measurement": false,
+                "grow": false,
+                "placement": false,
+                "fusion": false,
+                "pendingBuildOperator": false,
+                "inlineEdit": false,
+                "session": false,
+                "trajectoryExport": false,
+                "vibrationExport": false,
+                "trajectory": false,
+                "vibration": false
+              }
+            },
+            "mutation": {
+              "state": "none"
+            }
+          }
+        },
+        {
+          "tool": "build_apply",
+          "arguments": {
+            "operation": "placeAtom",
+            "element": "O",
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "system": {
+              "new": true
+            },
+            "hydrogens": "adjust",
+            "warnings": "allow"
+          },
+          "isError": false,
+          "result": {
+            "value": {
+              "operation": "placeAtom",
+              "created": [
+                "atom-1",
+                "atom-2",
+                "atom-3"
+              ],
+              "removed": [],
+              "warnings": {
+                "overlapCount": 0,
+                "valencePressureCount": 0
+              },
+              "policy": null,
+              "idMap": {
+                "@edit-api-atom:1": "atom-1",
+                "@edit-api-atom:2": "atom-2",
+                "@edit-api-atom:3": "atom-3"
+              }
+            },
+            "context": {
+              "systemId": "edit-system-1",
+              "fingerprint": "edit-system-1:1",
+              "mode": "edit",
+              "units": "angstrom",
+              "location": {
+                "sceneId": "scene-1",
+                "layerId": "molecule-1",
+                "sourceId": null
+              },
+              "source": {
+                "kind": "structure",
+                "hasGrid": false,
+                "trajectory": false,
+                "vibration": false,
+                "molden": false,
+                "twoComponent": false,
+                "staticStructure": true
+              },
+              "atoms": [
+                {
+                  "id": "atom-1",
+                  "index": 0,
+                  "Z": 8,
+                  "element": "O",
+                  "ordinal": 1,
+                  "label": "O1",
+                  "position": [
+                    0,
+                    0,
+                    0
+                  ]
+                },
+                {
+                  "id": "atom-2",
+                  "index": 1,
+                  "Z": 1,
+                  "element": "H",
+                  "ordinal": 1,
+                  "label": "H1",
+                  "position": [
+                    0.6062150379225921,
+                    0.5536736184778287,
+                    0.5536736184778287
+                  ]
+                },
+                {
+                  "id": "atom-3",
+                  "index": 2,
+                  "Z": 1,
+                  "element": "H",
+                  "ordinal": 2,
+                  "label": "H2",
+                  "position": [
+                    0.6062150379225921,
+                    -0.5536736184778287,
+                    -0.5536736184778287
+                  ]
+                }
+              ],
+              "bonds": [
+                {
+                  "id": "bond:atom-1:atom-2",
+                  "a": "atom-1",
+                  "b": "atom-2",
+                  "order": 1,
+                  "kind": "normal",
+                  "origin": "explicit",
+                  "style": "covalent"
+                },
+                {
+                  "id": "bond:atom-1:atom-3",
+                  "a": "atom-1",
+                  "b": "atom-3",
+                  "order": 1,
+                  "kind": "normal",
+                  "origin": "explicit",
+                  "style": "covalent"
+                }
+              ],
+              "fragments": [],
+              "capabilities": {
+                "selection": true,
+                "structuralWrite": true
+              },
+              "interactions": {
+                "move": false,
+                "rotate": false,
+                "transform": false,
+                "marquee": false,
+                "measurement": false,
+                "grow": false,
+                "placement": false,
+                "fusion": false,
+                "pendingBuildOperator": false,
+                "inlineEdit": false,
+                "session": false,
+                "trajectoryExport": false,
+                "vibrationExport": false,
+                "trajectory": false,
+                "vibration": false
+              }
+            },
+            "requested": {
+              "units": "angstrom",
+              "natoms": 3,
+              "atoms": [
+                {
+                  "id": "atom-1",
+                  "Z": 8,
+                  "x": 0,
+                  "y": 0,
+                  "z": 0,
+                  "formalCharge": 0
+                },
+                {
+                  "id": "atom-2",
+                  "Z": 1,
+                  "x": 0.6062150379225921,
+                  "y": 0.5536736184778287,
+                  "z": 0.5536736184778287,
+                  "formalCharge": 0
+                },
+                {
+                  "id": "atom-3",
+                  "Z": 1,
+                  "x": 0.6062150379225921,
+                  "y": -0.5536736184778287,
+                  "z": -0.5536736184778287,
+                  "formalCharge": 0
+                }
+              ],
+              "bonds": [
+                {
+                  "id": "bond:atom-1:atom-2",
+                  "a": "atom-1",
+                  "b": "atom-2",
+                  "order": 1,
+                  "kind": "normal",
+                  "origin": "explicit",
+                  "style": "covalent"
+                },
+                {
+                  "id": "bond:atom-1:atom-3",
+                  "a": "atom-1",
+                  "b": "atom-3",
+                  "order": 1,
+                  "kind": "normal",
+                  "origin": "explicit",
+                  "style": "covalent"
+                }
+              ],
+              "fragmentOps": [],
+              "annotations": {
+                "builder": {
+                  "byAtomId": {}
+                },
+                "coordination": {
+                  "byAtomId": {}
+                },
+                "metalBonding": {
+                  "byAtomId": {}
+                }
+              }
+            },
+            "applied": {
+              "units": "angstrom",
+              "natoms": 3,
+              "atoms": [
+                {
+                  "id": "atom-1",
+                  "Z": 8,
+                  "x": 0,
+                  "y": 0,
+                  "z": 0,
+                  "formalCharge": 0
+                },
+                {
+                  "id": "atom-2",
+                  "Z": 1,
+                  "x": 0.6062150379225921,
+                  "y": 0.5536736184778287,
+                  "z": 0.5536736184778287,
+                  "formalCharge": 0
+                },
+                {
+                  "id": "atom-3",
+                  "Z": 1,
+                  "x": 0.6062150379225921,
+                  "y": -0.5536736184778287,
+                  "z": -0.5536736184778287,
+                  "formalCharge": 0
+                }
+              ],
+              "bonds": [
+                {
+                  "id": "bond:atom-1:atom-2",
+                  "a": "atom-1",
+                  "b": "atom-2",
+                  "order": 1,
+                  "kind": "normal",
+                  "origin": "explicit",
+                  "style": "covalent"
+                },
+                {
+                  "id": "bond:atom-1:atom-3",
+                  "a": "atom-1",
+                  "b": "atom-3",
+                  "order": 1,
+                  "kind": "normal",
+                  "origin": "explicit",
+                  "style": "covalent"
+                }
+              ],
+              "fragmentOps": [],
+              "annotations": {
+                "builder": {
+                  "byAtomId": {}
+                },
+                "coordination": {
+                  "byAtomId": {}
+                },
+                "metalBonding": {
+                  "byAtomId": {}
+                }
+              }
+            },
+            "mutation": {
+              "state": "applied"
+            },
+            "changed": true
+          }
+        },
+        {
+          "tool": "structure_export",
+          "arguments": {},
+          "isError": false,
+          "result": {
+            "value": "{\n  \"kind\": \"vibemol.structure\",\n  \"structureVersion\": 1,\n  \"appVersion\": \"0.10.35\",\n  \"name\": \"untitled-1.xyz\",\n  \"meta\": {\n    \"source\": \"web\",\n    \"exportedAt\": \"2026-12-20T04:24:08.898Z\"\n  },\n  \"volume\": {\n    \"title\": \"Untitled molecule\",\n    \"comment\": \"Created in edit mode\",\n    \"natoms\": 3,\n    \"origin\": [\n      0,\n      0,\n      0\n    ],\n    \"nxyz\": [\n      0,\n      0,\n      0\n    ],\n    \"axes\": [\n      [\n        1,\n        0,\n        0\n      ],\n      [\n        0,\n        1,\n        0\n      ],\n      [\n        0,\n        0,\n        1\n      ]\n    ],\n    \"atoms\": [\n      {\n        \"id\": \"atom-1\",\n        \"Z\": 8,\n        \"x\": 0,\n        \"y\": 0,\n        \"z\": 0,\n        \"formalCharge\": 0\n      },\n      {\n        \"id\": \"atom-2\",\n        \"Z\": 1,\n        \"x\": 0.6062150379225921,\n        \"y\": 0.5536736184778287,\n        \"z\": 0.5536736184778287,\n        \"formalCharge\": 0\n      },\n      {\n        \"id\": \"atom-3\",\n        \"Z\": 1,\n        \"x\": 0.6062150379225921,\n        \"y\": -0.5536736184778287,\n        \"z\": -0.5536736184778287,\n        \"formalCharge\": 0\n      }\n    ],\n    \"bonds\": [\n      {\n        \"id\": \"bond:atom-1:atom-2\",\n        \"a\": \"atom-1\",\n        \"b\": \"atom-2\",\n        \"order\": 1,\n        \"kind\": \"normal\",\n        \"origin\": \"explicit\",\n        \"style\": \"covalent\"\n      },\n      {\n        \"id\": \"bond:atom-1:atom-3\",\n        \"a\": \"atom-1\",\n        \"b\": \"atom-3\",\n        \"order\": 1,\n        \"kind\": \"normal\",\n        \"origin\": \"explicit\",\n        \"style\": \"covalent\"\n      }\n    ],\n    \"annotations\": {\n      \"builder\": {\n        \"byAtomId\": {}\n      },\n      \"coordination\": {\n        \"byAtomId\": {}\n      },\n      \"metalBonding\": {\n        \"byAtomId\": {}\n      }\n    },\n    \"fragmentOps\": [],\n    \"data\": [],\n    \"units\": \"angstrom\",\n    \"isoHint\": null\n  },\n  \"recordState\": {\n    \"measurementLabelOffsets\": {},\n    \"pubchemMeta\": null\n  }\n}\n"
+          }
+        },
+        {
+          "tool": "view_setMode",
+          "arguments": {
+            "mode": "view"
+          },
+          "isError": false,
+          "result": {
+            "mode": "view",
+            "surfacesSuppressed": false
+          }
+        },
+        {
+          "tool": "view_set",
+          "arguments": {
+            "axis": "+z",
+            "fit": true,
+            "projection": "orthographic"
+          },
+          "isError": false,
+          "result": {
+            "projection": "orthographic",
+            "position": [
+              0.22560751896129608,
+              -3.3509340950921285e-06,
+              3.3509340954298223
+            ],
+            "target": [
+              0.22560751896129608,
+              0,
+              0
+            ],
+            "up": [
+              0,
+              1,
+              0
+            ],
+            "near": -0.362739129372355,
+            "far": 7.0646073202353525,
+            "zoom": 1
+          }
+        },
+        {
+          "tool": "view_snapshot",
+          "arguments": {
+            "width": 800,
+            "height": 520
+          },
+          "isError": false,
+          "result": {
+            "mime": "image/png",
+            "width": 800,
+            "height": 520
+          },
+          "image": "build-9.png"
+        }
+      ]
+    }
+  ],
+  "answer": "I built H₂O from an oxygen atom with automatic hydrogen adjustment. The structure export confirms one oxygen, two hydrogens and two single O–H bonds. All three formal charges are zero. Here is the [800 × 520 snapshot](build-9.png) of the starting geometry."
+}
