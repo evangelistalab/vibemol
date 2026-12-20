@@ -4792,7 +4792,7 @@
   "singleHistoryChanges": {
     "app.js": {
       "before": "949b9a347a3ddb1c6754337f1f5c7ea95b74f4bd7035dbfba0c17e339359c268",
-      "after": "d252f7b1893c9c4fca22e67f977e0424ee380137913553becf56c2847268d6d2",
+      "after": "54270c9298b6d1b7295daee3d5c7692433e6697242b2d6d315ed127b6baa7e74",
       "functions": {
         "runAppearanceEdit": {
           "before": "b1bb311b3fe80686d50457e63737d33876c51cab3142208091799eb000faa020",
@@ -5102,6 +5102,38 @@
           "reason": "Remove replay of per-record stacks."
         }
       }
+    }
+  },
+  "editApiChanges": {
+    "createEditApiAttachmentPlanner": {
+      "before": "9c2d16c99f5186f0a264fb5425db4409fd9baedc3e283760168ea29c6419a739",
+      "after": "e21364c00dc3ac0b90a92fab1e13c2d786279114b22327ab454822dac9e3d28a",
+      "reason": "Find attached atoms by stable ID for hydrogen adjustment after bond normalization."
+    },
+    "createEditApiBuildPreparation": {
+      "before": "6fc4a8f2c49fa98948268ae67ea5b32a663438251f0fc10ddf860525c4e3a1d6",
+      "after": "03963f67d4dfcd77b449bce2d0436af127032835a7b97c4c04c418ec82a26dba",
+      "reason": "Check the request shape before target lookup and summarize the validated draft."
+    },
+    "createEditApiBuildService": {
+      "before": "2c4ffdf00c12e291d00ae5964c9ff971a059c1c115ec44fb1a24423ea8ecb582",
+      "after": "886120730b9492781bce668290140edf547a02849699905b38c41a1ea75e0ca8",
+      "reason": "Return the predicted or applied system summary in each Build receipt."
+    },
+    "createEditApiBuildValidator": {
+      "before": "a87ec3f8b5dc27e8aa64f5ceae23c2854b04e7bd562a4a3f815e5f3b6196f344",
+      "after": "70cd2031d3536e5f5a358d90089062967d7f8ac521e6410ca25a51c91ab0f11a",
+      "reason": "Name required fields, validate alternative placements and calculate Hill formula, atom count and charge."
+    },
+    "createEditApiInsertionPlanner": {
+      "before": "61aa56ab84c68b56e1adf3a1751acba1a2442bd6a7293dc8a53de42927a9ae11",
+      "after": "81dbdee7a1b2e270969a456432557a18f32a86e868ebad9b9922cdc05d832da1",
+      "reason": "Find inserted atoms by stable ID for hydrogen adjustment after restoring bonds."
+    },
+    "editApiShape": {
+      "before": "cc9ee61a00c258ecbe3a32fc75391db52b5f8dc2f411ea9d737171b8a517cc58",
+      "after": "509c4c72a75cc30c9a63212e94ceaa94b79f33784aecd7d850e53c5d38f24ec7",
+      "reason": "Report unexpected field names alongside the allowed and required lists."
     }
   }
 }

@@ -248,6 +248,7 @@ def build(pages, operation, system, *, hydrogens='preserve', **fields):
     compare(operation + ' validation mutation', check['mutation']['state'], 'none')
     result, state = paired(pages, 'build.apply', request)
     compare(operation + ' applied', result['value']['operation'], operation)
+    compare(operation + ' predicted summary', check['value']['summary'], result['value']['summary'])
     compare(operation + ' predicted removals', result['value']['removed'], check['value']['removed'])
     return result, state
 
@@ -276,6 +277,98 @@ def new_carbon(pages, hydrogens='adjust'):
     compare('created molecule', sorted(atom['element'] for atom in atoms),
             ['C', 'H', 'H', 'H', 'H'] if hydrogens == 'adjust' else ['C'])
     return result, state
+
+
+def molecular_graph(context):
+    atoms = {atom['id']: atom for atom in context['atoms']}
+    valence = dict.fromkeys(atoms, 0)
+    edges = []
+    for bond in context['bonds']:
+        if bond['kind'] == 'blocked':
+            continue
+        a, b = bond['a'], bond['b']
+        valence[a] += bond['order']
+        valence[b] += bond['order']
+        edges.append([*sorted([atoms[a]['element'], atoms[b]['element']]), bond['order']])
+    return dict(atoms=sorted(atom['element'] for atom in atoms.values()), bonds=sorted(edges),
+                valence=sorted([atom['element'], valence[key]] for key, atom in atoms.items()))
+
+
+def native_ethanol(page, url, expected):
+    from edit_tool import arm, close_build
+    from helpers import wait_for_presented_state
+    from smoke import find_atom_click_point, project_active_atom
+
+    page.goto(url + '?appearanceStudy=1')
+    page.locator('#modeEditBtn').click()
+    arm(page, 'carbon')
+    page.locator('#editAddAdjustHydrogens').check()
+    close_build(page)
+    page.mouse.move(690, 370)
+    page.wait_for_function('()=>VibeMolTesting.getEditBuildState().gestureVoidPreviewVisible')
+    page.mouse.click(690, 370)
+
+    def confirm(formula):
+        page.locator('#canvas').focus()
+        page.keyboard.press('Enter')
+        wait_for_presented_state(page, '()=>true')
+        context = page.evaluate('()=>VibeMolEdit.context().value')
+        compare('native Build ' + formula, molecular_graph(context), expected[formula])
+        return context
+
+    context = confirm('CH4')
+    for label, formula in [('C1', 'C2H6'), ('C2', 'C2H6O')]:
+        if label == 'C2':
+            arm(page, 'oxygen')
+            close_build(page)
+        wait_for_presented_state(page, '()=>true')
+        anchor = next(a for a in context['atoms'] if a['label'] == label)
+        x, y = find_atom_click_point(page, anchor['index'])
+        page.mouse.move(x, y)
+        # Drag to the terminal H furthest from the anchor in screen space.
+        neighbors = {end for b in context['bonds'] if anchor['id'] in (b['a'], b['b'])
+                     for end in (b['a'], b['b'])}
+        targets = [project_active_atom(page, a['index']) for a in context['atoms']
+                   if a['id'] in neighbors and a['element'] == 'H']
+        target = max(targets, key=lambda t: (t[0] - x)**2 + (t[1] - y)**2)
+        page.mouse.down()
+        page.mouse.move(*target, steps=6)
+        wait_for_presented_state(page, '()=>true')
+        page.mouse.up()
+        context = confirm(formula)
+
+
+def ethanol(browser, url):
+    with pair(browser, url) as pages:
+        methane, _ = new_carbon(pages)
+        ethane, _ = build(pages, 'replaceHydrogen', header(methane['context']), element='C', anchor=CARBON,
+                          hydrogen={'kind': 'labels', 'labels': ['H1']}, bondOrder=1, hydrogens='adjust')
+        context = ethane['context']
+        second = next(atom for atom in context['atoms'] if atom['label'] == 'C2')
+        query = dict(system=header(context), anchor={'kind': 'ids', 'ids': [second['id']]}, element='O', bondOrder=1)
+        for name in ('build.validate', 'build.apply'):
+            error, _ = invoke(pages[0], name, dict(query, operation='growAtom', attachPolicy='smart',
+                                                  hydrogens='adjust', warnings='allow'), refusal='INVALID_REQUEST')
+            compare('direction refusal', error['message'], 'Missing required fields: direction (or position).')
+            compare('missing placement', error['details']['details']['actual'], {'missing': ['direction']})
+        sites = paired(pages, 'build.sites', query)[0]['value']
+        # Open sites provide directions. At a saturated carbon use the direction
+        # from C2 to a terminal hydrogen returned by the same site query.
+        direction = (sites['sites'][0]['direction'] if sites['sites'] else
+                     [x - y for x, y in zip(sites['replacements'][0]['position'], second['position'])])
+        result, _ = build(pages, 'growAtom', **query, direction=direction, attachPolicy='smart', hydrogens='adjust')
+        marker('build-commands', case='ethanol intermediates', methane=molecular_graph(methane['context']),
+               ethane=molecular_graph(context), sites=sites, direction=direction)
+        compare('ethanol C2H6O and normal valences', molecular_graph(result['context']),
+                dict(atoms=['C', 'C'] + ['H'] * 6 + ['O'],
+                     bonds=[['C', 'C', 1]] + [['C', 'H', 1]] * 5 + [['C', 'O', 1], ['H', 'O', 1]],
+                     valence=[['C', 4]] * 2 + [['H', 1]] * 6 + [['O', 2]]))
+        graphs = {}
+        for receipt, count, formula in [(methane, 5, 'CH4'), (ethane, 8, 'C2H6'), (result, 9, 'C2H6O')]:
+            compare('Build summary', receipt['value']['summary'], dict(atoms=count, formula=formula, charge=0))
+            graphs[formula] = molecular_graph(receipt['context'])
+    with workspace(browser) as page:
+        native_ethanol(page, url, graphs)
 
 
 def growth_cases(browser, url):
@@ -479,6 +572,6 @@ def units_cases(browser, url):
 
 def run_build_command_cases(browser, url):
     marker('build-commands-start', load=os.getloadavg()[0])
-    for case in (catalog_cases, growth_cases, attachments, fusion_and_copy, refusals, units_cases):
+    for case in (catalog_cases, growth_cases, ethanol, attachments, fusion_and_copy, refusals, units_cases):
         case(browser, url)
     marker('build-commands-completion', load=os.getloadavg()[0], commands=sorted(CLASSES))

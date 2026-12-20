@@ -3,6 +3,19 @@ const {additiveApp,restoreHistoryApp,singleHistoryBase}=require('../../tools/aud
 const root=path.resolve(__dirname,'../..'),source=fs.readFileSync(path.join(root,'assets/app/js/app.js'),'utf8');
 const baseline=cp.execFileSync('git',['show','c37bb07e30c711025da325a14bbbb4a8345d06d7:assets/app/js/app.js'],{cwd:root,encoding:'utf8',maxBuffer:8*1024*1024});
 const contract=JSON.parse(fs.readFileSync(path.join(root,'tests/baselines/edit-api.json')));
+test('Edit API changes require the exact owners and both function fingerprints',()=>{
+ const {audit: verify}=require('../../tools/audit-edit-api.cjs');
+ function reject(change, message) {
+  const candidate=structuredClone(contract);
+  change(candidate.editApiChanges);
+  assert.throws(()=>verify(root,candidate), message);
+ }
+ for(const side of ['after','before']) {
+  reject(entries=>{entries.editApiShape[side]='0'.repeat(64)},new RegExp('editApiShape '+side+' Edit API fingerprint'));
+ }
+ reject(entries=>{entries.editApiVector=entries.editApiShape},/Exact authorized Edit API changes/);
+ reject(entries=>{delete entries.editApiShape},/Exact authorized Edit API changes/);
+});
 const beforeHistory=cp.execFileSync('git',['show',singleHistoryBase+':assets/app/js/app.js'],{cwd:root,encoding:'utf8',maxBuffer:8*1024*1024});
 const audit=(s,productChanges=contract.productChanges||{},removals=contract.legacyStatementRemovals,
  moves=contract.legacyStatementMoves)=>additiveApp(restoreHistoryApp(s,beforeHistory,contract.singleHistoryChanges['app.js'].functions),baseline,contract.testing.changes,productChanges,removals,moves);

@@ -74,7 +74,7 @@ test('post-write readback failures cannot claim no mutation',()=>{
 });
 function buildHarness(source={kind:'xyz'}){
  const h=harness();Object.assign(h.record.vol,source);let prepares=0,commits=0;
- const prepare=factories.prepare({readSystem:h.read,newSnapshot:()=>{throw Error('unused')},validate:()=>{prepares++;return {}},makeDraft:()=>{},place:()=>{},attach:()=>{},fuse:()=>{},insert:()=>{},validateCandidate:()=>{}});
+ const prepare=factories.prepare({readSystem:h.read,newSnapshot:()=>{throw Error('unused')},validate:{fields:()=>{},values:()=>{prepares++;return {}}},makeDraft:()=>{},place:()=>{},attach:()=>{},fuse:()=>{},insert:()=>{},validateCandidate:()=>{}});
  const build=factories.build({prepare,readSystem:h.read,makeDraft:()=>{},validateCandidate:x=>x,commit:()=>{commits++;},inspectResolution:h.api.inspectResolution});
  return {...h,build,countsBuild:()=>({prepares,commits})};
 }
@@ -126,4 +126,86 @@ test('whole envelope validation rejects malformed late fields, type coercion and
  for(const mutate of [v=>v.atoms[1].builderMeta=0,v=>v.atoms[1].atom.Z='H',v=>v.atoms[1].atom.id='a',v=>v.bonds[0].b=99,v=>v.atoms[1].metalBondingMeta={mode:'guess'}]){
   const input=plain(base);mutate(input);const before=plain(input);assert.throws(()=>validate(input),e=>!!e.editApi);assert.deepEqual(input,before);
  }
+});
+
+const commonBuildFields = ['operation', 'system', 'hydrogens', 'warnings'];
+const buildFields = {
+  placeAtom: ['element position', 'coordination', 'position'],
+  placeCatalog: ['entryId entryKind position quaternion', '', 'quaternion'],
+  growAtom: ['element anchor direction/position bondOrder attachPolicy', 'coordination ligandType', 'direction'],
+  attachFragment: ['entryId anchor direction bondOrder attachPolicy', 'entryKind spinAngle ligandType', 'direction'],
+  replaceHydrogen: ['anchor hydrogen bondOrder element/entryId', 'spinAngle coordination', 'bondOrder'],
+  fuseFragment: ['entryId host bondOrder', 'spinAngle', 'bondOrder'],
+  insertSelection: ['envelope position quaternion', '', 'quaternion'],
+};
+const buildValidator = factories.validator({
+  elements, catalog: id => ({id}), resolve: () => ({atomIds:['a']}), coordination: () => ({}),
+}).validate;
+const buildExample = {
+  system:'new', hydrogens:'adjust', warnings:'allow', element:'C', entryId:'methyl', entryKind:'fragment',
+  position:[0,0,0], quaternion:[0,0,0,1], direction:[1,0,0], anchor:{kind:'all'}, hydrogen:{kind:'all'},
+  host:{kind:'all'}, envelope:{}, bondOrder:1, attachPolicy:'append',
+};
+
+for (const [operation, [fields, optional, malformed]] of Object.entries(buildFields)) {
+  test(operation+' checks presence before values and names unexpected fields', () => {
+    const labels = fields.split(' ');
+    const required = [...commonBuildFields, ...labels.map(field=>field.split('/')[0])];
+    const names = Object.fromEntries(labels.map(field=>{
+      const [key, alternative] = field.split('/');
+      return [key, alternative ? key+' (or '+alternative+')' : key];
+    }));
+    const request = Object.fromEntries(required.map(key=>[key, key==='operation' ? operation : buildExample[key]]));
+    const unexpected = operation==='replaceHydrogen' ? ['entryKind'] : ['extra', 'typo'];
+    const extra = Object.fromEntries(unexpected.map(key=>[key,'fragment']));
+    assert.throws(()=>buildValidator.fields({...request,...extra}), ({editApi:e})=>{
+      assert.equal(e.path,'request');
+      assert.equal(e.code,'INVALID_REQUEST');
+      assert.equal(e.message,'Unexpected fields for '+operation+': '+unexpected.join(', ')+'.');
+      assert.deepEqual(plain(e.details.actual), {unexpected});
+      assert.deepEqual(plain(e.details.expected.required), required);
+      const allowed = [...commonBuildFields, ...fields.split(/[ /]/), ...optional.split(' ').filter(Boolean)];
+      assert.deepEqual(plain(e.details.expected.allowed).sort(), allowed.sort());
+      return true;
+    });
+    for (const [i, first] of required.entries()) {
+      for (const removed of [[first], ...required.slice(i+1).map(second=>[first,second])]) {
+        const input = {...request, warnings:'invalid'};
+        for (const key of removed) delete input[key];
+        // Without an operation, only the four common names are knowable.
+        const expected = 'operation' in input ? required : commonBuildFields;
+        const missing = expected.filter(key=>removed.includes(key));
+        assert.throws(()=>buildValidator.fields(input), ({editApi:e})=>{
+          assert.equal(e.code,'INVALID_REQUEST');
+          assert.equal(e.path,'request');
+          assert.equal(e.message,'Missing required fields: '+missing.map(k=>names[k]||k).join(', ')+'.');
+          assert.deepEqual(plain(e.details), {actual:{missing},expected:{required:expected}});
+          return true;
+        });
+      }
+    }
+    const bad = {...request,[malformed]:null};
+    buildValidator.fields(bad);
+    assert.throws(()=>buildValidator.values(harness().read(),bad), ({editApi:e})=>
+      e.path===malformed && e.code===(malformed==='bondOrder'?'INVALID_BOND_ORDER':'INVALID_COORDINATES'));
+  });
+}
+
+test('Build tables in both references and the MCP usage notes match the validated shapes',()=>{
+  const read = file=>fs.readFileSync(new URL('../../'+file,import.meta.url),'utf8');
+  const docs = ['docs/api/edit-build-api.md','docs/api/commands.md'].map(read);
+  const notes = read('python/vibemol/mcp/notes.py');
+  const format = text=>text.split(' ').filter(Boolean).map(s=>s.split('/').map(n=>'`'+n+'`').join(' or ')).join(', ')||'—';
+  for (const [operation,[required,optional]] of Object.entries(buildFields)) {
+    const row='| `'+operation+'` | '+format(required)+' | '+format(optional)+' |';
+    for (const doc of docs) assert.ok(doc.split('\n').includes(row),row);
+    assert.ok(notes.split('\n').includes(operation+' '+required.replaceAll(' ',',')),operation);
+  }
+});
+
+test('Hill order without carbon, implicit ones and summed formal charges',()=>{
+  const atoms=[{Z:8,formalCharge:-1},{Z:1,formalCharge:0}];
+  assert.deepEqual(plain(buildValidator.summary({atoms})),{atoms:2,formula:'HO',charge:-1});
+  atoms.push({Z:6,formalCharge:1},{Z:1,formalCharge:0});
+  assert.deepEqual(plain(buildValidator.summary({atoms})),{atoms:4,formula:'CH2O',charge:0});
 });

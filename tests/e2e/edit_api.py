@@ -118,6 +118,97 @@ def catalog_molecule_sites(page):
  check('Undo restores the pre-attachment structure', volume(), initial)
 
 
+def build_request_cases(page):
+ """Exercise both product methods without changing the historical matrix counters."""
+ origin = [0, 0, 0]
+ identity = [0, 0, 0, 1]
+ anchor = dict(kind='labels', labels=['C1'])
+ cases = {
+  'placeAtom': dict(element='C', position=origin),
+  'placeCatalog': dict(entryId='benzene', entryKind='molecule', position=origin, quaternion=identity),
+  'growAtom': dict(element='O', anchor=anchor, direction=[1,0,0], bondOrder=1, attachPolicy='smart'),
+  'attachFragment': dict(entryId='methyl', anchor=anchor, direction=[1,0,0], bondOrder=1, attachPolicy='smart'),
+  'replaceHydrogen': dict(anchor=anchor, hydrogen=dict(kind='labels', labels=['H1']), bondOrder=1, element='C'),
+  'fuseFragment': dict(entryId='fusionphenyl', host=dict(kind='labels', labels=['C1','C2']), bondOrder=1),
+  'insertSelection': dict(envelope={}, position=origin, quaternion=identity),
+ }
+ # Supply a live anchor so malformed vectors reach the same value checks as on 0.11.0.
+ assert p.load(page, [{'name':'api.xyz','text':METHANE}])['ok']
+ assert page.evaluate('()=>VibeMolEdit.enter().ok')
+ refusals = page.evaluate("""cases=>{
+  const api=VibeMolEdit, {systemId,fingerprint}=api.context().value;
+  const rows=[];
+  for(const [operation,fields] of Object.entries(cases)){
+   const input={operation,system:{systemId,fingerprint},hydrogens:'adjust',warnings:'allow',...fields};
+   const keys=Object.keys(input);
+   const malformed=['placeCatalog','insertSelection'].includes(operation)?'quaternion':
+     operation==='placeAtom'?'position':'direction' in fields?'direction':'bondOrder';
+   const other=operation==='replaceHydrogen'?'entryKind':'unknown';
+   const attempts=[[{...input,[other]:'fragment'},'unexpected',[other]],
+     [{...input,[malformed]:null},'malformed',[malformed]]];
+   for(const [i,key] of keys.entries()){
+    for(const removed of [[key],...keys.slice(i+1).map(k=>[key,k])]){
+     const bad={...input};
+     for(const k of removed)delete bad[k];
+     const known='operation' in bad?keys:keys.slice(0,4);
+     attempts.push([bad,'missing',removed.filter(k=>known.includes(k))]);
+    }
+   }
+   for(const [request,kind,names] of attempts){
+    const preview=api.validateBuild(request),apply=api.applyBuild(request);
+    rows.push({operation,kind,names,preview,apply});
+   }
+  }
+  return rows;
+ }""", cases)
+ for row in refusals:
+  error = row['preview'].get('error')
+  kind, names = row['kind'], row['names']
+  assert error and row['apply']['error']==error, row
+  assert row['apply']['mutation']==row['preview']['mutation']=={'state':'none'}, row
+  if kind=='malformed':
+   code = 'INVALID_BOND_ORDER' if names==['bondOrder'] else 'INVALID_COORDINATES'
+   assert error['code']==code and error['path']==names[0], row
+  else:
+   assert error['code']=='INVALID_REQUEST' and error['path']=='request', row
+   assert error['details']['actual']=={kind:names}, row
+ print('[build-request-shapes]', len(refusals), 'matched refusals per method',flush=True)
+
+ def adjusted(operation, formula, atoms, system='new', **fields):
+  request = dict(operation=operation, system=system, hydrogens='adjust', warnings='allow', **fields)
+  preview, applied = page.evaluate('r=>[VibeMolEdit.validateBuild(r),VibeMolEdit.applyBuild(r)]',request)
+  expected = dict(atoms=atoms, formula=formula, charge=0)
+  assert preview['ok'] and applied['ok'], (request,preview,applied)
+  summary = applied['value']['summary']
+  context = applied['context']
+  orders = Counter()
+  for bond in context['bonds']:
+   if bond['kind']!='blocked':
+    for end in ('a','b'):
+     orders[bond[end]]+=bond['order']
+  valences = [(atom['element'],orders[atom['id']]) for atom in context['atoms']]
+  print('[build-adjust]',operation,dict(expected=expected,predicted=preview['value']['summary'],
+        applied=summary,valences=valences),flush=True)
+  assert preview['value']['summary']==summary==expected and len(valences)==atoms
+  assert all(order=={'C':4,'H':1,'O':2}[symbol] for symbol,order in valences)
+  return {k:context[k] for k in ('systemId','fingerprint')}
+
+ methane = adjusted('placeAtom','CH4',5,**cases['placeAtom'])
+ ethane = adjusted('replaceHydrogen','C2H6',8,methane,entryId='methyl',anchor=anchor,
+                   hydrogen=dict(kind='labels',labels=['H1']),bondOrder=1)
+ # Grow at the original carbon of the methyl-substituted molecule, using position alone.
+ adjusted('growAtom','C2H6O',9,ethane,element='O',anchor=anchor,position=[-1.4,0,0],bondOrder=1,attachPolicy='smart')
+ methane = adjusted('placeAtom','CH4',5,**cases['placeAtom'])
+ adjusted('attachFragment','C2H6',8,methane,**cases['attachFragment'])
+ adjusted('placeCatalog','C6H6',12,**cases['placeCatalog'])
+ # An ungrouped C-C host avoids removing H atoms owned by a prior catalog operation.
+ envelope = dict(kind='vibemol.edit-selection',version=1,units='angstrom',
+                 atoms=[dict(atom=dict(Z=6,x=x,y=0,z=0,formalCharge=0)) for x in (0,1.5)],
+                 bonds=[dict(a=0,b=1,order=1,kind='normal',origin='explicit',style='covalent')])
+ host = adjusted('insertSelection','C2H6',8,envelope=envelope,position=origin,quaternion=identity)
+ adjusted('fuseFragment','C6H6',12,host,**cases['fuseFragment'])
+
+
 def run(page,url):
  page.add_init_script(Path(__file__).with_name('edit_api_probe.js').read_text())
  errors=[];page.on('pageerror',lambda e:errors.append(str(e)));page.on('console',lambda m:print('[console] '+m.text,flush=True) if m.type in ('warning','error') else None)
@@ -222,6 +313,7 @@ def run(page,url):
   compare(name+'-resolution',row['resolved']['ok'],True);compare(name+'-write',dict(code=row['rejected']['error']['code'],mutation=row['rejected']['mutation']['state']),dict(code='SOURCE_NOT_EDITABLE',mutation='none'));compare(name+'-unchanged',row['after']['volume'],row['before']['volume'])
  compare('write-counter-controls',all(v>0 for k,v in page.evaluate('()=>__editApiEffects()').items() if k in ('atom','group','operation','history','apply')),True)
  catalog_molecule_sites(page)
+ build_request_cases(page)
  compare('page-errors',errors,[])
 
 
