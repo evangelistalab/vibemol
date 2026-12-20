@@ -297,11 +297,33 @@ counts as loaded. Translation and copying proceed immediately.
 
 Pass Build fields directly as command parameters. Every request supplies
 `system`, `operation`, `hydrogens` (`preserve` or `adjust`) and `warnings`
-(`reject` or `allow`). The [Build operation table](edit-build-api.md#build-transactions)
-lists the additional fields for `placeAtom`, `placeCatalog`, `growAtom`,
-`attachFragment`, `replaceHydrogen`, `fuseFragment` and `insertSelection`.
-The product rejects fields that belong to another operation. Use selection
-[predicates](edit-build-api.md#calls-and-authority) for `anchor`, `hydrogen`,
+(`reject` or `allow`). See [Build transactions](edit-build-api.md#build-transactions)
+for placement and attachment rules.
+
+| Operation | Required in addition to the four common fields | Optional |
+| --- | --- | --- |
+| `placeAtom` | `element`, `position` | `coordination` |
+| `placeCatalog` | `entryId`, `entryKind`, `position`, `quaternion` | — |
+| `growAtom` | `element`, `anchor`, `direction` or `position`, `bondOrder`, `attachPolicy` | `coordination`, `ligandType` |
+| `attachFragment` | `entryId`, `anchor`, `direction`, `bondOrder`, `attachPolicy` | `entryKind`, `spinAngle`, `ligandType` |
+| `replaceHydrogen` | `anchor`, `hydrogen`, `bondOrder`, `element` or `entryId` | `spinAngle`, `coordination` |
+| `fuseFragment` | `entryId`, `host`, `bondOrder` | `spinAngle` |
+| `insertSelection` | `envelope`, `position`, `quaternion` | — |
+
+For `growAtom` on a nonmetal, an exact `position` can supply the direction
+from the anchor. If you supply both, `direction` selects the site and
+`position` sets the coordinates. A metal needs `direction`. For
+`replaceHydrogen`, choose exactly one of `element` and a fragment `entryId`.
+Omit `entryKind`. Use `spinAngle` for a fragment and `coordination` for an atom.
+
+`validateBuild` and `applyBuild` return `value.summary` with `atoms` (the
+atom count), `formula` (Hill order) and `charge` (the sum of formal charges)
+for the entire predicted or applied system. For example, ethanol gives
+`{"atoms":9,"formula":"C2H6O","charge":0}`.
+
+The product names missing or unexpected fields in the error message and in
+`details.actual.missing` or `details.actual.unexpected` on the Edit error.
+Use selection [predicates](edit-build-api.md#calls-and-authority) for `anchor`, `hydrogen`,
 `host` and `selector`. The viewer resolves selections in the same call.
 
 On success, read `reply.value` to get the Edit receipt. It retains every

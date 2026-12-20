@@ -15,6 +15,16 @@ BUILD = (
     "again and review the request. SOURCE_NOT_EDITABLE requires a static molecule. "
     "Never automatically retry APPLY_FAILED or APPLIED_MISMATCH."
 )
+BUILD_FIELDS = """Required fields by operation (/ means or)
+placeAtom element,position
+placeCatalog entryId,entryKind,position,quaternion
+growAtom element,anchor,direction/position,bondOrder,attachPolicy
+attachFragment entryId,anchor,direction,bondOrder,attachPolicy
+replaceHydrogen anchor,hydrogen,bondOrder,element/entryId
+fuseFragment entryId,host,bondOrder
+insertSelection envelope,position,quaternion
+Metals need direction. Omit entryKind for replaceHydrogen.
+Check summary.formula before continuing."""
 SELECTOR = (
     "Use selector {kind: 'all'}, {kind: 'element', element: 'C'}, {kind: 'labels', "
     "labels: ['C1']}, or {kind: 'ids', ids: [...]}. Labels count from 1 within each "
@@ -27,8 +37,8 @@ NOTES = {
     "build_catalog": "Inspect value for entryId, entryKind, attachModes and fusion support. " + BUILD,
     "build_sites": "Use an existing system, one anchor, bondOrder and element or entryId. "
                    "Pass the chosen direction into the Build request. " + BUILD,
-    "build_validate": "Inspect value.predicted without committing. " + BUILD,
-    "build_apply": "Send the same fields as the validated request. " + BUILD,
+    "build_validate": "Inspect value.predicted without committing. " + BUILD + "\n" + BUILD_FIELDS,
+    "build_apply": "Send the same fields as the validated request. " + BUILD + "\n" + BUILD_FIELDS,
     "edit_setSelection": "Call edit_enter first. " + SELECTOR,
     "edit_translate": "Enter Edit and supply delta in angstroms. " + SELECTOR,
     "edit_copySelection": "Use the returned value as the insertSelection envelope. " + SELECTOR,

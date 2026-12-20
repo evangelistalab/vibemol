@@ -35,11 +35,14 @@ def test_descriptors_and_notes():
         assert tool.annotations.open_world_hint == (descriptor["id"] == "files.importPubChem")
         assert tool.annotations.idempotent_hint is None
     assert NOTES.keys() <= commands.keys()
+    for name in ("build_validate", "build_apply"):
+        assert "summary.formula" in NOTES[name]
+        assert "growAtom element,anchor,direction/position,bondOrder,attachPolicy" in NOTES[name]
     assert len(INSTRUCTIONS.splitlines()) == 5
     for note in [*NOTES.values(), INSTRUCTIONS]:
         assert len(note.split()) <= 120
         for name in re.findall(r"\b[a-z][A-Za-z0-9]*(?:[_.][A-Za-z0-9]+)+\b", note):
-            if name not in {"value.predicted", "options.units"}:
+            if name not in {"value.predicted", "options.units", "summary.formula"}:
                 assert name.replace(".", "_") in commands.keys() | LOCAL_NAMES, name
 
 
