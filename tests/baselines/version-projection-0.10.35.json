@@ -1,0 +1,6 @@
+{
+  "sourceGoldenSha256": "d9c27621a936af0c1b1d665775ae959ab7ca75b132ea54fd2eae87ec6139b1eb",
+  "resultGoldenSha256": "865219bb7b6954587339ef7baa97f4cc8761740ef57e8a86f1c2dc7979d59045",
+  "changedVersionLeaves": 204,
+  "toolSha256": "b89bef6b4ad5bbd68bd4c06de3a063543bca26b5265d24efe9967f40f9e2de76"
+}
