@@ -177,9 +177,9 @@ room for the eight jobs that can overlap the matrix. These are checks and
 unit tests, the shared assertion probe, two compatibility checks, two
 characterization workers, WebKit and the Python widget. The plan resolver
 finishes before the browser matrix starts. Each gate starts after its
-workers finish. The refreshed 11-shard plan peaks at **19 of 20** concurrent
-jobs. A second overlapping job from elsewhere in the organization can start
-queueing work. Measure that delay as part of the 15-minute target.
+workers finish. The 0.10.35 plan has 12 shards and can use **20 of 20**
+concurrent jobs. One overlapping job elsewhere in the organization can
+cause queueing. Measure that delay as part of the 15-minute target.
 [GitHub Actions limits](https://docs.github.com/en/actions/reference/limits#job-concurrency-limits-for-github-hosted-runners)
 
 
@@ -206,12 +206,11 @@ inputs and Playwright configuration as before.
 
 The baseline suite subprocess totals were 164:09, 160:59 and 158:54 of
 browser work. With a 12-shard budget and a 13-minute job budget, 156 minutes
-of browser runner time are available before setup. The refreshed plan
-therefore uses historical durations to guide assignment. They remain
-estimates for the candidate, whose measured time decides acceptance.
-Looks Presets (15:38 median) and Edit Tool (13:25) are the longest remaining
-whole suites after splitting Premerge. The slower characterization
-worker's test step was 10:49, 14:03 and 13:01 across the baselines.
+of browser runner time are available before setup. The initial plan
+used historical durations to guide assignment. Looks Presets (15:38 median)
+and Edit Tool (13:25) were the longest whole suites in that plan.
+The slower characterization worker's test step was 10:49, 14:03 and 13:01
+across the baselines.
 Characterization keeps its two independent complete workers in this
 candidate. Browser setup in the baseline ranged from 39 to 74 seconds.
 
@@ -226,9 +225,13 @@ checkpoint coverage. The figures below retain the contended profile as
 diagnostic context.
 
 The hardware WebGL profile ran one part at a time on the same machine and
-peaked at 6.26 on 10 logical cores. Its part subprocess times guide
-the initial proportional estimates. CI timings will replace these
-estimates as soon as there are direct part measurements.
+peaked at 6.26 on 10 logical cores. Its part subprocess times guided
+the initial proportional estimates. The 0.10.35 plan generated from `f5741dfb` uses
+three direct samples per entry from [50551023846](https://github.com/evangelistalab/vibemol/actions/runs/50551023846),
+[50553454064](https://github.com/evangelistalab/vibemol/actions/runs/50553454064)
+and [50553707414](https://github.com/evangelistalab/vibemol/actions/runs/50553707414).
+Smoke sets the target at 819.31 s. The other shards are `balanced-1`
+through `balanced-11`.
 
 | Part | Sections | Software-rendered proof | Hardware profile wall time |
 | --- | ---: | --- | ---: |

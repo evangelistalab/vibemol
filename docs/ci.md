@@ -143,13 +143,11 @@ adds a measured helper to the preceding target.
 
 The 20 Looks cases now run in three parts, Materials, Surfaces and Presets.
 The split unit checks each original case exactly once, original case bodies
-and the original checkpoint inventory. The shard plan uses suite durations
-from [45501886299](https://github.com/evangelistalab/vibemol/actions/runs/45501886299).
-The three Looks weights are scheduling estimates partitioning the historical
-1,917.99 s total. Case timings are logged separately. The estimated suite
-critical path is the intact Look References suite at **932.54 s (15.54 min)**,
-compared with the historical plan's **1,917.99 s (31.97 min)**. These are suite
-estimates before setup, artifact transport and joins.
+and the original checkpoint inventory. The [0.10.35 plan](../tests/baselines/browser-shards.json)
+uses the median of three CI measurements for each suite or Premerge part,
+including separate measurements for all three Looks suites. Case timings
+are logged separately. Smoke runs alone and sets the target of **819.31 s**
+across 12 shards. Planned times exclude job setup, artifact transport and joins.
 
 TODO: Split `calculations.py` in a follow-up after the concurrent product work.
 
