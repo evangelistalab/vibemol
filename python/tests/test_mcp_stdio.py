@@ -40,7 +40,7 @@ async def client(*args):
         async with stdio_client(server) as (read, write):
             async with ClientSession(read, write) as session:
                 init = await session.initialize()
-                assert (init.server_info.name, init.server_info.version) == ("vibemol", "0.11.0")
+                assert (init.server_info.name, init.server_info.version) == ("vibemol", "0.11.1")
                 [process] = set(psutil.Process().children()) - before
                 children = process.children(recursive=True)
                 profiles = [Path(arg.split("=", 1)[1]) for child in children for arg in child.cmdline()
@@ -182,6 +182,26 @@ def test_build_undo_and_units(app_url, tmp_path):
             assert len(await atoms()) == 2
             await call(session, "history_undo")
             assert len(await atoms()) == 1
+
+            async def adjusted(request, formula, count):
+                inputs = dict(request, hydrogens="adjust", warnings="allow")
+                for name in ("build_validate", "build_apply"):
+                    result = (await call(session, name, **inputs)).structured_content
+                    assert result["value"]["summary"] == dict(atoms=count, formula=formula, charge=0)
+                return {k: result["context"][k] for k in ("systemId", "fingerprint")}
+
+            methane = await adjusted(carbon, "CH4", 5)
+            ethane = await adjusted(dict(operation="replaceHydrogen", system=methane, element="C",
+                                         anchor=grow["anchor"], hydrogen=dict(kind="labels", labels=["H1"]),
+                                         bondOrder=1), "C2H6", 8)
+            oxygen = dict(operation="growAtom", system=ethane, element="O", anchor=dict(kind="labels", labels=["C2"]),
+                          bondOrder=1, attachPolicy="smart", hydrogens="adjust", warnings="allow")
+            for name in ("build_validate", "build_apply"):
+                error = (await call(session, name, error="rejected", **oxygen)).structured_content
+                assert error["message"] == "Missing required fields: direction (or position)."
+                assert error["details"]["code"] == "INVALID_REQUEST"
+            await adjusted(dict(oxygen, direction=[-1, 1, 1]), "C2H6O", 9)
+            assert sorted(a["Z"] for a in await atoms()) == [1]*6 + [6, 6, 8]
             xyz = tmp_path / "water.xyz"
             xyz.write_text("3\nBohr\nO 0 0 0\nH 1.8 0 0\nH -0.45 1.75 0\n")
             for mode in ("bohr", "prompt"):
@@ -275,7 +295,7 @@ def test_check_and_missing_browser(app_url, tmp_path):
     online = check()
     assert online.returncode == 0, online.stderr
     for version in (offline.stderr, online.stderr):
-        assert "vibemol-widget 0.11.0" in version and "mcp 2." in version and "Playwright " in version
+        assert "vibemol-widget 0.11.1" in version and "mcp 2." in version and "Playwright " in version
     for item in ("Chromium", app_url, "VibeMol ", "commandVersion 1", "57 commands", "50 catalog entries"):
         assert item in online.stderr
     missing = check(missing=True)

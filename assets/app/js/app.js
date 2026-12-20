@@ -641,10 +641,15 @@
         mutation: { state: error.mutationState || 'none' }, ...(error.actual ? { actual: error.actual } : {}) }, true);
     }
   }
-  function editApiShape(value, allowed, path, required = []) {
+  function editApiShape(value, allowed, path, required = [], operation = path) {
     if (!value || typeof value !== 'object' || Array.isArray(value)
-        || Object.values(Object.getOwnPropertyDescriptors(value)).some(d => d.get || d.set)
-        || Object.keys(value).some(key => !allowed.includes(key)) || required.some(key => !Object.hasOwn(value, key))) {
+        || Object.values(Object.getOwnPropertyDescriptors(value)).some(d => d.get || d.set)) {
+      editApiFault('INVALID_REQUEST', path, value, { allowed, required }, 'Expected an exact, documented request shape.');
+    }
+    const unexpected = Object.keys(value).filter(key => !allowed.includes(key));
+    if (unexpected.length) editApiFault('INVALID_REQUEST', path, { unexpected }, { allowed, required },
+      `Unexpected fields for ${operation}: ${unexpected.join(', ')}.`);
+    if (required.some(key => !Object.hasOwn(value, key))) {
       editApiFault('INVALID_REQUEST', path, value, { allowed, required }, 'Expected an exact, documented request shape.');
     }
   }
@@ -1035,7 +1040,8 @@
       else if (geometry.ligandType === 'X') donor.formalCharge = -1;
       const style = geometry.ligandType === 'L' ? 'metal-dative' : geometry.ligandType === 'X' ? 'metal-strong' : 'covalent';
       draft.bond(anchor.id, donor.id, geometry.order, 'normal', style, 'explicit', geometry.ligandType);
-      const focus = [anchorIndex, ...added.map(atom => draft.vol.atoms.indexOf(atom))];
+      // Bond normalization replaces atom objects. Resolve the added atoms in the current draft.
+      const focus = [anchorIndex, ...added.map(atom => draft.vol.atoms.findIndex(current => current.id === atom.id))];
       if (request.hydrogens === 'adjust') deps.adjustHydrogens(draft.vol, focus, { enabled: true, allocateAtomId: draft.nextAtomId });
       if (group) draft.operation({ entryId: fragment.id, entryKind: fragment.kind, attachPolicy: geometry.policy, builderGroupId: group.groupId,
         anchorAtomIdPre: request.anchorId, anchorAtomIdPost: anchor.id, removedAtomIds: draft.removed,
@@ -1116,21 +1122,32 @@
       if(resolved.atomIds.length!==1)editApiFault('ANCHOR_INVALID',path,resolved.atomIds,'one selectable atom');
       return resolved.atomIds[0];
     }
-    function validate(snapshot, input) {
+    const operationRequired = {
+      placeAtom: ['element', 'position'], placeCatalog: ['entryId', 'entryKind', 'position', 'quaternion'],
+      growAtom: ['element', 'anchor', 'direction', 'bondOrder', 'attachPolicy'],
+      attachFragment: ['entryId', 'anchor', 'direction', 'bondOrder', 'attachPolicy'],
+      replaceHydrogen: ['anchor', 'hydrogen', 'bondOrder', 'element'],
+      fuseFragment: ['entryId', 'host', 'bondOrder'], insertSelection: ['envelope', 'position', 'quaternion'],
+    };
+    const alternatives = { growAtom: { direction: 'position' }, replaceHydrogen: { element: 'entryId' } };
+    function checkFields(input) {
       editApiData(input);
-      if(!input || !Object.hasOwn(fields,input.operation))editApiFault('INVALID_REQUEST','operation',input?.operation,Object.keys(fields));
-      const operationRequired = {
-        placeAtom: ['element', 'position'], placeCatalog: ['entryId', 'entryKind', 'position', 'quaternion'],
-        growAtom: ['element', 'anchor', 'direction', 'bondOrder', 'attachPolicy'],
-        attachFragment: ['entryId', 'anchor', 'direction', 'bondOrder', 'attachPolicy'],
-        replaceHydrogen: ['anchor', 'hydrogen', 'bondOrder'],
-        fuseFragment: ['entryId', 'host', 'bondOrder'], insertSelection: ['envelope', 'position', 'quaternion'],
-      };
-      const required = [...common, ...operationRequired[input.operation]];
+      const operation = input?.operation;
+      if (!input || typeof input !== 'object' || Array.isArray(input)
+          || (Object.hasOwn(input, 'operation') && (typeof operation !== 'string' || !Object.hasOwn(fields, operation)))) {
+        editApiFault('INVALID_REQUEST', 'operation', operation, Object.keys(fields));
+      }
+      const choices = alternatives[operation] || {};
+      const required = [...common, ...(operationRequired[operation] || [])].map(key =>
+        choices[key] && !Object.hasOwn(input, key) && Object.hasOwn(input, choices[key]) ? choices[key] : key);
       const missing = required.filter(key => !Object.hasOwn(input, key));
-      if (missing.length > 1) editApiFault('INVALID_REQUEST', 'request', { missing }, { required },
-        `Missing required fields: ${missing.join(', ')}.`);
-      editApiShape(input,[...common,...fields[input.operation]],'request',common);
+      if (missing.length) {
+        const labels = missing.map(key => choices[key] ? `${key} (or ${choices[key]})` : key);
+        editApiFault('INVALID_REQUEST', 'request', { missing }, { required }, `Missing required fields: ${labels.join(', ')}.`);
+      }
+      editApiShape(input, [...common, ...fields[operation]], 'request', required, operation);
+    }
+    function validateValues(snapshot, input) {
       if(!['preserve','adjust'].includes(input.hydrogens))editApiFault('INVALID_REQUEST','hydrogens',input.hydrogens,['preserve','adjust']);
       if(!['reject','allow'].includes(input.warnings))editApiFault('INVALID_REQUEST','warnings',input.warnings,['reject','allow']);
       const request=editApiCopy(input);
@@ -1148,7 +1165,16 @@
       if(Object.hasOwn(input,'anchor'))request.anchorId=one(snapshot,input.anchor,'anchor');
       if(['growAtom','attachFragment','replaceHydrogen'].includes(request.operation)&&!request.anchorId)editApiFault('ANCHOR_INVALID','anchor',input.anchor,'explicit anchor predicate');
       if(['growAtom','attachFragment'].includes(request.operation)){
-        request.direction=editApiVector(input.direction,'direction');
+        if (Object.hasOwn(input, 'direction')) {
+          request.direction = editApiVector(input.direction, 'direction');
+        } else {
+          const anchor = snapshot.context.atoms.find(atom => atom.id === request.anchorId);
+          if (deps.coordination(anchor.Z)?.isTransitionMetal) {
+            editApiFault('INVALID_REQUEST', 'request', { missing: ['direction'] },
+              { required: [...common, ...operationRequired.growAtom] }, 'Missing required fields: direction.');
+          }
+          request.direction = editApiVector(input.position, 'position').map((v, i) => v - anchor.position[i]);
+        }
         if(Math.hypot(...request.direction)<1e-12)editApiFault('INVALID_ORIENTATION','direction',request.direction,'nonzero direction');
         if(!['smart','append','replace_h'].includes(input.attachPolicy))editApiFault('ATTACH_POLICY_UNSUPPORTED','attachPolicy',input.attachPolicy,['smart','append','replace_h']);
         if(input.position!==undefined)request.position=editApiVector(input.position,'position');
@@ -1174,7 +1200,20 @@
       request.originalIds=snapshot.snapshot.atoms.map(a=>a.id);request.originalAtomCount=request.originalIds.length;
       return request;
     }
-    return Object.freeze({validate,catalog});
+    function summary(vol) {
+      const counts = new Map();
+      let charge = 0;
+      for (const atom of vol.atoms) {
+        const symbol = deps.elements[atom.Z].symbol;
+        counts.set(symbol, (counts.get(symbol) || 0) + 1);
+        charge += atom.formalCharge;
+      }
+      const symbols = [...counts.keys()].sort();
+      const order = counts.has('C') ? ['C', 'H', ...symbols.filter(key => key !== 'C' && key !== 'H')] : symbols;
+      const formula = order.filter(key => counts.has(key)).map(key => key + (counts.get(key) === 1 ? '' : counts.get(key))).join('');
+      return { atoms: vol.atoms.length, formula, charge };
+    }
+    return Object.freeze({ validate: Object.freeze({ fields: checkFields, values: validateValues, summary }), catalog });
   }
   function createEditApiEnvelopeValidator(deps) {
     return envelope => {
@@ -1222,7 +1261,10 @@
       }
       for(const bond of envelope.bonds)draft.bond(atoms[bond.a].id,atoms[bond.b].id,bond.order,bond.kind,bond.style,bond.origin,bond.ligandType);
       for(const group of groups.values())draft.operation({entryId:group.entryId,entryKind:group.entryKind,attachPolicy:'append',builderGroupId:group.groupId,addedAtomIds:atoms.filter(a=>draft.vol.annotations?.builder?.byAtomId?.[a.id]?.groupId===group.groupId).map(a=>a.id),transform:{offset:request.position,quaternion:request.quaternion},resultingBondOrder:1});
-      if(request.hydrogens==='adjust')deps.adjustHydrogens(draft.vol,atoms.map(a=>draft.vol.atoms.indexOf(a)),{enabled:true,allocateAtomId:draft.nextAtomId});
+      if(request.hydrogens==='adjust') {
+        const focus = atoms.map(atom => draft.vol.atoms.findIndex(current => current.id === atom.id));
+        deps.adjustHydrogens(draft.vol, focus, {enabled:true, allocateAtomId:draft.nextAtomId});
+      }
       return {label:'API insert selection',warnings:deps.warnings(draft.vol,atoms.map(a=>draft.vol.atoms.indexOf(a)),new Set(Array.from({length:request.originalAtomCount},(_,i)=>i)))};
     };
   }
@@ -1233,21 +1275,33 @@
     }
     function prepare(input){
       editApiData(input);
+      deps.validate.fields(input);
       const snapshot=snapshotFor(input);editApiWritable(snapshot);
-      const request=deps.validate(snapshot,input),draft=deps.makeDraft(snapshot);
+      const request=deps.validate.values(snapshot,input),draft=deps.makeDraft(snapshot);
       const planner=['placeAtom','placeCatalog'].includes(request.operation)?deps.place:['growAtom','attachFragment','replaceHydrogen'].includes(request.operation)?deps.attach:request.operation==='fuseFragment'?deps.fuse:deps.insert;
       const result=planner(draft,request);
       draft.vol=deps.validateCandidate(draft.vol);
+      result.summary = deps.validate.summary(draft.vol);
       if(request.warnings==='reject'&&Object.values(result.warnings||{}).some(n=>typeof n==='number'&&n>0))editApiFault('WARNINGS_NOT_ACKNOWLEDGED','warnings',result.warnings,'explicit warning acceptance');
       return {snapshot,request,draft,result};
     }
     return prepare;
   }
   function createEditApiBuildService(deps) {
-    function describe(plan){return {operation:plan.request.operation,created:plan.draft.vol.atoms.filter(a=>!plan.request.originalIds.includes(a.id)).map(a=>a.id),removed:plan.request.originalIds.filter(id=>!plan.draft.vol.atoms.some(a=>a.id===id)),warnings:plan.result.warnings||{},policy:plan.result.policy||null,predicted:plan.draft.vol};}
+    function describe(plan){return {operation:plan.request.operation,created:plan.draft.vol.atoms.filter(a=>!plan.request.originalIds.includes(a.id)).map(a=>a.id),removed:plan.request.originalIds.filter(id=>!plan.draft.vol.atoms.some(a=>a.id===id)),warnings:plan.result.warnings||{},policy:plan.result.policy||null,predicted:plan.draft.vol,summary:plan.result.summary};}
     return Object.freeze({
       validateBuild:request=>editApiCall(()=>{const plan=deps.prepare(request);return {value:describe(plan),context:plan.snapshot.context,mutation:{state:'none'}};}),
-      applyBuild:(request,options={})=>editApiCall(()=>{editApiShape(options,['signal'],'options');const signal=options.signal;if(signal!==undefined&&!(signal instanceof AbortSignal))editApiFault('INVALID_REQUEST','signal',typeof signal,'AbortSignal');if(signal?.aborted)editApiFault('ABORTED','signal',true,false);const plan=deps.prepare(request);if(signal?.aborted)editApiFault('ABORTED','signal',true,false);return deps.commit(plan);}),
+      applyBuild: (request, options = {}) => editApiCall(() => {
+        editApiShape(options, ['signal'], 'options');
+        const signal = options.signal;
+        if (signal !== undefined && !(signal instanceof AbortSignal)) editApiFault('INVALID_REQUEST', 'signal', typeof signal, 'AbortSignal');
+        if (signal?.aborted) editApiFault('ABORTED', 'signal', true, false);
+        const plan = deps.prepare(request);
+        if (signal?.aborted) editApiFault('ABORTED', 'signal', true, false);
+        const receipt = deps.commit(plan);
+        receipt.value.summary = plan.result.summary;
+        return receipt;
+      }),
       translate:(resolution,delta)=>editApiCall(()=>{
         const snapshot=deps.readSystem();editApiWritable(snapshot);const resolved=deps.inspectResolution(resolution,snapshot),vector=editApiVector(delta,'delta'),draft=deps.makeDraft(snapshot);
         const scale=snapshot.snapshot.units==='angstrom'?1:0.529177210903,ids=new Set(resolved.atomIds);

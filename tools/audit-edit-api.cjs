@@ -490,10 +490,34 @@ function verifySingleHistoryChanges(root, ledger, appSource) {
  return restoreHistoryApp(appSource,readBefore('app.js'),ledger['app.js'].functions);
 }
 
+function verifyEditApiChanges(root, source, changes) {
+ const allowed = ['createEditApiAttachmentPlanner', 'createEditApiBuildPreparation',
+  'createEditApiBuildService', 'createEditApiBuildValidator', 'createEditApiInsertionPlanner', 'editApiShape'];
+ assert.deepEqual(Object.keys(changes).sort(), allowed, 'Exact authorized Edit API changes');
+ const previous = require('node:child_process').execFileSync('git',
+  ['show', '156a7bc09d6757796fa2266bb78a51ee693a5ae9:assets/app/js/app.js'],
+  {cwd:root, encoding:'utf8', maxBuffer:8*1024*1024});
+ for (const [side, code] of [['before', previous], ['after', source]]) {
+  const resolve = historyNodes(code, true);
+  for (const name of allowed) {
+   const entry = changes[name];
+   assert.deepEqual(Object.keys(entry).sort(), ['after', 'before', 'reason']);
+   assert(typeof entry.reason === 'string' && entry.reason.trim() && !/[\r\n]/.test(entry.reason), name+' change reason');
+   const nodes = resolve(name);
+   assert.equal(nodes.length, 1, name+' '+side+' Edit API target');
+   const [node] = nodes;
+   assert.equal(node.type, 'FunctionDeclaration', name+' '+side+' Edit API function');
+   const hash = require('node:crypto').createHash('sha256').update(code.slice(node.start, node.end)).digest('hex');
+   assert.equal(hash, entry[side], name+' '+side+' Edit API fingerprint');
+  }
+ }
+}
+
 function audit(root=path.resolve(__dirname,'..'),candidate) {
  const cp=require('node:child_process'),crypto=require('node:crypto');
  const contract=candidate??JSON.parse(fs.readFileSync(path.join(root,'tests/baselines/edit-api.json'))),source=fs.readFileSync(path.join(root,'assets/app/js/app.js'),'utf8');
  const readBase=file=>cp.execFileSync('git',['show',contract.baseCommit+':'+file],{cwd:root,encoding:'utf8',maxBuffer:8*1024*1024});
+ verifyEditApiChanges(root,source,contract.editApiChanges);
  const rows=inventory(source),api=surface(source);
  assert.deepEqual(rows,contract.units,'Input inventory changed; re-cut before expanding');assert(rows.every(r=>r.count<15));
  const kernels=kernelInventory(root,contract.kernelInputs);assert.deepEqual(kernels,contract.kernelInputs,'Reused-kernel inputs changed');assert(kernels.every(r=>r.count<15),'Reused kernels include allocator callbacks in the input count');

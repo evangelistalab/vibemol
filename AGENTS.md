@@ -588,7 +588,10 @@
 - **Edit API record mode.** Use the recorder for authorized edits and
   deletions. It derives original fingerprints from the pinned base commit.
   The under-15 rule applies to new or declared helper units. Existing
-  functions being edited keep their listed units.
+  functions being edited keep their listed units. For authorized changes to
+  Edit API functions themselves, record both function fingerprints and a
+  one-line reason in `editApiChanges`. The audit pins the names and checks
+  both the release base and the current source.
 - **Rule A and existing stop conditions remain in force.** Correct a newly
   written test only when logged comparands show correct product behavior and
   the replacement expectation is derived from a shared comparator or a

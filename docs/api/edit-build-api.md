@@ -131,15 +131,30 @@ writes require the current explicit header. Every build supplies `hydrogens`
 are never product defaults. Positions/directions/deltas are Angstrom vectors;
 `quaternion` is `[x,y,z,w]`, unit length. Optional `spinAngle` is measured in radians and defaults to zero.
 
-| operation | Additional fields |
-| --- | --- |
-| `placeAtom` | `element`, `position`, optional supported `coordination` geometry |
-| `placeCatalog` | exact `entryId`, `entryKind` (`fragment`/`molecule`), `position`, `quaternion` |
-| `growAtom` | `element`, one-atom `anchor` predicate, nonzero `direction`, optional exact `position` for a nonmetal anchor, integer `bondOrder` 1–4, `attachPolicy`, optional `coordination` and `ligandType` |
-| `attachFragment` | catalog `entryId`, `anchor`, `direction`, `bondOrder`, `attachPolicy`, optional `entryKind`, `spinAngle` and `ligandType` |
-| `replaceHydrogen` | `anchor`, exact `hydrogen` predicate, `bondOrder`, exactly one of `element` or fragment `entryId`; optional `spinAngle` for a fragment |
-| `fuseFragment` | fusion-capable `entryId`, two-atom bonded `host` predicate, `bondOrder`, optional `spinAngle` |
-| `insertSelection` | complete v1 `envelope`, `position`, `quaternion` |
+| Operation | Required in addition to the four common fields | Optional |
+| --- | --- | --- |
+| `placeAtom` | `element`, `position` | `coordination` |
+| `placeCatalog` | `entryId`, `entryKind`, `position`, `quaternion` | — |
+| `growAtom` | `element`, `anchor`, `direction` or `position`, `bondOrder`, `attachPolicy` | `coordination`, `ligandType` |
+| `attachFragment` | `entryId`, `anchor`, `direction`, `bondOrder`, `attachPolicy` | `entryKind`, `spinAngle`, `ligandType` |
+| `replaceHydrogen` | `anchor`, `hydrogen`, `bondOrder`, `element` or `entryId` | `spinAngle`, `coordination` |
+| `fuseFragment` | `entryId`, `host`, `bondOrder` | `spinAngle` |
+| `insertSelection` | `envelope`, `position`, `quaternion` | — |
+
+For `growAtom` on a nonmetal, an exact `position` can supply the direction
+from the anchor. If you supply both, `direction` selects the site and
+`position` sets the coordinates. A metal needs `direction`. For
+`replaceHydrogen`, choose exactly one of `element` and a fragment `entryId`.
+Omit `entryKind`. Use `spinAngle` for a fragment and `coordination` for an atom.
+
+`validateBuild` and `applyBuild` return `value.summary` with `atoms` (the
+atom count), `formula` (Hill order) and `charge` (the sum of formal charges)
+for the entire predicted or applied system. For example, ethanol gives
+`{"atoms":9,"formula":"C2H6O","charge":0}`.
+
+An anchor selects one atom. Use a nonzero direction, a bond order from 1 to 4
+and an exact catalog ID. A host selects two bonded atoms. Fusion requires a
+fusion-capable entry. Insertion takes the complete v1 selection envelope.
 
 Use `attachFragment` with `entryKind: 'molecule'` and `attachPolicy: 'append'`
 to attach a catalog molecule with the `coordinate` mode to a transition metal.
@@ -195,6 +210,12 @@ from state. Invalid requests are `{ok:false,error:{code,path,message,details:
 or readback shortfalls return `APPLY_FAILED`/`APPLIED_MISMATCH`, actual state when
 available, and `applied`/`unknown` mutation status. Do not automatically retry.
 Changed fingerprints prevent reusing pre-failure requests or resolutions.
+
+Missing Build fields produce `INVALID_REQUEST` at `request` with
+`details.actual.missing` and the full `details.expected.required` list.
+Unexpected fields appear in `details.actual.unexpected` alongside the
+allowed and required lists in `details.expected`. A present but malformed
+coordinate still gives `INVALID_COORDINATES`.
 
 Other codes include `NO_SYSTEM`, `SYSTEM_NOT_FOUND`, `SYSTEM_INVALID`,
 `STALE_CONTEXT`, `RESOLUTION_REQUIRED`, `MODE_REQUIRED`, `INTERACTION_BUSY`,

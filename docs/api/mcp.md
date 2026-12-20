@@ -13,7 +13,7 @@ Use Python 3.11 or newer and Git. The server ships in the optional `mcp` extra o
 Run these commands in a virtual environment.
 
 ```sh
-python -m pip install "vibemol-widget[mcp] @ git+https://github.com/evangelistalab/vibemol@v0.11.0#subdirectory=python"
+python -m pip install "vibemol-widget[mcp] @ git+https://github.com/evangelistalab/vibemol@v0.11.1#subdirectory=python"
 python -m playwright install chromium
 vibemol-mcp --check
 ```
@@ -23,7 +23,7 @@ vibemol-mcp --check
 Use the same package reference for both commands so that Playwright can find the browser it installed.
 
 ```sh
-package="vibemol-widget[mcp] @ git+https://github.com/evangelistalab/vibemol@v0.11.0#subdirectory=python"
+package="vibemol-widget[mcp] @ git+https://github.com/evangelistalab/vibemol@v0.11.1#subdirectory=python"
 uvx --from "$package" playwright install chromium
 uvx --from "$package" vibemol-mcp --check
 ```
@@ -56,7 +56,7 @@ In **Settings → Developer → Edit Config**, add the `vibemol` entry under `mc
       "command": "/absolute/path/to/uvx",
       "args": [
         "--from",
-        "vibemol-widget[mcp] @ git+https://github.com/evangelistalab/vibemol@v0.11.0#subdirectory=python",
+        "vibemol-widget[mcp] @ git+https://github.com/evangelistalab/vibemol@v0.11.1#subdirectory=python",
         "vibemol-mcp",
         "--root",
         "/absolute/path/to/molecules"
