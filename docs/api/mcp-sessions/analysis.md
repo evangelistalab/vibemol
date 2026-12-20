@@ -12,6 +12,8 @@ The supplied RHF water file has only the SCF ground state. It contains neither n
 
 ## Recording
 
+Codex, the AI agent, chose the tools and arguments interactively and wrote the final answer. A Python client script relayed those calls to the MCP server over stdio and recorded the replies.
+
 The [complete transcript](analysis.json) contains the tool arguments, structured results and final answer. The client verified the JSON text against each structured result and saved the original PNG bytes. The Python MCP SDK connected over stdio to vibemol-mcp 0.11.0 with the repository as its allowed root. The locally served app still reported 0.10.35 before the release stamp.
 
 ### Private Chromium workspace

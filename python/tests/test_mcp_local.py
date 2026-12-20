@@ -9,6 +9,9 @@ import asyncio
 
 import pytest
 
+pytest.importorskip("mcp")
+pytest.importorskip("playwright")
+
 from vibemol.mcp import local
 from vibemol.mcp.tools import registry_tools
 

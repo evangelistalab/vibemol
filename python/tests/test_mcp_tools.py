@@ -10,6 +10,9 @@ from unittest.mock import AsyncMock, Mock
 
 import pytest
 
+pytest.importorskip("mcp")
+pytest.importorskip("playwright")
+
 from vibemol.mcp.browser import Browser, filter_requests
 from vibemol.mcp.notes import INSTRUCTIONS, NOTES
 from vibemol.mcp.tools import LOCAL_NAMES, registry_tools, result

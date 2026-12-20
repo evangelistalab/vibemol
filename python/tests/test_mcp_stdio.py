@@ -13,11 +13,15 @@ import subprocess
 import sys
 import time
 
+import pytest
+
+pytest.importorskip("mcp")
+pytest.importorskip("playwright")
+
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 from playwright.sync_api import sync_playwright
 import psutil
-import pytest
 
 from helpers import run_http_server
 
