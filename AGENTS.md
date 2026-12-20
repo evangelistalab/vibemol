@@ -1,5 +1,46 @@
 # AGENTS.md
 
+## 0.11.0 release — 2026-12-20
+
+- **VibeMol and vibemol-widget 0.11.0** shipped in [PR #158](https://github.com/evangelistalab/vibemol/pull/158).
+  Merge `ea901ff6119007838acc543f2f9cac868ee211c2` and tested head
+  `521fcaf039d0acc6a4e0684480e65f78c4149554` share tree
+  `0d042b3f71db1abd0a90599de29dc1a7f0848caf`. Annotated tag
+  `v0.11.0` (object `31cf9c8c1cedd46964d265365bd2ef86ab5eafed`)
+  points to the merge. [Release notes](docs/releases/v0.11.0.md)
+- The [MCP server](docs/api/mcp.md) starts its own Chromium profile and
+  exposes 57 registry tools and four local tools. In `--offline` mode it
+  starts no browser and exposes only `results_check` and `results_summary`.
+  Install the optional extra from Git with Python 3.11 or newer.
+  [Results session](docs/api/mcp-sessions/analysis.md) ·
+  [Build session](docs/api/mcp-sessions/build.md)
+- [Acceptance run 50586585414](https://github.com/evangelistalab/vibemol/actions/runs/50586585414)
+  passed all 23 jobs on attempt 1. All 39 browser suites passed once with
+  an empty accepted set, both exporters, all command, embed and grid
+  completions, 115/26 Edit API records and 68 Forte2 cases. The two
+  workers matched 102 captures exactly, with eight identity contexts
+  meeting all minima. Units, WebKit, 35 construction stages and published
+  Forte2 compatibility passed. The Psi4 path check found no applicable
+  changes. The projection changed only 204 version leaves and preserved
+  capture provenance.
+- The [widget job](https://github.com/evangelistalab/vibemol/actions/runs/50586585414/job/156091079801)
+  passed 632 existing tests. Its separate MCP command passed 37 tests
+  with zero skips in 39.24 s, within the 180 s budget.
+  [Run 50581675078](https://github.com/evangelistalab/vibemol/actions/runs/50581675078) remains failed on
+  attempt 1. The compatibility job collected the optional MCP modules
+  before filtering by marker. They now guard imports with `pytest.importorskip`.
+- [Pages run 50632333089](https://github.com/evangelistalab/vibemol/actions/runs/50632333089)
+  deployed the merge. Both index routes, all 151 linked versioned assets
+  and the grid worker matched the merge byte-for-byte. Live embed `ready`
+  and `app.info` returned 0.11.0 and command version 1. All 57 command
+  IDs matched. The 50 Build entries at `ready` matched a second call
+  ten seconds later. A clean pip install and a separate uvx install
+  from `v0.11.0` both passed `vibemol-mcp --check` on vibemol.org,
+  reporting 0.11.0, command version 1, 57 commands and 50 catalog entries.
+  Both used MCP 2.4.0, Playwright 1.66.1 and Chromium 161.0.8219.4.
+  The automatic [main run 50632334166](https://github.com/evangelistalab/vibemol/actions/runs/50632334166)
+  is monitored separately under the merge rule.
+
 ## 0.10.35 release — 2026-12-19
 
 - **VibeMol 0.10.35** shipped in [PR #157](https://github.com/evangelistalab/vibemol/pull/157).
