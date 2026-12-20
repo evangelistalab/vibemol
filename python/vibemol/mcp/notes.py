@@ -37,7 +37,7 @@ NOTES = {
     "orbitals_show": "Surfaces are hidden outside View mode. Call view_setMode with mode 'view' first. "
                      "Use one to eight distinct one-based indices from orbitals_list.",
     "figure_export": "Get panel IDs from figure_targets. Use local_save_export to write PNG or SVG.",
-    "view_snapshot": "Defaults to the current render size in the server viewport (1024×768 by default). "
+    "view_snapshot": "Defaults to the canvas size. The viewport sets the page size. "
                      "Set width and height explicitly for exact dimensions, 1–4096 pixels each. "
                      "Encoded images are limited to 40 MB.",
 }

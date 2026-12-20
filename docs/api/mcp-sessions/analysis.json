@@ -1,0 +1,1411 @@
+{
+  "client": "MCP Python SDK, stdio",
+  "sessions": [
+    {
+      "offline": false,
+      "name": "vibemol",
+      "version": "0.11.0",
+      "calls": [
+        {
+          "tool": "app_info",
+          "arguments": {},
+          "isError": false,
+          "result": {
+            "appVersion": "0.10.35",
+            "commandVersion": 1
+          }
+        },
+        {
+          "tool": "local_open_files",
+          "arguments": {
+            "paths": [
+              "tests/fixtures/results/v2/documents/forte2-water-analysis.vibemol.json"
+            ]
+          },
+          "isError": false,
+          "result": {
+            "ok": true,
+            "loadedCount": 1,
+            "loadedNames": [
+              "forte2-water-analysis.vibemol.json"
+            ]
+          }
+        },
+        {
+          "tool": "results_describe",
+          "arguments": {},
+          "isError": false,
+          "result": {
+            "source": {
+              "program": "Forte2",
+              "programVersion": "2026.12.3",
+              "method": "RHF",
+              "producer": "vibemol-widget 0.7.0; tools/fixtures/make_results_v2_forte2.py; Forte2 commit 69ed51cef0ec4a3c4dac3bc70500d681bb25beb3",
+              "created": "2026-12-07T14:03:16.469108+00:00",
+              "basisSets": [
+                {
+                  "role": "orbital",
+                  "name": "cc-pvdz"
+                },
+                {
+                  "role": "auxiliary",
+                  "name": "def2-universal-jkfit"
+                },
+                {
+                  "role": "minimal",
+                  "name": "cc-pvtz-minao"
+                }
+              ],
+              "integrals": {
+                "approximation": "density-fitting"
+              },
+              "pointGroup": "C1"
+            },
+            "units": {
+              "length": "bohr",
+              "energy": "hartree",
+              "gradient": "hartree/bohr",
+              "dipole": "e*bohr",
+              "frequency": "cm^-1",
+              "mass": "amu"
+            },
+            "structure": {
+              "atomicNumbers": [
+                8,
+                1,
+                1
+              ]
+            },
+            "orbitalCount": 24,
+            "modeCount": 0,
+            "version": 2,
+            "stages": [
+              {
+                "id": "rhf",
+                "method": "RHF"
+              }
+            ],
+            "report": {
+              "conforms": true,
+              "mode": "interactive",
+              "capabilities": [
+                "ao-evaluation:4",
+                "block:orbitals.spectra@1",
+                "block:states.configurations@1",
+                "block:properties.entries@1"
+              ],
+              "diagnostics": [],
+              "checks": [
+                {
+                  "check": "orthonormality",
+                  "path": "$.orbitals.sets[0].coefficients",
+                  "status": "unverified",
+                  "reason": "capability"
+                },
+                {
+                  "check": "probes",
+                  "path": "$.orbitals.sets[0].coefficients",
+                  "status": "verified"
+                },
+                {
+                  "check": "electron-count-sum",
+                  "path": "$.orbitals.sets[0].occupations",
+                  "status": "verified"
+                },
+                {
+                  "check": "electron-count-total",
+                  "path": "$.orbitals.sets[0].occupations",
+                  "status": "verified"
+                },
+                {
+                  "check": "display-energy",
+                  "path": "$.states[0].energy",
+                  "status": "verified"
+                },
+                {
+                  "check": "state-spin",
+                  "path": "$.states[0].twiceMs",
+                  "status": "verified"
+                },
+                {
+                  "check": "charge-sum",
+                  "path": "$.properties.entries[0].values",
+                  "status": "verified"
+                },
+                {
+                  "check": "charge-sum",
+                  "path": "$.properties.entries[1].values",
+                  "status": "verified"
+                },
+                {
+                  "check": "quadrupole",
+                  "path": "$.properties.entries[2].values",
+                  "status": "verified"
+                },
+                {
+                  "check": "nuclear-repulsion",
+                  "path": "$.checks.nuclearRepulsion",
+                  "status": "verified"
+                },
+                {
+                  "check": "ao-overlap",
+                  "path": "$.checks.aoOverlap",
+                  "status": "unverified",
+                  "reason": "capability"
+                }
+              ],
+              "rejected": [],
+              "skipped": []
+            },
+            "spectra": [],
+            "properties": [
+              {
+                "owner": "atom",
+                "shape": [
+                  "N"
+                ],
+                "unit": "e",
+                "convention": "q_A = Z′_A − Σ_{μ on A} (D·S)_μμ, with D the spin-summed AO density matrix and S the AO overlap",
+                "custom": false,
+                "property": "charges.mulliken",
+                "values": [
+                  -0.3060484851940224,
+                  0.15302424259701441,
+                  0.15302424259701464
+                ],
+                "state": 0,
+                "stage": "rhf",
+                "marks": {}
+              },
+              {
+                "owner": "atom",
+                "shape": [
+                  "N"
+                ],
+                "unit": "e",
+                "convention": "q_A = Z′_A − Σ_{ρ on A} D^IAO_ρρ, with D^IAO the spin-summed density in orthonormal intrinsic atomic orbitals",
+                "custom": false,
+                "property": "charges.iao",
+                "values": [
+                  -0.7020010455043426,
+                  0.35100052275217997,
+                  0.3510005227521763
+                ],
+                "state": 0,
+                "stage": "rhf",
+                "marks": {}
+              },
+              {
+                "owner": "state",
+                "shape": [
+                  3,
+                  3
+                ],
+                "unit": "e·bohr²",
+                "convention": "Total (nuclear plus electronic) Q_ij = ½·(3·M_ij − δ_ij·tr M), with M_ij = Σ_A Z′_A·(R_A − O)_i·(R_A − O)_j − ∫ ρ(r)·(r − O)_i·(r − O)_j dr",
+                "custom": false,
+                "property": "quadrupole.traceless",
+                "values": [
+                  [
+                    -1.510022854897529,
+                    7.353392989089737e-16,
+                    -1.898761067522277e-15
+                  ],
+                  [
+                    7.353392989089737e-16,
+                    1.7382908408241402,
+                    -7.670001037409129e-15
+                  ],
+                  [
+                    -1.898761067522277e-15,
+                    -7.670001037409129e-15,
+                    -0.22826798592660769
+                  ]
+                ],
+                "state": 0,
+                "stage": "rhf",
+                "origin": [
+                  0,
+                  0,
+                  0
+                ],
+                "marks": {}
+              }
+            ],
+            "states": [
+              {
+                "index": 0,
+                "label": "SCF",
+                "energy": -76.0267395835918,
+                "displayEnergy": "scf",
+                "energies": [
+                  {
+                    "id": "scf",
+                    "stage": "rhf",
+                    "kind": "total",
+                    "value": -76.0267395835918,
+                    "marks": {}
+                  }
+                ],
+                "marks": {},
+                "vectors": {}
+              }
+            ],
+            "transitions": [],
+            "scales": {
+              "forces": 1,
+              "dipole": 1,
+              "transitionDipole": 1
+            }
+          }
+        },
+        {
+          "tool": "results_summary",
+          "arguments": {
+            "path": "tests/fixtures/results/v2/documents/forte2-water-analysis.vibemol.json"
+          },
+          "isError": false,
+          "result": {
+            "title": "Water RHF charges and quadrupole",
+            "version": 2,
+            "units": {
+              "length": "bohr",
+              "energy": "hartree",
+              "gradient": "hartree/bohr",
+              "dipole": "e*bohr",
+              "frequency": "cm^-1",
+              "mass": "amu"
+            },
+            "states": [
+              {
+                "index": 0,
+                "label": "SCF",
+                "energy": -76.0267395835918,
+                "energies": [
+                  {
+                    "id": "scf",
+                    "stage": "rhf",
+                    "kind": "total",
+                    "value": -76.0267395835918
+                  }
+                ],
+                "displayEnergy": "scf",
+                "spinSquared": 0.0,
+                "twiceMs": 0
+              }
+            ],
+            "transitions": [],
+            "orbitalSets": [
+              {
+                "id": "restricted",
+                "kind": "canonical",
+                "spin": "restricted",
+                "stage": "rhf",
+                "reference": "RHF",
+                "energies": [
+                  -20.55053858091162,
+                  -1.3364503654051558,
+                  -0.6989517503158411,
+                  -0.5665282624341637,
+                  -0.49310702456943545,
+                  0.18548174142582222,
+                  0.25617573101055363,
+                  0.788885372220812,
+                  0.8540590221130129,
+                  1.1637569680458624,
+                  1.2004826247895488,
+                  1.253538084127079,
+                  1.4448606058046054,
+                  1.4770088450840058,
+                  1.6752074952713578,
+                  1.8676024254158505,
+                  1.9354080325057377,
+                  2.451967749676681,
+                  2.4895988493515486,
+                  3.2865252209488074,
+                  3.33935527679757,
+                  3.51125506767974,
+                  3.8662513047171885,
+                  4.148272162341447
+                ],
+                "occupations": [
+                  2,
+                  2,
+                  2,
+                  2,
+                  2,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                "symmetries": [
+                  "a",
+                  "a",
+                  "a",
+                  "a",
+                  "a",
+                  "a",
+                  "a",
+                  "a",
+                  "a",
+                  "a",
+                  "a",
+                  "a",
+                  "a",
+                  "a",
+                  "a",
+                  "a",
+                  "a",
+                  "a",
+                  "a",
+                  "a",
+                  "a",
+                  "a",
+                  "a",
+                  "a"
+                ],
+                "occupationDefinition": "determinant",
+                "energyDefinition": "fock-eigenvalue"
+              }
+            ],
+            "blockRevisions": {
+              "properties.entries": 1
+            },
+            "spectra": [],
+            "properties": {
+              "entries": [
+                {
+                  "property": "charges.mulliken",
+                  "state": 0,
+                  "stage": "rhf",
+                  "values": [
+                    -0.3060484851940224,
+                    0.15302424259701441,
+                    0.15302424259701464
+                  ]
+                },
+                {
+                  "property": "charges.iao",
+                  "state": 0,
+                  "stage": "rhf",
+                  "values": [
+                    -0.7020010455043426,
+                    0.35100052275217997,
+                    0.3510005227521763
+                  ]
+                },
+                {
+                  "property": "quadrupole.traceless",
+                  "state": 0,
+                  "stage": "rhf",
+                  "values": [
+                    [
+                      -1.510022854897529,
+                      7.353392989089737e-16,
+                      -1.898761067522277e-15
+                    ],
+                    [
+                      7.353392989089737e-16,
+                      1.7382908408241402,
+                      -7.670001037409129e-15
+                    ],
+                    [
+                      -1.898761067522277e-15,
+                      -7.670001037409129e-15,
+                      -0.22826798592660769
+                    ]
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "tool": "local_open_files",
+          "arguments": {
+            "paths": [
+              "docs/api/mcp-sessions/water-ci.vibemol.json"
+            ],
+            "options": {
+              "clearFirst": true
+            }
+          },
+          "isError": false,
+          "result": {
+            "ok": true,
+            "loadedCount": 1,
+            "loadedNames": [
+              "water-ci.vibemol.json"
+            ]
+          }
+        },
+        {
+          "tool": "results_describe",
+          "arguments": {},
+          "isError": false,
+          "result": {
+            "source": {
+              "program": "Forte2",
+              "programVersion": "2026.12.3",
+              "method": "CI",
+              "producer": "vibemol-widget 0.11.0",
+              "created": "2026-12-20T04:24:52.331456+00:00",
+              "basisSets": [
+                {
+                  "role": "orbital",
+                  "name": "cc-pvdz"
+                },
+                {
+                  "role": "auxiliary",
+                  "name": "def2-universal-jkfit"
+                },
+                {
+                  "role": "minimal",
+                  "name": "cc-pvtz-minao"
+                }
+              ],
+              "integrals": {
+                "approximation": "density-fitting"
+              },
+              "pointGroup": "C1"
+            },
+            "units": {
+              "length": "bohr",
+              "energy": "hartree",
+              "gradient": "hartree/bohr",
+              "dipole": "e*bohr",
+              "frequency": "cm^-1",
+              "mass": "amu"
+            },
+            "structure": {
+              "atomicNumbers": [
+                8,
+                1,
+                1
+              ]
+            },
+            "orbitalCount": 24,
+            "modeCount": 0,
+            "version": 2,
+            "stages": [
+              {
+                "id": "rhf",
+                "method": "RHF"
+              },
+              {
+                "id": "ci",
+                "method": "CI"
+              }
+            ],
+            "report": {
+              "conforms": true,
+              "mode": "interactive",
+              "capabilities": [
+                "ao-evaluation:4",
+                "block:orbitals.spectra@1",
+                "block:states.configurations@1",
+                "block:properties.entries@1"
+              ],
+              "diagnostics": [],
+              "checks": [
+                {
+                  "check": "orthonormality",
+                  "path": "$.orbitals.sets[0].coefficients",
+                  "status": "unverified",
+                  "reason": "capability"
+                },
+                {
+                  "check": "probes",
+                  "path": "$.orbitals.sets[0].coefficients",
+                  "status": "verified"
+                },
+                {
+                  "check": "electron-count-sum",
+                  "path": "$.orbitals.sets[0].occupations",
+                  "status": "verified"
+                },
+                {
+                  "check": "electron-count-total",
+                  "path": "$.orbitals.sets[0].occupations",
+                  "status": "verified"
+                },
+                {
+                  "check": "space-type",
+                  "path": "$.orbitals.spaces[0].type",
+                  "status": "verified"
+                },
+                {
+                  "check": "spectrum",
+                  "path": "$.orbitals.spectra[0].occupations",
+                  "status": "verified"
+                },
+                {
+                  "check": "spectrum",
+                  "path": "$.orbitals.spectra[1].occupations",
+                  "status": "verified"
+                },
+                {
+                  "check": "spectrum",
+                  "path": "$.orbitals.spectra[2].occupations",
+                  "status": "verified"
+                },
+                {
+                  "check": "sector-bookkeeping",
+                  "path": "$.sectors[0].electrons",
+                  "status": "verified"
+                },
+                {
+                  "check": "sector-spin",
+                  "path": "$.sectors[0].twiceMs",
+                  "status": "verified"
+                },
+                {
+                  "check": "ensemble-weights",
+                  "path": "$.stateAveraging[0].members",
+                  "status": "verified"
+                },
+                {
+                  "check": "display-energy",
+                  "path": "$.states[0].energy",
+                  "status": "verified"
+                },
+                {
+                  "check": "configurations",
+                  "path": "$.states[0].configurations",
+                  "status": "verified"
+                },
+                {
+                  "check": "display-energy",
+                  "path": "$.states[1].energy",
+                  "status": "verified"
+                },
+                {
+                  "check": "configurations",
+                  "path": "$.states[1].configurations",
+                  "status": "verified"
+                },
+                {
+                  "check": "nuclear-repulsion",
+                  "path": "$.checks.nuclearRepulsion",
+                  "status": "verified"
+                },
+                {
+                  "check": "ao-overlap",
+                  "path": "$.checks.aoOverlap",
+                  "status": "unverified",
+                  "reason": "capability"
+                }
+              ],
+              "rejected": [],
+              "skipped": []
+            },
+            "spectra": [
+              {
+                "id": "spectrum-state-0",
+                "density": {
+                  "state": 0
+                },
+                "space": "active-space",
+                "stage": "ci",
+                "occupations": [
+                  1.9997717445465548,
+                  0.00022825545344525966
+                ],
+                "marks": {}
+              },
+              {
+                "id": "spectrum-state-1",
+                "density": {
+                  "state": 1
+                },
+                "space": "active-space",
+                "stage": "ci",
+                "occupations": [
+                  1.0000000000000027,
+                  0.9999999999999978
+                ],
+                "marks": {}
+              },
+              {
+                "id": "spectrum-ensemble",
+                "density": {
+                  "ensemble": "state-average"
+                },
+                "space": "active-space",
+                "stage": "ci",
+                "occupations": [
+                  1.4998858722732775,
+                  0.5001141277267227
+                ],
+                "marks": {}
+              }
+            ],
+            "properties": [],
+            "states": [
+              {
+                "index": 0,
+                "label": "S0",
+                "energy": -76.02686001524727,
+                "sector": "sector-1",
+                "displayEnergy": "reference",
+                "multiplicity": 1,
+                "energies": [
+                  {
+                    "id": "reference",
+                    "stage": "ci",
+                    "kind": "total",
+                    "value": -76.02686001524727,
+                    "marks": {}
+                  }
+                ],
+                "configurations": {
+                  "set": "active-space",
+                  "rows": [
+                    4,
+                    5
+                  ],
+                  "basis": "determinant",
+                  "entries": [
+                    {
+                      "occupation": "20",
+                      "weight": 0.9998858722732774,
+                      "coefficient": -0.9999429345084035
+                    },
+                    {
+                      "occupation": "02",
+                      "weight": 0.00011412772672262983,
+                      "coefficient": 0.010683057929386596
+                    },
+                    {
+                      "occupation": "ab",
+                      "weight": 7.02395087134317e-32,
+                      "coefficient": -2.650273735172118e-16
+                    },
+                    {
+                      "occupation": "ba",
+                      "weight": 7.02395087134317e-32,
+                      "coefficient": -2.650273735172118e-16
+                    }
+                  ],
+                  "representedWeight": 1,
+                  "truncation": "top 5 by weight",
+                  "marks": {},
+                  "orbitalIndices": [
+                    5,
+                    6
+                  ]
+                },
+                "marks": {},
+                "vectors": {}
+              },
+              {
+                "index": 1,
+                "label": "S1",
+                "energy": -75.67213115660239,
+                "sector": "sector-1",
+                "displayEnergy": "reference",
+                "multiplicity": 1,
+                "energies": [
+                  {
+                    "id": "reference",
+                    "stage": "ci",
+                    "kind": "total",
+                    "value": -75.67213115660239,
+                    "marks": {}
+                  }
+                ],
+                "configurations": {
+                  "set": "active-space",
+                  "rows": [
+                    4,
+                    5
+                  ],
+                  "basis": "determinant",
+                  "entries": [
+                    {
+                      "occupation": "ab",
+                      "weight": 0.5000000000000001,
+                      "coefficient": -0.7071067811865476
+                    },
+                    {
+                      "occupation": "ba",
+                      "weight": 0.5000000000000001,
+                      "coefficient": -0.7071067811865476
+                    },
+                    {
+                      "occupation": "02",
+                      "weight": 1.672134203325735e-30,
+                      "coefficient": 1.293110282739154e-15
+                    },
+                    {
+                      "occupation": "20",
+                      "weight": 1.5104249233331404e-31,
+                      "coefficient": 3.886418561263236e-16
+                    }
+                  ],
+                  "representedWeight": 1.0000000000000002,
+                  "truncation": "top 5 by weight",
+                  "marks": {},
+                  "orbitalIndices": [
+                    5,
+                    6
+                  ]
+                },
+                "marks": {},
+                "vectors": {}
+              }
+            ],
+            "transitions": [],
+            "scales": {
+              "forces": 1,
+              "dipole": 1,
+              "transitionDipole": 1
+            }
+          }
+        },
+        {
+          "tool": "orbitals_list",
+          "arguments": {},
+          "isError": false,
+          "result": {
+            "source": {
+              "id": "source-2",
+              "name": "water-ci.vibemol.json"
+            },
+            "orbitals": [
+              {
+                "index": 1,
+                "energyEh": -20.860379348108754,
+                "occupation": 2,
+                "spin": "restricted",
+                "symmetry": "a",
+                "class": "core",
+                "frontier": null,
+                "set": "active-space",
+                "row": 0,
+                "surface": {
+                  "available": true
+                }
+              },
+              {
+                "index": 2,
+                "energyEh": -1.4868942043267368,
+                "occupation": 2,
+                "spin": "restricted",
+                "symmetry": "a",
+                "class": "core",
+                "frontier": null,
+                "set": "active-space",
+                "row": 1,
+                "surface": {
+                  "available": true
+                }
+              },
+              {
+                "index": 3,
+                "energyEh": -0.8287570513539003,
+                "occupation": 2,
+                "spin": "restricted",
+                "symmetry": "a",
+                "class": "core",
+                "frontier": null,
+                "set": "active-space",
+                "row": 2,
+                "surface": {
+                  "available": true
+                }
+              },
+              {
+                "index": 4,
+                "energyEh": -0.7228961108011149,
+                "occupation": 2,
+                "spin": "restricted",
+                "symmetry": "a",
+                "class": "core",
+                "frontier": null,
+                "set": "active-space",
+                "row": 3,
+                "surface": {
+                  "available": true
+                }
+              },
+              {
+                "index": 5,
+                "energyEh": -0.5127769698822904,
+                "occupation": 1.4998858722732775,
+                "spin": "restricted",
+                "symmetry": "a",
+                "class": "active",
+                "frontier": null,
+                "set": "active-space",
+                "row": 4,
+                "surface": {
+                  "available": true
+                }
+              },
+              {
+                "index": 6,
+                "energyEh": 0.09024888407457597,
+                "occupation": 0.5001141277267227,
+                "spin": "restricted",
+                "symmetry": "a",
+                "class": "active",
+                "frontier": null,
+                "set": "active-space",
+                "row": 5,
+                "surface": {
+                  "available": true
+                }
+              },
+              {
+                "index": 7,
+                "energyEh": 0.21942165058149654,
+                "occupation": 0,
+                "spin": "restricted",
+                "symmetry": "a",
+                "class": "virtual",
+                "frontier": null,
+                "set": "active-space",
+                "row": 6,
+                "surface": {
+                  "available": true
+                }
+              },
+              {
+                "index": 8,
+                "energyEh": 0.722362235464053,
+                "occupation": 0,
+                "spin": "restricted",
+                "symmetry": "a",
+                "class": "virtual",
+                "frontier": null,
+                "set": "active-space",
+                "row": 7,
+                "surface": {
+                  "available": true
+                }
+              },
+              {
+                "index": 9,
+                "energyEh": 0.7899793535233,
+                "occupation": 0,
+                "spin": "restricted",
+                "symmetry": "a",
+                "class": "virtual",
+                "frontier": null,
+                "set": "active-space",
+                "row": 8,
+                "surface": {
+                  "available": true
+                }
+              },
+              {
+                "index": 10,
+                "energyEh": 1.048330505389797,
+                "occupation": 0,
+                "spin": "restricted",
+                "symmetry": "a",
+                "class": "virtual",
+                "frontier": null,
+                "set": "active-space",
+                "row": 9,
+                "surface": {
+                  "available": true
+                }
+              },
+              {
+                "index": 11,
+                "energyEh": 1.0699355391631726,
+                "occupation": 0,
+                "spin": "restricted",
+                "symmetry": "a",
+                "class": "virtual",
+                "frontier": null,
+                "set": "active-space",
+                "row": 10,
+                "surface": {
+                  "available": true
+                }
+              },
+              {
+                "index": 12,
+                "energyEh": 1.1470443077009354,
+                "occupation": 0,
+                "spin": "restricted",
+                "symmetry": "a",
+                "class": "virtual",
+                "frontier": null,
+                "set": "active-space",
+                "row": 11,
+                "surface": {
+                  "available": true
+                }
+              },
+              {
+                "index": 13,
+                "energyEh": 1.369132575730519,
+                "occupation": 0,
+                "spin": "restricted",
+                "symmetry": "a",
+                "class": "virtual",
+                "frontier": null,
+                "set": "active-space",
+                "row": 12,
+                "surface": {
+                  "available": true
+                }
+              },
+              {
+                "index": 14,
+                "energyEh": 1.4179058788229084,
+                "occupation": 0,
+                "spin": "restricted",
+                "symmetry": "a",
+                "class": "virtual",
+                "frontier": null,
+                "set": "active-space",
+                "row": 13,
+                "surface": {
+                  "available": true
+                }
+              },
+              {
+                "index": 15,
+                "energyEh": 1.611258413310366,
+                "occupation": 0,
+                "spin": "restricted",
+                "symmetry": "a",
+                "class": "virtual",
+                "frontier": null,
+                "set": "active-space",
+                "row": 14,
+                "surface": {
+                  "available": true
+                }
+              },
+              {
+                "index": 16,
+                "energyEh": 1.745390184916461,
+                "occupation": 0,
+                "spin": "restricted",
+                "symmetry": "a",
+                "class": "virtual",
+                "frontier": null,
+                "set": "active-space",
+                "row": 15,
+                "surface": {
+                  "available": true
+                }
+              },
+              {
+                "index": 17,
+                "energyEh": 1.8919954533233814,
+                "occupation": 0,
+                "spin": "restricted",
+                "symmetry": "a",
+                "class": "virtual",
+                "frontier": null,
+                "set": "active-space",
+                "row": 16,
+                "surface": {
+                  "available": true
+                }
+              },
+              {
+                "index": 18,
+                "energyEh": 2.3535195452528805,
+                "occupation": 0,
+                "spin": "restricted",
+                "symmetry": "a",
+                "class": "virtual",
+                "frontier": null,
+                "set": "active-space",
+                "row": 17,
+                "surface": {
+                  "available": true
+                }
+              },
+              {
+                "index": 19,
+                "energyEh": 2.3868519602492975,
+                "occupation": 0,
+                "spin": "restricted",
+                "symmetry": "a",
+                "class": "virtual",
+                "frontier": null,
+                "set": "active-space",
+                "row": 18,
+                "surface": {
+                  "available": true
+                }
+              },
+              {
+                "index": 20,
+                "energyEh": 3.124331652142722,
+                "occupation": 0,
+                "spin": "restricted",
+                "symmetry": "a",
+                "class": "virtual",
+                "frontier": null,
+                "set": "active-space",
+                "row": 19,
+                "surface": {
+                  "available": true
+                }
+              },
+              {
+                "index": 21,
+                "energyEh": 3.1757694567536277,
+                "occupation": 0,
+                "spin": "restricted",
+                "symmetry": "a",
+                "class": "virtual",
+                "frontier": null,
+                "set": "active-space",
+                "row": 20,
+                "surface": {
+                  "available": true
+                }
+              },
+              {
+                "index": 22,
+                "energyEh": 3.3606566589813225,
+                "occupation": 0,
+                "spin": "restricted",
+                "symmetry": "a",
+                "class": "virtual",
+                "frontier": null,
+                "set": "active-space",
+                "row": 21,
+                "surface": {
+                  "available": true
+                }
+              },
+              {
+                "index": 23,
+                "energyEh": 3.7114989849327524,
+                "occupation": 0,
+                "spin": "restricted",
+                "symmetry": "a",
+                "class": "virtual",
+                "frontier": null,
+                "set": "active-space",
+                "row": 22,
+                "surface": {
+                  "available": true
+                }
+              },
+              {
+                "index": 24,
+                "energyEh": 3.9975005436425053,
+                "occupation": 0,
+                "spin": "restricted",
+                "symmetry": "a",
+                "class": "virtual",
+                "frontier": null,
+                "set": "active-space",
+                "row": 23,
+                "surface": {
+                  "available": true
+                }
+              }
+            ]
+          }
+        },
+        {
+          "tool": "orbitals_show",
+          "arguments": {
+            "indices": [
+              5,
+              6
+            ]
+          },
+          "isError": false,
+          "result": {
+            "visibleIndices": [
+              5,
+              6
+            ]
+          }
+        },
+        {
+          "tool": "figure_targets",
+          "arguments": {},
+          "isError": false,
+          "result": {
+            "targets": [
+              {
+                "id": "cube-25",
+                "name": "MO 1",
+                "sceneName": "water-ci.vibemol.json",
+                "iso": 0.02
+              },
+              {
+                "id": "cube-26",
+                "name": "MO 2",
+                "sceneName": "water-ci.vibemol.json",
+                "iso": 0.02
+              },
+              {
+                "id": "cube-27",
+                "name": "MO 3",
+                "sceneName": "water-ci.vibemol.json",
+                "iso": 0.02
+              },
+              {
+                "id": "cube-28",
+                "name": "MO 4",
+                "sceneName": "water-ci.vibemol.json",
+                "iso": 0.02
+              },
+              {
+                "id": "cube-29",
+                "name": "MO 5",
+                "sceneName": "water-ci.vibemol.json",
+                "iso": 0.02
+              },
+              {
+                "id": "cube-30",
+                "name": "MO 6",
+                "sceneName": "water-ci.vibemol.json",
+                "iso": 0.02
+              },
+              {
+                "id": "cube-31",
+                "name": "MO 7",
+                "sceneName": "water-ci.vibemol.json",
+                "iso": 0.02
+              },
+              {
+                "id": "cube-32",
+                "name": "MO 8",
+                "sceneName": "water-ci.vibemol.json",
+                "iso": 0.02
+              },
+              {
+                "id": "cube-33",
+                "name": "MO 9",
+                "sceneName": "water-ci.vibemol.json",
+                "iso": 0.02
+              },
+              {
+                "id": "cube-34",
+                "name": "MO 10",
+                "sceneName": "water-ci.vibemol.json",
+                "iso": 0.02
+              },
+              {
+                "id": "cube-35",
+                "name": "MO 11",
+                "sceneName": "water-ci.vibemol.json",
+                "iso": 0.02
+              },
+              {
+                "id": "cube-36",
+                "name": "MO 12",
+                "sceneName": "water-ci.vibemol.json",
+                "iso": 0.02
+              },
+              {
+                "id": "cube-37",
+                "name": "MO 13",
+                "sceneName": "water-ci.vibemol.json",
+                "iso": 0.02
+              },
+              {
+                "id": "cube-38",
+                "name": "MO 14",
+                "sceneName": "water-ci.vibemol.json",
+                "iso": 0.02
+              },
+              {
+                "id": "cube-39",
+                "name": "MO 15",
+                "sceneName": "water-ci.vibemol.json",
+                "iso": 0.02
+              },
+              {
+                "id": "cube-40",
+                "name": "MO 16",
+                "sceneName": "water-ci.vibemol.json",
+                "iso": 0.02
+              },
+              {
+                "id": "cube-41",
+                "name": "MO 17",
+                "sceneName": "water-ci.vibemol.json",
+                "iso": 0.02
+              },
+              {
+                "id": "cube-42",
+                "name": "MO 18",
+                "sceneName": "water-ci.vibemol.json",
+                "iso": 0.02
+              },
+              {
+                "id": "cube-43",
+                "name": "MO 19",
+                "sceneName": "water-ci.vibemol.json",
+                "iso": 0.02
+              },
+              {
+                "id": "cube-44",
+                "name": "MO 20",
+                "sceneName": "water-ci.vibemol.json",
+                "iso": 0.02
+              },
+              {
+                "id": "cube-45",
+                "name": "MO 21",
+                "sceneName": "water-ci.vibemol.json",
+                "iso": 0.02
+              },
+              {
+                "id": "cube-46",
+                "name": "MO 22",
+                "sceneName": "water-ci.vibemol.json",
+                "iso": 0.02
+              },
+              {
+                "id": "cube-47",
+                "name": "MO 23",
+                "sceneName": "water-ci.vibemol.json",
+                "iso": 0.02
+              },
+              {
+                "id": "cube-48",
+                "name": "MO 24",
+                "sceneName": "water-ci.vibemol.json",
+                "iso": 0.02
+              }
+            ],
+            "limits": {
+              "gpu": 8192,
+              "panel": 8192,
+              "tiled": false
+            }
+          }
+        },
+        {
+          "tool": "figure_export",
+          "arguments": {
+            "targets": [
+              {
+                "id": "cube-29",
+                "label": "MO 5"
+              },
+              {
+                "id": "cube-30",
+                "label": "MO 6"
+              }
+            ],
+            "width": 1100,
+            "cols": 2,
+            "camera": "fit",
+            "background": "white",
+            "format": "png",
+            "labelPosition": "below",
+            "fontPt": 12
+          },
+          "isError": false,
+          "result": {
+            "mime": "image/png",
+            "width": 1100,
+            "height": 618,
+            "panels": [
+              {
+                "id": "cube-29",
+                "label": "MO 5",
+                "position": [
+                  7.24075161684193,
+                  7.242858760243847,
+                  6.843408636933233
+                ],
+                "quaternion": [
+                  0.17591989660617063,
+                  0.4247082002778822,
+                  0.8204732385702727,
+                  0.339851142979989
+                ],
+                "zoom": 1
+              },
+              {
+                "id": "cube-30",
+                "label": "MO 6",
+                "position": [
+                  7.24075161684193,
+                  7.242858760243847,
+                  6.843408636933233
+                ],
+                "quaternion": [
+                  0.17591989660617063,
+                  0.4247082002778822,
+                  0.8204732385702727,
+                  0.339851142979989
+                ],
+                "zoom": 1
+              }
+            ]
+          },
+          "image": "analysis-10.png"
+        }
+      ]
+    },
+    {
+      "offline": true,
+      "name": "vibemol",
+      "version": "0.11.0",
+      "calls": [
+        {
+          "tool": "results_check",
+          "arguments": {
+            "path": "docs/api/mcp-sessions/unsupported-version.vibemol.json"
+          },
+          "isError": false,
+          "result": {
+            "conforms": false,
+            "mode": "strict",
+            "capabilities": [
+              "ao-evaluation:12",
+              "ao-overlap",
+              "two-component-evaluation",
+              "feature:ghost-centers",
+              "block:orbitals.embeddings@1",
+              "block:orbitals.spectra@1",
+              "block:properties.entries@1",
+              "block:states.configurations@1"
+            ],
+            "diagnostics": [
+              {
+                "severity": "error",
+                "code": "unsupported-version",
+                "path": "$.version",
+                "message": "Expected results format version 2."
+              }
+            ],
+            "checks": [],
+            "rejected": [],
+            "skipped": []
+          }
+        }
+      ]
+    }
+  ],
+  "answer": "The supplied RHF water file has only the SCF ground state. It contains neither natural occupations nor configurations. In the separate two-state water CI calculation, S0 has active natural occupations 1.999772 and 0.000228. Its leading determinant is `20` (99.989%). S1 has occupations 1 and 1, with `ab` and `ba` at 50% each. The configuration rows identify MOs 5 and 6. Compared with the dominant S0 determinant, MO 5 loses one electron and MO 6 gains one. The [two-panel figure](analysis-10.png) shows both. The offline kit rejected the malformed document with `unsupported-version` at `$.version`."
+}

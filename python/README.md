@@ -2,6 +2,8 @@
 
 `vibemol.Viewer` embeds VibeMol in a notebook, sends commands to the viewer, and mirrors Edit selection and Calculations state back to the Python kernel.
 
+To drive VibeMol from an AI client, see the [MCP server guide](../docs/api/mcp.md). The optional `vibemol-widget[mcp]` extra needs Python 3.11 or later. It runs a private browser for rendering and editing, or validates Results files offline.
+
 Install from the repository root in the environment used by your notebook kernel.
 
 ```bash
