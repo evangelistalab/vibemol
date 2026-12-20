@@ -34,6 +34,10 @@ SELECTOR = (
 )
 
 NOTES = {
+    "scene_setLook": "Load two structures from separate files. Get keys with scene_list, reveal each with "
+                     "scene_setVisible, then call scene_setLook on the second with elementColors "
+                     "[{\"element\":\"C\",\"color\":\"#00ff00\"}]. Check scene_look and capture both with "
+                     "view_snapshot. Set a color or colors to null to inherit.",
     "build_catalog": "Inspect value for entryId, entryKind, attachModes and fusion support. " + BUILD,
     "build_sites": "Use an existing system, one anchor, bondOrder and element or entryId. "
                    "Pass the chosen direction into the Build request. " + BUILD,

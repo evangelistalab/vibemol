@@ -37,6 +37,24 @@ Browser storage belongs to the current browser profile and origin, including the
 
 Portable sessions allow up to 256 MiB of numeric data; browser recovery allows 64 MiB per snapshot. JSON metadata/text is also bounded. Browser quotas may impose a smaller recovery limit. Only two snapshots are retained. A recent-session browser is a separate future feature.
 
+## Scene colours
+
+From VibeMol 0.12.0, a Structure (molecule) layer may have a `sceneLook`
+alongside `moleculeDisplay`. Its optional `colorsRef` names a built-in colour
+scheme. The sparse `settings` map accepts `global.elementColors`,
+`global.elementColorOverrides` and only the `coloring` part of
+`appearance.rendering`. Element keys are atomic numbers 1–118 and colours
+are lower-case `#rrggbb`. For example, one pinned swatch looks like this.
+
+```json
+{"sceneLook":{"settings":{"global.elementColorOverrides":{"6":"#00ff00"}}}}
+```
+
+A layer with no overrides omits the field and follows the workspace Look.
+Recovery uses the same representation. VibeMol 0.11 readers ignore this
+field and drop it when re-saving. The session version stays unchanged.
+See [Scene looks](api/commands.md#scene-looks) for the order of precedence.
+
 ## Session versions
 
 The file is JSON with `kind: "vibemol.session"`. Sessions without Results sources

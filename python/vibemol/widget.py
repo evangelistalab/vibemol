@@ -18,6 +18,9 @@ from ._files import normalize_embed_files
 from .results import dumps
 
 
+_UNSET = object()
+
+
 class PendingResult(RuntimeError):
     """The matching command response has yet to arrive."""
 
@@ -298,6 +301,23 @@ class Viewer(anywidget.AnyWidget):
     def scenes(self) -> CommandFuture:
         """List scenes in outliner order with source IDs and available data."""
         return self.run("scene.list")
+
+    def scene_look(self, key) -> CommandFuture:
+        """Read a scene's effective colours, sources and element counts."""
+        return self.run("scene.look", key=key)
+
+    def set_scene_look(self, key, *, colors=_UNSET, element_colors=None) -> CommandFuture:
+        """Set a scene scheme or swatches. Pass None for a scheme or colour to inherit."""
+        params = {}
+        if colors is not _UNSET:
+            params["colors"] = colors
+        if element_colors is not None:
+            params["elementColors"] = list(element_colors)
+        return self.run("scene.setLook", key=key, **params)
+
+    def set_scene_visible(self, key, visible) -> CommandFuture:
+        """Show or hide one scene without focusing it or changing its siblings."""
+        return self.run("scene.setVisible", key=key, visible=visible)
 
     def activate_scene(self, key, solo=False) -> CommandFuture:
         """Focus a scene, optionally hiding all other scenes."""

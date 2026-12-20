@@ -26,6 +26,11 @@ and `edit.copySelection`), the `files.load` option `options.units` and the
 to let the four Build commands wait for the catalog. The Edit API and
 the embed bridge's startup signal stay unchanged.
 
+On 2026-12-20 Francesco authorized scene colours for VibeMol 0.12.0,
+including `VibeMolScenes.look`, `setLook` and `setVisible`, their registry
+commands and the shared inspector and rendering operations. These changes
+use the existing Appearance history and keep the Edit API unchanged.
+
 ## Discovery and execution
 
 `window.VibeMolCommands` has `kind: 'vibemol.commands'`, `version: 1`, `list()`, `describe(id)` and `run(id, params = {})`. `list()` returns descriptors sorted by ID. `describe(id)` returns a descriptor or `null`. Both return data you can serialize as JSON.
@@ -82,6 +87,9 @@ A command’s reply never waits for the page to draw. By the time a command succ
 | `figure.targets` | `VibeMolFigure.targets` | No |
 | `view.pose` | `VibeMolOrbitals.setPose` | Yes |
 | `scene.activate` | `VibeMolScenes.activate` | Yes |
+| `scene.look` | `VibeMolScenes.look` | No |
+| `scene.setLook` | `VibeMolScenes.setLook` | Yes |
+| `scene.setVisible` | `VibeMolScenes.setVisible` | Yes |
 | `looks.apply` | `VibeMolAppearanceLooks.applyLook` | Yes |
 | `figure.export` | `VibeMolFigure.export` | No |
 | `files.importExample` | `VibeMolEmbed.importExample` | Yes |
@@ -354,6 +362,66 @@ first, for example with `view.setMode({mode: "view"})`. Set `solo` to
 true to show only that scene. Unknown keys return `invalid-params` with the
 valid keys in `details.expected`. Both commands have Undo class `none`.
 
+`scene.setVisible({key, visible})` uses the outliner eye to show or hide a
+single scene. It returns the updated `scene.list` entry and preserves the
+other scenes, focus, selection, camera and Undo history. It has the same
+Edit refusal as `scene.activate`. Use `scene.list` to get valid keys for
+all three scene operations. Unknown keys return `invalid-params` with
+`details.expected` listing the keys.
+
+### Scene looks
+
+A Look sets the workspace defaults. In **Properties → Structure → Scene
+look**, choose a colour scheme or use the swatches to pin individual
+elements. A scene is the unit of styling. Load molecules from separate
+files to colour them independently. Molecules in one file share a look.
+Stage 1 covers colours. Per-scene shapes and materials will follow.
+
+For example, with two structures loaded, reveal the second and give it
+green carbons. Use `view.snapshot` to capture the combined view.
+
+```js
+const commands = VibeMolCommands;
+const { value: { scenes } } = await commands.run('scene.list');
+const { key } = scenes[1];
+await commands.run('scene.setVisible', { key, visible: true });
+await commands.run('scene.setLook', {
+  key, elementColors: [{ element: 'C', color: '#00ff00' }]
+});
+const snapshot = await commands.run('view.snapshot', { width: 960, height: 640 });
+```
+
+`scene.look({key})` returns `{key, structureLayerId, colorsRef, colorsSource,
+elementColoring, elements}` without adding an Undo step. `colorsRef` is
+the scene's built-in scheme ID or `null`. `colorsSource` is `scene` or
+`workspace`. Each `{element, Z, atoms, color, source, active}` gives the
+symbol, atomic number, count, effective colour before lighting, origin
+(`workspace`, `scene-colors` or `scene-element`) and whether element
+colouring is active. Pinned elements absent from the molecule have zero atoms.
+
+`scene.setLook({key, colors?, elementColors?})` accepts one or both changes
+and returns the same readback. These operations work in View, Measure,
+Calculations and Edit. The entire request is validated before applying it.
+Each change makes one **Appearance** step. An unchanged request preserves
+Redo. Ctrl-click or Cmd-click several Structure rows to edit them together
+in one step. Mixed values are labelled **Mixed**.
+
+1. Start with the current workspace Look, including its element colours.
+2. Set `colors` to a built-in ID from `looks.list` to replace the palette,
+   element-colouring switch and scheme swatches for this scene. An unknown
+   scheme gives `invalid-params` with the valid IDs in `details.expected`.
+   Use `colors: null` to inherit the current workspace scheme.
+3. Each `elementColors` item takes `element` (symbol or atomic number 1–118)
+   and `color` (`#rrggbb` or `null` to inherit). Explicit colours win even
+   if they match the current default. Turning off element colouring masks
+   them until it is enabled again.
+
+Background, lighting, exposure, fog and shadows remain shared. Applying a
+workspace Look or preset retains the scene overrides. A full display reset
+clears them. Sessions and recovery preserve the overrides. Named Looks,
+presets and startup defaults do not store them. Both Figure modes preserve
+scene colours.
+
 ### View pose
 
 `view.pose({position?, target?, up?, zoom?, orbit?, reset?})` uses the same
@@ -464,7 +532,7 @@ structure activates it when applied and preserves the camera pose.
 
 | Undo class | Effect | Commands |
 | --- | --- | --- |
-| `step` | One entry for an effective change | `build.apply`, `edit.translate`, `vectors.setAtoms`, `vectors.setArrow`, `vectors.remove`, `vectors.clear`, `orbitals.configure`, `preset.import`, `looks.apply` |
+| `step` | One entry for an effective change | `build.apply`, `edit.translate`, `vectors.setAtoms`, `vectors.setArrow`, `vectors.remove`, `vectors.clear`, `orbitals.configure`, `preset.import`, `looks.apply`, `scene.setLook` |
 | `reset` | Clear Undo and Redo on successful load or clear | `files.load` (including append), `session.import`, `files.importExample`, `files.importPubChem`, `session.clear` |
 | `navigate` | Move one entry between Undo and Redo | `history.undo`, `history.redo` |
 | `none` | Leave both stacks unchanged | All other commands |

@@ -23,7 +23,7 @@ DESCRIPTORS = json.loads((ROOT / "tests/unit/fixtures/command-inventory.json").r
 
 def test_descriptors_and_notes():
     commands, tools = registry_tools(DESCRIPTORS)
-    assert len(tools) == len(commands) == 57
+    assert len(tools) == len(commands) == 60
     for descriptor, tool in zip(DESCRIPTORS, tools, strict=True):
         assert commands[tool.name] == descriptor
         assert tool.name == descriptor["id"].replace(".", "_")

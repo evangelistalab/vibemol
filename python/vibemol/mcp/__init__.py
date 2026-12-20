@@ -7,5 +7,5 @@ if sys.version_info < (3, 11) or not all(find_spec(name) for name in ("mcp", "pl
     raise ImportError(
         "VibeMol MCP needs Python 3.11 or newer and the mcp extra. Install with "
         'python -m pip install "vibemol-widget[mcp] @ '
-        'git+https://github.com/evangelistalab/vibemol@v0.11.1#subdirectory=python".'
+        'git+https://github.com/evangelistalab/vibemol@v0.12.0#subdirectory=python".'
     )
