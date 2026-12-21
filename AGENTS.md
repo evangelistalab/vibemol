@@ -1,5 +1,49 @@
 # AGENTS.md
 
+## 0.12.0 release — 2026-12-20
+
+- **VibeMol and vibemol-widget 0.12.0** shipped in [PR #160](https://github.com/evangelistalab/vibemol/pull/160).
+  Merge `db732cfc55746f8f0325ac915862feb1bce4b330` and tested head
+  `f028db7837e5ff386412c8087239830280cee023` share tree
+  `3d660c6b21c60b5e60da64036490170051670e57`. Annotated tag
+  `v0.12.0` (object `a86692f288e0f8806a5274fa731dea14b5f5859d`)
+  points to the merge. [Release notes](docs/releases/v0.12.0.md)
+- The Structure inspector and `scene.setLook` set a colour scheme or
+  individual element colours per scene. Overrides survive workspace Look
+  changes, Undo and session restore. Lighting and the background stay
+  shared. `scene.look` reads the effective colours and `scene.setVisible`
+  shows or hides a scene without changing focus or history.
+- [Acceptance run 50706771660](https://github.com/evangelistalab/vibemol/actions/runs/50706771660)
+  passed all 23 jobs on attempt 1. All 39 browser suites passed with an
+  empty accepted set, both exporters, all completion records, 115 Edit API
+  comparisons, 26 atomic rejections and 68 Forte2 cases. Both workers
+  matched 102 captures exactly with all minima met in eight identity
+  contexts. Units, WebKit, all 36 construction stages and published
+  Forte2 compatibility passed. The Psi4 path check found no applicable
+  changes. The widget job passed 636 widget tests and 38 MCP tests with
+  zero MCP skips. The scene-colour module took 55.654 s against 150 s.
+- [Recording 50689744776](https://github.com/evangelistalab/vibemol/actions/runs/50689744776) produced four identical
+  serializations. Each capture gained only `VibeMolScenes.look`,
+  `VibeMolScenes.setLook` and `VibeMolScenes.setVisible`. Projection
+  changed exactly 204 version leaves. [Run 50692451939](https://github.com/evangelistalab/vibemol/actions/runs/50692451939)
+  remains failed on the earlier head. The new test observer assumed
+  session import supplied controller options. The repair changed only
+  the test module.
+- [Pages run 50717012379](https://github.com/evangelistalab/vibemol/actions/runs/50717012379)
+  deployed the merge. Both index routes, 151 linked versioned assets and
+  the grid worker matched the merge byte-for-byte. Live embed `ready` and
+  `app.info` returned 0.12.0 and command version 1. All 60 command IDs
+  matched. The 50 Build entries at `ready` matched a second call ten
+  seconds later.
+- Clean pip and uvx installs from `v0.12.0` passed `vibemol-mcp --check`
+  against vibemol.org. Through the tagged server, `scene_setVisible`
+  showed benzene and pyridine together. After `scene_setLook` on
+  pyridine, `scene_look` reported six workspace carbons in benzene
+  (`#7f7f7f`) and five scene-specific carbons in pyridine (`#00ff00`).
+  Hydrogen and nitrogen retained their workspace colours.
+  The automatic [main run 50717013947](https://github.com/evangelistalab/vibemol/actions/runs/50717013947)
+  is monitored separately under the merge rule.
+
 ## 0.11.1 release — 2026-12-20
 
 - **VibeMol and vibemol-widget 0.11.1** shipped in [PR #159](https://github.com/evangelistalab/vibemol/pull/159).
