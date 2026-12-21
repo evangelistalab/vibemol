@@ -1,11 +1,13 @@
-"""Exercise Structure colours through commands, the inspector and the renderer."""
+"""Exercise scene colours, visibility and framing through commands and the renderer."""
 from contextlib import contextmanager
 import json
+import math
 import os
+from pathlib import Path
 import time
 
 from build_commands import marker
-from history_commands import load, run, session, state
+from history_commands import load, run, session, settle, state
 from registry_gaps import pose_close
 from step3b_product_apis import CANONICAL_TAGGED
 
@@ -157,6 +159,123 @@ def assert_pose(p, before):
 
 def selection(p):
     return p.evaluate('() => __colorGraph.getState().selectedLayerIds')
+
+
+# Exact 8d13482f command readbacks at workspace()'s 1440 x 940 viewport.
+# Reset restores the load-time camera, which has an extra controls update.
+BENZENE_FIT = dict(position=[5.940297404946896, 5.940295804946897, 5.940295804946894],
+                   target=[1.599999999990498e-06, 0, 0], up=[0, 0, 1],
+                   near=5.062617536284574, far=15.515170744480992, zoom=1)
+BENZENE_RESET = dict(BENZENE_FIT, position=[5.940297404946895, 5.940295804946893, 5.940295804946894],
+                     near=5.062617536284572, far=15.515170744480988)
+
+
+def ring(name, offset):
+    lines = (Path(__file__).resolve().parents[2] / 'assets/fragments' / f'{name}.xyz').read_text().splitlines()
+    atoms = [line.split() for line in lines[2:] if line.strip()]
+    xyz = [[float(x) for x in row[1:]] for row in atoms]
+    center = [(min(v) + max(v)) / 2 for v in zip(*xyz)]
+    text = [str(len(atoms)), name]
+    for (elem, *_), (x, y, z) in zip(atoms, xyz):
+        text.append(f'{elem} {x-center[0]+offset:.8f} {y-center[1]:.8f} {z-center[2]:.8f}')
+    return {'name': name + '.xyz', 'text': '\n'.join(text) + '\n'}
+
+
+def check_framing(p, label, count):
+    settle(p)
+    points = p.evaluate('() => readDepthBounds().atoms.map(atom => atom.ndc)')
+    marker('scene-framing', case=label, atoms=len(points), expected=count, clipCoordinates=points)
+    assert len(points) == count and all(abs(v) <= 1 for point in points for v in point), points
+
+
+def framing(p, projection):
+    from camera_depth import observe
+
+    observe(p)
+    run(p, 'view.set', dict(projection=projection))
+    load(p, ring('benzene', 0), ring('pyridine', 6.5))
+    a, b = [s['key'] for s in scenes(p)]
+    settle(p)
+    single = run(p, 'view.set', dict(fit=True))
+    restored = run(p, 'view.pose', dict(reset=True))
+    marker('scene-single', fit=single, reset=restored, expectedFit=BENZENE_FIT, expectedReset=BENZENE_RESET)
+    assert single == dict(BENZENE_FIT, projection=projection)
+    assert restored == dict(BENZENE_RESET, projection=projection)
+
+    before = camera(p)
+    visible(p, b, True)
+    assert_pose(p, before)
+    fitted = run(p, 'view.set', dict(fit=True))
+    check_framing(p, 'both rings', 23)
+    for focus in (a, b):
+        assert run(p, 'scene.activate', dict(key=focus))['active']
+        pose_close('fit with ' + focus, run(p, 'view.set', dict(fit=True)), fitted)
+        run(p, 'view.set', dict(axis='+x'))
+        pose_close('reset with ' + focus, run(p, 'view.pose', dict(reset=True)), fitted)
+        check_framing(p, 'command reset ' + focus, 23)
+        run(p, 'view.set', dict(axis='-y'))
+        p.evaluate("() => VibeMolWorkbench.open('viewPanel')")
+        p.locator('#viewReset').click()
+        p.evaluate("() => VibeMolWorkbench.close('viewPanel')")
+        settle(p)
+        pose_close('button reset with ' + focus, run(p, 'view.set'), fitted)
+        check_framing(p, 'button reset ' + focus, 23)
+
+    run(p, 'scene.activate', dict(key=a))
+    before = camera(p)
+    visible(p, b, False)
+    assert_pose(p, before)
+    pose_close('back to benzene', run(p, 'view.pose', dict(reset=True)), single)
+    check_framing(p, 'benzene alone', 12)
+
+    visible(p, b, True)
+    visible(p, a, False)
+    hidden_fit = run(p, 'view.set', dict(fit=True))
+    run(p, 'view.set', dict(axis='+x'))
+    hidden_reset = run(p, 'view.pose', dict(reset=True))
+    assert [(s['active'], s['visible']) for s in scenes(p)] == [(True, False), (False, True)]
+    check_framing(p, 'pyridine with hidden focus', 11)
+    load(p, ring('pyridine', 6.5))
+    assert len(scenes(p)) == 1 and scenes(p)[0]['active']
+    alone = run(p, 'view.set', dict(fit=True))
+    marker('scene-hidden-focus', fit=hidden_fit, reset=hidden_reset, focused=alone)
+    assert hidden_fit == hidden_reset == alone
+
+
+def surface_framing(p):
+    # A surface far beyond both molecules forces a wider fit without moving the atom centre.
+    from camera_depth import observe
+
+    observe(p)
+    header = ['Off-centre surface', 'Angstrom', '1 17 -1 -1', '-11 0.2 0 0', '-11 0 0.2 0',
+              '-11 0 0 0.2', '6 0 6.5 0 0']
+    values = [math.exp(-0.3 * (x*x + y*y + z*z))
+              for x in range(-5, 6) for y in range(-5, 6) for z in range(-5, 6)]
+    cube = {'name': 'outer.cube', 'text': '\n'.join(header + [' '.join(map(str, values))]) + '\n'}
+    load(p, ring('benzene', 0), cube)
+    a, b = scenes(p)
+    visible(p, b['key'], True)
+    assert scenes(p)[0]['active'] and a['active']
+    fitted = run(p, 'view.set', dict(fit=True))
+    check_framing(p, 'benzene and cube carbon', 13)
+    result = p.evaluate("""() => {
+      const atoms = new THREE.Box3();
+      const layers = __colorGraph.listRenderableLayers();
+      for (const layer of layers) if (layer.renderAtomGroup) atoms.expandByObject(layer.renderAtomGroup);
+      const surface = __colorGraph.listRenderableLayers(__colorGraph.getScenes()[1]).find(l => l.posMesh);
+      const mesh = surface.posMesh, positions = mesh.geometry.attributes.position;
+      const point = new THREE.Vector3();
+      let maxClip = 0;
+      for (let i = 0; i < positions.count; ++i) {
+        point.fromBufferAttribute(positions, i).applyMatrix4(mesh.matrixWorld).project(depthCamera);
+        maxClip = Math.max(maxClip, Math.abs(point.x), Math.abs(point.y), Math.abs(point.z));
+      }
+      return {vertices: positions.count, maxClip, center: atoms.getCenter(point).toArray()};
+    }""")
+    marker('scene-surface-fit', pose=fitted, **result)
+    assert result['vertices'] > 0 and result['maxClip'] <= 1, result
+    pose_close('centre uses atoms only', fitted, dict(target=result['center']))
+
 
 
 def visibility(p):
@@ -421,15 +540,17 @@ def run_scene_element_color_cases(browser, url):
     start = time.monotonic()
     marker('scene-element-colors-start', load=os.getloadavg()[0])
     for case in (visibility, command_and_inspector, workspace_changes, refusals_and_modes,
-                 moving, build_preview, exports):
+                 moving, build_preview, exports, surface_framing):
         with workspace(browser, url) as page:
             case(page)
+    for projection in ('perspective', 'orthographic'):
+        with workspace(browser, url) as page:
+            framing(page, projection)
     marker('scene-element-colors-completion', commands=sorted(CLASSES),
            elapsedSeconds=time.monotonic() - start, load=os.getloadavg()[0])
 
 
 if __name__ == '__main__':
-    from pathlib import Path
     from helpers import run_http_server
     from playwright.sync_api import sync_playwright
     with run_http_server(Path(__file__).resolve().parents[2]) as url, sync_playwright() as pw:
