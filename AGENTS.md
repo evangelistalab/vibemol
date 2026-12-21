@@ -1,5 +1,44 @@
 # AGENTS.md
 
+## 0.12.1 release — 2026-12-21
+
+- **VibeMol 0.12.1** shipped in [PR #161](https://github.com/evangelistalab/vibemol/pull/161).
+  Merge `63df9024764a8809d4f524b5ff83fc035a79adbe` and tested head
+  `158e61d49adf8584cbef22e32d91ef6aff2a2440` share tree
+  `05990ebb53aa9f45987507c42c1e74301aa3e8e7`. Annotated tag
+  `v0.12.1` (object `c4b1f7805faf8a5050d911e855c948ef00f8164e`)
+  points to the merge. [Release notes](docs/releases/v0.12.1.md)
+- Fit frames every visible scene, even when focus stays on a hidden
+  scene. Reset remembers the visible scene IDs with the default view
+  and refits when that set changes and is nonempty. Changing visibility
+  alone leaves the camera in place. The session format is unchanged.
+  Both projections retained the exact single-scene control poses.
+  Figure and Batch produced the same PNG bytes as 0.12.0.
+- [Acceptance run 50730441214](https://github.com/evangelistalab/vibemol/actions/runs/50730441214)
+  passed all 23 jobs on attempt 1. All 39 browser suites passed with an
+  empty accepted set, both exporters, every completion record, 115 Edit
+  API comparisons, 26 atomic rejections and 68 Forte2 cases. Both workers
+  matched 102 captures with an exact repeat and eight identity contexts
+  meeting all minima. Units, WebKit, all 36 construction stages, 636
+  widget tests and 38 MCP tests passed. The [projection receipt](tests/baselines/version-projection-0.12.1.json)
+  records exactly 204 version leaves. The API surface stayed unchanged.
+- The scene module took 123.316 s in CI against its 150 s limit, up
+  from 55.654 s. Locally it took 13.356 s, up from 10.941 s. Watch
+  its runtime in the next release.
+- [Pages run 50799483299](https://github.com/evangelistalab/vibemol/actions/runs/50799483299)
+  deployed the merge. Both index routes, 151 linked versioned assets and
+  the grid worker matched it byte-for-byte. Live embed `ready` and
+  `app.info` returned 0.12.1 and command version 1. All 60 command IDs
+  matched. The 50 Build entries at `ready` matched a second call ten
+  seconds later.
+- Clean pip and uvx installs from `v0.12.1` passed `vibemol-mcp --check`
+  against vibemol.org. The Python package remains at 0.12.0. Through
+  the tagged server, `scene_setVisible` showed benzene and pyridine
+  6.5 Å apart. `view_set` with `fit: true` targeted [3.250001, 0, 0].
+  The 1440 × 960 snapshot showed both complete molecules.
+  The automatic [main run 50799485817](https://github.com/evangelistalab/vibemol/actions/runs/50799485817)
+  is monitored separately under the merge rule.
+
 ## 0.12.0 release — 2026-12-20
 
 - **VibeMol and vibemol-widget 0.12.0** shipped in [PR #160](https://github.com/evangelistalab/vibemol/pull/160).
