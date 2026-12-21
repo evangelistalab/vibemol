@@ -7,6 +7,7 @@ import time
 from build_commands import marker
 from history_commands import load, run, session, state
 from registry_gaps import pose_close
+from step3b_product_apis import CANONICAL_TAGGED
 
 CLASSES = {'scene.look': 'none', 'scene.setLook': 'step', 'scene.setVisible': 'none'}
 GREY, GREEN = '#7f7f7f', '#00ff00'
@@ -18,18 +19,48 @@ OBSERVE = """(() => {
   Object.defineProperty(window, 'VibeMolSceneGraph', {configurable:true, get:()=>value, set:api=>{
     value = Object.freeze({...api, createSceneGraphController(options) {
       const graph = api.createSceneGraphController(options);
-      if (options.disposeLayer) window.__colorGraph = graph;
+      if (options?.disposeLayer) window.__colorGraph = graph;
       return graph;
     }});
   }});
-  window.__colorGroups = () => __colorGraph.getScenes().filter(s => s.visible !== false).map(scene => {
+  window.__colorGroups = (pieces = []) => __colorGraph.getScenes().filter(s => s.visible !== false).map(scene => {
     const layer = __colorGraph.getLayerById(scene.moleculeLayerId);
-    const atoms = layer.renderAtomGroup.children.filter(m => m.userData.type === 'atom')
-      .map(m => '#' + m.material.color.getHexString());
+    const atoms = [];
+    for (const m of layer.renderAtomGroup.children) {
+      if (m.userData.type === 'atom') atoms[m.userData.index] = '#' + m.material.color.getHexString();
+    }
+    // A Kit connector carries the atom ids. Its shaft spans both, but each
+    // LatheGeometry flange carries only one endpoint's solid vertex colour.
+    function kitEnds(connector) {
+      const {i, j} = connector.userData;
+      const flanges = new Set();
+      let shaft = false;
+      for (const m of connector.children) {
+        const a = m.geometry.getAttribute('color');
+        if (!m.material.vertexColors || !a) return false;
+        const colors = new Set();
+        const color = m.material.color.clone();
+        for (let k = 0; k < a.count; ++k) colors.add('#' + color.fromBufferAttribute(a, k).getHexString());
+        const flange = m.geometry.type === 'LatheGeometry';
+        const mapped = [i, j].filter(id => colors.has(atoms[id]));
+        pieces.push({layer:layer.id, piece:flange ? 'flange' : 'shaft', vertices:a.count,
+                     before:[0], after:mapped, colors:mapped.map(id => atoms[id])});
+        if (flange) {
+          if (colors.size !== 1 || mapped.length !== 1 || flanges.has(mapped[0])) return false;
+          flanges.add(mapped[0]);
+        } else {
+          if (shaft || mapped.length !== 2) return false;
+          shaft = true;
+        }
+      }
+      return shaft && flanges.has(i) && flanges.has(j) ? 'gradient' : false;
+    }
     // C is atom zero. Each incident gradient must reach its actual carbon colour.
     const bonds = layer.renderBondGroup.children.filter(m => m.userData.i === 0 || m.userData.j === 0)
-      .flatMap(m => m.isGroup ? m.children : [m])
-      .map(m => {
+      .flatMap(m => {
+        if (m.userData.connectorStyle === 'kitCurved' && m.children.some(child => child.material.vertexColors))
+          return kitEnds(m);
+        if (m.isGroup) return m.children.map(child => '#' + child.material.color.getHexString());
         const a = m.geometry.getAttribute('color');
         if (!m.material.vertexColors) return '#' + m.material.color.getHexString();
         if (!a) return false;
@@ -96,7 +127,10 @@ def set_look(p, key, **options):
 
 
 def groups(p):
-    return p.evaluate('() => __colorGroups()')
+    data, pieces = p.evaluate('() => {const pieces = []; return [__colorGroups(pieces), pieces]}')
+    if pieces:
+        marker('scene-element-colors', kitBondPieces=pieces)
+    return data
 
 
 def verify_groups(data, expected, bonds=('gradient', 'gradient')):
@@ -356,11 +390,16 @@ def pixels(p, image, label):
 
 
 def exports(p):
+    # The green Y axis otherwise contributes pixels on the unstyled side.
+    p.locator('#showAxes').evaluate('el => { if (el.checked) el.click(); }')
     _, b = setup(p)
     set_look(p, b, elementColors=[swatch(GREEN)])
     run(p, 'view.pose', {'position': [0, 0, 15], 'target': [0, 0, 0], 'up': [0, 1, 0]})
     before = groups(p)
-    graph = p.evaluate('VibeMolTesting.getSceneGraphSnapshot()')
+    # Structure layers have NaN iso and opacity. Preserve them across the
+    # Playwright boundary so exact equality can distinguish NaN from null.
+    read_graph = f'() => ({CANONICAL_TAGGED})(VibeMolTesting.getSceneGraphSnapshot())'
+    graph = p.evaluate(read_graph)
     pixels(p, run(p, 'view.snapshot', {'width': 640, 'height': 360, 'transparent': True}), 'snapshot')
     targets = [{'id': t['id']} for t in run(p, 'figure.targets')['targets']]
     assert len(targets) == 2, targets
@@ -374,7 +413,7 @@ def exports(p):
       catch (e) { return e.message; }
     }""")
     assert 'Forced figure capture failure' in error, error
-    assert graph == p.evaluate('VibeMolTesting.getSceneGraphSnapshot()')
+    assert graph == p.evaluate(read_graph)
     assert groups(p) == before and look(p, b)['elements'][1]['color'] == GREEN
 
 
