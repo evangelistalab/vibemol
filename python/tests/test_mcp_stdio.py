@@ -40,7 +40,7 @@ async def client(*args):
         async with stdio_client(server) as (read, write):
             async with ClientSession(read, write) as session:
                 init = await session.initialize()
-                assert (init.server_info.name, init.server_info.version) == ("vibemol", "0.11.1")
+                assert (init.server_info.name, init.server_info.version) == ("vibemol", "0.12.0")
                 [process] = set(psutil.Process().children()) - before
                 children = process.children(recursive=True)
                 profiles = [Path(arg.split("=", 1)[1]) for child in children for arg in child.cmdline()
@@ -70,7 +70,7 @@ def test_registry_and_rendering(app_url, tmp_path):
     async def exercise():
         async with client("--url", app_url, "--root", str(WATER.parent), "--root", str(tmp_path)) as session:
             tools = {t.name: t for t in (await session.list_tools()).tools}
-            assert len(tools) == 61
+            assert len(tools) == 64
             assert set(tools) == {d["id"].replace(".", "_") for d in COMMANDS} | {
                 "local_open_files", "local_save_export", "results_check", "results_summary",
             }
@@ -144,6 +144,29 @@ def test_registry_and_rendering(app_url, tmp_path):
         }""", data)
         decoder.close()
     assert pixels[:2] == [640, 480] and pixels[2] > 0, pixels
+
+
+def test_scene_colours(app_url, tmp_path):
+    async def exercise():
+        async with client("--url", app_url, "--root", str(tmp_path)) as session:
+            async def value(name, **args):
+                return (await call(session, name, **args)).structured_content
+
+            await value("files_load", files=[
+                {"name": f"carbon-{i}.xyz", "text": f"1\ncarbon\nC {i} 0 0\n"} for i in (0, 3)
+            ], options={"units": "angstrom"})
+            a, b = (await value("scene_list"))["scenes"]
+            first = await value("scene_look", key=a["key"])
+            shown = await value("scene_setVisible", key=b["key"], visible=True)
+            assert shown["visible"] and all(s["visible"] for s in (await value("scene_list"))["scenes"])
+            layer = await value("scene_setLook", key=b["key"], elementColors=[{"element": "C", "color": "#00ff00"}])
+            assert layer == await value("scene_look", key=b["key"])
+            assert layer["elements"][0]["color"] == "#00ff00"
+            assert first == await value("scene_look", key=a["key"])
+            assert (await value("history_undo"))["label"] == "Appearance"
+            assert (await value("scene_look", key=b["key"]))["elements"] == first["elements"]
+
+    asyncio.run(exercise())
 
 
 def test_incompatible_version(tmp_path):
@@ -295,8 +318,8 @@ def test_check_and_missing_browser(app_url, tmp_path):
     online = check()
     assert online.returncode == 0, online.stderr
     for version in (offline.stderr, online.stderr):
-        assert "vibemol-widget 0.11.1" in version and "mcp 2." in version and "Playwright " in version
-    for item in ("Chromium", app_url, "VibeMol ", "commandVersion 1", "57 commands", "50 catalog entries"):
+        assert "vibemol-widget 0.12.0" in version and "mcp 2." in version and "Playwright " in version
+    for item in ("Chromium", app_url, "VibeMol ", "commandVersion 1", "60 commands", "50 catalog entries"):
         assert item in online.stderr
     missing = check(missing=True)
     assert missing.returncode != 0 and "--offline" in missing.stderr

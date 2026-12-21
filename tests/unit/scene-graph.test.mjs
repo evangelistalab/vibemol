@@ -406,3 +406,26 @@ test('trajectory scenes carry trajectory state and graph has a resettable sync m
   assert.equal(graph.getState().syncMaster.fps, 12);
   assert.equal(graph.getState().syncMaster.lastStepMs, 0);
 });
+
+test('Inspector can extend a Structure selection without changing the saved or surface selection', () => {
+  const graph = loadApi().createSceneGraphController({ mixedSelection: true });
+  const [first, second] = ['substrate', 'catalyst'].map(name => {
+    const scene = graph.createScene({ name });
+    const molecule = graph.addMoleculeLayer(scene);
+    graph.addScene(scene);
+    return molecule;
+  });
+  graph.setActiveLayer(first.id);
+  graph.setSelection([first.id]);
+  const inspector = () => Array.from(graph.getSelection({ structures: true }), item => item.id);
+  graph.extendSelection(second.id);
+  assert.deepEqual(inspector(), [first.id, second.id]);
+  assert.equal(graph.getFocusedScene().id, first.sceneId);
+  assert.deepEqual(Array.from(graph.getState().selectedLayerIds), [first.id]);
+  assert.deepEqual(Array.from(graph.getSurfaceAppearanceTargets()), []);
+  graph.extendSelection(second.id);
+  assert.deepEqual(inspector(), [first.id]);
+  graph.extendSelection(second.id);
+  graph.clearSelection();
+  assert.deepEqual(inspector(), [first.id]);
+});

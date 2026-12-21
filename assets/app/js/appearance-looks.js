@@ -235,6 +235,66 @@
     }
     return out;
   }
+  // Scene settings are sparse. The scheme is a reference, so replacing it
+  // never loses a separately pinned swatch, even one matching the scheme.
+  function validateSceneLook(value) {
+    const only = (obj, keys) => obj && typeof obj === 'object' && !Array.isArray(obj)
+      && Object.keys(obj).every(key => keys.includes(key));
+    if (!only(value, ['colorsRef', 'settings'])
+      || ('colorsRef' in value && !builtins.some(look => look.id === value.colorsRef))
+      || !only(value.settings, ['global.elementColors', 'global.elementColorOverrides', 'appearance.rendering'])) {
+      throw new Error('Invalid scene look.');
+    }
+    const patch = value.settings, rendering = patch['appearance.rendering'];
+    if (rendering !== undefined && (!only(rendering, ['coloring'])
+      || !only(rendering.coloring, ['palette', 'elementBonds', 'bondColor']))) {
+      throw new Error('Invalid scene coloring.');
+    }
+    // Reuse the Look validators, filling only the non-scene rendering
+    // components for validation. Never store those defaults on the layer.
+    settings(rendering === undefined ? patch : { ...patch, 'appearance.rendering': {
+      ...defaults['appearance.rendering'], ...rendering,
+    } }, false);
+    for (const [z, color] of Object.entries(patch['global.elementColorOverrides'] || {})) {
+      if (+z < 1 || color !== color.toLowerCase()) throw new Error('Invalid scene element color.');
+    }
+    if (rendering && rendering.coloring.bondColor !== rendering.coloring.bondColor.toLowerCase()) {
+      throw new Error('Invalid scene bond color.');
+    }
+    return value;
+  }
+
+  function resolveScene(workspace, sceneLook) {
+    if (!sceneLook) return workspace;
+    const { colorsRef, settings: patch } = validateSceneLook(sceneLook);
+    const scheme = builtins.find(look => look.id === colorsRef)?.settings;
+    const base = scheme || workspace;
+    return { ...workspace, ...patch,
+      'global.elementColors': patch['global.elementColors'] ?? base['global.elementColors'],
+      'global.elementColorOverrides': { ...base['global.elementColorOverrides'], ...patch['global.elementColorOverrides'] },
+      'appearance.rendering': { ...workspace['appearance.rendering'],
+        coloring: patch['appearance.rendering']?.coloring || base['appearance.rendering'].coloring },
+    };
+  }
+
+  function patchSceneLook(previous, { colors, elementColors = [] }) {
+    const next = previous ? clone(previous) : { settings: {} };
+    if (colors !== undefined) {
+      if (colors === null) delete next.colorsRef;
+      else next.colorsRef = colors;
+      delete next.settings['global.elementColors'];
+      delete next.settings['appearance.rendering'];
+    }
+    const overrides = next.settings['global.elementColorOverrides'] || {};
+    for (const { Z, color } of elementColors) {
+      if (color === null) delete overrides[Z];
+      else overrides[Z] = color;
+    }
+    if (Object.keys(overrides).length) next.settings['global.elementColorOverrides'] = overrides;
+    else delete next.settings['global.elementColorOverrides'];
+    return next.colorsRef !== undefined || Object.keys(next.settings).length ? validateSceneLook(next) : undefined;
+  }
+
   function createReferenceController() {
     let refs = { styleRef: { kind: 'builtin', id: 'basic' }, colorsRef: { kind: 'builtin', id: 'basic' } };
     let library = [], retained = [];
@@ -289,6 +349,7 @@
         baseline: baseline(style?.settings || live, colors?.settings || live) };
     }
     return Object.freeze({ get, resolve, reference, select, restore, exportState, migrate, project, reconcile,
+      resolveScene, validateSceneLook, patchSceneLook,
       setLibrary: looks => { library = looks.map(normalizeLook); },
       remove: id => {
         library = library.filter(look => look.id !== id); retained = retained.filter(look => look.id !== id);

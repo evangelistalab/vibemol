@@ -31,6 +31,7 @@ function matchingIntent(action) {
     if (inModule(action, 'scene-outliner') && action.owner === 'buildOutlinerRow'
         && action.enclosingFunction.endsWith(' > renderSceneOutliner')) {
       if (action.receiver === 'row') return counterpart(['scene.activate'], 'setSceneHeaderActive');
+      if (action.receiver === 'eye') return counterpart(['scene.setVisible'], 'toggleVisibility');
       if (action.receiver === 'twisty') return counterpart(['scene.list'], 'renderSceneOutliner');
     }
     if (inModule(action, 'looks-ui') && action.receiver === 'card') return counterpart(['looks.apply'], 'choose');
@@ -38,6 +39,10 @@ function matchingIntent(action) {
     if (inModule(action, 'figure-panel') && target(action, '[data-export]')) return counterpart(['figure.export'], 'compose');
     if (inModule(action, 'figure-panel') && target(action, '[data-refresh]')) return counterpart(['figure.targets'], 'sync');
   }
+  if (inModule(action, 'properties-inspector') && (
+    (action.event === 'change' && ['sceneScheme', 'swatch'].includes(action.receiver))
+    || (action.event === 'click' && action.receiver === 'inherit')
+  )) return counterpart(['scene.setLook'], 'editMoleculeDisplay');
   if (action.event === 'change' && inModule(action, 'looks-ui')) {
     if (target(action, "$('lookPreset')", '#appearanceLookPreset')) return counterpart(['looks.apply'], 'choose');
     if (target(action, "$('lookColorPreset')")) return counterpart(['looks.apply'], 'chooseColors');

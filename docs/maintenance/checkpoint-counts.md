@@ -20,6 +20,7 @@ The manifest requires these raw JSON record cardinalities:
 | `tests/e2e/premerge.py` | `edit-api-catalog-site` | 7 |
 | `tests/e2e/premerge.py` | `atomic-identity-rejection` | 24 |
 | `tests/e2e/premerge.py` | `molden-grid-completion` | 1 |
+| `tests/e2e/premerge.py` | `scene-element-colors-completion` | 1 |
 | `tests/e2e/premerge.py` | `build-commands-completion` | 1 |
 | `tests/e2e/premerge.py` | `edit-testing-case` | 84 |
 | `tests/e2e/premerge.py` | `commands-completion` | 1 |

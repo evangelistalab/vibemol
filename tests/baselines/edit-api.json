@@ -1434,14 +1434,14 @@
     },
     "buildAtoms": {
       "before": "c745f98cb0213344c92caefb02d46c9c3ac911601ae48816413fedfd00767ae8",
-      "after": "2465de6300be7b86edfed18cd3e9f852c1dab4b538af2718933007be5eddac2f",
-      "reason": "Construct the vibration controller before the adaptive-menu callback can use it, and use a hoisted vector visibility handler (0.10.19).",
+      "after": "4216b1f626e6dee9fba80ad3c00944b1655656ca03198743b6ca2bc331ef48b4",
+      "reason": "Construct the vibration controller before the adaptive-menu callback can use it, and use a hoisted vector visibility handler (0.10.19). Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0).",
       "units": []
     },
     "buildBonds": {
       "before": "fcfca25bf4b93c62730f3d4302d28128c382ca34cc45e49aacab66ee6bcf1db9",
-      "after": "183af449a17d842eb0eded8b7c99c432d14186e4d54d9318a6b74db5409d7de7",
-      "reason": "Build and display transition-metal ligands using coordination sites.",
+      "after": "7ecab5a141c9c06a569a52becff9dfbde1c9972babb7b6c1daf959afa28247b7",
+      "reason": "Build and display transition-metal ligands using coordination sites. Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0).",
       "units": []
     },
     "statement:formalChargeListener": {
@@ -1770,8 +1770,8 @@
     },
     "renderEditHaloGhostPreview": {
       "before": "53ec2db16cd6f9c978a63fa8fd54d7585a62c2953564e25a3fbaa5855dfba12f",
-      "after": "3ce5c8063c512e89c7e4d62f2f878180809898b931837a1a36791cb9a68b2837",
-      "reason": "Build and display transition-metal ligands using coordination sites.",
+      "after": "d38c4785768c4346a1450279c87df93cc86895268f6b82b7a63b092df228efde",
+      "reason": "Build and display transition-metal ligands using coordination sites. Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0).",
       "units": []
     },
     "applyCatalogLigandAtMetal": {
@@ -1946,8 +1946,8 @@
     },
     "resetSceneDisplayOptions": {
       "before": null,
-      "after": "49c371a8684a8174789c9e745b40c18b29db07963741624c58a2bf4d54f5d6bf",
-      "reason": "Restore app options to startup defaults while preserving loaded structures and saved libraries.",
+      "after": "6e013a39d58ed2e1745262f72ce02ec97ca9e0fa01e2de7d48eb99ef0813ff4a",
+      "reason": "Restore app options to startup defaults while preserving loaded structures and saved libraries. Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0).",
       "units": [
         {
           "file": "app.js",
@@ -3179,8 +3179,8 @@
     },
     "applyPostGeometry": {
       "before": "46880b8fdc629d2b7866b0a20ae23d9614bee288f794c0bd761bb107ff9ec201",
-      "after": "0532bb22d595dd51f988ee3943f284be40e7a7c2b02b1fb7e383247e374eb559",
-      "reason": "Render free arrows with the shared vector-arrow geometry (Step 3b).",
+      "after": "5f7e837e4f4687cc7bcdca580d6e6d8045d1d404281c1973dba74e154a0a3e6c",
+      "reason": "Render free arrows with the shared vector-arrow geometry (Step 3b). Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0).",
       "units": [
         {
           "file": "app.js",
@@ -3718,8 +3718,8 @@
     },
     "statement:window.VibeMolScenes": {
       "before": null,
-      "after": "98e2597e6cf4dbc2780563b6132fb68b69eb53af863a99bdc69b81c7f9b7c2bf",
-      "reason": "Expose the twelve authorized 0.10.32 Track A commands through shared scene, camera, appearance, Figure, load, session, grid and vibration operations.",
+      "after": "f416edd0aaa183c29edabf5585e7fe99d57c75ee3e9a4144f247173ef41496f2",
+      "reason": "Expose the twelve authorized 0.10.32 Track A commands through shared scene, camera, appearance, Figure, load, session, grid and vibration operations. Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0).",
       "units": []
     },
     "statement:if:vibrationResetBtn": {
@@ -4305,6 +4305,234 @@
           ]
         }
       ]
+    },
+    "isElementColoringEnabled": {
+      "before": "88029e0313a73f8ba8ccf1fc0c6d5b6867b5de2822a7ecc74253b4cde459fde6",
+      "after": "e303126584d2f3c4bfdf4e7774ad6cccc5e912ee61fb4b1b131297b635f03911",
+      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0).",
+      "units": []
+    },
+    "getActiveElementHexColor": {
+      "before": "65c3e6a240cdcd45a3e2bf57d6675b01247bc86863b28d2ccbb968affdf4c49b",
+      "after": "1c793da2503e80f0c8b27c2a4b5ec81cec7c34d39e6b07e916fca1a5b060a6cb",
+      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0).",
+      "units": []
+    },
+    "getElementBaseColor": {
+      "before": "5aed20840aab888066a621743abf1714a21247f721f4af41cfc33e4a76017e0b",
+      "after": "411403a519acac635bb5ceca17f0565acad59c2c30304cb924343ece5ca7d314",
+      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0).",
+      "units": []
+    },
+    "getAtomRenderColor": {
+      "before": "6c63f1b18202916b2433ba342193796568622c025df8806b046a50f6cfc09849",
+      "after": "25f4444f10af42d3a4178b92a3dbb838e1fbbef5ae777752743afbdcaedc781a",
+      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0).",
+      "units": []
+    },
+    "getBondRenderColor": {
+      "before": "4809ad00cded66bd64e54d77db946b3bb86ed10a0416d3b80c75926c1cd06709",
+      "after": "006bff0bd102fbdcf2e5acd8235fa28ce625007d81256cccf2a52d6f15f91eb3",
+      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0).",
+      "units": []
+    },
+    "createGhostBondPreviewMaterial": {
+      "before": "5acd6e9c79e8a033232cb67e20fffb2df2bee15bc4a439d9d19e36ea10d1114e",
+      "after": "44c6764305d1288ba2f387c5910951fc6240993b534c2af9f47c9e198331307f",
+      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0).",
+      "units": []
+    },
+    "syncGhostBondPreviewMeshMaterial": {
+      "before": "4ea613329559946cc824687130e9372c3013c5986af152bd7b556460b7cea28b",
+      "after": "a08375a111b1e8c6cc7d25cb9837ee69e7f5670389fa1740804cf86533393212",
+      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0).",
+      "units": []
+    },
+    "getBondMaterial": {
+      "before": "b5e31798a3e7fb5302be8820088544d6e26354b63b111fd991268ca251d95012",
+      "after": "df69dd6ed221cca3e2441512737009359f31d80a93b1004da94ff382134e997a",
+      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0).",
+      "units": []
+    },
+    "getAromaticRingMaterial": {
+      "before": "7c5a600ed09ac9be1a66fa7cd206684931b850468b87258a077e64d986712015",
+      "after": "e45c452a2f32313578224bca8149291b55cb625765fc6ea47b5225ee9dce6252",
+      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0).",
+      "units": []
+    },
+    "addAromaticDashedRing": {
+      "before": "5cde9cd7c4a202b8c0cec8ebaed7b7371a71fd1e2712763389b27d2841076bed",
+      "after": "03cca162df30634f920731f1ace3b1f8892405834c9a9fca56c069eb26e49aa6",
+      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0).",
+      "units": []
+    },
+    "buildBondAtomRecords": {
+      "before": "c237dc77c8030d78864dd43087c0909d027bda710164ffa7b0ec73e779628f60",
+      "after": "60ba24e8ad3a51fd6c8c96f13395801b68149597dc0338cb75768c3d76b6cdfb",
+      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0).",
+      "units": []
+    },
+    "updateBondsInPlace": {
+      "before": "82ce9d3a2ed4246b8dbac92d3a673dc5be427231b72f8f1ca8ffe667daf45e09",
+      "after": "ad16f4ee5899970bbd6f9e4bcfaee698f7f8676d52a4df1cf879c6301bb3e9f1",
+      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0).",
+      "units": []
+    },
+    "rebuildBondsFromAtoms": {
+      "before": "cac148800a736b36b83772bfc1e0b2bfcf2b91142236543c507f6b605cc57583",
+      "after": "3616a32c896715e566879fa86b3bfdfcd550dbe91a40694e095e2288f7083bd4",
+      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0).",
+      "units": []
+    },
+    "applyAtomCoordinateFrame": {
+      "before": "95d5ca236041d5007ecb63dd25b48ca576b9dfe26dfd1e93163160879ec8d80f",
+      "after": "e0c62e8f35888d5030037843088236d4e0ef6403e06d875649f8b274aa139c4e",
+      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0).",
+      "units": []
+    },
+    "getMoleculeDisplay": {
+      "before": "ad7a1730f44ccdd74b54f96b26dfb235287e945e83870b20ac6b6cc5b999da11",
+      "after": "22368b0086d5c6dfa27a58d6e0b7607e4e7a86cb6ca94d8b13fd5a3dae45ded6",
+      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0).",
+      "units": []
+    },
+    "getPropertyObjects": {
+      "before": "5779f427862d84c229493d1aee56c366c4092c1c12fe922100590bb6c72a776a",
+      "after": "71953ced10eb8d4e0ea1b4fd7f9824f918e48a4c8adc780bba612e3a855b8bb8",
+      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0).",
+      "units": []
+    },
+    "editMoleculeDisplay": {
+      "before": "a163dccdac22e1d8177023e03d6cb43a35ec142eaa306555398cb3a4a89b6dc4",
+      "after": "92e58f50e34881675f8e1d0bfb817957c1ff68a132509efd655cc14eeea53e40",
+      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0).",
+      "units": []
+    },
+    "toggleCubeLayerSelection": {
+      "before": "252b858b9829bd42b9d8ca5dbac8351ebaea4984f879165239eb3ac9753c0212",
+      "after": "6c5bf0c06edb9c57a23fad5c72aa8e3c019372bc416beffb0d776fc9beb70bb8",
+      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0).",
+      "units": []
+    },
+    "renderAutoHydrogenPreview": {
+      "before": "db644a9ee755974ed3111d7688128db71491f63bf7e79913b4505e2893a8db4f",
+      "after": "f2b6443cce94987e4f23ca407ddd8a0659d6970e0a6fd68b8c09a4b1bc657bd4",
+      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0).",
+      "units": []
+    },
+    "ensureGestureVoidPreviewMesh": {
+      "before": "f5152490958030a279a07acdfd0a06e2c4e250a3f52da247f746550d7a7c0557",
+      "after": "b72a46d57fc6e00e1733eaaf58219ebdfb756435c5b6c8e598244ffa932ba902",
+      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0).",
+      "units": []
+    },
+    "ensureAddGrowPreviewMeshes": {
+      "before": "c37cc5bba489fb8ef8df9433f73aa3bb6afb0fafd50ecb1bc9a452be425621a3",
+      "after": "1ed9eebc2602070accc40a7db86a8c4ddcc9ccd9609a2daeaf7f0a39a53f748a",
+      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0).",
+      "units": []
+    },
+    "rebuildCatalogTemplatePreviewMeshes": {
+      "before": "0e482dd583a21e61406db790a575fa63775d22e3bbb030b8eec993969d5cac60",
+      "after": "89c2123a994c567eae9d25bd465b874efca23f97bccd00fdd2c568c996fb692b",
+      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0).",
+      "units": []
+    },
+    "statement:catalogVoidPreview": {
+      "before": "315fb8fc2b524f40e4116f46f86abad17b65cf48a06d0957b7bba92783118ac2",
+      "after": "d6f807ea2a164241ad148e34e7146d60ef60551311eceb73f66798481011d988",
+      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0).",
+      "units": []
+    },
+    "rebuildFuseRingPreviewMeshes": {
+      "before": "1268e95887e738a64ffc5cefb656365c508120847f04aeb0b886db3e9ec30c0d",
+      "after": "d359adb1b3b4f85b5aba5d5a2653e2213e8e2c57e9878e5b43867b28a9eb385d",
+      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0).",
+      "units": []
+    },
+    "createCoordinationCuePreviewAtomGroup": {
+      "before": "89aca7c286fe4fd8d9f622596cb915d54f7dea586773192ebcb43ecd55e808ff",
+      "after": "e92dbe50f71eb5b820bb55ffdcc90a54a780731c1e074a6f570afdb23d7cdc2b",
+      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0).",
+      "units": []
+    },
+    "createWorldSegmentBondInstances": {
+      "before": "6ddc271446c8b7722dc335e42a7c8b7a95e3810c7db0caffa77b0a5e2e723d5f",
+      "after": "34b97009c23f094f51d9193b76a9f2618ec53366d80eba78643a32ff64ba79af",
+      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0).",
+      "units": []
+    },
+    "finishLookChange": {
+      "before": "23b4945f1dcd8b0b146100b0dcb3133804e8a2642ad35e5ff3110e01898deb7c",
+      "after": "2abddf5a8fedac0427328a6654f13b5cd99e0fbdd5aad4b2183631464b895e1c",
+      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0).",
+      "units": []
+    },
+    "readProductSceneLook": {
+      "before": null,
+      "after": "b9420aa99a14ef4689e02da8446ea78c5ef5323807235df029fa9b91d5ae459e",
+      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0).",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "readProductSceneLook",
+          "count": 5,
+          "inputs": [
+            "editApiCall",
+            "editApiFault",
+            "getMoleculeDisplay",
+            "sceneGraphController",
+            "step3bRequest"
+          ]
+        }
+      ]
+    },
+    "setProductSceneLook": {
+      "before": null,
+      "after": "85beb7dfd0e589912270c36b86d114c32f2c7c6ecec5d60a5d8389fe41a63aff",
+      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0).",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "setProductSceneLook",
+          "count": 9,
+          "inputs": [
+            "editApiCall",
+            "editApiFault",
+            "editMoleculeDisplay",
+            "getMoleculeDisplay",
+            "lookModule",
+            "readProductSceneLook",
+            "sceneGraphController",
+            "step3bRequest",
+            "step3bRequireIdle"
+          ]
+        }
+      ]
+    },
+    "setProductSceneVisible": {
+      "before": null,
+      "after": "9cd722bf2590331beb8fbcd1992cabd13e11785ea31b910c9e1e5c10100551d8",
+      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0).",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "setProductSceneVisible",
+          "count": 10,
+          "inputs": [
+            "MODES",
+            "currentMode",
+            "editApiCall",
+            "editApiFault",
+            "productSceneEntry",
+            "rebuildScene",
+            "renderSceneOutliner",
+            "sceneGraphController",
+            "step3bRequest",
+            "step3bRequireIdle"
+          ]
+        }
+      ]
     }
   },
   "placementChanges": {
@@ -4792,7 +5020,7 @@
   "singleHistoryChanges": {
     "app.js": {
       "before": "949b9a347a3ddb1c6754337f1f5c7ea95b74f4bd7035dbfba0c17e339359c268",
-      "after": "54270c9298b6d1b7295daee3d5c7692433e6697242b2d6d315ed127b6baa7e74",
+      "after": "c32bc7ed5337992bae2f5376a7b2b7bd570db990d41c6b4f0cdfe1cc8ba284a1",
       "functions": {
         "runAppearanceEdit": {
           "before": "b1bb311b3fe80686d50457e63737d33876c51cab3142208091799eb000faa020",
@@ -4816,13 +5044,13 @@
         },
         "captureLookUndo": {
           "before": "6b4f9cdfdab805aae1669c6ddaed2ca1a305cfe2bd993d3491db4706dcc8a7b7",
-          "after": "740e9018998636498a94b8dceb219f252f4cafd636d39bf8cec42f8d9b199d8d",
-          "reason": "Retain exact prior molecule overrides and affected source states."
+          "after": "4f5771477cb4562278ee7c70ecd72e9af3bf75771b6fa8c51ef441ed4e92eedb",
+          "reason": "Retain exact prior molecule overrides and affected source states. Preserve the optional Structure scene look through Appearance Undo and Redo (0.12.0)."
         },
         "restoreLookUndo": {
           "before": "4df1cbbfc26fd2dbe1eb2019c0b7be17499ff44735ba4a6e9d0ce2250fd75dd5",
-          "after": "586f99e13191ece14759ea9b808a01908c3baf4d225baf60204ff50dbc570c9e",
-          "reason": "Restore exact Look fields and source states through the appearance path."
+          "after": "75f4288f48ace83526e1b5f257c3ff01277b048f6ef805a9e41fa89032ab0f0e",
+          "reason": "Restore exact Look fields and source states through the appearance path. Preserve the optional Structure scene look through Appearance Undo and Redo (0.12.0)."
         },
         "getSceneGraphAwarePresetPublicApi": {
           "before": "d6d98d209153eb8874c0872dd085be7ba3c70fb1fda9494e650d97db9764d49a",

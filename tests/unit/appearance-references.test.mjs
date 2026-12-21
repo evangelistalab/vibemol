@@ -94,3 +94,40 @@ test('malformed reference metadata is rejected before restoration', () => {
   }
   assert.throws(() => L.normalizeReferenceState({styleRef:null,colorsRef:null,looks:[copy(L.builtins[0])]}));
 });
+
+test('a Structure inherits workspace settings and resolves schemes before explicit swatches', () => {
+  const { refs, look } = setup();
+  const workspace = copy(look('classic').settings);
+  const overrides = 'global.elementColorOverrides', enabled = 'global.elementColors', rendering = 'appearance.rendering';
+  workspace[overrides][6] = '#112233';
+  workspace[enabled] = false;
+  const original = copy(workspace);
+  assert.equal(refs.resolveScene(workspace), workspace);
+  const edit = (previous, color) => refs.patchSceneLook(previous, { elementColors: [{ Z: 6, color }] });
+  const pin = edit(undefined, '#112233');
+  assert.deepEqual(copy(pin), { settings: { [overrides]: { 6: '#112233' } } });
+  assert.equal(refs.resolveScene(workspace, pin)[enabled], false);
+  const scheme = refs.patchSceneLook(undefined, { colors: 'kit' });
+  const local = refs.resolveScene(workspace, scheme);
+  assert.deepEqual(copy(local[overrides]), copy(look('kit').settings[overrides]));
+  assert.equal(local[enabled], true);
+  assert.equal(local[rendering].coloring.palette, 'kit');
+  assert.deepEqual(copy(local[rendering].geometry), workspace[rendering].geometry);
+  assert.deepEqual(copy(local[rendering].lighting), workspace[rendering].lighting);
+  assert.equal(local['global.backgroundColor'], workspace['global.backgroundColor']);
+  const both = edit(scheme, '#00ff00');
+  assert.equal(refs.resolveScene(workspace, both)[overrides][6], '#00ff00');
+  assert.deepEqual(copy(edit(both, null)), copy(scheme));
+  assert.equal(refs.patchSceneLook(scheme, { colors: null }), undefined);
+  assert.equal(edit(pin, null), undefined);
+  const masked = { settings: { [enabled]: false, [overrides]: { 6: '#00aa00' } } };
+  const off = refs.resolveScene(look('toon').settings, masked);
+  assert.equal(off[enabled], false);
+  assert.equal(off[overrides][6], '#00aa00');
+  assert.deepEqual(workspace, original);
+  for (const settings of [{ 'global.backgroundColor': '#000000' }, { 'molecule.feature.fog': true },
+    { 'lighting.fill': 2 }, { 'molecule.atomRadiusScale': 1 }, { 'molecule.style': 'kit' },
+    { [rendering]: { lighting: workspace[rendering].lighting } }, { [rendering]: { coloring: { ...local[rendering].coloring, exposure: 1 } } }]) {
+    assert.throws(() => refs.resolveScene(workspace, { settings }), /Invalid scene/);
+  }
+});

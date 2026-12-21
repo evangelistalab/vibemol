@@ -140,6 +140,7 @@ const privateProductChanges = [
       'validateVibrationCommand','setProductVibration','describeProductResults',
       'requireProductResultsRecord','readProductResults','resolveResultVector',
       'changeProductResult','showProductResult','hideProductResult',
+      'readProductSceneLook','setProductSceneLook','setProductSceneVisible',
       'productSceneEntry','listProductScenes','activeProductLook','listProductLooks','listProductFigureTargets',
       'resetFocusedView','validateProductPose','applyProductPose','setProductPose','activateProductScene','applyProductLook',
       'productBusyFault','productFigurePlan','exportProductFigure','loadProductExample','validateProductLoad',
@@ -284,7 +285,7 @@ function additiveApp(source, baseline, testingChanges={}, productChanges={}, leg
   }
   if(n.type==='ExpressionStatement'&&n.expression.type==='AssignmentExpression'&&n.expression.left.type==='MemberExpression'
     &&n.expression.left.object.name==='window'&&n.expression.left.property.name==='VibeMolScenes') {
-   assert.equal(source.slice(n.start,n.end),'window.VibeMolScenes = Object.freeze({ list: listProductScenes, activate: activateProductScene });',
+   assert.equal(source.slice(n.start,n.end),'window.VibeMolScenes = Object.freeze({ list: listProductScenes, activate: activateProductScene, look: readProductSceneLook, setLook: setProductSceneLook, setVisible: setProductSceneVisible });',
     'Exact VibeMolScenes exposure');
    sceneExposures++;
    // Also verify the new statement against its recorded fingerprint below.

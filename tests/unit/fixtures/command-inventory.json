@@ -2093,6 +2093,98 @@
     "target": "VibeMolScenes.list"
   },
   {
+    "id": "scene.look",
+    "title": "Read the effective colors of a scene",
+    "params": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "key"
+      ],
+      "additionalProperties": false
+    },
+    "mutates": false,
+    "undo": "none",
+    "target": "VibeMolScenes.look"
+  },
+  {
+    "id": "scene.setLook",
+    "title": "Set or inherit the colors of a scene",
+    "params": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "colors": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "elementColors": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "element": {
+                "type": [
+                  "string",
+                  "integer"
+                ]
+              },
+              "color": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "element",
+              "color"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "key"
+      ],
+      "additionalProperties": false
+    },
+    "mutates": true,
+    "undo": "step",
+    "target": "VibeMolScenes.setLook"
+  },
+  {
+    "id": "scene.setVisible",
+    "title": "Show or hide one scene without changing focus",
+    "params": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "visible": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "key",
+        "visible"
+      ],
+      "additionalProperties": false
+    },
+    "mutates": true,
+    "undo": "none",
+    "target": "VibeMolScenes.setVisible"
+  },
+  {
     "id": "session.clear",
     "title": "Clear all loaded files and history",
     "params": {

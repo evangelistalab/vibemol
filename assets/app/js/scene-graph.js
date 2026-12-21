@@ -130,6 +130,9 @@
         lastStepMs: 0,
       },
     };
+    // Inspector-only additional Structures. Keep cross-scene objects out
+    // of the saved, focused-scene selection used by surface commands.
+    const extraStructures = new Set();
     const counters = {
       scene: 1,
       molecule: 1,
@@ -257,9 +260,15 @@
       return state.selectedLayerIds.slice();
     }
 
-    function getSelection() {
+    function getSelection({ structures = false } = {}) {
       pruneSelection();
-      return state.selectedLayerIds.map((id) => getLayerById(id)).filter(Boolean);
+      const selected = state.selectedLayerIds.map((id) => getLayerById(id)).filter(Boolean);
+      if (structures && selected.some(layer => layer.kind === LAYER_KIND.MOLECULE)) {
+        for (const layer of extraStructures) {
+          if (getLayerById(layer.id) === layer && layer.sceneId !== state.focusedSceneId) selected.push(layer);
+        }
+      }
+      return selected;
     }
 
     // Appearance scope is separate from the explicit selection used by delete,
@@ -274,12 +283,19 @@
     }
 
     function setSelection(ids) {
+      extraStructures.clear();
       state.selectedLayerIds = normalizeSelectionIds(ids);
       return getSelection();
     }
 
     function extendSelection(id) {
       const layer = getLayerById(id);
+      if (options.mixedSelection && layer?.kind === LAYER_KIND.MOLECULE && layer.sceneId !== state.focusedSceneId
+        && getActiveLayer()?.kind === LAYER_KIND.MOLECULE) {
+        if (!extraStructures.delete(layer)) extraStructures.add(layer);
+        return getSelection({ structures: true });
+      }
+      extraStructures.clear();
       const validIds = focusedCubeIdSet();
       if (!(layer && validIds.has(layer.id))) return getSelection();
       const selected = normalizeSelectionIds(state.selectedLayerIds, { ensureActive: false });
@@ -342,6 +358,7 @@
       if (scene) scene.activeLayerId = layer.id;
       state.activeLayerId = layer.id;
       state.activeSceneId = layer.sceneId;
+      extraStructures.clear();
       state.focusedSceneId = layer.sceneId;
       pruneSelection();
       return layer;
@@ -351,6 +368,7 @@
       const scene = findScene(sceneId);
       if (!scene) return null;
       state.activeSceneId = scene.id;
+      if (state.focusedSceneId !== scene.id) extraStructures.clear();
       state.focusedSceneId = scene.id;
       const current = scene.activeLayerId ? getLayerById(scene.activeLayerId) : null;
       if (!current || current.sceneId !== scene.id) {
@@ -593,6 +611,7 @@
 
     function disposeOneLayer(layer) {
       if (!layer) return;
+      extraStructures.delete(layer);
       if (disposeLayer) disposeLayer(layer);
     }
 
@@ -702,6 +721,7 @@
     }
 
     function clearScenes() {
+      extraStructures.clear();
       const ids = state.scenes.map((scene) => scene.id);
       for (const id of ids) removeScene(id);
       state.scenes = [];

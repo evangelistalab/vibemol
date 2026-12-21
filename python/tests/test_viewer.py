@@ -267,7 +267,7 @@ def test_widget_version_matches_project_metadata():
     project = pyproject.read_text().split("[project]", 1)[1].split("\n[", 1)[0]
     version = re.search(r'^version\s*=\s*"([^"]+)"$', project, re.MULTILINE)
     assert version is not None
-    assert __version__ == version[1] == "0.11.1"
+    assert __version__ == version[1] == "0.12.0"
 
 
 C1 = {"kind": "labels", "labels": ["C1"]}
@@ -296,6 +296,11 @@ def test_load_forwards_xyz_units_and_returns_receipt(viewer):
     ("translate", (C1, (1, 0, 0)), {}, "edit.translate", {"selector": C1, "delta": [1, 0, 0]}),
     ("copy_selection", (C1,), {}, "edit.copySelection", {"selector": C1}),
     ("scenes", (), {}, "scene.list", {}),
+    ("scene_look", ("s1",), {}, "scene.look", {"key": "s1"}),
+    ("set_scene_look", ("s1",), {"colors": None}, "scene.setLook", {"key": "s1", "colors": None}),
+    ("set_scene_look", ("s1",), {"element_colors": [{"element": 6, "color": None}]},
+     "scene.setLook", {"key": "s1", "elementColors": [{"element": 6, "color": None}]}),
+    ("set_scene_visible", ("s1", False), {}, "scene.setVisible", {"key": "s1", "visible": False}),
     ("activate_scene", ("s1",), {}, "scene.activate", {"key": "s1", "solo": False}),
     ("activate_scene", ("s1",), {"solo": True}, "scene.activate", {"key": "s1", "solo": True}),
     ("set_pose", (), {"position": (1, 2, 3), "zoom": 2}, "view.pose",

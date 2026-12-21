@@ -104,6 +104,9 @@ viewer.export_figure(cols=4, width=1200, format="svg").display()
 | Method | Behavior |
 | --- | --- |
 | `scenes()`, `activate_scene(key, solo=False)` | List scenes with their keys, then focus one. Use `solo=True` to hide the others. |
+| `scene_look(key)` | Read the effective scheme, swatches, sources and atom counts. |
+| `set_scene_look(key, *, colors=..., element_colors=...)` | Set a built-in scheme or a list of element swatches. Omit either option to leave it unchanged. Use `colors=None` or a swatch with `"color": None` to inherit. |
+| `set_scene_visible(key, visible)` | Show or hide one scene outside Edit mode without changing focus. |
 | `set_pose(position=None, target=None, up=None, zoom=None, orbit=None, reset=False)` | Set a pose or reset the fitted view, then optionally orbit in degrees. |
 | `looks()`, `apply_look(style=None, colors=None)` | List built-in IDs and the active look, or change either component. |
 | `figure_targets()`, `export_figure(targets=None, **options)` | List panels and limits, then export all panels or selected `{"id": ..., "label": ...}` entries. Options use the [Figure command names](../docs/api/commands.md#figure). The result displays as an IPython PNG image or SVG. |
@@ -112,6 +115,24 @@ viewer.export_figure(cols=4, width=1200, format="svg").display()
 | `clear()` | Clear files and both history stacks without confirmation. |
 | `configure_grid(spacing=None, padding=None)` | Set orbital grid spacing or padding in Å. |
 | `reset_vibration()` | Stop playback and restore equilibrium geometry. |
+
+With vibemol-widget and VibeMol 0.12.0, load two files as separate scenes.
+Request the keys in the same cell.
+
+```python
+viewer.load("substrate.xyz", "catalyst.xyz", units="angstrom")
+listing = viewer.scenes()
+```
+
+In a later cell, use the second key to give just that molecule green
+carbons in the shared view.
+
+```python
+key = listing.result()["scenes"][1]["key"]
+viewer.set_scene_visible(key, True)
+viewer.set_scene_look(key, element_colors=[{"element": "C", "color": "#00ff00"}])
+viewer.scene_look(key).display()
+```
 
 ### Notebook environments
 

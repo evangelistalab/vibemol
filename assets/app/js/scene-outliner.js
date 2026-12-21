@@ -871,7 +871,7 @@
         expanded: layer.expanded !== false,
         active: !!(activeLayer && activeLayer.id === layer.id),
         selected: isCubeLikeLayer(layer) ? isCubeLayerSelected(layer)
-          : document.body.classList.contains('vm-workbench') && sceneGraphController.getSelection().some(item => item.id === layer.id),
+          : document.body.classList.contains('vm-workbench') && sceneGraphController.getSelection({ structures: true }).some(item => item.id === layer.id),
       });
       sceneOutlinerBodyEl.appendChild(row);
       if (children.length && layer.expanded !== false) {
