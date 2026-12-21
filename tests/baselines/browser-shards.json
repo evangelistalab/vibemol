@@ -1,26 +1,26 @@
 {
   "timings": "tests/baselines/browser-suite-timings.json",
-  "sourceCommit": "f5741dfb9c7de03efe7c3c64b17754d2ba71fdfe",
+  "sourceCommit": "e99b41f0f61c779bede08ca25e56f16b14a25026",
   "sourceRuns": [
     {
-      "runId": 50551023846,
-      "sourceCommit": "1ce5b38b15047fdde519b7d7947c131a1192eae8",
-      "sourceTree": "46fd755aa69494b6c095c84610f86fb1b1728f9e"
+      "runId": 50730441214,
+      "sourceCommit": "3e57959971185236c0d53a3ca899afb61c4b39f4",
+      "sourceTree": "05990ebb53aa9f45987507c42c1e74301aa3e8e7"
     },
     {
-      "runId": 50553454064,
-      "sourceCommit": "c50a28b59c862cd9d1cee034406bc5c2e10705fa",
-      "sourceTree": "46fd755aa69494b6c095c84610f86fb1b1728f9e"
+      "runId": 50799485817,
+      "sourceCommit": "63df9024764a8809d4f524b5ff83fc035a79adbe",
+      "sourceTree": "05990ebb53aa9f45987507c42c1e74301aa3e8e7"
     },
     {
-      "runId": 50553707414,
-      "sourceCommit": "f5741dfb9c7de03efe7c3c64b17754d2ba71fdfe",
-      "sourceTree": "ad15ad2244441eedfcbdaa7e6de8806b3333c1bb"
+      "runId": 50801197543,
+      "sourceCommit": "e99b41f0f61c779bede08ca25e56f16b14a25026",
+      "sourceTree": "9dbb7369a9a0c112a3a407050102142bb895bf3f"
     }
   ],
   "allocation": "First-fit decreasing by median suite or part duration; ties use the entry point. Target is at least 600 seconds and at least the longest indivisible entry point. Smoke runs alone.",
   "maxBrowserShards": 12,
-  "targetSeconds": 819.31,
+  "targetSeconds": 945.43,
   "parts": {
     "tests/e2e/premerge.py": {
       "structure-and-imports": {
@@ -91,114 +91,114 @@
       "suites": [
         "tests/e2e/smoke.py"
       ],
-      "estimatedWallTimeSeconds": 819.31
+      "estimatedWallTimeSeconds": 689.92
     },
     {
       "name": "balanced-1",
       "suites": [
-        "tests/e2e/looks_presets.py",
-        "tests/e2e/properties_disclosures.py"
+        "tests/e2e/look_references.py"
       ],
-      "estimatedWallTimeSeconds": 817.75
+      "estimatedWallTimeSeconds": 945.43
     },
     {
       "name": "balanced-2",
       "suites": [
-        "tests/e2e/look_references.py",
-        "tests/e2e/style_studio.py"
+        "tests/e2e/edit_tool.py",
+        "tests/e2e/appearance_scopes.py"
       ],
-      "estimatedWallTimeSeconds": 810.42
+      "estimatedWallTimeSeconds": 944.28
     },
     {
       "name": "balanced-3",
       "suites": [
-        "tests/e2e/calculations.py",
-        "tests/e2e/workbench_bar.py"
+        "tests/e2e/premerge.py#commands-and-embed",
+        "tests/e2e/workbench.py"
       ],
-      "estimatedWallTimeSeconds": 810.06
+      "estimatedWallTimeSeconds": 939.82
     },
     {
       "name": "balanced-4",
       "suites": [
-        "tests/e2e/premerge.py#commands-and-embed",
-        "tests/e2e/ux_review.py"
+        "tests/e2e/looks_presets.py",
+        "tests/e2e/look_tiles.py",
+        "tests/e2e/surface_shadows.py"
       ],
-      "estimatedWallTimeSeconds": 814.36
+      "estimatedWallTimeSeconds": 944.32
     },
     {
       "name": "balanced-5",
       "suites": [
-        "tests/e2e/premerge.py#orbitals-and-scenes",
-        "tests/e2e/appearance_scopes.py",
-        "tests/e2e/build_bonds.py"
+        "tests/e2e/premerge.py#structure-and-imports",
+        "tests/e2e/looks_surfaces.py"
       ],
-      "estimatedWallTimeSeconds": 812.45
+      "estimatedWallTimeSeconds": 941.74
     },
     {
       "name": "balanced-6",
       "suites": [
-        "tests/e2e/premerge.py#structure-and-imports",
-        "tests/e2e/edit_picking.py",
-        "tests/e2e/style_lab.py"
+        "tests/e2e/calculations.py",
+        "tests/e2e/floating_panels.py",
+        "tests/e2e/build_orbit.py",
+        "tests/e2e/symmetry_panel.py"
       ],
-      "estimatedWallTimeSeconds": 812.42
+      "estimatedWallTimeSeconds": 944.46
     },
     {
       "name": "balanced-7",
       "suites": [
-        "tests/e2e/edit_tool.py",
-        "tests/e2e/figure.py"
+        "tests/e2e/premerge.py#orbitals-and-scenes",
+        "tests/e2e/ux_review.py",
+        "tests/e2e/workbench_release.py"
       ],
-      "estimatedWallTimeSeconds": 817.69
+      "estimatedWallTimeSeconds": 935.4
     },
     {
       "name": "balanced-8",
       "suites": [
         "tests/e2e/looks_materials.py",
         "tests/e2e/sessions.py",
-        "tests/e2e/asset_cache.py"
+        "tests/e2e/build_panel.py"
       ],
-      "estimatedWallTimeSeconds": 811.91
+      "estimatedWallTimeSeconds": 943.09
     },
     {
       "name": "balanced-9",
       "suites": [
-        "tests/e2e/looks_surfaces.py",
-        "tests/e2e/look_tiles.py",
-        "tests/e2e/floating_panels.py",
-        "tests/e2e/properties_inspector.py"
+        "tests/e2e/edit_picking.py",
+        "tests/e2e/figure.py",
+        "tests/e2e/style_studio.py",
+        "tests/e2e/appearance_controls.py"
       ],
-      "estimatedWallTimeSeconds": 816.03
+      "estimatedWallTimeSeconds": 941.94
     },
     {
       "name": "balanced-10",
       "suites": [
         "tests/e2e/camera_depth.py",
-        "tests/e2e/workbench.py",
-        "tests/e2e/axis_gizmo.py",
-        "tests/e2e/workbench_release.py",
         "tests/e2e/accessibility.py",
-        "tests/e2e/appearance_controls.py",
+        "tests/e2e/workbench_bar.py",
+        "tests/e2e/axis_gizmo.py",
+        "tests/e2e/properties_inspector.py",
         "tests/e2e/mode_consistency.py",
-        "tests/e2e/build_orbit.py"
+        "tests/e2e/premerge.py#edit-matrices",
+        "tests/e2e/measurements.py",
+        "tests/e2e/properties_disclosures.py"
       ],
-      "estimatedWallTimeSeconds": 817.19
+      "estimatedWallTimeSeconds": 944.8
     },
     {
       "name": "balanced-11",
       "suites": [
-        "tests/e2e/build_panel.py",
-        "tests/e2e/measurements.py",
-        "tests/e2e/periodic_table.py",
-        "tests/e2e/surface_shadows.py",
-        "tests/e2e/surface_schemes.py",
         "tests/e2e/transform_selection.py",
-        "tests/e2e/premerge.py#edit-matrices",
+        "tests/e2e/periodic_table.py",
         "tests/e2e/workbench_consistency.py",
-        "tests/e2e/symmetry_panel.py",
+        "tests/e2e/build_bonds.py",
+        "tests/e2e/surface_schemes.py",
+        "tests/e2e/asset_cache.py",
+        "tests/e2e/style_lab.py",
         "tests/e2e/hydrogen_contacts.py"
       ],
-      "estimatedWallTimeSeconds": 432.72
+      "estimatedWallTimeSeconds": 236.34
     }
   ]
 }
