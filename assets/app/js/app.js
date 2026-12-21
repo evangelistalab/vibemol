@@ -6473,6 +6473,32 @@
       contentBox.expandByObject(boxHelper);
       hasContent = true;
     }
+    // The renderer keeps just the focused molecule and the last cloud in
+    // the compatibility slots above. Use live layer ownership for the rest.
+    const multiple = sceneGraphController.getScenes().filter(scene => scene.visible).length > 1;
+    for (const layer of sceneGraphController.listRenderableLayers()) {
+      // Even the only visible molecule can be outside the focused scene.
+      const groups = [layer.renderAtomGroup, layer.renderBondGroup];
+      if (multiple) groups.push(layer.cloudGroup);
+      for (const group of groups) {
+        if (!group?.visible || group.parent !== contentGroup || !group.children.length) continue;
+        if (group === atomGroup || group === bondGroup || group === cloudGroup) continue;
+        contentBox.expandByObject(group);
+        hasContent = true;
+        if (group === layer.renderAtomGroup) {
+          atomBox.expandByObject(group);
+          hasAtoms = true;
+        }
+      }
+    }
+    // Keep the original cloud and box extents for single-scene fits.
+    if (multiple) {
+      for (const box of extraBoxHelpers) {
+        if (!box.visible) continue;
+        contentBox.expandByObject(box);
+        hasContent = true;
+      }
+    }
     for (const group of extraMoleculeRenderGroups) {
       if (group.visible && group.userData.type === 'freeVectorArrows') {
         contentBox.expandByObject(group);
@@ -26462,10 +26488,14 @@
     updateAxisGuideLine();
   });
 
-  // Reset to the fitted pose of the focused scene.
+  // Reuse the focused scene's default only for the scenes it framed.
   function resetFocusedView() {
     const defaultView = viewState.defaultViews.get(getFocusedScene());
-    if (defaultView) {
+    const visible = sceneGraphController.getScenes().filter(scene => scene.visible);
+    const sameScenes = defaultView && visible.length === defaultView.visibleIds.size
+      && visible.every(scene => defaultView.visibleIds.has(scene.id));
+    // With nothing visible there is nothing to fit. Restore the default as before.
+    if (defaultView && (sameScenes || !visible.length)) {
       const defaultMode = defaultView.projectionMode === 'orthographic' ? 'orthographic' : 'perspective';
       if (defaultMode !== viewState.mode) setProjectionMode(defaultMode, { refreshUi: false });
       contentGroup.position.copy(defaultView.contentPos);
@@ -33057,6 +33087,7 @@
     const scene = getFocusedScene();
     if (fitCameraToScene(options) && scene) {
       viewState.defaultViews.set(scene, {
+        visibleIds: new Set(sceneGraphController.getScenes().filter(s => s.visible).map(s => s.id)),
         cam: camera.clone(),
         target: controls.target.clone(),
         contentPos: contentGroup.position.clone(),

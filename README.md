@@ -75,7 +75,7 @@ A CFOUR `.freq` file includes a title, a `Coordinates (in bohr)` section, and a 
 
 - **Inspect and edit molecules.** Use Basic, Toon (luminous), or Kit (collar joints). Measure distances and angles, edit structures, and inspect the molecular formula and electron count.
 - **Work with orbital surfaces.** Switch between surface and cloud rendering. Select an **Orbitals** group in Scenes to change colors, iso value, Auto-iso, opacity, material, or rendering mode for the group. Individual rows support per-orbital adjustments. Hidden orbitals inherit group settings, and Molden grids are computed when needed. **(mixed)** marks differing settings. The two-component Cube display mode applies across loaded two-component files.
-- **Keep or refit the camera.** Orbital visibility and ordinary mode switches preserve the view. Use **Reset view**, **Frame atoms**, or `view.set(fit=True)` to reframe. Edit can frame a hidden target when it reveals it.
+- **Keep or refit the camera.** Orbital visibility and ordinary mode switches preserve the view. Use **Reset view** to restore the default view for all visible scenes. Use `view.set({fit: true})` to fit them again. **Frame atoms** is also available in Measure mode. Edit can frame a hidden target when it reveals it.
 - **Prepare Forte2 input in the browser.** In **Calculations → Subspace**, select atomic functions, preview MINAO subspaces and π planes, and generate AVAS/CAS input. [Calculations guide](docs/calculations.md) · [Forte2 interchange](docs/forte2-interchange.md)
 - **Export figures and structures.** Save a PNG, batch-export views, export XYZ, or compose publication figure grids. [Headless figure runner](docs/figure-runner.md)
 

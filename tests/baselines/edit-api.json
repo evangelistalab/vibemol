@@ -987,19 +987,20 @@
     },
     "applyCameraStrategy": {
       "before": "3a746c06dc91057ecd244ecdde0ec87873d89f2f7c0fc1589a4bec2c6381fd3e",
-      "after": "67208e34b217f74adb05e8f24c1528474a1cd2ea89e019e509f5426f255f1cfb",
-      "reason": "Move the camera only on new content or explicit user actions (0.10.17)",
+      "after": "2385ccc5a1766694fb0eb0ae9cb5108aae895e660cbcdd66c4884848d42ea353",
+      "reason": "Move the camera only on new content or explicit user actions (0.10.17). Remember the visible scene IDs with each fitted default (0.12.1).",
       "units": [
         {
           "file": "app.js",
           "name": "applyCameraStrategy",
-          "count": 6,
+          "count": 7,
           "inputs": [
             "camera",
             "contentGroup",
             "controls",
             "fitCameraToScene",
             "getFocusedScene",
+            "sceneGraphController",
             "viewState"
           ]
         }
@@ -3205,21 +3206,24 @@
     },
     "collectVisibleSceneBounds": {
       "before": "c876d386f5146c3af7341cc4c32112ce2517083a3b8c1d485d1b378a9c71a783",
-      "after": "62533abef16aeee9da0ee43fbb475c7c0cdcb653577c9a48988dcef8d631ffcf",
-      "reason": "Expose view.set and view.snapshot through the existing camera and PNG paths (Step 3b).",
+      "after": "2c60bfe3d6e9e25ba0554e0d2feb0635f185decd3660e363dcb8ceb0262df3fc",
+      "reason": "Expose view.set and view.snapshot through the existing camera and PNG paths (Step 3b). Include every visible molecule and the other visible clouds and simulation boxes in multi-scene fits (0.12.1).",
       "units": [
         {
           "file": "app.js",
           "name": "collectVisibleSceneBounds",
-          "count": 7,
+          "count": 10,
           "inputs": [
             "THREE",
             "atomGroup",
             "bondGroup",
             "boxHelper",
             "cloudGroup",
+            "contentGroup",
+            "extraBoxHelpers",
             "extraMoleculeRenderGroups",
-            "meshes"
+            "meshes",
+            "sceneGraphController"
           ]
         }
       ]
@@ -3862,13 +3866,13 @@
     },
     "resetFocusedView": {
       "before": null,
-      "after": "c1cec9d94556a7e551f7025f237ad5b9ef126a08d0c6a861afb423919b2d3da1",
-      "reason": "Expose the twelve authorized 0.10.32 Track A commands through shared scene, camera, appearance, Figure, load, session, grid and vibration operations.",
+      "after": "d3b65b2bff27f4c23932f2c96b29b9871ea8d735b7a652dd42fa1e755d3ccb83",
+      "reason": "Expose the twelve authorized 0.10.32 Track A commands through shared scene, camera, appearance, Figure, load, session, grid and vibration operations. Refit on Reset when the visible scenes change, keeping the default when nothing is visible (0.12.1).",
       "units": [
         {
           "file": "app.js",
           "name": "resetFocusedView",
-          "count": 10,
+          "count": 11,
           "inputs": [
             "applyCameraStrategy",
             "camera",
@@ -3877,6 +3881,7 @@
             "getFocusedScene",
             "getViewportSize",
             "refreshViewUI",
+            "sceneGraphController",
             "setProjectionMode",
             "updateActiveCameraProjection",
             "viewState"
@@ -5020,7 +5025,7 @@
   "singleHistoryChanges": {
     "app.js": {
       "before": "949b9a347a3ddb1c6754337f1f5c7ea95b74f4bd7035dbfba0c17e339359c268",
-      "after": "c32bc7ed5337992bae2f5376a7b2b7bd570db990d41c6b4f0cdfe1cc8ba284a1",
+      "after": "d3029b2bbe03376bb45b15618b73737838e46d4d9555a1238b9a26fe22c1e62d",
       "functions": {
         "runAppearanceEdit": {
           "before": "b1bb311b3fe80686d50457e63737d33876c51cab3142208091799eb000faa020",
