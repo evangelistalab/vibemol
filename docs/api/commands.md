@@ -137,6 +137,9 @@ Enter Edit explicitly before changing atom selection. `edit.setSelection` accept
 
 For unattended XYZ loads, set [`options.units`](#xyz-units) to `angstrom` or `bohr`.
 
+`view.set({fit: true})` frames every visible scene, whichever scene has focus.
+It centres the view on the visible atoms, or on the visible content if there are no atoms.
+
 `view.set` uses the native axis gizmo's snap. On the +z and −z axes, OrbitControls applies a pole guard of at most 1 × 10⁻⁶ radians. The lateral camera offset is at most the distance to the target multiplied by 1 × 10⁻⁶.
 
 `view.setMode` accepts `view`, `measure`, `edit` or `calculations`. It returns `{mode, surfacesSuppressed}` once the native mode switch is applied. Switching modes preserves the camera pose unless Edit reveals a hidden target. Calculations requires the Workbench interface.
@@ -364,7 +367,8 @@ valid keys in `details.expected`. Both commands have Undo class `none`.
 
 `scene.setVisible({key, visible})` uses the outliner eye to show or hide a
 single scene. It returns the updated `scene.list` entry and preserves the
-other scenes, focus, selection, camera and Undo history. It has the same
+other scenes, focus, selection, camera and Undo history. Follow it with
+`view.set({fit: true})` to frame the result. It has the same
 Edit refusal as `scene.activate`. Use `scene.list` to get valid keys for
 all three scene operations. Unknown keys return `invalid-params` with
 `details.expected` listing the keys.
@@ -430,7 +434,9 @@ three-component coordinates as the Camera and Target fields in View. It returns
 A nonpositive zoom, a zoom outside the controls' limits, coincident position
 and target, and a zero or parallel up vector give `invalid-params`.
 
-`reset: true` restores the focused scene's fitted view. Supply no absolute
+`view.pose({reset: true})` restores the default view for the scenes now visible.
+If the visible set differs from the one remembered for the focused scene,
+Reset fits all visible scenes and remembers that view. Supply no absolute
 fields with a reset. The optional `orbit` runs last and takes both `azimuth`
 and `elevation` in degrees from −360 to 360. Positive azimuth turns
 counterclockwise as seen from the tip of the up vector. Positive elevation

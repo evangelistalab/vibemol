@@ -45,7 +45,7 @@ direction and up vector in `frameMeasurementAtoms`.
 | Turn on Auto rotate | `app.js` Auto rotate control and `render`; `OrbitControls.update` | Continue the explicitly enabled orbit on animation frames. | Keep. |
 | Change camera or target fields, apply view settings through a preset | `app.js`, camera/target input handlers and `registerPresetSetting` for `view.camera.*` and `view.target.*` | Apply specified components. | Keep. |
 | Switch projection | `app.js` `setProjectionMode` | Copy the pose into the chosen camera and update projection. | Keep. |
-| Reset view | `app.js` `viewReset.onclick` | Restore the scene's remembered default. Fit if there is no default. | Keep the handler. Showing an orbital will no longer overwrite the load-time default. |
+| Reset view | `app.js` `viewReset.onclick` | Restore the focused scene's remembered view when the same scenes are visible. Otherwise fit all visible scenes and remember the result. | Keep the handler. Showing an orbital will no longer overwrite the load-time default. |
 | Snap to an axis | `axis-gizmo.js` → `app.js` `setCameraAxisPreset` | Change direction and up while preserving target and distance. | Keep. |
 | Point camera at the molecule's center of mass | `app.js` `pointCameraAtActiveMoleculeMassCenter` | Update OrbitControls' target to the center of mass. | Keep. |
 | Frame atoms from Measurements | `measurements-panel.js` frame action → `app.js` `frameMeasurementAtoms` | Fit atom bounds while preserving direction and up. | Keep. |
