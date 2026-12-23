@@ -5103,7 +5103,7 @@
     },
     "configureProductSurface": {
       "before": null,
-      "after": "b3bc77dbf0892b252ce14c3ec8090451aa58de682151e720837a1472eba7da47",
+      "after": "906394c9a6e273b5d6ce9f2d41750e5ff85340a97055beb48d4d70340b0fa6de",
       "reason": "Expose the authorized 0.13.1 measurement and surface operations through the same model, panel controls and history.",
       "units": [
         {
@@ -5642,7 +5642,7 @@
   "singleHistoryChanges": {
     "app.js": {
       "before": "949b9a347a3ddb1c6754337f1f5c7ea95b74f4bd7035dbfba0c17e339359c268",
-      "after": "5225eda1e3b8dbf4e19cd38be9bbab115ccd5922c87e06155ba4c870220b9b22",
+      "after": "e2be7b67916063d326609849f7bc828fc456edbcc3c4fdf28a2814381b705c4b",
       "functions": {
         "runAppearanceEdit": {
           "before": "b1bb311b3fe80686d50457e63737d33876c51cab3142208091799eb000faa020",

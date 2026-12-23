@@ -34480,7 +34480,7 @@
         applyToSurfaceAppearanceTargets(item => setLayerAutoIsoEnabled(item, auto), { targets: [layer] });
         updateAutoIsoButtonState();
       }
-      if (input.iso !== undefined && input.iso !== layer.iso) editSurfaceIsovalue([layer], input.iso, 'change', patch);
+      if (input.iso !== undefined && (input.iso !== layer.iso || layer.isoPending)) editSurfaceIsovalue([layer], input.iso, 'change', patch);
       else if (patch) editSurfaceStyle(patch, 'change', false, [layer]);
       return { value: productSurfaceEntry(target) };
     });

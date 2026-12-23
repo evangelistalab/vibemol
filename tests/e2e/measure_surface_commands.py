@@ -242,6 +242,26 @@ def orbital(p):
     hidden = call(p, 'surfaces.configure', id=layer['id'], visible=False)
     assert hidden == dict(layer, visible=False) and hidden in call(p, 'surfaces.list')['surfaces']
 
+    # MO 2 has never been drawn, so Autoiso cannot assign its threshold.
+    other, = [row for row in registered if row['name'] == 'MO 2']
+    pending_isovalue(p, other['id'])
+
+
+def pending_isovalue(p, sid):
+    def pending():
+        return p.evaluate('id => __colorGraph.getLayerById(id).isoPending', sid)
+
+    auto = call(p, 'surfaces.configure', id=sid, autoIso=True)
+    marker('measure-surface', auto=auto, pending=pending())
+    assert not auto['visible'] and auto['autoIso'] and pending() is True
+    manual = call(p, 'surfaces.configure', id=sid, iso=auto['iso'], step='Isovalue')
+    marker('measure-surface', manual=manual, pending=pending())
+    assert manual == dict(auto, autoIso=False) and pending() is False
+    assert call(p, 'surfaces.configure', id=sid, iso=manual['iso']) == manual
+    call(p, 'history.undo')
+    marker('measure-surface', undoPending=pending())
+    assert pending() is True
+
 
 def run_measure_surface_cases(browser, url):
     start = time.monotonic()
