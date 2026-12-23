@@ -237,28 +237,67 @@
   }
   // Scene settings are sparse. The scheme is a reference, so replacing it
   // never loses a separately pinned swatch, even one matching the scheme.
-  function validateSceneLook(value) {
-    const only = (obj, keys) => obj && typeof obj === 'object' && !Array.isArray(obj)
-      && Object.keys(obj).every(key => keys.includes(key));
-    if (!only(value, ['colorsRef', 'settings'])
-      || ('colorsRef' in value && !builtins.some(look => look.id === value.colorsRef))
-      || !only(value.settings, ['global.elementColors', 'global.elementColorOverrides', 'appearance.rendering'])) {
+  const styleParts = ['geometry', 'material', 'effects'];
+  const sizeKeys = { atomScale: 'molecule.atomRadiusScale', bondScale: 'molecule.bondRadiusScale' };
+  const renderingKey = 'appearance.rendering';
+  const styleKey = 'molecule.style';
+  const sceneColorKeys = ['global.elementColors', 'global.elementColorOverrides', renderingKey];
+  const sceneStyleKeys = [styleKey, ...Object.values(sizeKeys), renderingKey];
+  const dictionary = value => value && typeof value === 'object' && !Array.isArray(value);
+  const only = (value, keys) => dictionary(value) && Object.keys(value).every(key => keys.includes(key));
+  const subset = (value, keys) => Object.fromEntries(keys.filter(key => Object.hasOwn(value, key)).map(key => [key, value[key]]));
+
+  function styleSettings(source) {
+    const selected = subset(source, sceneStyleKeys);
+    if (Object.hasOwn(selected, renderingKey)) {
+      if (!dictionary(selected[renderingKey])) throw new Error('Invalid scene rendering.');
+      selected[renderingKey] = subset(selected[renderingKey], styleParts);
+      if (!Object.keys(selected[renderingKey]).length) delete selected[renderingKey];
+    }
+    return selected;
+  }
+
+  // Old readers validate the colour envelope strictly. Only the sibling style
+  // envelope is extensible. Validate known fields before joining the two.
+  function storedSceneLook(colors, style) {
+    if (colors !== undefined && (!only(colors, ['colorsRef', 'settings']) || !only(colors.settings, sceneColorKeys)
+      || (renderingKey in colors.settings && !only(colors.settings[renderingKey], ['coloring'])))) {
       throw new Error('Invalid scene look.');
     }
-    const patch = value.settings, rendering = patch['appearance.rendering'];
-    if (rendering !== undefined && (!only(rendering, ['coloring'])
-      || !only(rendering.coloring, ['palette', 'elementBonds', 'bondColor']))) {
+    if (style === undefined) return colors;
+    if (!dictionary(style) || !dictionary(style.settings)) throw new Error('Invalid scene style.');
+    const patch = styleSettings(style.settings);
+    const joined = { ...colors, settings: { ...colors?.settings, ...patch } };
+    if (Object.hasOwn(style, 'styleRef')) joined.styleRef = style.styleRef;
+    if (patch[renderingKey]) joined.settings[renderingKey] = { ...colors?.settings[renderingKey], ...patch[renderingKey] };
+    return joined;
+  }
+
+  function validateSceneLook(value, { stored = false, sceneStyle } = {}) {
+    if (stored) value = storedSceneLook(value, sceneStyle);
+    if (!only(value, ['colorsRef', 'styleRef', 'settings'])
+      || ('colorsRef' in value && !builtins.some(look => look.id === value.colorsRef))
+      || !only(value.settings, [...sceneColorKeys, ...sceneStyleKeys])) throw new Error('Invalid scene look.');
+    const patch = value.settings, rendering = patch[renderingKey], ref = value.styleRef;
+    if (rendering !== undefined && (!only(rendering, ['coloring', ...styleParts])
+      || ('coloring' in rendering && !only(rendering.coloring, ['palette', 'elementBonds', 'bondColor'])))) {
       throw new Error('Invalid scene coloring.');
     }
-    // Reuse the Look validators, filling only the non-scene rendering
-    // components for validation. Never store those defaults on the layer.
-    settings(rendering === undefined ? patch : { ...patch, 'appearance.rendering': {
-      ...defaults['appearance.rendering'], ...rendering,
+    if ('styleRef' in value && (!only(ref, ['kind', 'id', 'name']) || !['builtin', 'user'].includes(ref.kind)
+      || typeof ref.id !== 'string' || !/^[a-z0-9-]{1,80}$/.test(ref.id)
+      || (ref.kind === 'builtin' ? !builtins.some(item => item.id === ref.id) : !ref.id.startsWith('user-'))
+      || typeof ref.name !== 'string' || !ref.name.trim() || ref.name.length > 60)) throw new Error('Invalid scene style reference.');
+    if ((styleKey in patch) !== !!ref || styleParts.some(key => Object.hasOwn(rendering || {}, key) !== !!ref)) {
+      throw new Error('Invalid scene style copy.');
+    }
+    // Validate the sparse patch against the same bounds as a workspace Look.
+    settings(rendering === undefined ? patch : { ...patch, [renderingKey]: {
+      ...defaults[renderingKey], ...rendering,
     } }, false);
     for (const [z, color] of Object.entries(patch['global.elementColorOverrides'] || {})) {
       if (+z < 1 || color !== color.toLowerCase()) throw new Error('Invalid scene element color.');
     }
-    if (rendering && rendering.coloring.bondColor !== rendering.coloring.bondColor.toLowerCase()) {
+    if (rendering?.coloring && rendering.coloring.bondColor !== rendering.coloring.bondColor.toLowerCase()) {
       throw new Error('Invalid scene bond color.');
     }
     return value;
@@ -267,39 +306,60 @@
   function resolveScene(workspace, sceneLook) {
     if (!sceneLook) return workspace;
     const { colorsRef, settings: patch } = validateSceneLook(sceneLook);
-    const scheme = builtins.find(look => look.id === colorsRef)?.settings;
-    const base = scheme || workspace;
+    const base = builtins.find(look => look.id === colorsRef)?.settings || workspace;
     return { ...workspace, ...patch,
       'global.elementColors': patch['global.elementColors'] ?? base['global.elementColors'],
       'global.elementColorOverrides': { ...base['global.elementColorOverrides'], ...patch['global.elementColorOverrides'] },
-      'appearance.rendering': { ...workspace['appearance.rendering'],
-        coloring: patch['appearance.rendering']?.coloring || base['appearance.rendering'].coloring },
+      [renderingKey]: { ...workspace[renderingKey], ...patch[renderingKey],
+        coloring: patch[renderingKey]?.coloring || base[renderingKey].coloring },
     };
   }
 
-  function patchSceneLook(previous, { colors, elementColors = [] }) {
+  function patchSceneLook(previous, change, library) {
+    const { colors, elementColors = [], style } = change;
     const next = previous ? clone(previous) : { settings: {} };
+    const patch = next.settings;
+    if (style !== undefined) {
+      if (style === null) {
+        delete next.styleRef;
+        delete patch[styleKey];
+        for (const key of styleParts) delete patch[renderingKey]?.[key];
+      } else {
+        const builtin = builtins.find(item => item.id === style);
+        const source = builtin || library.find(item => item.id === style);
+        if (!source) throw new Error('Unknown scene style.');
+        next.styleRef = { kind: builtin ? 'builtin' : 'user', id: source.id, name: source.name };
+        const copy = clone(styleSettings(source.settings));
+        copy[renderingKey] = { ...patch[renderingKey], ...copy[renderingKey] };
+        Object.assign(patch, copy);
+      }
+    }
+    for (const [name, key] of Object.entries(sizeKeys)) {
+      if (change[name] === null) delete patch[key];
+      else if (change[name] !== undefined) patch[key] = change[name];
+    }
     if (colors !== undefined) {
       if (colors === null) delete next.colorsRef;
       else next.colorsRef = colors;
-      delete next.settings['global.elementColors'];
-      delete next.settings['appearance.rendering'];
+      delete patch['global.elementColors'];
+      delete patch[renderingKey]?.coloring;
     }
-    const overrides = next.settings['global.elementColorOverrides'] || {};
+    if (patch[renderingKey] && !Object.keys(patch[renderingKey]).length) delete patch[renderingKey];
+    const overrides = patch['global.elementColorOverrides'] || {};
     for (const { Z, color } of elementColors) {
       if (color === null) delete overrides[Z];
       else overrides[Z] = color;
     }
-    if (Object.keys(overrides).length) next.settings['global.elementColorOverrides'] = overrides;
-    else delete next.settings['global.elementColorOverrides'];
-    return next.colorsRef !== undefined || Object.keys(next.settings).length ? validateSceneLook(next) : undefined;
+    if (Object.keys(overrides).length) patch['global.elementColorOverrides'] = overrides;
+    else delete patch['global.elementColorOverrides'];
+    return next.colorsRef !== undefined || Object.keys(patch).length ? validateSceneLook(next) : undefined;
   }
 
   function createReferenceController() {
     let refs = { styleRef: { kind: 'builtin', id: 'basic' }, colorsRef: { kind: 'builtin', id: 'basic' } };
     let library = [], retained = [];
     const reference = look => ({ kind: builtins.some(item => item.id === look.id) ? 'builtin' : 'user', id: look.id });
-    const resolve = ref => !ref ? null : (ref.kind === 'builtin' ? builtins : [...library, ...retained]).find(look => look.id === ref.id) || null;
+    const resolve = (ref, libraryOnly = false) => !ref ? null : (ref.kind === 'builtin' ? builtins : libraryOnly ? library : [...library, ...retained]).find(look => look.id === ref.id) || null;
     const get = () => clone(refs);
     function reconcile() {
       for (const key of ['styleRef', 'colorsRef']) if (!resolve(refs[key])) refs[key] = null;
@@ -349,7 +409,8 @@
         baseline: baseline(style?.settings || live, colors?.settings || live) };
     }
     return Object.freeze({ get, resolve, reference, select, restore, exportState, migrate, project, reconcile,
-      resolveScene, validateSceneLook, patchSceneLook,
+      resolveScene, validateSceneLook,
+      patchSceneLook: (previous, change) => patchSceneLook(previous, change, library),
       setLibrary: looks => { library = looks.map(normalizeLook); },
       remove: id => {
         library = library.filter(look => look.id !== id); retained = retained.filter(look => look.id !== id);

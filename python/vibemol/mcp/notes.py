@@ -35,9 +35,13 @@ SELECTOR = (
 
 NOTES = {
     "scene_setLook": "Load two structures from separate files. Get keys with scene_list, reveal each with "
-                     "scene_setVisible, then call scene_setLook on the second with elementColors "
+                     "scene_setVisible, then call scene_setLook on the second with style kit, atomScale 0.8 "
+                     "and elementColors "
                      "[{\"element\":\"C\",\"color\":\"#00ff00\"}]. Check scene_look and capture both with "
-                     "view_snapshot. Set a color or colors to null to inherit.",
+                     "view_snapshot. Choose a built-in or saved style ID from looks_list. The scene copies "
+                     "the style and both sizes, then applies any explicit atomScale and bondScale "
+                     "from 0.60 to 1.60. Set style to null to inherit without resetting sizes. "
+                     "Set a size, color or colors to null to inherit it.",
     "build_catalog": "Inspect value for entryId, entryKind, attachModes and fusion support. " + BUILD,
     "build_sites": "Use an existing system, one anchor, bondOrder and element or entryId. "
                    "Pass the chosen direction into the Build request. " + BUILD,

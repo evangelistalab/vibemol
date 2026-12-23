@@ -353,3 +353,34 @@ test('scene looks use canonical Structure-only overrides and survive session rou
   snapshot.graph.scenes[0].layers.find(l => l.kind === 'cube').sceneLook = live.sceneLook;
   assert.throws(() => format.validate(snapshot), /scene look requires a structure/i);
 });
+
+test('sceneStyle is a version-neutral sibling of stage-1 colours, joined only in memory', async () => {
+  const { ctx, fixture, capture, format } = setup();
+  const refs = ctx.VibeMolLooks.createReferenceController();
+  const structure = scene => scene.layers.find(layer => layer.kind === 'molecule');
+  const live = structure(fixture.graph.getScenes()[0]);
+  const colors = { settings: { 'global.elementColorOverrides': { 6: '#00ff00' } } };
+  live.sceneLook = colors;
+  const before = capture();
+  const style = { style: 'kit', atomScale: 0.8, bondScale: null };
+  live.sceneLook = refs.patchSceneLook(colors, style);
+  const saved = await format.decode(await format.encode(capture()));
+  assert.equal(saved.sessionVersion, before.sessionVersion);
+  const disk = structure(saved.graph.scenes[0]);
+  assert.deepEqual(structuredClone(disk.sceneLook), colors);
+  assert.deepEqual(Object.keys(disk.sceneStyle.settings).sort(), ['appearance.rendering', 'molecule.atomRadiusScale', 'molecule.style']);
+  disk.sceneStyle.future = 1;
+  disk.sceneStyle.settings.future = { shape: 2 };
+  const layer = structure(ctx.VibeMolSessionModule.hydrate(saved).graph.scenes[0]);
+  assert.equal(Object.hasOwn(layer, 'sceneStyle'), false);
+  assert.deepEqual(structuredClone(layer.sceneLook), structuredClone(live.sceneLook));
+  for (const invalid of [0.59, 1.61, null, '1', true]) {
+    disk.sceneStyle.settings['molecule.atomRadiusScale'] = invalid;
+    assert.throws(() => format.validate(saved), /invalid scene look/i);
+  }
+  disk.sceneStyle.settings['molecule.atomRadiusScale'] = 0.8;
+  saved.graph.scenes[0].layers.find(item => item.kind === 'cube').sceneStyle = disk.sceneStyle;
+  assert.throws(() => format.validate(saved), /requires a structure/i);
+  live.sceneLook = refs.patchSceneLook(undefined, style);
+  assert.equal(Object.hasOwn(structure(capture().graph.scenes[0]), 'sceneLook'), false);
+});

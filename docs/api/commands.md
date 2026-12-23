@@ -376,13 +376,12 @@ all three scene operations. Unknown keys return `invalid-params` with
 ### Scene looks
 
 A Look sets the workspace defaults. In **Properties → Structure → Scene
-look**, choose a colour scheme or use the swatches to pin individual
-elements. A scene is the unit of styling. Load molecules from separate
-files to colour them independently. Molecules in one file share a look.
-Stage 1 covers colours. Per-scene shapes and materials will follow.
+look**, choose a built-in or saved style, adjust atom and bond sizes, or
+pin colours for individual elements. Load molecules from separate files
+to style them independently. Molecules in one file share a look.
 
 For example, with two structures loaded, reveal the second and give it
-green carbons. Use `view.snapshot` to capture the combined view.
+Kit bonds, smaller atoms and green carbons. Use `view.snapshot` to capture the combined view.
 
 ```js
 const commands = VibeMolCommands;
@@ -390,32 +389,49 @@ const { value: { scenes } } = await commands.run('scene.list');
 const { key } = scenes[1];
 await commands.run('scene.setVisible', { key, visible: true });
 await commands.run('scene.setLook', {
-  key, elementColors: [{ element: 'C', color: '#00ff00' }]
+  key, style: 'kit', atomScale: 0.8, elementColors: [{ element: 'C', color: '#00ff00' }]
 });
 const snapshot = await commands.run('view.snapshot', { width: 960, height: 640 });
 ```
 
-`scene.look({key})` returns `{key, structureLayerId, colorsRef, colorsSource,
-elementColoring, elements}` without adding an Undo step. `colorsRef` is
+`scene.look({key})` returns the scene key and `structureLayerId` along with
+the effective settings. Reading them adds no Undo step.
+
+- `styleRef` is the copied style's `{kind, id, name}` or `null` when inherited.
+  `kind` is `builtin` or `user`. `styleSource` is `scene` or `workspace`.
+  `styleModified` is true when the saved style has changed or disappeared.
+  The chooser keeps its original name and marks it **(copy)**.
+- `atomScale` and `bondScale` each report `{value, source}`. Each source
+  independently names `scene` or `workspace`.
+- `elementColoring` reports whether element colours are enabled.
+  `elements` lists each element and its swatch.
+
+`colorsRef` is
 the scene's built-in scheme ID or `null`. `colorsSource` is `scene` or
 `workspace`. Each `{element, Z, atoms, color, source, active}` gives the
 symbol, atomic number, count, effective colour before lighting, origin
 (`workspace`, `scene-colors` or `scene-element`) and whether element
 colouring is active. Pinned elements absent from the molecule have zero atoms.
 
-`scene.setLook({key, colors?, elementColors?})` accepts one or both changes
-and returns the same readback. These operations work in View, Measure,
+`scene.setLook({key, style?, atomScale?, bondScale?, colors?, elementColors?})`
+accepts one or more changes and returns the same readback. These operations work in View, Measure,
 Calculations and Edit. The entire request is validated before applying it.
-Each change makes one **Appearance** step. An unchanged request preserves
-Redo. Ctrl-click or Cmd-click several Structure rows to edit them together
+One call makes one **Appearance** step. An unchanged request preserves both
+Undo and Redo. Ctrl-click or Cmd-click several Structure rows to edit them together
 in one step. Mixed values are labelled **Mixed**.
 
-1. Start with the current workspace Look, including its element colours.
-2. Set `colors` to a built-in ID from `looks.list` to replace the palette,
+1. Set `style` to an ID from the `looks` or `saved` list in `looks.list`.
+   The scene copies the geometry, finish, effects and both sizes. Colours
+   stay as they were. Editing or deleting a saved look leaves the scene
+   unchanged. Set `style: null` to inherit the workspace style and keep
+   the scene's current sizes.
+2. Supply `atomScale` or `bondScale` from 0.60 to 1.60. Explicit sizes
+   apply after the style. Use `null` to inherit either size independently.
+3. Set `colors` to a built-in ID from `looks.list` to replace the palette,
    element-colouring switch and scheme swatches for this scene. An unknown
    scheme gives `invalid-params` with the valid IDs in `details.expected`.
    Use `colors: null` to inherit the current workspace scheme.
-3. Each `elementColors` item takes `element` (symbol or atomic number 1–118)
+4. Each `elementColors` item takes `element` (symbol or atomic number 1–118)
    and `color` (`#rrggbb` or `null` to inherit). Explicit colours win even
    if they match the current default. Turning off element colouring masks
    them until it is enabled again.
@@ -424,7 +440,7 @@ Background, lighting, exposure, fog and shadows remain shared. Applying a
 workspace Look or preset retains the scene overrides. A full display reset
 clears them. Sessions and recovery preserve the overrides. Named Looks,
 presets and startup defaults do not store them. Both Figure modes preserve
-scene colours.
+scene styles, sizes and colours.
 
 ### View pose
 
@@ -445,8 +461,9 @@ The camera change has Undo class `none`.
 
 ### Looks
 
-`looks.list({})` returns `{looks, active}` without saved looks or settings.
-Each built-in look has `id`, `name` and `experimental`. The active readback
+`looks.list({})` returns `{looks, saved, active}`. Each built-in look in
+`looks` has `id`, `name` and `experimental`. The `saved` array lists the
+user's saved looks as `{id, name}` pairs. The active readback
 contains `styleRef`, `colorsRef`, `styleModified`, `colorsModified` and
 `label`. Listing has Undo class `none`.
 

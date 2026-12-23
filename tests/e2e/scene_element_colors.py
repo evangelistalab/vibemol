@@ -367,7 +367,7 @@ def refusals_and_modes(p):
         assert refuse(p, name, dict(key='missing', **extra))['expected'] == [a, b]
     options = [s['id'] for s in run(p, 'looks.list')['looks']]
     assert refuse(p, 'scene.setLook', dict(key=b, colors='missing'))['expected'] == options
-    for params in [{}, {'style': 'kit'}, {'elementColors': [swatch('green')]},
+    for params in [{}, {'style': 'unknown-style'}, {'elementColors': [swatch('green')]},
                    {'elementColors': [swatch(GREEN, 'Qx')]},
                    {'colors': 'kit', 'elementColors': [swatch(GREEN), swatch(GREEN, 119)]}]:
         refuse(p, 'scene.setLook', dict(key=b, **params))

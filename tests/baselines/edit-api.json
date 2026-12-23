@@ -3831,16 +3831,17 @@
     },
     "listProductLooks": {
       "before": null,
-      "after": "6a0263e6851f6ec3549f18ad4d6a82199a5753eb4008ce22a1f17bf2d07b0ad4",
-      "reason": "Expose the twelve authorized 0.10.32 Track A commands through shared scene, camera, appearance, Figure, load, session, grid and vibration operations.",
+      "after": "3a0a5278ea19f2ab8d33a1f24d4ceaf91047506d24acf0167e4fab246270fd41",
+      "reason": "Expose the twelve authorized 0.10.32 Track A commands through shared scene, camera, appearance, Figure, load, session, grid and vibration operations. Copy a chosen Structure style, resolve independent size overrides and report library provenance without changing workspace settings (0.13.0).",
       "units": [
         {
           "file": "app.js",
           "name": "listProductLooks",
-          "count": 3,
+          "count": 4,
           "inputs": [
             "activeProductLook",
             "editApiCall",
+            "looksUi",
             "step3bRequest"
           ]
         }
@@ -4397,8 +4398,8 @@
     },
     "getMoleculeDisplay": {
       "before": "ad7a1730f44ccdd74b54f96b26dfb235287e945e83870b20ac6b6cc5b999da11",
-      "after": "57de5116c6d976f95880765e9644bd7de48c064d5b9a001d606fafd379adca08",
-      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0). Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
+      "after": "2daae34ca1864c2fc9cb1f87e87b59b8ec738ae4cc78df8e21641d8dc3744325",
+      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0). Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0). Copy a chosen Structure style, resolve independent size overrides and report library provenance without changing workspace settings (0.13.0).",
       "units": []
     },
     "getPropertyObjects": {
@@ -4494,19 +4495,20 @@
     },
     "setProductSceneLook": {
       "before": null,
-      "after": "85beb7dfd0e589912270c36b86d114c32f2c7c6ecec5d60a5d8389fe41a63aff",
-      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0).",
+      "after": "a8508778c2d3f8a306ae727cd6ef2b1101135726af2624c62258fc5f8e2fc2fe",
+      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0). Copy a chosen Structure style, resolve independent size overrides and report library provenance without changing workspace settings (0.13.0).",
       "units": [
         {
           "file": "app.js",
           "name": "setProductSceneLook",
-          "count": 9,
+          "count": 10,
           "inputs": [
             "editApiCall",
             "editApiFault",
             "editMoleculeDisplay",
             "getMoleculeDisplay",
             "lookModule",
+            "looksUi",
             "readProductSceneLook",
             "sceneGraphController",
             "step3bRequest",
@@ -5277,7 +5279,7 @@
   "singleHistoryChanges": {
     "app.js": {
       "before": "949b9a347a3ddb1c6754337f1f5c7ea95b74f4bd7035dbfba0c17e339359c268",
-      "after": "da8b7f9ddaa1ea0e3933e9d685e82b3759daf9ef419e60ea3436d80219bdef9a",
+      "after": "21fc635b545d942b01061b21a532c5201d076e214917353f094f51ef26cfedda",
       "functions": {
         "runAppearanceEdit": {
           "before": "b1bb311b3fe80686d50457e63737d33876c51cab3142208091799eb000faa020",

@@ -10081,14 +10081,25 @@
     if (inspect) {
       const scene = sceneGraphController.getSceneForLayer(layer);
       const colorsRef = layer.sceneLook?.colorsRef ?? null;
-      const colorsSource = colorsRef || layer.sceneLook?.settings['appearance.rendering'] ? 'scene' : 'workspace';
+      const colorsSource = colorsRef || layer.sceneLook?.settings['appearance.rendering']?.coloring ? 'scene' : 'workspace';
       const explicit = layer.sceneLook?.settings['global.elementColorOverrides'] || {};
       const counts = new Map(Object.keys(explicit).map(key => [Number(key), 0]));
       for (const { Z } of getSceneMoleculeVolume(scene)?.atoms || []) {
         if (Z >= 1 && Z <= 118) counts.set(Z, (counts.get(Z) || 0) + 1);
       }
       const elementColoring = isElementColoringEnabled(look);
+      const styleRef = layer.sceneLook?.styleRef ?? null;
+      const recipe = styleRef && lookReferences.resolve(styleRef, true);
+      const size = key => ({ value: look[key], source: Object.hasOwn(layer.sceneLook?.settings || {}, key) ? 'scene' : 'workspace' });
+      const style = source => {
+        const { geometry, material, effects } = source['appearance.rendering'];
+        return { 'molecule.style': source['molecule.style'], 'appearance.rendering': { geometry, material, effects } };
+      };
+      // Size controls have their own inheritance and do not rename the style.
+      const styleModified = !!styleRef && (!recipe || recipe.name !== styleRef.name || !lookModule.equal(style(look), style(recipe.settings)));
       display.sceneLook = {
+        styleRef: styleRef && { ...styleRef }, styleSource: styleRef ? 'scene' : 'workspace', styleModified,
+        atomScale: size('molecule.atomRadiusScale'), bondScale: size('molecule.bondRadiusScale'),
         key: scene.sceneKey, structureLayerId: layer.id, colorsRef, colorsSource, elementColoring,
         elements: Array.from(counts.keys()).sort((a, b) => a - b).map(Z => ({
           element: getElementSymbol(Z), Z, atoms: counts.get(Z),
@@ -34310,11 +34321,22 @@
 
   function setProductSceneLook(input = {}) {
     return editApiCall(() => {
-      step3bRequest(input, ['key', 'colors', 'elementColors']);
-      const { key, colors, elementColors } = input;
+      step3bRequest(input, ['key', 'colors', 'elementColors', 'style', 'atomScale', 'bondScale']);
+      const { key, colors, elementColors, style, atomScale, bondScale } = input;
       const before = readProductSceneLook({ key });
       if (!before.ok) return before;
-      if (colors === undefined && elementColors === undefined) editApiFault('invalid-params', 'request', input, 'colors or elementColors');
+      if ([colors, elementColors, style, atomScale, bondScale].every(value => value === undefined)) {
+        editApiFault('invalid-params', 'request', input, 'style, atomScale, bondScale, colors or elementColors');
+      }
+      for (const [name, value] of Object.entries({ atomScale, bondScale })) {
+        if (value != null && (!Number.isFinite(value) || value < 0.6 || value > 1.6)) {
+          editApiFault('invalid-params', name, value, 'number from 0.60 to 1.60 or null');
+        }
+      }
+      if (style != null) {
+        const styles = [...lookModule.builtins, ...looksUi.getLibrary()].map(item => item.id);
+        if (!styles.includes(style)) editApiFault('invalid-params', 'style', style, styles, 'Unknown scene style.');
+      }
       const ids = lookModule.builtins.map(item => item.id);
       if (colors != null && !ids.includes(colors)) editApiFault('invalid-params', 'colors', colors, ids, 'Unknown built-in color scheme.');
       if (elementColors !== undefined && !Array.isArray(elementColors)) editApiFault('invalid-params', 'elementColors', elementColors, 'array');
@@ -34330,7 +34352,7 @@
       });
       step3bRequireIdle();
       const layer = sceneGraphController.getLayerById(before.value.structureLayerId);
-      editMoleculeDisplay('sceneLook', { colors, elementColors: edits }, [layer]);
+      editMoleculeDisplay('sceneLook', { style, atomScale, bondScale, colors, elementColors: edits }, [layer]);
       return { value: getMoleculeDisplay(layer, { inspect: true }).sceneLook };
     });
   }
@@ -34365,7 +34387,8 @@
   function listProductLooks(input = {}) {
     return editApiCall(() => {
       step3bRequest(input, []);
-      return { value: { looks: window.VibeMolAppearanceLooks.list(), active: activeProductLook() } };
+      const saved = looksUi.getLibrary().map(({ id, name }) => ({ id, name }));
+      return { value: { looks: window.VibeMolAppearanceLooks.list(), saved, active: activeProductLook() } };
     });
   }
 

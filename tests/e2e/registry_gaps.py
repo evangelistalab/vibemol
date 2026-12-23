@@ -108,7 +108,8 @@ def errors_and_reads(page):
     seed(page)
     expected = page.evaluate("""() => {
         const {styleRef,colorsRef,styleModified,colorsModified,label} = VibeMolAppearanceLooks.snapshot();
-        return {looks:VibeMolAppearanceLooks.list(),active:{styleRef,colorsRef,styleModified,colorsModified,label}};
+        const saved = VibeMolAppearanceLooks.snapshot().saved.map(({id,name})=>({id,name}));
+        return {looks:VibeMolAppearanceLooks.list(),saved,active:{styleRef,colorsRef,styleModified,colorsModified,label}};
     }""")
     compare('looks readback', command(page, 'looks.list'), expected)
     compare('figure readback', command(page, 'figure.targets'),

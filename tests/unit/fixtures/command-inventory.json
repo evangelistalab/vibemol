@@ -1775,7 +1775,7 @@
   },
   {
     "id": "looks.list",
-    "title": "List built-in looks and the active style and colors",
+    "title": "List built-in and saved looks and the active style and colors",
     "params": {
       "type": "object",
       "properties": {},
@@ -2094,7 +2094,7 @@
   },
   {
     "id": "scene.look",
-    "title": "Read the effective colors of a scene",
+    "title": "Read the effective style, sizes and colors of a scene",
     "params": {
       "type": "object",
       "properties": {
@@ -2113,7 +2113,7 @@
   },
   {
     "id": "scene.setLook",
-    "title": "Set or inherit the colors of a scene",
+    "title": "Set or inherit the style, sizes and colors of a scene",
     "params": {
       "type": "object",
       "properties": {
@@ -2125,6 +2125,28 @@
             "string",
             "null"
           ]
+        },
+        "style": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "atomScale": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0.6,
+          "maximum": 1.6
+        },
+        "bondScale": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0.6,
+          "maximum": 1.6
         },
         "elementColors": {
           "type": "array",
