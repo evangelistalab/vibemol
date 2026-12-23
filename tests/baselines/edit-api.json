@@ -1247,8 +1247,8 @@
     },
     "pickSelectedAtomDragFallback": {
       "before": "6cee0094ee930669f59919b6d971eeecd0f4c5973570e0191b24e99bbb5ff934",
-      "after": "707b0b2b6d33175d108a337dcbb46b49c8635ec6ac064b5a9a95dc83db6874fb",
-      "reason": "Exclude hidden molecules from the selected-atom picking fallback.",
+      "after": "fa8aa37c96ce1a6ee901227864f56ac7a54c5a80be2bb047801729e4b05fe5ec",
+      "reason": "Exclude hidden molecules from the selected-atom picking fallback. Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
       "units": []
     },
     "pickMoleculeHitUncached": {
@@ -1435,14 +1435,14 @@
     },
     "buildAtoms": {
       "before": "c745f98cb0213344c92caefb02d46c9c3ac911601ae48816413fedfd00767ae8",
-      "after": "4216b1f626e6dee9fba80ad3c00944b1655656ca03198743b6ca2bc331ef48b4",
-      "reason": "Construct the vibration controller before the adaptive-menu callback can use it, and use a hoisted vector visibility handler (0.10.19). Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0).",
+      "after": "060a11775058d4c74c21f4e4e1c589f4a73e268a30355b5f92542fc1aefb5c9e",
+      "reason": "Construct the vibration controller before the adaptive-menu callback can use it, and use a hoisted vector visibility handler (0.10.19). Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0). Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
       "units": []
     },
     "buildBonds": {
       "before": "fcfca25bf4b93c62730f3d4302d28128c382ca34cc45e49aacab66ee6bcf1db9",
-      "after": "7ecab5a141c9c06a569a52becff9dfbde1c9972babb7b6c1daf959afa28247b7",
-      "reason": "Build and display transition-metal ligands using coordination sites. Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0).",
+      "after": "e046a7d8ac75888815e83dfdc853ae78e9887d0e16f581796e255b7acdd9e04e",
+      "reason": "Build and display transition-metal ligands using coordination sites. Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0). Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
       "units": []
     },
     "statement:formalChargeListener": {
@@ -1459,8 +1459,8 @@
     },
     "getVolumeBondEdges": {
       "before": "35e55fdc33f4f40a576525b726889a121fe67e29dc3e52564bbdff5b15b7492e",
-      "after": "9e5e63186d1f4892305c1ebf7ee6b251139e252059ef0f08edb5ce1d4affd8d6",
-      "reason": "Build and display transition-metal ligands using coordination sites.",
+      "after": "16407c05f23807ffb320a442e6aec55b719272d7647f7cdffdb16d0e92bccc06",
+      "reason": "Build and display transition-metal ligands using coordination sites. Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
       "units": []
     },
     "getEditAddBondLength": {
@@ -1586,8 +1586,8 @@
     },
     "renderSelectionCoordinationCuePopover": {
       "before": "1bbea1cada06c1d1d029118a3313c0e02c6f07c1cdb0acbafb69cd263c917a8e",
-      "after": "6c245213a423ed06f2c393b06cf30e40341858c619725d8baf330a264d4c9fa8",
-      "reason": "Build and display transition-metal ligands using coordination sites.",
+      "after": "b6da68a910f2c4aafe8dbfa08c21062124671cce79d3c7cc4bf5ffe85c8d0255",
+      "reason": "Build and display transition-metal ligands using coordination sites. Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
       "units": []
     },
     "showSelectionCoordinationCuePopover": {
@@ -1682,8 +1682,8 @@
     },
     "collectHydrogenAdjustmentEnvironment": {
       "before": "5c9d3a3bb41d96230b800e5b19e7666f9dba09395d3eeee33e4fb8195a067cf1",
-      "after": "902e599cefbe656f91ff50988d4b9c4dd3a09d42e86d0568260677b12a6b028b",
-      "reason": "Build and display transition-metal ligands using coordination sites. Recognize explicit X-type metal bonds while counting placement geometry and hydrogens.",
+      "after": "10e658cf60236a8a7ac6b3004182db7e914973614b224efd0a1dab8b37065e7e",
+      "reason": "Build and display transition-metal ligands using coordination sites. Recognize explicit X-type metal bonds while counting placement geometry and hydrogens. Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
       "units": []
     },
     "getBuildMetalLigandType": {
@@ -1741,8 +1741,8 @@
     },
     "evaluateBuilderPlacementWarnings": {
       "before": "517c112f580e30a9bb34ddc161f076c81cc6ca9e5a861a169ea886b8b8f9c894",
-      "after": "8b044af5c3fd9edf41433acc7ff6b79f08b6582c5f8965e9557518510c59886f",
-      "reason": "Build and display transition-metal ligands using coordination sites.",
+      "after": "b449bece838d52e1341a4c264a4e4932f0160cc21ad789cb99ee227cf8d6767b",
+      "reason": "Build and display transition-metal ligands using coordination sites. Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
       "units": []
     },
     "isSelectionAtomBuildCueArmed": {
@@ -1771,8 +1771,8 @@
     },
     "renderEditHaloGhostPreview": {
       "before": "53ec2db16cd6f9c978a63fa8fd54d7585a62c2953564e25a3fbaa5855dfba12f",
-      "after": "d38c4785768c4346a1450279c87df93cc86895268f6b82b7a63b092df228efde",
-      "reason": "Build and display transition-metal ligands using coordination sites. Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0).",
+      "after": "0d21f90dacbce2119ff97eeaa259ce0c4fb8879b33fe3473938cc24a8f5ae3ff",
+      "reason": "Build and display transition-metal ligands using coordination sites. Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0). Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
       "units": []
     },
     "applyCatalogLigandAtMetal": {
@@ -4343,50 +4343,50 @@
     },
     "createGhostBondPreviewMaterial": {
       "before": "5acd6e9c79e8a033232cb67e20fffb2df2bee15bc4a439d9d19e36ea10d1114e",
-      "after": "44c6764305d1288ba2f387c5910951fc6240993b534c2af9f47c9e198331307f",
-      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0).",
+      "after": "db27736b4ceebb58b6f89522785fac27679eb66fcdf6dba123383206604f4e69",
+      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0). Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
       "units": []
     },
     "syncGhostBondPreviewMeshMaterial": {
       "before": "4ea613329559946cc824687130e9372c3013c5986af152bd7b556460b7cea28b",
-      "after": "a08375a111b1e8c6cc7d25cb9837ee69e7f5670389fa1740804cf86533393212",
-      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0).",
+      "after": "bcb7ac40b42a9c097ef94fe5981df762a6d10e837d79a86ae37b922a676c51da",
+      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0). Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
       "units": []
     },
     "getBondMaterial": {
       "before": "b5e31798a3e7fb5302be8820088544d6e26354b63b111fd991268ca251d95012",
-      "after": "df69dd6ed221cca3e2441512737009359f31d80a93b1004da94ff382134e997a",
-      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0).",
+      "after": "78668d7c3e0380e1c6bada77c15879cef11650af5490de42de5ea8aceecb6645",
+      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0). Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
       "units": []
     },
     "getAromaticRingMaterial": {
       "before": "7c5a600ed09ac9be1a66fa7cd206684931b850468b87258a077e64d986712015",
-      "after": "e45c452a2f32313578224bca8149291b55cb625765fc6ea47b5225ee9dce6252",
-      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0).",
+      "after": "9d43399f83b27173dd95728bf35b7dab4cb9a63001742692cff152e6a6e28b68",
+      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0). Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
       "units": []
     },
     "addAromaticDashedRing": {
       "before": "5cde9cd7c4a202b8c0cec8ebaed7b7371a71fd1e2712763389b27d2841076bed",
-      "after": "03cca162df30634f920731f1ace3b1f8892405834c9a9fca56c069eb26e49aa6",
-      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0).",
+      "after": "b98cb3a2b9f263c34fbc11101992f2cee1be59a1a0dc76e502c820ee97b62090",
+      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0). Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
       "units": []
     },
     "buildBondAtomRecords": {
       "before": "c237dc77c8030d78864dd43087c0909d027bda710164ffa7b0ec73e779628f60",
-      "after": "60ba24e8ad3a51fd6c8c96f13395801b68149597dc0338cb75768c3d76b6cdfb",
-      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0).",
+      "after": "08f59c4afe5ccea4b4479b000c948b2dce197d2ab0fe3fe59e9d7077cd4fce4d",
+      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0). Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
       "units": []
     },
     "updateBondsInPlace": {
       "before": "82ce9d3a2ed4246b8dbac92d3a673dc5be427231b72f8f1ca8ffe667daf45e09",
-      "after": "ad16f4ee5899970bbd6f9e4bcfaee698f7f8676d52a4df1cf879c6301bb3e9f1",
-      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0).",
+      "after": "d851b50f6c5d8bd43c2e56d9fa831e5f7ceed780307a37616e80464f5e96148b",
+      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0). Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
       "units": []
     },
     "rebuildBondsFromAtoms": {
       "before": "cac148800a736b36b83772bfc1e0b2bfcf2b91142236543c507f6b605cc57583",
-      "after": "3616a32c896715e566879fa86b3bfdfcd550dbe91a40694e095e2288f7083bd4",
-      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0).",
+      "after": "2e70d63a8b44005610e1b3e31a394cac1bc5829be825bc4694a33c05feccbf54",
+      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0). Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
       "units": []
     },
     "applyAtomCoordinateFrame": {
@@ -4397,8 +4397,8 @@
     },
     "getMoleculeDisplay": {
       "before": "ad7a1730f44ccdd74b54f96b26dfb235287e945e83870b20ac6b6cc5b999da11",
-      "after": "22368b0086d5c6dfa27a58d6e0b7607e4e7a86cb6ca94d8b13fd5a3dae45ded6",
-      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0).",
+      "after": "57de5116c6d976f95880765e9644bd7de48c064d5b9a001d606fafd379adca08",
+      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0). Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
       "units": []
     },
     "getPropertyObjects": {
@@ -4421,50 +4421,50 @@
     },
     "renderAutoHydrogenPreview": {
       "before": "db644a9ee755974ed3111d7688128db71491f63bf7e79913b4505e2893a8db4f",
-      "after": "f2b6443cce94987e4f23ca407ddd8a0659d6970e0a6fd68b8c09a4b1bc657bd4",
-      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0).",
+      "after": "4201016ca43d2c1102a95d6b57a4c7e30cbd9b48e92b060102c4b240758e095a",
+      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0). Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
       "units": []
     },
     "ensureGestureVoidPreviewMesh": {
       "before": "f5152490958030a279a07acdfd0a06e2c4e250a3f52da247f746550d7a7c0557",
-      "after": "b72a46d57fc6e00e1733eaaf58219ebdfb756435c5b6c8e598244ffa932ba902",
-      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0).",
+      "after": "bf7b6aeecb87c7a1c193f924aea5ee49b194774b560874aa80e1eaa1af655ecd",
+      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0). Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
       "units": []
     },
     "ensureAddGrowPreviewMeshes": {
       "before": "c37cc5bba489fb8ef8df9433f73aa3bb6afb0fafd50ecb1bc9a452be425621a3",
-      "after": "1ed9eebc2602070accc40a7db86a8c4ddcc9ccd9609a2daeaf7f0a39a53f748a",
-      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0).",
+      "after": "a8d102a992514a552daede9dcf8e60eb5acaca1879dc90b4befac273037ee5f4",
+      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0). Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
       "units": []
     },
     "rebuildCatalogTemplatePreviewMeshes": {
       "before": "0e482dd583a21e61406db790a575fa63775d22e3bbb030b8eec993969d5cac60",
-      "after": "89c2123a994c567eae9d25bd465b874efca23f97bccd00fdd2c568c996fb692b",
-      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0).",
+      "after": "a3bf654c71ce771b7c96e9aaab89523670fedfd546442a00febed3e12ee9853b",
+      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0). Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
       "units": []
     },
     "statement:catalogVoidPreview": {
       "before": "315fb8fc2b524f40e4116f46f86abad17b65cf48a06d0957b7bba92783118ac2",
-      "after": "d6f807ea2a164241ad148e34e7146d60ef60551311eceb73f66798481011d988",
-      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0).",
+      "after": "ca088ab7c7cf4a454b5686a32abb6bbd7409d286138799e6bab36767d4d13e41",
+      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0). Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
       "units": []
     },
     "rebuildFuseRingPreviewMeshes": {
       "before": "1268e95887e738a64ffc5cefb656365c508120847f04aeb0b886db3e9ec30c0d",
-      "after": "d359adb1b3b4f85b5aba5d5a2653e2213e8e2c57e9878e5b43867b28a9eb385d",
-      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0).",
+      "after": "8e0cc33e4b945602d0f5ce162a41910cf8497e1ea12150b0b5fa1b6f11febabb",
+      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0). Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
       "units": []
     },
     "createCoordinationCuePreviewAtomGroup": {
       "before": "89aca7c286fe4fd8d9f622596cb915d54f7dea586773192ebcb43ecd55e808ff",
-      "after": "e92dbe50f71eb5b820bb55ffdcc90a54a780731c1e074a6f570afdb23d7cdc2b",
-      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0).",
+      "after": "c0e08a453a06c01246b02db00729f5bbb0eb8fed2d1ec38c1602c33896350eb2",
+      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0). Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
       "units": []
     },
     "createWorldSegmentBondInstances": {
       "before": "6ddc271446c8b7722dc335e42a7c8b7a95e3810c7db0caffa77b0a5e2e723d5f",
-      "after": "34b97009c23f094f51d9193b76a9f2618ec53366d80eba78643a32ff64ba79af",
-      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0).",
+      "after": "ebeee4aea0a076ee75ba25aefa7f4accf1d7134ada9806f778d2910380415bde",
+      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0). Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
       "units": []
     },
     "finishLookChange": {
@@ -4538,6 +4538,258 @@
           ]
         }
       ]
+    },
+    "getMoleculeStyleProfile": {
+      "before": "585d15fda0cd8ea95ca4aebdde3b310f6bbf4d7cd2cdbb1478a6f80bb184f506",
+      "after": "0b1f9d653651ffce20bd9d892affdb4fa1aec0a33778fe7a5cc814410c790ff7",
+      "reason": "Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
+      "units": []
+    },
+    "disposeAndReplaceGroup": {
+      "before": "326c50d51d15edab0dd5c55165305bb2c2f38f878ef9559c424677b051a565b4",
+      "after": "6d05bdc0219e842f0b99adbad108e51755267cde06f3f46ccef7fced09239299",
+      "reason": "Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
+      "units": []
+    },
+    "clearSceneMeshes": {
+      "before": "029e3d07c4cca269d7a2f9ce775c85b7f2936cdf3f3e9c5e7aeb405332505d36",
+      "after": "e88683f186dd1b4e35db741cf872a1f9ace2a97254922c5f5bcf03f4933e5a47",
+      "reason": "Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
+      "units": []
+    },
+    "useStylizedMoleculeStyle": {
+      "before": "b1c5f7b86d97a8b19490085688e39309a0d5b7491209f42430e9c3a23aa58e7e",
+      "after": "5965c286bc61cf64979946f791535875f39bf957da81e2a08dca865aeb382d50",
+      "reason": "Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
+      "units": []
+    },
+    "useKitMoleculeStyle": {
+      "before": "67c412f3da4029fc53e5b5f9584dc811f9d06f6deeb33391056a04782f0680ea",
+      "after": "9e7cccb4e0061779141c3bcb6769370ae3a67682c7142be38cc9c3b00f6f70e8",
+      "reason": "Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
+      "units": []
+    },
+    "getAtomRenderScaleFactor": {
+      "before": "5f90c6ef4142ed363c31b3994e52bc1d66164581f5e7665c2306f0eb90aa2ebe",
+      "after": "d42dd038f48573679479ecfaf360857582c2503b52f70959cfb070771cc2465e",
+      "reason": "Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
+      "units": []
+    },
+    "getRenderedBondRadius": {
+      "before": "e217f3176f2dcf6b5a907f204bd3bd2985315d838dc4ba8920efa6848c6ecb9b",
+      "after": "fdd94e5d2bc29136a8f470ac10a733d21441c34413ad87fdd7e39f1686aa9f84",
+      "reason": "Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
+      "units": []
+    },
+    "getRenderedAtomDisplayRadius": {
+      "before": "b65625a0241298240ebdddae39fcfc506b24cede44dca43b26369313fce7d660",
+      "after": "7bef060e12f6aaaf59a13acebed93f1016b52ded82b3369745336fc8d09c90d8",
+      "reason": "Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
+      "units": []
+    },
+    "getPreviewBondRadius": {
+      "before": "56fe2b141fb1b1659e407bad9628ccf0a34869b92e6db851052a6c692f099915",
+      "after": "83f2b827ff74f04cc6554303259638c94d0d19a47853271ca7f45cfecfb473bd",
+      "reason": "Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
+      "units": []
+    },
+    "getPreviewBondSegmentPlacement": {
+      "before": "f9b2086fa5e80d88d33e4876b0ad24f335496492f6c5710d3c8bd7c3c2d423d0",
+      "after": "d151b6a32b7f04a9772bd3041e3300f6e0bee28ddb7a9bd4638066fd3d6725a7",
+      "reason": "Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
+      "units": []
+    },
+    "createAtomMaterial": {
+      "before": "fe60c3d78f9d5df16c3cf31cc4359f394894453623670f729f03e741e7bc1ff2",
+      "after": "73f17b2696e6b0f0c143dc0a30dc19e217261f24001fba558b48c9436fd19dd4",
+      "reason": "Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
+      "units": []
+    },
+    "createGhostAtomPreviewMaterial": {
+      "before": "023b33b13dfb602f9154b38d64de5c11a4980240a87dfd5a805de5f43001b133",
+      "after": "991deecda9a3fb796441eafa913633c476d73d136033b0b2d3692553129e4ad0",
+      "reason": "Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
+      "units": []
+    },
+    "syncGhostAtomPreviewMeshMaterial": {
+      "before": "a9c13f85ddf9faf61eb2d6ca2920187b4dba0c30a2335150a60fbef5d39479a2",
+      "after": "5014a222e473a11613c537e9baeb28ef4f4f5842e4e012395d4047ba4246e78e",
+      "reason": "Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
+      "units": []
+    },
+    "getStylizedBondOutlineMaterial": {
+      "before": "1507b05982167332753b5c2855acac72e236c3a4625fa0dd5b18b5eeb3e140fb",
+      "after": "8c818a5450d9482eaa010324f2ed99ded8383673940cb37cd179fadd4f3560ad",
+      "reason": "Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
+      "units": []
+    },
+    "getStylizedBondHighlightMaterial": {
+      "before": "7f87c102e77630e11c378be67aef2ddcdde65eee0d4f5b1f5b0109d512f3af97",
+      "after": "e59d617a03199dd6184266c2c77467d31c42f77bb973fba06430b41e95d49da9",
+      "reason": "Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
+      "units": []
+    },
+    "createKitFlangeGeometry": {
+      "before": "af6823991ac427e417e1b2a311a91cd19cdc652ab18f9fd6693fde6c24f4d3fd",
+      "after": "30554c6c69fed87856aa552cf9df2382b1256000808abbfc09e2d3b68bafe85f",
+      "reason": "Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
+      "units": []
+    },
+    "createKitCollaredBondGeometry": {
+      "before": "fc223c94c166fd5fa8079af23e2108284a1081004b1b6d24fef7294b027e43c4",
+      "after": "c60033c64dc60b4a1d627a482835c1298c21e3f8bcd98275917308d02555c806",
+      "reason": "Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
+      "units": []
+    },
+    "getMoleculeRenderTargetsForRecord": {
+      "before": "ee8b2414753e4dcc3d1b55b845e94b3068ce6cdd050be6773daa00fc01603a91",
+      "after": "503a4fdf1139681b2d82e105b4f7824191e66d2650a51515f78920c1fb46109f",
+      "reason": "Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
+      "units": []
+    },
+    "buildPerceivedBondRecords": {
+      "before": "6e266f626c7b8f254e9ace4ab6790013925ce5ccfa260ffd61b4f72b7b2a67bc",
+      "after": "6318bfce146b2d0d3557a015651586fe6982ea9a2f62ae2021a22131cc460acf",
+      "reason": "Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
+      "units": []
+    },
+    "inferVolumeBonds": {
+      "before": "00a78dd0c38286ee36536e885ff851fb3c50d0ad399f640a78f80f99d4881d3b",
+      "after": "31b9ed307bf9135448058def51ae794402a5df04ca778eeb3ef6d0028626cbe8",
+      "reason": "Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
+      "units": []
+    },
+    "findAnchorReplaceableHydrogen": {
+      "before": "bc7559efa36e5d365fcf862f21c941d9f5c00d3781a6e85a184b8e1447dcea55",
+      "after": "e13e5d08798ee865fa0e78a2b736e842c0ca4d63aafb364c02bfaf0c5cd9c511",
+      "reason": "Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
+      "units": []
+    },
+    "resolveFragmentAnchorPlacementHit": {
+      "before": "fe48873f0b46164af925e05741f27a2ad1fbc2bf3567433e578b683d1959aa76",
+      "after": "13e5f22700fb22150cd909f9b507e5ecc77179ff696d7ff688b2a3097f72f50e",
+      "reason": "Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
+      "units": []
+    },
+    "cleanupTransformedBondLengths": {
+      "before": "1b9213f432f5d350a5a91dda21a8683d381c34c167af444d3e2f8eca1746aa4c",
+      "after": "fabce40daa776defc45ab25dfe0944cd7d5a485078d3a1fe48ad6c1e83ca6ed0",
+      "reason": "Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
+      "units": []
+    },
+    "getEditAddNeighborDirections": {
+      "before": "ad3d8075c52c098700f99836a5f3ea409207fc761f05c45f0d62b29f9d4fa158",
+      "after": "1a0379c10847c1445f90f78bba221357860f66767f47411c2b1566cc84fe6bc5",
+      "reason": "Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
+      "units": []
+    },
+    "getMoleculeComponentIndices": {
+      "before": "05edf05de2e2ef4f3e17d697818e89881c9f67f509e961c0ee9947df4ab4f57f",
+      "after": "6efce13e71bfbc5f59485f1055a4c4d7b92cbca639ab2b8072aa0004a28921ec",
+      "reason": "Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
+      "units": []
+    },
+    "getBondSideComponentIndices": {
+      "before": "deb53c257fdf865a101bd753c923fb09225006d1c4878df5227d267681530d3e",
+      "after": "0bd77230d606368e074f68e648e84eb09406bcdfc77d63af9a9c355f9d4e52d8",
+      "reason": "Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
+      "units": []
+    },
+    "resolveTransformBondReferenceArm": {
+      "before": "78883be99b7c372a444afb60e48c4e4ecf7a1e68e82d5fc7dc50196a2faf58a6",
+      "after": "e55e8e8f4f418413e27bc1627b3e7cc18fb420209fe79b30069cbea2a297b9f9",
+      "reason": "Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
+      "units": []
+    },
+    "showGestureVoidPlacementPreview": {
+      "before": "aeb54053807b84d623f2e3c12b9da4c072285991dc16fd54d64489caf82f9e78",
+      "after": "4c84440ce0f7140a8e298c79792f217031122800d15fb07a8a391ad7b029d7a0",
+      "reason": "Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
+      "units": []
+    },
+    "refreshGestureVoidPreviewForLoadedElement": {
+      "before": "6ce18f704a66b162008c66942fbde86e5f1ba526c4009d9658b8776592a7ba0e",
+      "after": "85bc8e29cdd60278bd934e06e8e45bce15fce9f17c2882185149b94a39fadf61",
+      "reason": "Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
+      "units": []
+    },
+    "updateAddGrowPreviewMeshes": {
+      "before": "44ad56a3c7f14e7c1f8d963c8f0870f6cdcd36be76d81b50b33529dc3977ca8d",
+      "after": "e67e6c0b615e66455d37c86e616921a64301e73f9db31b15a74eee243e0386bc",
+      "reason": "Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
+      "units": []
+    },
+    "updateAddGrowTargetBondPreview": {
+      "before": "931cb39381889d6f84dec104af696ad1ae02b4f356497604640e3d305286f2f4",
+      "after": "ca1655880e2ffec1eea33a8eb9aba8d22562c959aa9bd3540983171092ac3066",
+      "reason": "Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
+      "units": []
+    },
+    "createWorldSegmentBondMesh": {
+      "before": "dbfb21a21a9ef50f9b35bf97a3c6022e905f0793b314c54eeffde59e99cf2798",
+      "after": "39dfe0ce972ffb1b787fefa4d79e4ebdf96c16d3278eae9e80a6471320bfe5af",
+      "reason": "Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
+      "units": []
+    },
+    "renderSelectionCoordinationCuePreviewCanvases": {
+      "before": "065183b698ac6d8cf3ff52f8fe3f284d6fd55002d8a03463fb811bbcfd4afffe",
+      "after": "317a239dfec0af03b9160762f63d3403cebb275a930aee2122798e1e95b3d843",
+      "reason": "Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
+      "units": []
+    },
+    "getEditSelectionClientBounds": {
+      "before": "a5840d74f4c127af2221d409d5f3d25fa68feb92a3c0f3db172be8e60bd058cf",
+      "after": "3a1ba1c1e24a1cd1baec44581cf5a462028d4b7cc82cb539e3c019a41144ea89",
+      "reason": "Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
+      "units": []
+    },
+    "getBondCenterSelectionClientBounds": {
+      "before": "c386bbb5a95c83acb91aaf26f389bbe5618821b5f3d478ecd6622318ac09fdb4",
+      "after": "4a38567a8886e48ed4e4c09daa4c4a1274f252817a174c33ccc2ba00e55c8804",
+      "reason": "Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
+      "units": []
+    },
+    "getEditHaloGhostClientBounds": {
+      "before": "6c7eec5c57a4fda3bbcc0d98d5ef00fbcc901f839b21c2ad6c69e580cd6550b6",
+      "after": "596e8c63a6677c752af3df98b06a701666307eb58120d4694119cd6fe459d0f6",
+      "reason": "Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
+      "units": []
+    },
+    "pickEditHaloReplaceTargetHit": {
+      "before": "c41591e619ae1f2b36623888c26bb97a8c8512c72406a0fcc705107ca683ef7c",
+      "after": "4869fbbdf47d4ccef3f9edcd9ae4c8dac00b0b2a253624319e33e8339f935ba5",
+      "reason": "Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
+      "units": []
+    },
+    "updateTransformSelectionGuides": {
+      "before": "78ad59db2f421aa2304dd57547f4c0b7c988d0aa97aa813e1ad23c496a8eaf21",
+      "after": "45b1f36a96a637cc24ea5bdc854b7613cb1df7508c4e3e23af96289d6aa92238",
+      "reason": "Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
+      "units": []
+    },
+    "resolveGestureGrowDragAnchorIndex": {
+      "before": "e7a6583093a7ba2d9344f3066f7c10927ab31e0a53a503c43ce5a43a4ccec0b7",
+      "after": "6d83b2782e9637ad008cf30cbf97de85fb77bcbaab5f3a422a753b2bd8f10b00",
+      "reason": "Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
+      "units": []
+    },
+    "resolveGestureTerminalHydrogenReplacement": {
+      "before": "50febada9d55752a9920e54aa090fe594868861f3f8d368868c2aab020d6981d",
+      "after": "75c454b84b7e64bbb9898be23e12fa54d3db87f1b4b50f9e22eceb36c38ed8f4",
+      "reason": "Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
+      "units": []
+    },
+    "countSelectedAtomComponents": {
+      "before": "9aaf9203d109f851c35ec773b6558c8491410b97438e40334ff97d60b619cf24",
+      "after": "cda307b6a41049597ed1a50527ed3273237a5a2e7d854cacd59e4928616cb57f",
+      "reason": "Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
+      "units": []
+    },
+    "refreshAppearanceMaterials": {
+      "before": "c718ada6efd280272e918ed3860f2f94520184d39e2d49e906e8445180c8af0d",
+      "after": "639e3904fd83f6f8f8750f84d37759f6248077453747a11162ed0a0a2c3bc0eb",
+      "reason": "Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
+      "units": []
     }
   },
   "placementChanges": {
@@ -5025,7 +5277,7 @@
   "singleHistoryChanges": {
     "app.js": {
       "before": "949b9a347a3ddb1c6754337f1f5c7ea95b74f4bd7035dbfba0c17e339359c268",
-      "after": "d3029b2bbe03376bb45b15618b73737838e46d4d9555a1238b9a26fe22c1e62d",
+      "after": "da8b7f9ddaa1ea0e3933e9d685e82b3759daf9ef419e60ea3436d80219bdef9a",
       "functions": {
         "runAppearanceEdit": {
           "before": "b1bb311b3fe80686d50457e63737d33876c51cab3142208091799eb000faa020",

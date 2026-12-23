@@ -3260,11 +3260,11 @@
    * Adapt independent display geometry to the existing molecule builders.
    * @returns {object}
    */
-  function getMoleculeStyleProfile() {
-    const g = appearanceState.geometry, palette = appearanceState.coloring.palette;
+  function getMoleculeStyleProfile(look) {
+    const g = look['appearance.rendering'].geometry, palette = look['appearance.rendering'].coloring.palette;
     return { ...g, key: g.connector === 'kit' ? 'kit' : 'basic',
       usesKitCurvedMultiBond: g.curvedMultipleBonds,
-      stylizedMolecule: appearanceState.effects.highlights,
+      stylizedMolecule: look['appearance.rendering'].effects.highlights,
       aromaticDashColor: palette === 'kit' ? 0x59616d : palette === 'toon' ? 0x515a66 : 0x4f5560 };
   }
   // Global molecule render multipliers applied on top of the active style profile.
@@ -3390,11 +3390,11 @@
    * @param {THREE.Group} group
    * @returns {THREE.Group}
    */
-  function disposeAndReplaceGroup(group, state = createDisposeState()) {
+  function disposeAndReplaceGroup(group, state = createDisposeState(), attach = true) {
     try { contentGroup.remove(group); } catch { }
     disposeDeep(group, state);
     const next = new THREE.Group();
-    contentGroup.add(next);
+    if (attach) contentGroup.add(next);
     return next;
   }
 
@@ -3428,9 +3428,9 @@
       });
     }
 
-    // Reset atom/bond/cloud groups with deep disposal.
-    atomGroup = disposeAndReplaceGroup(atomGroup, state);
-    bondGroup = disposeAndReplaceGroup(bondGroup, state);
+    // applyPostGeometry attaches the rendered structures. Leave placeholders detached.
+    atomGroup = disposeAndReplaceGroup(atomGroup, state, false);
+    bondGroup = disposeAndReplaceGroup(bondGroup, state, false);
     cloudGroup = disposeAndReplaceGroup(cloudGroup, state);
     for (const group of extraMoleculeRenderGroups) {
       try { contentGroup.remove(group); } catch { }
@@ -3579,16 +3579,16 @@
    * Determine whether molecule rendering is using a stylized non-basic mode.
    * @returns {boolean}
    */
-  function useStylizedMoleculeStyle() {
-    return !!getMoleculeStyleProfile().stylizedMolecule;
+  function useStylizedMoleculeStyle(look) {
+    return !!getMoleculeStyleProfile(look).stylizedMolecule;
   }
 
   /**
    * Determine whether molecule rendering should use the kit collar-joint style.
    * @returns {boolean}
    */
-  function useKitMoleculeStyle() {
-    return getMoleculeStyleProfile().key === 'kit';
+  function useKitMoleculeStyle(look) {
+    return getMoleculeStyleProfile(look).key === 'kit';
   }
 
   /**
@@ -4006,14 +4006,14 @@
    * @param {number} z
    * @returns {number}
    */
-  function getAtomRenderScaleFactor(z) {
-    const profile = getMoleculeStyleProfile();
+  function getAtomRenderScaleFactor(look, z) {
+    const profile = getMoleculeStyleProfile(look);
     const baseScale = isTransitionMetalAtomicNumber(z)
       ? profile.atomScaleTransitionMetal
       : profile.atomScaleMain;
-    const radius = appearanceState.geometry.atomRadii[z];
+    const radius = look['appearance.rendering'].geometry.atomRadii[z];
     const radiusScale = radius == null ? 1 : radius / (0.5 * getCovalentRadiusAngstrom(z));
-    return baseScale * radiusScale * getMoleculeAtomRadiusScale();
+    return baseScale * radiusScale * look['molecule.atomRadiusScale'];
   }
 
   /**
@@ -4021,9 +4021,9 @@
    * @param {*=} styleKey
    * @returns {number}
    */
-  function getRenderedBondRadius(styleKey = moleculeStyle) {
-    const profile = getMoleculeStyleProfile(styleKey);
-    return profile.bondRadius * getMoleculeBondRadiusScale();
+  function getRenderedBondRadius(look) {
+    const profile = getMoleculeStyleProfile(look);
+    return profile.bondRadius * look['molecule.bondRadiusScale'];
   }
 
   /**
@@ -4033,16 +4033,16 @@
    * @param {number} z
    * @returns {number}
    */
-  function getRenderedAtomDisplayRadius(z) {
-    return 0.5 * getCovalentRadiusAngstrom(z) * getAtomRenderScaleFactor(z);
+  function getRenderedAtomDisplayRadius(look, z) {
+    return 0.5 * getCovalentRadiusAngstrom(z) * getAtomRenderScaleFactor(look, z);
   }
 
   /**
    * Get the preview bond radius for the active molecule style.
    * @returns {number}
    */
-  function getPreviewBondRadius() {
-    return getRenderedBondRadius();
+  function getPreviewBondRadius(look) {
+    return getRenderedBondRadius(look);
   }
 
   /**
@@ -4055,15 +4055,15 @@
    * @param {{bondRadius?:number,surfaceInset?:number,minGeomLen?:number}} [options]
    * @returns {{valid:boolean,len:number,dirNorm:THREE.Vector3,geomLen:number,mid:THREE.Vector3,aEnd:THREE.Vector3,bEnd:THREE.Vector3,trimA:number,trimB:number,bondRadius:number}}
    */
-  function getPreviewBondSegmentPlacement(aPos, bPos, aZ, bZ, options = {}) {
+  function getPreviewBondSegmentPlacement(look, aPos, bPos, aZ, bZ, options = {}) {
     const requestedRadius = Math.max(
       1e-4,
-      Number.isFinite(options.bondRadius) ? Number(options.bondRadius) : getPreviewBondRadius()
+      Number.isFinite(options.bondRadius) ? Number(options.bondRadius) : getPreviewBondRadius(look)
     );
     const surfaceInset = Number.isFinite(options.surfaceInset) ? Number(options.surfaceInset) : 0.01;
     const minGeomLen = Math.max(0.0, Number.isFinite(options.minGeomLen) ? Number(options.minGeomLen) : 0.03);
-    const profile = getMoleculeStyleProfile();
-    const fit = fitBondToAtoms({ radius: requestedRadius, radiusA: getRenderedAtomDisplayRadius(aZ | 0), radiusB: getRenderedAtomDisplayRadius(bZ | 0),
+    const profile = getMoleculeStyleProfile(look);
+    const fit = fitBondToAtoms({ radius: requestedRadius, radiusA: getRenderedAtomDisplayRadius(look, aZ | 0), radiusB: getRenderedAtomDisplayRadius(look, bZ | 0),
       widthSegments: profile.sphereWidthSegments, heightSegments: profile.sphereHeightSegments });
     const bondRadius = fit.radius;
     let trimA = Math.max(0, fit.trimA - surfaceInset);
@@ -4092,8 +4092,8 @@
    * @param {number} z
    * @returns {THREE.Material}
    */
-  function createAtomMaterial(color, z) {
-    const descriptor = appearanceModel.resolvedMaterial(appearanceState, 'atoms', z);
+  function createAtomMaterial(look, color, z) {
+    const descriptor = appearanceModel.resolvedMaterial(look['appearance.rendering'], 'atoms', z);
     const mat = appearanceModel.createMaterial(THREE, descriptor, color, getToonGradientTexture('atom', descriptor.toonSteps));
     mat.userData.vmAppearanceTarget = 'atoms'; mat.userData.vmAppearanceZ = z; mat.userData.vmAppearanceColor = color.getHexString();
     return mat;
@@ -4118,14 +4118,14 @@
     return material;
   }
 
-  function createGhostAtomPreviewMaterial(color, z, opacity = DEFAULT_GHOST_ATOM_PREVIEW_OPACITY) {
+  function createGhostAtomPreviewMaterial(look, color, z, opacity = DEFAULT_GHOST_ATOM_PREVIEW_OPACITY) {
     const atomColor = color && color.isColor ? color.clone() : new THREE.Color(color || 0xffffff);
-    const material = createAtomMaterial(atomColor, z);
+    const material = createAtomMaterial(look, atomColor, z);
     return applyGhostPreviewMaterialOpacity(material, opacity);
   }
 
-  function createGhostBondPreviewMaterial(opacity = DEFAULT_GHOST_BOND_PREVIEW_OPACITY, coloring) {
-    const source = getBondMaterial({ coloring });
+  function createGhostBondPreviewMaterial(look, opacity = DEFAULT_GHOST_BOND_PREVIEW_OPACITY) {
+    const source = getBondMaterial(look);
     const material = source && typeof source.clone === 'function'
       ? appearanceModel.cloneMaterial(source)
       : new THREE.MeshPhysicalMaterial({ color: 0xdbe3ef });
@@ -4133,12 +4133,12 @@
     return applyGhostPreviewMaterialOpacity(material, opacity);
   }
 
-  function syncGhostAtomPreviewMeshMaterial(mesh, color, z, opacity = DEFAULT_GHOST_ATOM_PREVIEW_OPACITY) {
+  function syncGhostAtomPreviewMeshMaterial(look, mesh, color, z, opacity = DEFAULT_GHOST_ATOM_PREVIEW_OPACITY) {
     if (!mesh) return null;
     const atomColor = color && color.isColor ? color.clone() : new THREE.Color(color || 0xffffff);
     const signature = [
-      getMoleculeStyleProfile().key,
-      JSON.stringify(appearanceState),
+      getMoleculeStyleProfile(look).key,
+      JSON.stringify(look['appearance.rendering']),
       z | 0,
       atomColor.getHexString(),
       Number(opacity).toFixed(3),
@@ -4154,18 +4154,18 @@
     } else {
       try { oldMaterial && oldMaterial.dispose && oldMaterial.dispose(); } catch { }
     }
-    mesh.material = createGhostAtomPreviewMaterial(atomColor, z, opacity);
+    mesh.material = createGhostAtomPreviewMaterial(look, atomColor, z, opacity);
     mesh.userData = Object.assign({}, mesh.userData, {
       ghostAtomMaterialSignature: signature,
     });
     return mesh.material;
   }
 
-  function syncGhostBondPreviewMeshMaterial(mesh, opacity = DEFAULT_GHOST_BOND_PREVIEW_OPACITY, coloring) {
+  function syncGhostBondPreviewMeshMaterial(look, mesh, opacity = DEFAULT_GHOST_BOND_PREVIEW_OPACITY) {
     if (!mesh) return null;
     const signature = [
-      getMoleculeStyleProfile().key,
-      JSON.stringify(appearanceState), JSON.stringify(coloring),
+      getMoleculeStyleProfile(look).key,
+      JSON.stringify(look['appearance.rendering']),
       Number(opacity).toFixed(3),
     ].join('|');
     if (mesh.userData && mesh.userData.ghostBondMaterialSignature === signature && mesh.material) {
@@ -4179,7 +4179,7 @@
     } else {
       try { oldMaterial && oldMaterial.dispose && oldMaterial.dispose(); } catch { }
     }
-    mesh.material = createGhostBondPreviewMaterial(opacity, coloring);
+    mesh.material = createGhostBondPreviewMaterial(look, opacity);
     mesh.userData = Object.assign({}, mesh.userData, {
       ghostBondMaterialSignature: signature,
     });
@@ -4215,9 +4215,9 @@
    * Get (or create) the shared bond material for the current molecule style.
    * @returns {THREE.Material}
    */
-  function getBondMaterial(options = {}) {
-    const descriptor = appearanceModel.resolvedMaterial(appearanceState, 'bonds');
-    const coloring = options.coloring || appearanceState.coloring;
+  function getBondMaterial(look, options = {}) {
+    const descriptor = appearanceModel.resolvedMaterial(look['appearance.rendering'], 'bonds');
+    const coloring = look['appearance.rendering'].coloring;
     const cacheKey = JSON.stringify([descriptor, coloring, options]);
     if (bondMaterialCache.has(cacheKey)) return bondMaterialCache.get(cacheKey);
     const mat = appearanceModel.createMaterial(THREE, descriptor, new THREE.Color(options.color || coloring.bondColor),
@@ -4232,10 +4232,10 @@
    * Get (or create) the shared outline material used by stylized bond shells.
    * @returns {THREE.Material|null}
    */
-  function getStylizedBondOutlineMaterial() {
-    const profile = getMoleculeStyleProfile();
+  function getStylizedBondOutlineMaterial(look) {
+    const profile = getMoleculeStyleProfile(look);
     const styleKey = profile.key;
-    const useOutline = appearanceState.effects.bondOutlineFraction > 0 || appearanceState.effects.outlineWidth > 0;
+    const useOutline = look['appearance.rendering'].effects.bondOutlineFraction > 0 || look['appearance.rendering'].effects.outlineWidth > 0;
     if (!useOutline) return null;
     const key = `${styleKey}:outline`;
     if (bondMaterialCache.has(key)) return bondMaterialCache.get(key);
@@ -4254,8 +4254,8 @@
    * Get (or create) the shared highlight material used by stylized bond shells.
    * @returns {THREE.Material|null}
    */
-  function getStylizedBondHighlightMaterial() {
-    if (!useStylizedMoleculeStyle()) return null;
+  function getStylizedBondHighlightMaterial(look) {
+    if (!useStylizedMoleculeStyle(look)) return null;
     const key = 'toon:highlight';
     if (bondMaterialCache.has(key)) return bondMaterialCache.get(key);
     const mat = new THREE.MeshPhongMaterial({
@@ -4277,9 +4277,9 @@
    * Get (or create) the material used by 3D aromatic ring dash segments.
    * @returns {THREE.Material}
    */
-  function getAromaticRingMaterial(coloring) {
-    const profile = getMoleculeStyleProfile();
-    return getBondMaterial({ coloring, color: coloring.elementBonds
+  function getAromaticRingMaterial(look, coloring) {
+    const profile = getMoleculeStyleProfile(look);
+    return getBondMaterial(look, { color: coloring.elementBonds
       ? '#' + new THREE.Color(profile.aromaticDashColor).multiply(new THREE.Color(coloring.bondColor)).getHexString() : coloring.bondColor,
       vertexColors: false });
   }
@@ -4292,7 +4292,7 @@
    * @param {{atoms:number[],center:THREE.Vector3,normal:THREE.Vector3,radius:number}} ring
    * @param {Array<{pos:THREE.Vector3}>} atomPositions
    */
-  function addAromaticDashedRing(group, ring, atomPositions, coloring) {
+  function addAromaticDashedRing(look, group, ring, atomPositions, coloring) {
     if (!group || !ring || !Array.isArray(ring.atoms) || ring.atoms.length !== 6) return;
     const center = ring.center ? ring.center.clone() : new THREE.Vector3();
     const normal = ring.normal ? ring.normal.clone() : new THREE.Vector3(0, 0, 1);
@@ -4314,8 +4314,8 @@
     const basisV = new THREE.Vector3().crossVectors(normal, basisU).normalize();
     const radius = Math.max(0.16, Number.isFinite(ring.radius) ? ring.radius : 0.7);
 
-    const profile = getMoleculeStyleProfile();
-    const baseBondRadius = getRenderedBondRadius(profile.key);
+    const profile = getMoleculeStyleProfile(look);
+    const baseBondRadius = getRenderedBondRadius(look);
     const dashRadius = Math.max(0.012, Math.min(0.042, baseBondRadius * 0.42));
     const circumference = 2 * Math.PI * radius;
     const dashCount = Math.max(10, Math.min(28, Math.round(circumference / 0.26)));
@@ -4334,7 +4334,7 @@
     );
     const dashLift = dashRadius * 0.1;
     const yAxis = new THREE.Vector3(0, 1, 0);
-    const material = getAromaticRingMaterial(coloring);
+    const material = getAromaticRingMaterial(look, coloring);
 
     const pointOnRing = (angle) => center.clone()
       .addScaledVector(basisU, Math.cos(angle) * radius)
@@ -4460,7 +4460,7 @@
    * @param {number} collarRadius
    * @returns {THREE.BufferGeometry}
    */
-  function createKitFlangeGeometry(centerRadius, collarRadius) {
+  function createKitFlangeGeometry(look, centerRadius, collarRadius) {
     const cR = Math.max(1e-8, centerRadius);
     const kR = Math.max(1e-8, collarRadius);
     const plateau = Math.max(1e-5, KIT_FLANGE_PLATEAU_END);
@@ -4470,7 +4470,7 @@
       new THREE.Vector2(kR, plateau),
       new THREE.Vector2(cR, taper),
     ];
-    const geom = new THREE.LatheGeometry(profile, getMoleculeStyleProfile().bondRadialSegments);
+    const geom = new THREE.LatheGeometry(profile, getMoleculeStyleProfile(look).bondRadialSegments);
     try { geom.computeVertexNormals(); } catch { }
     return geom;
   }
@@ -4657,7 +4657,7 @@
    * @param {number} collarRadius
    * @returns {THREE.BufferGeometry}
    */
-  function createKitCollaredBondGeometry(length, centerRadius, collarRadius) {
+  function createKitCollaredBondGeometry(look, length, centerRadius, collarRadius) {
     const L = Math.max(1e-4, length);
     const cR = Math.max(1e-8, centerRadius);
     const kR = Math.max(1e-8, collarRadius);
@@ -4689,7 +4689,7 @@
       if (profile[i].y <= profile[i - 1].y) profile[i].y = profile[i - 1].y + eps;
     }
 
-    const geom = new THREE.LatheGeometry(profile, getMoleculeStyleProfile().bondRadialSegments);
+    const geom = new THREE.LatheGeometry(profile, getMoleculeStyleProfile(look).bondRadialSegments);
     try { geom.computeVertexNormals(); } catch { }
     return geom;
   }
@@ -5059,9 +5059,10 @@
     const vectors = buildXyzVectorArrows(vol.xyzVectors, [], vmVectorDisplay.hidden(vol));
     const displacement = vibrationRuntimeController.displacementVectors(vol, vol.units === 'angstrom' ? 1 : BOHR_TO_ANG);
     const displacementArrows = buildXyzVectorArrows(displacement, [], [], 'vibrationDisplacementArrow');
-    const profile = getMoleculeStyleProfile();
-    const hasRelativeOutline = appearanceState.effects.atomOutlineFraction > 0;
-    const usesOutline = hasRelativeOutline || appearanceState.effects.outlineWidth > 0;
+    const { look } = display;
+    const profile = getMoleculeStyleProfile(look);
+    const hasRelativeOutline = look['appearance.rendering'].effects.atomOutlineFraction > 0;
+    const usesOutline = hasRelativeOutline || look['appearance.rendering'].effects.outlineWidth > 0;
     const atomGeom = new THREE.SphereGeometry(
       0.5,
       profile.sphereWidthSegments,
@@ -5080,10 +5081,10 @@
     const highlightMaterialCache = new Map();
     const labelMaterialCache = new Map();
     const toAng = (vol.units === 'angstrom');
-    const hydrogenDisplayRadius = 0.5 * getCovalentRadiusAngstrom(1) * getAtomRenderScaleFactor(1);
-    const baseOutlineScale = 1 + appearanceState.effects.atomOutlineFraction;
+    const hydrogenDisplayRadius = 0.5 * getCovalentRadiusAngstrom(1) * getAtomRenderScaleFactor(look, 1);
+    const baseOutlineScale = 1 + look['appearance.rendering'].effects.atomOutlineFraction;
     // Keep atom outline shell thickness constant across atom sizes (match hydrogen).
-    const targetOutlineThickness = appearanceState.effects.outlineWidth || Math.max(1e-4, hydrogenDisplayRadius * Math.max(0, baseOutlineScale - 1));
+    const targetOutlineThickness = look['appearance.rendering'].effects.outlineWidth || Math.max(1e-4, hydrogenDisplayRadius * Math.max(0, baseOutlineScale - 1));
     for (let atomIndex = 0; atomIndex < (vol.atoms || []).length; atomIndex++) {
       const a = vol.atoms[atomIndex];
       const z = a.Z | 0;
@@ -5094,15 +5095,15 @@
       const r = getCovalentRadiusAngstrom(z);
       const atomColor = getAtomRenderColor(z, display.look);
       const isTransitionMetal = isTransitionMetalAtomicNumber(z);
-      const matKey = `${moleculeStyle}:${atomColor.getHexString()}:${isTransitionMetal ? 'tm' : 'main'}`;
+      const matKey = `${look['molecule.style']}:${atomColor.getHexString()}:${isTransitionMetal ? 'tm' : 'main'}`;
       let mat = materialCache.get(matKey);
       if (!mat) {
-        mat = createAtomMaterial(atomColor, z);
+        mat = createAtomMaterial(look, atomColor, z);
         materialCache.set(matKey, mat);
       }
       const mesh = new THREE.Mesh(atomGeom, mat);
       mesh.position.copy(pos);
-      const atomScale = r * getAtomRenderScaleFactor(z);
+      const atomScale = r * getAtomRenderScaleFactor(look, z);
       mesh.scale.setScalar(atomScale);
       if (stylizedOutlineMat) {
         const outline = new THREE.Mesh(atomGeom, stylizedOutlineMat);
@@ -5112,8 +5113,8 @@
         outline.userData = { type: 'atomOutline' };
         mesh.add(outline);
       }
-      if (appearanceState.effects.highlights) {
-        const highlightKey = `${moleculeStyle}:${isTransitionMetal ? 'tm' : 'main'}`;
+      if (look['appearance.rendering'].effects.highlights) {
+        const highlightKey = `${look['molecule.style']}:${isTransitionMetal ? 'tm' : 'main'}`;
         let highlightMat = highlightMaterialCache.get(highlightKey);
         if (!highlightMat) {
           highlightMat = createAtomHighlightMaterial(z);
@@ -5182,8 +5183,8 @@
   /**
    * Build per-atom bond-render records in angstrom units.
    * @param {{atoms:Array<{Z:number,x:number,y:number,z:number}>,units?:string}} vol
-   * @param {{includeRenderColor?:boolean}=} options
-   * @returns {Array<{pos:THREE.Vector3,Z:number,color:THREE.Color|null,bondColor:THREE.Color|null,displayRadius:number,metalBondMode:string}>}
+   * @param {{look?:object,includeRenderColor?:boolean,includeDisplayRadius?:boolean}=} options
+   * @returns {Array<{pos:THREE.Vector3,Z:number,color:THREE.Color|null,bondColor:THREE.Color|null,displayRadius?:number,metalBondMode:string}>}
    */
   function buildBondAtomRecords(vol, options = {}) {
     const includeRenderColor = options.includeRenderColor !== false;
@@ -5204,7 +5205,7 @@
         bondColor: color ? getBondRenderColor(color, z, options.look) : null,
         metalBondMode: normalizeMetalBondingMode(getAtomMetalBondingMeta(vol, a).mode),
         // Sphere geometry radius is 0.5, then scaled by the style-dependent atom scale factor.
-        displayRadius: 0.5 * getCovalentRadiusAngstrom(z) * getAtomRenderScaleFactor(z),
+        displayRadius: options.includeDisplayRadius ? getRenderedAtomDisplayRadius(options.look, z) : undefined,
       });
     }
     return atomPositions;
@@ -5256,24 +5257,25 @@
    */
   function buildBonds(vol, display) {
     const group = new THREE.Group();
-    const coloring = display.look['appearance.rendering'].coloring;
-    const profile = getMoleculeStyleProfile();
-    const hasRelativeOutline = appearanceState.effects.bondOutlineFraction > 0;
+    const { look } = display;
+    const coloring = look['appearance.rendering'].coloring;
+    const profile = getMoleculeStyleProfile(look);
+    const hasRelativeOutline = look['appearance.rendering'].effects.bondOutlineFraction > 0;
     const isKitStyle = profile.key === 'kit';
-    const atomPositions = buildBondAtomRecords(vol, { look: display.look });
+    const atomPositions = buildBondAtomRecords(vol, { look, includeDisplayRadius: true });
     const bondEdges = getVolumeBondEdges(vol, atomPositions);
     group.userData.hydrogenBondsEnabled = display.showHydrogenBonds && atomPositions.some(atom => atom.Z === 1);
     if (group.userData.hydrogenBondsEnabled) {
       group.userData.hydrogenBondEdges = bondEdges;
-      hydrogenBonds.updateGraphics(THREE, group, atomPositions, bondEdges, getBondMaterial({ color: '#398e9b', vertexColors: false }));
+      hydrogenBonds.updateGraphics(THREE, group, atomPositions, bondEdges, getBondMaterial(look, { color: '#398e9b', vertexColors: false }));
     }
     if (!display.showBonds) return group;
-    const bondMat = getBondMaterial({ coloring });
-    const stylizedBondOutlineMat = (hasRelativeOutline || appearanceState.effects.outlineWidth > 0) ? getStylizedBondOutlineMaterial() : null;
-    const stylizedBondHighlightMat = appearanceState.effects.highlights ? getStylizedBondHighlightMaterial() : null;
+    const bondMat = getBondMaterial(look);
+    const stylizedBondOutlineMat = (hasRelativeOutline || look['appearance.rendering'].effects.outlineWidth > 0) ? getStylizedBondOutlineMaterial(look) : null;
+    const stylizedBondHighlightMat = look['appearance.rendering'].effects.highlights ? getStylizedBondHighlightMaterial(look) : null;
     const up = new THREE.Vector3(0, 1, 0);
-    const requestedCollarRadius = profile.kitCollarRadius * getMoleculeBondRadiusScale();
-    const requestedBondRadius = getRenderedBondRadius(profile.key);
+    const requestedCollarRadius = profile.kitCollarRadius * look['molecule.bondRadiusScale'];
+    const requestedBondRadius = getRenderedBondRadius(look);
     const bondRadialSegments = profile.bondRadialSegments;
     const bondHeightSegments = profile.bondHeightSegments;
     const multiBondRenderingEnabled = !!display.showMultiBonds;
@@ -5374,7 +5376,7 @@
       const q = new THREE.Quaternion().setFromUnitVectors(up, dirNorm);
       const elementColors = coloring.elementBonds;
       const geom = isKitStyle
-        ? createKitCollaredBondGeometry(localGeomLen, componentCenterRadius, kitCollarRadius)
+        ? createKitCollaredBondGeometry(look, localGeomLen, componentCenterRadius, kitCollarRadius)
         : createBondCylinderGeometry(THREE, componentCenterRadius, localGeomLen, bondRadialSegments, bondHeightSegments,
           elementColors ? gradientColorA : null, elementColors ? gradientColorB : null);
       if (isKitStyle && elementColors && gradientColorA && gradientColorB) applyBondGradient(geom, gradientColorA, gradientColorB);
@@ -5545,8 +5547,8 @@
         endNormal
       );
 
-      const flangeStartGeom = createKitFlangeGeometry(bondRadius, kitCollarRadius);
-      const flangeEndGeom = createKitFlangeGeometry(bondRadius, kitCollarRadius);
+      const flangeStartGeom = createKitFlangeGeometry(look, bondRadius, kitCollarRadius);
+      const flangeEndGeom = createKitFlangeGeometry(look, bondRadius, kitCollarRadius);
       if (coloring.elementBonds) {
         applyBondGradient(shaftGeom, atomPositions[i].bondColor, atomPositions[j].bondColor, dirNorm);
         applySolidVertexColor(flangeStartGeom, atomPositions[i].bondColor);
@@ -5600,7 +5602,7 @@
         ? 0.85
         : (style === METAL_BOND_STYLE.DATIVE ? 0.70 : 0.75);
       let radius = Math.max(0.018, requestedBondRadius * radiusScale);
-      const placement = getPreviewBondSegmentPlacement(atomA.pos, atomB.pos, atomA.Z, atomB.Z, {
+      const placement = getPreviewBondSegmentPlacement(look, atomA.pos, atomB.pos, atomA.Z, atomB.Z, {
         bondRadius: radius,
         surfaceInset: 0.012,
         minGeomLen: useDashedConnector ? 0.18 : 0.08,
@@ -5649,7 +5651,7 @@
           cursor += dashLength + gapLength;
         }
       } else {
-        const solid = createWorldSegmentBondMesh(placement.aEnd, placement.bEnd, color, radius, 1, true);
+        const solid = createWorldSegmentBondMesh(placement.aEnd, placement.bEnd, color, radius, 1, look);
         if (solid) {
           solid.userData = Object.assign({}, solid.userData || {}, { type: 'metalBondSolid' });
           carrier.add(solid);
@@ -5672,8 +5674,8 @@
         collarRadius: isKitStyle ? requestedCollarRadius : requestedBondRadius,
         radiusA: a.displayRadius, radiusB: b.displayRadius, order,
         widthSegments: profile.sphereWidthSegments, heightSegments: profile.sphereHeightSegments,
-        outlineWidth: appearanceState.effects.outlineWidth,
-        outlineFraction: appearanceState.effects.bondOutlineFraction,
+        outlineWidth: look['appearance.rendering'].effects.outlineWidth,
+        outlineFraction: look['appearance.rendering'].effects.bondOutlineFraction,
         highlightScale: stylizedBondHighlightMat ? 1.03 : 1 });
       const componentSpacing = fit.spacing;
       // Short bonds may be seated deeper, never shallower than the safe plane.
@@ -5719,7 +5721,7 @@
     }
     if (multiBondRenderingEnabled && aromaticRings.length) {
       for (const ring of aromaticRings) {
-        addAromaticDashedRing(group, ring, atomPositions, coloring);
+        addAromaticDashedRing(look, group, ring, atomPositions, coloring);
       }
     }
     for (const edge of metalStyleEdges) {
@@ -5728,7 +5730,7 @@
       if (!atomA || !atomB) continue;
       addMetalStyledBond(edge, atomA, atomB);
     }
-    const metalDashMesh = createWorldSegmentBondInstances(metalDashSegments, coloring);
+    const metalDashMesh = createWorldSegmentBondInstances(look, metalDashSegments, coloring);
     if (metalDashMesh) group.add(metalDashMesh);
     group.userData = Object.assign({}, group.userData || {}, {
       hasMetalStyleBonds: metalStyleEdges.length > 0,
@@ -5763,12 +5765,12 @@
     }
     const { look } = getMoleculeDisplay(targets.layer, { render: true });
     const coloring = look['appearance.rendering'].coloring;
-    const atomPositions = buildBondAtomRecords(vol, { look, includeRenderColor: useKitMoleculeStyle() && coloring.elementBonds });
+    const atomPositions = buildBondAtomRecords(vol, { look, includeDisplayRadius: true, includeRenderColor: useKitMoleculeStyle(look) && coloring.elementBonds });
     if (targetBondGroup.userData.hydrogenBondsEnabled) {
       // Coordinate-only updates reuse topology; edits to connectivity and dynamic
       // trajectory bonding rebuild this group and its edge snapshot above.
       hydrogenBonds.updateGraphics(THREE, targetBondGroup, atomPositions, targetBondGroup.userData.hydrogenBondEdges,
-        getBondMaterial({ color: '#398e9b', vertexColors: false }));
+        getBondMaterial(look, { color: '#398e9b', vertexColors: false }));
     }
     const uniqueEdges = [];
     const seenEdgeKeys = new Set();
@@ -5834,7 +5836,7 @@
       if (connectorStyle === 'kit' && obj.isMesh) {
         // Rebuild kit connector geometry to preserve fixed flange height/profile when bond length changes.
         const prevGeom = obj.geometry;
-        const newGeom = createKitCollaredBondGeometry(
+        const newGeom = createKitCollaredBondGeometry(look,
           geomLen,
           Number.isFinite(connectorCenterRadius) ? connectorCenterRadius : 0.068,
           Number.isFinite(connectorEndRadius) ? connectorEndRadius : 0.114
@@ -5867,8 +5869,9 @@
     if (!record) return;
     const vol = record.vol; if (!vol) return;
     const targets = getMoleculeRenderTargetsForRecord(record);
+    if (!targets.layer && !targets.ownsActive) return;
     if (targets.layer && !sceneGraphController.isLayerEffectivelyVisible(targets.layer)) return;
-    const previousBondGroup = targets.bondGroup || (record === volumes[currentIndex] ? bondGroup : null);
+    const previousBondGroup = targets.bondGroup;
     // Remove and dispose previous cylinders
     if (previousBondGroup) {
       contentGroup.remove(previousBondGroup);
@@ -5887,7 +5890,7 @@
     applyShadowParticipation(nextBondGroup);
     contentGroup.add(nextBondGroup);
     if (targets.layer) targets.layer.renderBondGroup = nextBondGroup;
-    if (previousBondGroup === bondGroup) {
+    if (targets.ownsActive) {
       bondGroup = nextBondGroup;
     } else {
       extraMoleculeRenderGroups.push(nextBondGroup);
@@ -10054,14 +10057,21 @@
   }
 
   // Structure display is session state. Older sessions inherit the legacy globals.
-  function getMoleculeDisplay(layer = null, { render = false, inspect = false, preview = false } = {}) {
-    if (preview) layer = sceneGraphController.getLayerById(getFocusedScene()?.moleculeLayerId);
+  function getMoleculeDisplay(layer = null, { render = false, inspect = false, preview = false, record = volumes[currentIndex] } = {}) {
+    if (preview) {
+      // Edit commits append to their destination record. A new structure has no layer.
+      const scene = record?.vol && findSceneBySceneKey(record._sceneGraphSceneKey);
+      layer = getMoleculeRenderTargetsForRecord(record).layer || sceneGraphController.getLayerById(scene?.moleculeLayerId);
+    }
     const display = { showAtoms: !!toggleAtoms?.checked, showBonds: !!toggleBonds?.checked,
       showAtomLabels, showAtomLabelNumbers, showMultiBonds, showHydrogenBonds: true, ...layer?.moleculeDisplay };
     if (!render && !preview && !inspect) return display;
     // Resolve only at a drawing or inspection boundary. A moving group
     // belongs to its own layer, regardless of the workspace focus.
     const look = lookReferences.resolveScene({
+      'molecule.style': moleculeStyle,
+      'molecule.atomRadiusScale': getMoleculeAtomRadiusScale(),
+      'molecule.bondRadiusScale': getMoleculeBondRadiusScale(),
       'appearance.rendering': appearanceState,
       'global.elementColors': useElementColors,
       'global.elementColorOverrides': exportElementColorOverrides(),
@@ -10909,10 +10919,13 @@
         }
       }
     }
+    const active = getFocusedScene() || sceneGraphController.getActiveScene();
+    const activeLayer = sceneGraphController.getLayerById(active?.moleculeLayerId);
+    const ownsActive = layer ? layer === activeLayer : !!record && !activeLayer && active?.moleculeRecord === record;
     return {
-      layer,
-      atomGroup: (layer && layer.renderAtomGroup) || (!layer && record === volumes[currentIndex] ? atomGroup : null),
-      bondGroup: (layer && layer.renderBondGroup) || (!layer && record === volumes[currentIndex] ? bondGroup : null),
+      layer, ownsActive,
+      atomGroup: layer ? layer.renderAtomGroup : ownsActive ? atomGroup : null,
+      bondGroup: layer ? layer.renderBondGroup : ownsActive ? bondGroup : null,
     };
   }
 
@@ -13087,7 +13100,7 @@
   function buildPerceivedBondRecords(vol, atomPositions, options = {}) {
     if (!vol || !Array.isArray(vol.atoms)) return [];
     ensureVolumeAtomIds(vol);
-    const records = Array.isArray(atomPositions) ? atomPositions : buildBondAtomRecords(vol, { includeRenderColor: false });
+    const records = Array.isArray(atomPositions) ? atomPositions : buildBondAtomRecords(vol, { includeRenderColor: false, includeDisplayRadius: false });
     const edges = perceiveBondConnectivity(records);
     if (options && options.inferOrders) inferBondOrders(records, edges);
     return edges.map((edge) => {
@@ -13109,7 +13122,7 @@
 
   function inferVolumeBonds(vol, options = {}) {
     if (!vol || !Array.isArray(vol.atoms)) return [];
-    const atomPositions = buildBondAtomRecords(vol, { includeRenderColor: false });
+    const atomPositions = buildBondAtomRecords(vol, { includeRenderColor: false, includeDisplayRadius: false });
     ensureVolumeSchema(vol, { inferMissingBonds: false });
     const bondContext = createVolumeBondNormalizationContext(vol);
     const explicitBonds = Array.isArray(vol.bonds)
@@ -13231,7 +13244,7 @@
     if (!vol || !Array.isArray(vol.atoms)) return [];
     const storedOnly = shouldUseStoredBondsOnly(vol, options);
     ensureVolumeSchema(vol, { inferMissingBonds: storedOnly ? false : undefined });
-    const records = Array.isArray(atomPositions) ? atomPositions : buildBondAtomRecords(vol, { includeRenderColor: false });
+    const records = Array.isArray(atomPositions) ? atomPositions : buildBondAtomRecords(vol, { includeRenderColor: false, includeDisplayRadius: false });
     const bondContext = createVolumeBondNormalizationContext(vol);
     const atomIndexById = bondContext.atomIndexById;
     const edges = [];
@@ -14393,7 +14406,7 @@
     if (!vol || !Array.isArray(vol.atoms) || vol.atoms.length === 0) return null;
     const anchor = anchorIndex | 0;
     if (anchor < 0 || anchor >= vol.atoms.length) return null;
-    const records = buildBondAtomRecords(vol, { includeRenderColor: false });
+    const records = buildBondAtomRecords(vol, { includeRenderColor: false, includeDisplayRadius: false });
     const edges = getVolumeBondEdges(vol, records);
     let best = null;
     let bestScore = -Infinity;
@@ -14438,7 +14451,7 @@
       : (hit.object.position && hit.object.position.isVector3
         ? hit.object.position.clone()
         : atomUnitsToAng(vol, hitAtom));
-    const records = buildBondAtomRecords(vol, { includeRenderColor: false });
+    const records = buildBondAtomRecords(vol, { includeRenderColor: false, includeDisplayRadius: false });
     const edges = getVolumeBondEdges(vol, records, { allowDynamic: false, storedOnly: true });
     if ((hitAtom.Z | 0) !== 1) {
       const anchorPos = atomUnitsToAng(vol, hitAtom);
@@ -14660,7 +14673,7 @@
     const moved = Array.from(new Set(movedIndices.filter((idx) => Number.isInteger(idx) && idx >= 0 && idx < vol.atoms.length)));
     if (!moved.length) return 0;
     const movedSet = new Set(moved);
-    const records = buildBondAtomRecords(vol, { includeRenderColor: false });
+    const records = buildBondAtomRecords(vol, { includeRenderColor: false, includeDisplayRadius: false });
     const edges = getVolumeBondEdges(vol, records);
     const adjustments = new Map();
     let maxShift = 0;
@@ -14817,7 +14830,7 @@
     if (!vol || !Array.isArray(vol.atoms)) {
       return { overlapCount: overlap.count, valencePressureCount: 0 };
     }
-    const records = buildBondAtomRecords(vol, { includeRenderColor: false });
+    const records = buildBondAtomRecords(vol, { includeRenderColor: false, includeDisplayRadius: false });
     const edges = getVolumeBondEdges(vol, records);
     const valenceByAtom = new Map();
     for (const edge of edges) {
@@ -15007,7 +15020,7 @@
    */
   function getEditAddNeighborDirections(vol, anchorIndex) {
     if (!vol || !Array.isArray(vol.atoms)) return [];
-    const records = buildBondAtomRecords(vol, { includeRenderColor: false });
+    const records = buildBondAtomRecords(vol, { includeRenderColor: false, includeDisplayRadius: false });
     const edges = getVolumeBondEdges(vol, records);
     const dirs = [];
     for (const e of edges) {
@@ -15077,7 +15090,7 @@
     const n = vol.atoms.length | 0;
     const anchor = anchorIndex | 0;
     if (anchor < 0 || anchor >= n) return [];
-    const records = buildBondAtomRecords(vol, { includeRenderColor: false });
+    const records = buildBondAtomRecords(vol, { includeRenderColor: false, includeDisplayRadius: false });
     const edges = getVolumeBondEdges(vol, records);
     const adjacency = buildBondAdjacency(edges, n);
     const seen = new Uint8Array(n);
@@ -15117,7 +15130,7 @@
     const j = atomB | 0;
     const seed = seedIndex | 0;
     if (i < 0 || j < 0 || seed < 0 || i >= n || j >= n || seed >= n || i === j) return [];
-    const records = buildBondAtomRecords(vol, { includeRenderColor: false });
+    const records = buildBondAtomRecords(vol, { includeRenderColor: false, includeDisplayRadius: false });
     const edges = getVolumeBondEdges(vol, records);
     const adjacency = buildBondAdjacency(edges, n);
     const seen = new Uint8Array(n);
@@ -15290,7 +15303,7 @@
 
     const excludedSet = new Set((Array.isArray(excludedIndices) ? excludedIndices : []).map((idx) => idx | 0));
     const neighborCandidates = [];
-    const records = buildBondAtomRecords(vol, { includeRenderColor: false });
+    const records = buildBondAtomRecords(vol, { includeRenderColor: false, includeDisplayRadius: false });
     const edges = getVolumeBondEdges(vol, records);
     for (const edge of edges) {
       let otherIndex = -1;
@@ -16392,14 +16405,14 @@
       );
 
       const atomGeom = new THREE.SphereGeometry(1.0, 18, 12);
-      const atomMat = createGhostAtomPreviewMaterial(getAtomRenderColor(1, look), 1, DEFAULT_GHOST_ATOM_PREVIEW_OPACITY);
+      const atomMat = createGhostAtomPreviewMaterial(look, getAtomRenderColor(1, look), 1, DEFAULT_GHOST_ATOM_PREVIEW_OPACITY);
       const atomMesh = new THREE.Mesh(atomGeom, atomMat);
       atomMesh.position.copy(hydrogenWorld);
-      atomMesh.scale.setScalar(getRenderedAtomDisplayRadius(1));
+      atomMesh.scale.setScalar(getRenderedAtomDisplayRadius(look, 1));
       atomMesh.renderOrder = 61;
       autoHydrogenPreviewGroup.add(atomMesh);
 
-      const placement = getPreviewBondSegmentPlacement(parentWorld, hydrogenWorld, Number(parent.Z) | 0, 1, {
+      const placement = getPreviewBondSegmentPlacement(look, parentWorld, hydrogenWorld, Number(parent.Z) | 0, 1, {
         minGeomLen: 0.02,
         surfaceInset: 0.005,
       });
@@ -16431,14 +16444,13 @@
     }
   }
 
-  function ensureGestureVoidPreviewMesh(z = editAddElementZ | 0) {
-    const look = getMoleculeDisplay(null, { preview: true }).look;
+  function ensureGestureVoidPreviewMesh(look, z = editAddElementZ | 0) {
     if (gestureVoidPreviewMesh) {
-      syncGhostAtomPreviewMeshMaterial(gestureVoidPreviewMesh, getAtomRenderColor(z, look), z, DEFAULT_GHOST_ATOM_PREVIEW_OPACITY);
+      syncGhostAtomPreviewMeshMaterial(look, gestureVoidPreviewMesh, getAtomRenderColor(z, look), z, DEFAULT_GHOST_ATOM_PREVIEW_OPACITY);
       return gestureVoidPreviewMesh;
     }
     const geom = new THREE.SphereGeometry(1.0, 20, 14);
-    const mat = createGhostAtomPreviewMaterial(getAtomRenderColor(z, look), z, DEFAULT_GHOST_ATOM_PREVIEW_OPACITY);
+    const mat = createGhostAtomPreviewMaterial(look, getAtomRenderColor(z, look), z, DEFAULT_GHOST_ATOM_PREVIEW_OPACITY);
     gestureVoidPreviewMesh = new THREE.Mesh(geom, mat);
     gestureVoidPreviewMesh.renderOrder = 62;
     gestureVoidPreviewGroup.add(gestureVoidPreviewMesh);
@@ -16463,10 +16475,11 @@
       return false;
     }
     const z = editAddElementZ | 0;
-    const mesh = ensureGestureVoidPreviewMesh(z);
+    const { look } = getMoleculeDisplay(null, { preview: true });
+    const mesh = ensureGestureVoidPreviewMesh(look, z);
     gestureVoidPreviewWorld = world.clone();
     mesh.position.copy(world);
-    mesh.scale.setScalar(getRenderedAtomDisplayRadius(z));
+    mesh.scale.setScalar(getRenderedAtomDisplayRadius(look, z));
     catalogVoidPreview.clear();
     return true;
   }
@@ -16474,9 +16487,10 @@
   function refreshGestureVoidPreviewForLoadedElement() {
     if (!gestureVoidPreviewWorld || !gestureVoidPreviewMesh || getEditIntent() !== EDIT_INTENT.ADD_ATOM) return;
     const z = editAddElementZ | 0;
-    const mesh = ensureGestureVoidPreviewMesh(z);
+    const { look } = getMoleculeDisplay(null, { preview: true });
+    const mesh = ensureGestureVoidPreviewMesh(look, z);
     mesh.position.copy(gestureVoidPreviewWorld);
-    mesh.scale.setScalar(getRenderedAtomDisplayRadius(z));
+    mesh.scale.setScalar(getRenderedAtomDisplayRadius(look, z));
   }
 
   function refreshActiveAddPreview() {
@@ -16594,25 +16608,24 @@
    * Ensure add-grow ghost meshes exist.
    * @param {number} z
    */
-  function ensureAddGrowPreviewMeshes(z) {
-    const look = getMoleculeDisplay(null, { preview: true }).look;
+  function ensureAddGrowPreviewMeshes(look, z) {
     if (!addPreviewAtomMesh) {
       const g = new THREE.SphereGeometry(1.0, 20, 14);
-      const m = createGhostAtomPreviewMaterial(getAtomRenderColor(z, look), z, DEFAULT_GHOST_ATOM_PREVIEW_OPACITY);
+      const m = createGhostAtomPreviewMaterial(look, getAtomRenderColor(z, look), z, DEFAULT_GHOST_ATOM_PREVIEW_OPACITY);
       addPreviewAtomMesh = new THREE.Mesh(g, m);
       addPreviewAtomMesh.renderOrder = 60;
       addPreviewGroup.add(addPreviewAtomMesh);
     }
     if (!addPreviewBondMesh) {
       const g = new THREE.CylinderGeometry(1.0, 1.0, 1.0, 16, 1, false);
-      const m = createGhostBondPreviewMaterial(DEFAULT_GHOST_BOND_PREVIEW_OPACITY, look['appearance.rendering'].coloring);
+      const m = createGhostBondPreviewMaterial(look, DEFAULT_GHOST_BOND_PREVIEW_OPACITY);
       addPreviewBondMesh = new THREE.Mesh(g, m);
       addPreviewBondMesh.renderOrder = 58;
       addPreviewGroup.add(addPreviewBondMesh);
     }
     const atomColor = getAtomRenderColor(z, look);
-    syncGhostAtomPreviewMeshMaterial(addPreviewAtomMesh, atomColor, z, DEFAULT_GHOST_ATOM_PREVIEW_OPACITY);
-    syncGhostBondPreviewMeshMaterial(addPreviewBondMesh, DEFAULT_GHOST_BOND_PREVIEW_OPACITY, look['appearance.rendering'].coloring);
+    syncGhostAtomPreviewMeshMaterial(look, addPreviewAtomMesh, atomColor, z, DEFAULT_GHOST_ATOM_PREVIEW_OPACITY);
+    syncGhostBondPreviewMeshMaterial(look, addPreviewBondMesh, DEFAULT_GHOST_BOND_PREVIEW_OPACITY);
   }
 
   /**
@@ -16623,9 +16636,10 @@
    * @param {number} z
    */
   function updateAddGrowPreviewMeshes(anchorPos, newPos, anchorZ, z) {
-    ensureAddGrowPreviewMeshes(z);
-    const atomRadius = getRenderedAtomDisplayRadius(z);
-    const placement = getPreviewBondSegmentPlacement(anchorPos, newPos, anchorZ, z, { minGeomLen: 0.03 });
+    const { look } = getMoleculeDisplay(null, { preview: true });
+    ensureAddGrowPreviewMeshes(look, z);
+    const atomRadius = getRenderedAtomDisplayRadius(look, z);
+    const placement = getPreviewBondSegmentPlacement(look, anchorPos, newPos, anchorZ, z, { minGeomLen: 0.03 });
     addPreviewAtomMesh.visible = true;
     addPreviewAtomMesh.position.copy(newPos);
     addPreviewAtomMesh.scale.setScalar(atomRadius);
@@ -16649,14 +16663,15 @@
    * @param {number} targetZ
    */
   function updateAddGrowTargetBondPreview(anchorPos, targetPos, anchorZ, targetZ) {
-    ensureAddGrowPreviewMeshes(targetZ);
+    const { look } = getMoleculeDisplay(null, { preview: true });
+    ensureAddGrowPreviewMeshes(look, targetZ);
     if (addPreviewAtomMesh) addPreviewAtomMesh.visible = false;
     if (!anchorPos || !targetPos) {
       if (addPreviewBondMesh) addPreviewBondMesh.visible = false;
       clearGroup(addAngleGuideGroup);
       return;
     }
-    const placement = getPreviewBondSegmentPlacement(anchorPos, targetPos, anchorZ, targetZ, { minGeomLen: 0.03 });
+    const placement = getPreviewBondSegmentPlacement(look, anchorPos, targetPos, anchorZ, targetZ, { minGeomLen: 0.03 });
     if (!placement.valid) {
       if (addPreviewBondMesh) addPreviewBondMesh.visible = false;
       clearGroup(addAngleGuideGroup);
@@ -16936,21 +16951,21 @@
     if (!targetGroup) return;
     clearGroup(targetGroup);
     if (!templateData || !Array.isArray(templateData.atoms)) return;
-    const profile = getMoleculeStyleProfile();
-    const bondRadius = getPreviewBondRadius();
+    const profile = getMoleculeStyleProfile(look);
+    const bondRadius = getPreviewBondRadius(look);
     const sphereWidthSegments = Math.max(16, profile.sphereWidthSegments | 0);
     const sphereHeightSegments = Math.max(12, profile.sphereHeightSegments | 0);
     const bondRadialSegments = Math.max(12, profile.bondRadialSegments | 0);
     const atomOpacity = Number.isFinite(Number(options.atomOpacity)) ? Number(options.atomOpacity) : DEFAULT_GHOST_ATOM_PREVIEW_OPACITY;
     const bondOpacity = Number.isFinite(Number(options.bondOpacity)) ? Number(options.bondOpacity) : DEFAULT_GHOST_BOND_PREVIEW_OPACITY;
-    const bondMat = createGhostBondPreviewMaterial(bondOpacity, look['appearance.rendering'].coloring);
+    const bondMat = createGhostBondPreviewMaterial(look, bondOpacity);
     for (const bond of templateData.bonds || []) {
       const i = bond.i | 0;
       const j = bond.j | 0;
       const ai = templateData.atoms[i];
       const aj = templateData.atoms[j];
       if (!ai || !aj) continue;
-      const placement = getPreviewBondSegmentPlacement(ai.local, aj.local, ai.Z | 0, aj.Z | 0, {
+      const placement = getPreviewBondSegmentPlacement(look, ai.local, aj.local, ai.Z | 0, aj.Z | 0, {
         bondRadius,
         minGeomLen: 0.03,
       });
@@ -16964,9 +16979,9 @@
     }
     for (const atom of templateData.atoms) {
       const z = atom.Z | 0;
-      const radius = getRenderedAtomDisplayRadius(z);
+      const radius = getRenderedAtomDisplayRadius(look, z);
       const geom = new THREE.SphereGeometry(radius, sphereWidthSegments, sphereHeightSegments);
-      const mat = createGhostAtomPreviewMaterial(getAtomRenderColor(z, look), z, atomOpacity);
+      const mat = createGhostAtomPreviewMaterial(look, getAtomRenderColor(z, look), z, atomOpacity);
       const mesh = new THREE.Mesh(geom, mat);
       mesh.position.copy(atom.local);
       mesh.renderOrder = 60;
@@ -17064,8 +17079,7 @@
         const nextKey = [
           normalizedKind,
           data.id,
-          layerId, JSON.stringify([look['global.elementColors'], look['global.elementColorOverrides'], look['appearance.rendering'].coloring]),
-          getMoleculeStyleProfile().key,
+          layerId, JSON.stringify(look),
           DEFAULT_GHOST_ATOM_PREVIEW_OPACITY.toFixed(3),
           DEFAULT_GHOST_BOND_PREVIEW_OPACITY.toFixed(3),
         ].join(':');
@@ -17252,15 +17266,15 @@
    * Rebuild fuse-ring preview meshes from current state.
    */
   function rebuildFuseRingPreviewMeshes() {
-    const look = getMoleculeDisplay(null, { preview: true }).look;
+    const look = getMoleculeDisplay(null, { preview: true, record: addFusePreviewState?.record }).look;
     clearGroup(addFusePreviewGroup);
     addFusePreviewGroup.visible = false;
     const state = addFusePreviewState;
     const geom = buildFuseRingPlacementGeometry(state);
     if (!state || !geom) return;
     addFusePreviewGroup.visible = true;
-    const profile = getMoleculeStyleProfile();
-    const bondRadius = getPreviewBondRadius();
+    const profile = getMoleculeStyleProfile(look);
+    const bondRadius = getPreviewBondRadius(look);
     const sphereWidthSegments = Math.max(16, profile.sphereWidthSegments | 0);
     const sphereHeightSegments = Math.max(12, profile.sphereHeightSegments | 0);
     const bondRadialSegments = Math.max(12, profile.bondRadialSegments | 0);
@@ -17274,7 +17288,7 @@
       const bAtom = bond.bHostIndex != null ? state.vol.atoms[bond.bHostIndex] : state.fragment.atoms[bond.bLocal];
       const aZ = aAtom ? (aAtom.Z | 0) : 6;
       const bZ = bAtom ? (bAtom.Z | 0) : 6;
-      const placement = getPreviewBondSegmentPlacement(bond.aWorld, bond.bWorld, aZ, bZ, {
+      const placement = getPreviewBondSegmentPlacement(look, bond.aWorld, bond.bWorld, aZ, bZ, {
         bondRadius,
         minGeomLen: 0.03,
       });
@@ -17292,7 +17306,7 @@
       addFusePreviewGroup.add(mesh);
     }
     for (const atom of geom.newAtoms) {
-      const radius = getRenderedAtomDisplayRadius(atom.Z | 0);
+      const radius = getRenderedAtomDisplayRadius(look, atom.Z | 0);
       const key = `${radius.toFixed(4)}:${sphereWidthSegments}:${sphereHeightSegments}`;
       let sphere = sphereGeomCache.get(key);
       if (!sphere) {
@@ -17301,7 +17315,7 @@
       }
       const mesh = new THREE.Mesh(
         sphere,
-        createGhostAtomPreviewMaterial(getAtomRenderColor(atom.Z | 0, look), atom.Z | 0, DEFAULT_GHOST_ATOM_PREVIEW_OPACITY)
+        createGhostAtomPreviewMaterial(look, getAtomRenderColor(atom.Z | 0, look), atom.Z | 0, DEFAULT_GHOST_ATOM_PREVIEW_OPACITY)
       );
       mesh.position.copy(atom.world);
       mesh.renderOrder = 60;
@@ -19843,12 +19857,11 @@
     return group;
   }
 
-  function createCoordinationCuePreviewAtomGroup(atomZ, radius) {
-    const look = getMoleculeDisplay(null, { preview: true }).look;
+  function createCoordinationCuePreviewAtomGroup(look, atomZ, radius) {
     const group = new THREE.Group();
     const atomGeom = new THREE.SphereGeometry(Math.max(0.18, Number(radius) || 0.42), 24, 18);
     const atomColor = getAtomRenderColor(atomZ | 0, look);
-    const atomMat = createGhostAtomPreviewMaterial(atomColor.clone(), atomZ | 0, DEFAULT_GHOST_ATOM_PREVIEW_OPACITY);
+    const atomMat = createGhostAtomPreviewMaterial(look, atomColor.clone(), atomZ | 0, DEFAULT_GHOST_ATOM_PREVIEW_OPACITY);
     const atomMesh = new THREE.Mesh(atomGeom, atomMat);
     group.add(atomMesh);
     const highlightGeom = new THREE.SphereGeometry(Math.max(0.19, Number(radius) || 0.42) * 1.045, 24, 18);
@@ -19879,15 +19892,15 @@
     return mesh;
   }
 
-  function createWorldSegmentBondMesh(startWorld, endWorld, color, radius, opacity = 0.8, useAppearance = false) {
+  function createWorldSegmentBondMesh(startWorld, endWorld, color, radius, opacity = 0.8, look = null) {
     const start = startWorld && startWorld.isVector3 ? startWorld.clone() : new THREE.Vector3();
     const end = endWorld && endWorld.isVector3 ? endWorld.clone() : new THREE.Vector3();
     const delta = end.clone().sub(start);
     const len = delta.length();
     if (len <= 1e-6) return null;
     const dir = delta.multiplyScalar(1 / len);
-    const geom = new THREE.CylinderGeometry(radius, radius, len, useAppearance ? getMoleculeStyleProfile().bondRadialSegments : 12, 1, false);
-    const mat = useAppearance ? getBondMaterial({ color: '#' + color.getHexString(), vertexColors: false }) : new THREE.MeshPhysicalMaterial({
+    const geom = new THREE.CylinderGeometry(radius, radius, len, look ? getMoleculeStyleProfile(look).bondRadialSegments : 12, 1, false);
+    const mat = look ? getBondMaterial(look, { color: '#' + color.getHexString(), vertexColors: false }) : new THREE.MeshPhysicalMaterial({
       color,
       transparent: opacity < 0.999,
       opacity,
@@ -19908,15 +19921,15 @@
    * @param {Array<{start:THREE.Vector3,end:THREE.Vector3,color:THREE.Color,radius:number,carrier:THREE.Object3D}>} segments
    * @returns {THREE.InstancedMesh|null}
    */
-  function createWorldSegmentBondInstances(segments, coloring) {
+  function createWorldSegmentBondInstances(look, segments, coloring) {
     const items = Array.isArray(segments) ? segments.filter((segment) => {
       if (!segment || !segment.start || !segment.end || !segment.color) return false;
       return Number(segment.radius) > 0;
     }) : [];
     if (!items.length) return null;
-    const geom = new THREE.CylinderGeometry(1, 1, 1, getMoleculeStyleProfile().bondRadialSegments, 1, false);
+    const geom = new THREE.CylinderGeometry(1, 1, 1, getMoleculeStyleProfile(look).bondRadialSegments, 1, false);
     const useInstanceColors = coloring.elementBonds;
-    const mat = getBondMaterial({ coloring, color: useInstanceColors ? '#ffffff' : coloring.bondColor, vertexColors: false });
+    const mat = getBondMaterial(look, { color: useInstanceColors ? '#ffffff' : coloring.bondColor, vertexColors: false });
     const mesh = new THREE.InstancedMesh(geom, mat, items.length);
     const up = new THREE.Vector3(0, 1, 0);
     const dummy = new THREE.Object3D();
@@ -19980,7 +19993,7 @@
     selectionCoordinationCuePreviewRenderers = [];
   }
 
-  function renderSelectionCoordinationCuePreviewCanvases(state) {
+  function renderSelectionCoordinationCuePreviewCanvases(look, state) {
     if (!els.editSelectionCoordinationCuePopoverEl || !state) return;
     disposeSelectionCoordinationCuePreviews();
     const hosts = Array.from(els.editSelectionCoordinationCuePopoverEl.querySelectorAll('.editCoordinationCuePreview'));
@@ -20021,8 +20034,8 @@
       const previewGroup = new THREE.Group();
       previewGroup.rotation.set(-0.58, 0.72, 0.18);
       previewGroup.scale.setScalar(0.9);
-      const centerRadius = Math.min(0.58, Math.max(0.34, getRenderedAtomDisplayRadius(state.atomZ | 0) * 0.46));
-      previewGroup.add(createCoordinationCuePreviewAtomGroup(state.atomZ | 0, centerRadius));
+      const centerRadius = Math.min(0.58, Math.max(0.34, getRenderedAtomDisplayRadius(look, state.atomZ | 0) * 0.46));
+      previewGroup.add(createCoordinationCuePreviewAtomGroup(look, state.atomZ | 0, centerRadius));
 
       const siteDistance = 1.62;
       const siteRadius = active ? 0.24 : 0.22;
@@ -20138,7 +20151,9 @@
       return;
     }
     const atom = volumes[currentIndex]?.vol?.atoms?.[state.atomIndex];
+    const { look } = getMoleculeDisplay(null, { preview: true });
     const renderKey = JSON.stringify({
+      look,
       charge: atom?.formalCharge || 0,
       atomIndex: state.atomIndex | 0,
       atomZ: state.atomZ | 0,
@@ -20172,7 +20187,7 @@
         optionsHtml && `<div class="editCoordinationCueGrid">${optionsHtml}</div>`,
       ].join('');
       selectionCoordinationCuePopoverRenderKey = renderKey;
-      renderSelectionCoordinationCuePreviewCanvases(state);
+      renderSelectionCoordinationCuePreviewCanvases(look, state);
     }
     positionSelectionCoordinationCuePopover();
   }
@@ -20332,6 +20347,7 @@
       .map((idx) => Number(idx) | 0)
       .filter((idx) => idx >= 0 && vol && Array.isArray(vol.atoms) && idx < vol.atoms.length)));
     if (!selected.length) return null;
+    const { look } = getMoleculeDisplay(null, { preview: true, record: volumes.find(item => item.vol === vol) ?? null });
     let minX = Infinity;
     let minY = Infinity;
     let maxX = -Infinity;
@@ -20346,7 +20362,7 @@
       if (!projected || !projected.visible) continue;
       const atomRadiusWorld = Math.max(
         0.1,
-        (atom ? getRenderedAtomDisplayRadius(atom.Z | 0) : 0.5) + 0.08
+        (atom ? getRenderedAtomDisplayRadius(look, atom.Z | 0) : 0.5) + 0.08
       );
       const projectedRadius = Math.max(10, projectWorldRadiusToClientPixels(pos, atomRadiusWorld));
       minX = Math.min(minX, projected.x - projectedRadius);
@@ -20364,6 +20380,7 @@
     const indices = [selectionState.atomIndexA | 0, selectionState.atomIndexB | 0]
       .filter((idx, index, values) => idx >= 0 && idx < vol.atoms.length && values.indexOf(idx) === index);
     if (!indices.length) return null;
+    const { look } = getMoleculeDisplay(null, { preview: true, record: volumes.find(item => item.vol === vol) ?? null });
     let minX = Infinity;
     let minY = Infinity;
     let maxX = -Infinity;
@@ -20377,7 +20394,7 @@
       if (!projected || !projected.visible) continue;
       const atomRadiusWorld = Math.max(
         0.1,
-        (atom ? getRenderedAtomDisplayRadius(atom.Z | 0) : 0.5) + 0.08
+        (atom ? getRenderedAtomDisplayRadius(look, atom.Z | 0) : 0.5) + 0.08
       );
       const projectedRadius = Math.max(10, projectWorldRadiusToClientPixels(pos, atomRadiusWorld));
       minX = Math.min(minX, projected.x - projectedRadius);
@@ -20425,7 +20442,8 @@
       maxY = Math.max(maxY, projected.y + projectedRadius);
       visibleCount += 1;
     }
-    const replaceRadiusWorld = getRenderedAtomDisplayRadius(1) * 1.38;
+    const { look } = getMoleculeDisplay(null, { preview: true });
+    const replaceRadiusWorld = getRenderedAtomDisplayRadius(look, 1) * 1.38;
     for (const target of Array.isArray(uiState.replaceTargets) ? uiState.replaceTargets : []) {
       if (!(target && target.world)) continue;
       const world = new THREE.Vector3(
@@ -20806,6 +20824,7 @@
 
   function pickEditHaloReplaceTargetHit(e) {
     if (!editHaloGhostPreviewGroup || !Array.isArray(editHaloGhostPreviewGroup.children) || !editHaloGhostPreviewGroup.children.length) return null;
+    const { look } = getMoleculeDisplay(null, { preview: true });
     const uiState = editHaloController ? editHaloController.getUiState() : editHaloUiState;
     setRaycasterFromEvent(e);
     const hits = raycaster.intersectObjects(editHaloGhostPreviewGroup.children, true);
@@ -20831,7 +20850,7 @@
       );
       const projected = projectWorldToClient(world);
       if (!projected || projected.visible === false) continue;
-      const projectedRadius = Math.max(14, projectWorldRadiusToClientPixels(world, getRenderedAtomDisplayRadius(1) * 1.35) + 4);
+      const projectedRadius = Math.max(14, projectWorldRadiusToClientPixels(world, getRenderedAtomDisplayRadius(look, 1) * 1.35) + 4);
       const dx = pointerX - (Number(projected.x) || 0);
       const dy = pointerY - (Number(projected.y) || 0);
       const distancePx = Math.hypot(dx, dy);
@@ -20907,15 +20926,14 @@
       anchorWorld: [Number(uiState.anchorWorld.x) || 0, Number(uiState.anchorWorld.y) || 0, Number(uiState.anchorWorld.z) || 0],
     };
     const { layerId, look } = getMoleculeDisplay(null, { preview: true });
-    const nextKey = JSON.stringify([renderState, layerId, look['global.elementColors'],
-      look['global.elementColorOverrides'], look['appearance.rendering'].coloring]);
+    const nextKey = JSON.stringify([renderState, layerId, look]);
     if (nextKey === editHaloGhostRenderKey) return;
     editHaloGhostRenderKey = nextKey;
     clearGroup(editHaloGhostPreviewGroup);
     const anchorWorld = new THREE.Vector3(renderState.anchorWorld[0], renderState.anchorWorld[1], renderState.anchorWorld[2]);
-    const sphereWidthSegments = Math.max(16, getMoleculeStyleProfile().sphereWidthSegments | 0);
-    const sphereHeightSegments = Math.max(12, getMoleculeStyleProfile().sphereHeightSegments | 0);
-    const bondRadialSegments = Math.max(12, getMoleculeStyleProfile().bondRadialSegments | 0);
+    const sphereWidthSegments = Math.max(16, getMoleculeStyleProfile(look).sphereWidthSegments | 0);
+    const sphereHeightSegments = Math.max(12, getMoleculeStyleProfile(look).sphereHeightSegments | 0);
+    const bondRadialSegments = Math.max(12, getMoleculeStyleProfile(look).bondRadialSegments | 0);
     const up = new THREE.Vector3(0, 1, 0);
     const polyGhostsActive = renderState.ghostKind === 'fragment' || renderState.ghostKind === 'site';
     const sharedOpenSiteRadius = 0.24;
@@ -20937,7 +20955,7 @@
         : new THREE.Color(hovered ? 0xffde59 : 0xdbe3ef);
       const ghostGroup = new THREE.Group();
       ghostGroup.userData.haloGhostIndex = ghost.index | 0;
-      const atomRadius = getRenderedAtomDisplayRadius(previewZ);
+      const atomRadius = getRenderedAtomDisplayRadius(look, previewZ);
       if (polyGhostsActive) {
         const ghostRadius = sharedOpenSiteRadius;
         const markerGroup = createOpenCoordinationMarkerGroup(ghostWorld, ghostRadius, {
@@ -20952,7 +20970,7 @@
         ghostGroup.add(markerGroup);
       } else {
         const atomGeom = new THREE.SphereGeometry(atomRadius, sphereWidthSegments, sphereHeightSegments);
-        const atomMat = createGhostAtomPreviewMaterial(
+        const atomMat = createGhostAtomPreviewMaterial(look,
           ghostColor,
           previewZ,
           hovered ? 0.72 : DEFAULT_GHOST_ATOM_PREVIEW_OPACITY
@@ -20972,7 +20990,7 @@
           ghostGroup.add(bondMesh);
         }
       } else {
-        const placement = getPreviewBondSegmentPlacement(anchorWorld, ghostWorld, anchorZ, previewZ, {
+        const placement = getPreviewBondSegmentPlacement(look, anchorWorld, ghostWorld, anchorZ, previewZ, {
           minGeomLen: 0.03,
         });
         if (placement.valid) {
@@ -20999,7 +21017,7 @@
       const targetWorld = new THREE.Vector3(target.world[0], target.world[1], target.world[2]);
       const hovered = (target.atomIndex | 0) === (editHaloReplaceHoverAtomIndex | 0);
       const theme = getOpenCoordinationGhostTheme({ kind: replaceThemeKind, hovered });
-      const shellRadius = getRenderedAtomDisplayRadius(1) * (hovered ? 1.38 : 1.28);
+      const shellRadius = getRenderedAtomDisplayRadius(look, 1) * (hovered ? 1.38 : 1.28);
       const shellGeom = new THREE.SphereGeometry(shellRadius, sphereWidthSegments, sphereHeightSegments);
       const shellMat = new THREE.MeshBasicMaterial({
         color: new THREE.Color(theme.stroke),
@@ -23197,6 +23215,7 @@
     const selectedIndices = getActiveTransformSelectionIndices();
     const guideContext = getCurrentTransformSelectionContext();
     if (!vol || !Array.isArray(vol.atoms) || !selectedIndices.length || !guideContext) return;
+    const { look } = getMoleculeDisplay(null, { preview: true });
     const activeRotateAxis = transformActive && transformRotateAxis && transformRotateAxis.isVector3
       ? transformRotateAxis.clone()
       : null;
@@ -23220,7 +23239,7 @@
     for (const idx of selectedIndices) {
       const atom = vol.atoms[idx];
       if (!atom) continue;
-      avgRadius += getRenderedAtomDisplayRadius(atom.Z | 0);
+      avgRadius += getRenderedAtomDisplayRadius(look, atom.Z | 0);
       count += 1;
     }
     avgRadius = count ? (avgRadius / count) : 0.35;
@@ -24343,6 +24362,7 @@
     const record = (currentIndex >= 0 && volumes[currentIndex]) ? volumes[currentIndex] : null;
     const vol = record && record.vol;
     if (!vol || !Array.isArray(vol.atoms) || idx < 0 || idx >= vol.atoms.length) return null;
+    const { look } = getMoleculeDisplay(null, { preview: true });
     const atom = vol.atoms[idx];
     const mesh = atomGroup && atomGroup.children ? atomGroup.children[idx] : null;
     if (!atom || !(mesh && mesh.userData)) return null;
@@ -24351,7 +24371,7 @@
     if (!projected || !projected.visible) return null;
     const projectedRadius = Math.max(
       14,
-      projectWorldRadiusToClientPixels(world, getRenderedAtomDisplayRadius((atom.Z | 0))) + 6
+      projectWorldRadiusToClientPixels(world, getRenderedAtomDisplayRadius(look, (atom.Z | 0))) + 6
     );
     const dx = (Number(e && e.clientX) || 0) - (Number(projected.x) || 0);
     const dy = (Number(e && e.clientY) || 0) - (Number(projected.y) || 0);
@@ -24384,7 +24404,7 @@
     if (!vol || !Array.isArray(vol.atoms) || idx < 0 || idx >= vol.atoms.length) return idx;
     const atom = vol.atoms[idx];
     if (!atom || (atom.Z | 0) !== 1 || (editAddElementZ | 0) === 1) return idx;
-    const records = buildBondAtomRecords(vol, { includeRenderColor: false });
+    const records = buildBondAtomRecords(vol, { includeRenderColor: false, includeDisplayRadius: false });
     const edges = getVolumeBondEdges(vol, records, { allowDynamic: false, storedOnly: true });
     let neighborIndex = -1;
     let neighborCount = 0;
@@ -24714,7 +24734,7 @@
     const idx = atomIndex | 0;
     if (idx < 0 || idx >= vol.atoms.length || !vol.atoms[idx]) return null;
     const atom = vol.atoms[idx];
-    const records = buildBondAtomRecords(vol, { includeRenderColor: false });
+    const records = buildBondAtomRecords(vol, { includeRenderColor: false, includeDisplayRadius: false });
     const edges = getVolumeBondEdges(vol, records, { allowDynamic: false });
     const neighborCountByIndex = new Array(vol.atoms.length).fill(0);
     for (const edge of edges) {
@@ -25156,7 +25176,7 @@
     const targetAtom = vol.atoms[target];
     if (!anchorAtom || !targetAtom) return null;
     if ((anchorAtom.Z | 0) === 1 || (targetAtom.Z | 0) !== 1) return null;
-    const records = buildBondAtomRecords(vol, { includeRenderColor: false });
+    const records = buildBondAtomRecords(vol, { includeRenderColor: false, includeDisplayRadius: false });
     const edges = getVolumeBondEdges(vol, records, { allowDynamic: false, storedOnly: true });
     let neighborCount = 0;
     let bondedToAnchor = false;
@@ -25928,7 +25948,7 @@
     const selected = Array.from(new Set(indices.filter((idx) => Number.isInteger(idx) && idx >= 0 && idx < vol.atoms.length)));
     if (!selected.length) return 0;
     const selectedSet = new Set(selected);
-    const records = buildBondAtomRecords(vol, { includeRenderColor: false });
+    const records = buildBondAtomRecords(vol, { includeRenderColor: false, includeDisplayRadius: false });
     const edges = getVolumeBondEdges(vol, records);
     const adjacency = Array.from({ length: vol.atoms.length }, () => []);
     for (const edge of edges) {
@@ -28858,7 +28878,21 @@
   }
   function refreshAppearanceMaterials(targets = ['atoms', 'bonds', 'surfaces'], layers = getAllLookLayers()) {
     const allowed = new Set(targets), layerIds = new Set(layers.map(layer => layer.id));
-    const oldMaterials = new Set(), replacements = new Map();
+    const oldMaterials = new Set(), retained = new Set();
+    // An inherited finish can change on only one of two layers sharing a material.
+    // Replay mesh-specific options with the owner's current look, never a cached look.
+    const owners = new Map();
+    const workspace = { replacements: new Map() };
+    if (allowed.has('atoms') || allowed.has('bonds')) {
+      for (const scene of sceneGraphController.getScenes()) {
+        const layer = sceneGraphController.getLayerById(scene.moleculeLayerId);
+        if (!layer || (!layer.renderAtomGroup && !layer.renderBondGroup)) continue;
+        const owner = { layer, replacements: new Map() };
+        for (const group of [layer.renderAtomGroup, layer.renderBondGroup]) {
+          group?.traverse(mesh => owners.set(mesh, owner));
+        }
+      }
+    }
     contentGroup.traverse(mesh => {
       const old = mesh.material, target = old?.userData?.vmAppearanceTarget;
       if (!allowed.has(target)) return;
@@ -28869,17 +28903,23 @@
         next = mesh.userData.phaseHue ? createIsoMaterial2C(layer.opacity, layer) : createIsoMaterial(mesh.userData.sign, layer.opacity, layer);
         if (layer.posMaterial === old) layer.posMaterial = next;
         if (layer.negMaterial === old) layer.negMaterial = next;
-      } else if (replacements.has(old)) next = replacements.get(old);
-      else {
-        next = target === 'atoms'
-          ? createAtomMaterial(new THREE.Color('#' + old.userData.vmAppearanceColor), old.userData.vmAppearanceZ)
-          : getBondMaterial(old.userData.vmAppearanceBondOptions);
-        replacements.set(old, next);
+      } else {
+        const owner = owners.get(mesh) || workspace;
+        const { replacements } = owner;
+        owner.look ??= getMoleculeDisplay(owner.layer, { render: true }).look;
+        if (!replacements.has(old)) {
+          replacements.set(old, target === 'atoms'
+            ? createAtomMaterial(owner.look, new THREE.Color('#' + old.userData.vmAppearanceColor), old.userData.vmAppearanceZ)
+            : getBondMaterial(owner.look, old.userData.vmAppearanceBondOptions));
+        }
+        next = replacements.get(old);
+        retained.add(next);
       }
       if (next === old) return;
       disposeWboitMaterialsForRenderable(mesh);
       mesh.material = next; oldMaterials.add(old);
     });
+    for (const mat of retained) oldMaterials.delete(mat);
     for (const [key, mat] of bondMaterialCache) if (oldMaterials.has(mat)) bondMaterialCache.delete(key);
     for (const mat of oldMaterials) mat.dispose();
   }
