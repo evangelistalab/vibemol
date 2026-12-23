@@ -157,6 +157,8 @@ const privateProductChanges = [
       'statement:moldenGridJobs','startMoldenGridJob','moldenGridCacheKey',
       'statement:surfaceMeshJobs','planSurfaceMeshes','cancelSurfaceMeshes','finishSurfaceMeshes',
       'createSurfaceMeshWorker','postSurfaceMesh','requestSurfaceMeshes',
+      'canUseAppWorkers','reuseSurfaceMesh','resetSurfaceMeshWorker','getLayerIsoLevel',
+      'resolveLayerIsoLevel','listLargeScalarSurfaces',
 ];
 
 function applyLegacyStatementMoves(legacy, current, moves, productChanges, hash) {

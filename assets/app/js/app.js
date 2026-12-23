@@ -1474,7 +1474,7 @@
   const ArithmeticGrid = window.VibeMolArithmeticGrid || {};
   const orbitalGridStore = window.VibeMolGridStore.createGridStore({ publishGrid: grid => scientificBufferOwner.publishVolume(grid) });
   const moldenGridJobs = { worker: null, serial: 0, active: null, queued: null, latest: null };
-  const surfaceMeshJobs = { worker: null, serial: 0, pending: null };
+  const surfaceMeshJobs = { worker: null, serial: 0, inFlight: null, pending: null, queued: null, sources: new WeakMap() };
   const arithmeticRunner = window.VibeMolArithmeticRunner.createArithmeticRunner();
   if (![ArithmeticGrid.compute, ArithmeticGrid.validateInputGrids, ArithmeticGrid.formatResampleNotice].every(fn => typeof fn === 'function')) {
     throw new Error('VibeMolArithmeticGrid is not loaded. Ensure assets/app/js/arithmetic-grid.js is included before assets/app/js/app.js.');
@@ -9652,58 +9652,94 @@
     }
   }
 
-  // Collect signed levels before clearing the old meshes. Publish a redraw
-  // only when every requested lobe for its visible layers is ready.
-  function planSurfaceMeshes(layers) {
-    const requests = [];
-    if (!layers || !showSurfaces || surfaceRenderSuppressed || typeof window.Worker !== 'function'
-      || window.location.protocol === 'file:' || window.VSCODE_BASE_URI) return requests;
-    for (const layer of layers) {
-      if (!layer || !sceneGraphController.isLayerEffectivelyVisible(layer)
-        || getLayerRenderMode(layer) !== 'surface') continue;
-      const vol = getLayerCubeData(layer);
-      if (!vol || vol.isTwoComponent || !hasVolumetricGrid(vol) || !vol.data || vol.data.length < 250000) continue;
+  // File pages and the VS Code webview cannot load the app's workers.
+  function canUseAppWorkers() {
+    return typeof window.Worker === 'function' && window.location.protocol !== 'file:' && !window.VSCODE_BASE_URI;
+  }
+
+  // The drawn arrays of one lobe, while its grid and level are unchanged.
+  function reuseSurfaceMesh(layer, vol, level) {
+    const geometry = (level > 0 ? layer.posMesh : layer.negMesh)?.geometry;
+    const source = geometry && surfaceMeshJobs.sources.get(geometry);
+    if (!source || source.data !== vol.data || source.level !== level) return null;
+    const { position, normal } = geometry.attributes;
+    return { positions: position.array, normals: normal.array, indices: geometry.index.array };
+  }
+
+  // The isovalue of the next redraw: a valid Auto-iso estimate, else the layer's own.
+  function resolveLayerIsoLevel(layer, vol, mode) {
+    const estimate = getLayerAutoIsoEnabled(layer) ? estimateSurfaceAutoIso(vol, mode) : NaN;
+    return Number.isFinite(estimate) && estimate > 0 ? estimate : getLayerIsoLevel(layer);
+  }
+
+  // Scalar grids whose meshes are slow enough to leave the main thread.
+  function listLargeScalarSurfaces() {
+    if (!showSurfaces || surfaceRenderSuppressed) return [];
+    return sceneGraphController.listRenderableLayers()
+      .filter(layer => isCubeLikeLayer(layer) && getLayerRenderMode(layer) === 'surface' && layer.cubeDataValid !== false)
+      .map(layer => ({ layer, vol: getLayerCubeData(layer) }))
+      .filter(({ vol }) => vol && !vol.isTwoComponent && hasVolumetricGrid(vol) && vol.data?.length >= 250000);
+  }
+
+  // Plan an interactive redraw before it clears the old meshes. The redraw
+  // rebuilds every visible surface, so each large one is reused or requested.
+  function planSurfaceMeshes(options) {
+    const batch = { options, requests: [], meshes: new Map(), levels: new Map() };
+    if (!canUseAppWorkers()) return batch;
+    for (const { layer, vol } of listLargeScalarSurfaces()) {
       const mode = getComponentMode(vol);
-      let iso = Math.max(0, Number(layer.iso) || DEFAULT_ISO_VALUE);
-      if (getLayerAutoIsoEnabled(layer)) {
-        const estimate = estimateSurfaceAutoIso(vol, mode);
-        if (Number.isFinite(estimate) && estimate > 0) iso = estimate;
-      }
+      const iso = resolveLayerIsoLevel(layer, vol, mode);
       const { min, max } = computeVolumeStats(vol, mode, arrayMinMax);
-      if (max >= iso) requests.push({ layer, vol, level: iso });
-      if (min <= -iso) requests.push({ layer, vol, level: -iso });
+      const meshes = new Map();
+      for (const level of [...(max >= iso ? [iso] : []), ...(min <= -iso ? [-iso] : [])]) {
+        const drawn = reuseSurfaceMesh(layer, vol, level);
+        if (drawn) meshes.set(level, drawn);
+        else batch.requests.push({ layer, vol, level });
+      }
+      batch.levels.set(layer, iso);
+      batch.meshes.set(layer, meshes);
     }
-    return requests;
+    return batch;
   }
 
   function cancelSurfaceMeshes() {
     const batch = surfaceMeshJobs.pending;
     if (!batch) return;
     window.clearTimeout(batch.timer);
-    surfaceMeshJobs.pending = null;
+    surfaceMeshJobs.pending = surfaceMeshJobs.queued = null;
     if (!moldenGridJobs.latest && !moldenRenderFrameId && moldenPendingRowIndex !== -1) {
       moldenPendingRowIndex = -1;
       syncMoldenOrbitalsPanel(volumes[currentIndex]);
     }
   }
 
+  // The synchronous redraw cancels the batch before disposing any mesh. A
+  // finished batch draws its own levels, and a newer isovalue follows in the
+  // next one. A failed batch draws the current values without the worker.
   function finishSurfaceMeshes(batch, failed) {
     if (!batch || surfaceMeshJobs.pending !== batch) return;
-    if (failed) {
-      surfaceMeshJobs.worker?.terminate();
-      surfaceMeshJobs.worker = null;
-    }
-    // The synchronous redraw cancels this batch before disposing any mesh.
-    rebuildScene({ ...batch.options, interactiveLayers: null, prepared: failed ? null : batch.meshes });
+    const next = failed ? null : surfaceMeshJobs.queued;
+    if (failed) resetSurfaceMeshWorker();
+    const { options, meshes, levels } = batch;
+    rebuildScene({ ...options, meshInteraction: null, ...(failed ? {} : { meshes, levels }) });
+    if (next) rebuildScene(next);
+  }
+
+  function resetSurfaceMeshWorker() {
+    surfaceMeshJobs.worker?.terminate();
+    surfaceMeshJobs.worker = surfaceMeshJobs.inFlight = null;
   }
 
   function createSurfaceMeshWorker() {
     const worker = new window.Worker(window.VibeMolAssets.url('./assets/app/js/surface-mesh-worker.js'));
     worker.onmessage = ({ data }) => {
+      if (worker !== surfaceMeshJobs.worker || data.id !== surfaceMeshJobs.inFlight) return;
+      surfaceMeshJobs.inFlight = null;
       const batch = surfaceMeshJobs.pending;
-      if (!batch || worker !== surfaceMeshJobs.worker || data.id !== batch.id) return;
+      if (!batch) return;
+      // A cancelled batch was still in the worker; start the current one now.
+      if (data.id !== batch.id) { postSurfaceMesh(batch); return; }
       const { layer, level } = batch.requests.shift();
-      if (!batch.meshes.has(layer)) batch.meshes.set(layer, new Map());
       batch.meshes.get(layer).set(level, data);
       if (batch.requests.length) postSurfaceMesh(batch);
       else finishSurfaceMeshes(batch, false);
@@ -9711,14 +9747,14 @@
     worker.onerror = worker.onmessageerror = event => {
       event.preventDefault();
       if (worker !== surfaceMeshJobs.worker) return;
-      worker.terminate();
-      surfaceMeshJobs.worker = null;
+      resetSurfaceMeshWorker();
       finishSurfaceMeshes(surfaceMeshJobs.pending, true);
     };
     return worker;
   }
 
   function postSurfaceMesh(batch) {
+    if (surfaceMeshJobs.inFlight !== null) return;
     const { vol, level } = batch.requests[0];
     try {
       surfaceMeshJobs.worker ||= createSurfaceMeshWorker();
@@ -9726,13 +9762,13 @@
       const { nxyz, origin, axes, data } = vol;
       const grid = scientificBufferOwner.copy({ nxyz, origin, axes, data });
       surfaceMeshJobs.worker.postMessage({ id: batch.id, grid, level }, [grid.data.buffer]);
+      surfaceMeshJobs.inFlight = batch.id;
     } catch {
       finishSurfaceMeshes(batch, true);
     }
   }
 
-  function requestSurfaceMeshes(requests, options) {
-    const batch = { requests, options, meshes: new Map() };
+  function requestSurfaceMeshes(batch) {
     surfaceMeshJobs.pending = batch;
     batch.timer = window.setTimeout(() => finishSurfaceMeshes(batch, true), 60000);
     postSurfaceMesh(batch);
@@ -9779,15 +9815,14 @@
       moldenRenderFrameId = window.requestAnimationFrame(() => {
         moldenRenderFrameId = 0;
         try {
-          rebuildScene({ preserveView: true, interactiveLayers: options.selectOnly || options.interactive ? [layer] : null });
+          rebuildScene({ preserveView: true, meshInteraction: options.selectOnly || options.interactive ? 'orbital' : null });
         } finally {
           if (!moldenGridJobs.latest && !surfaceMeshJobs.pending) moldenPendingRowIndex = -1;
           syncMoldenOrbitalsPanel(currentIndex >= 0 ? volumes[currentIndex] : null);
         }
       });
     };
-    if ((options.selectOnly || options.interactive) && typeof window.Worker === 'function'
-      && window.location.protocol !== 'file:' && !window.VSCODE_BASE_URI) {
+    if ((options.selectOnly || options.interactive) && canUseAppWorkers()) {
       const job = { record, vol, render, selectOnly: !!options.selectOnly, selection: record.moldenMoIndex };
       evaluateMoldenGrid(record, rowIndex, job);
       if (job.inputs) {
@@ -11172,6 +11207,11 @@
   function normalizeLayerCloudAlpha(value) {
     const n = Number(value);
     return Number.isFinite(n) ? Math.max(0.01, Math.min(1, n)) : 0.6;
+  }
+
+  // The isovalue a layer is drawn at, whatever its stored value holds.
+  function getLayerIsoLevel(layer) {
+    return Math.max(0, Number(layer.iso) || DEFAULT_ISO_VALUE);
   }
 
   function getLayerAutoIsoEnabled(layer) {
@@ -27222,7 +27262,7 @@
       setButtonGroupMixed(appearanceCloudTypeGroupEl, false);
       return;
     }
-    const isoState = getSurfaceAppearanceDisplayValue((layer) => Math.max(0, Number(layer.iso) || DEFAULT_ISO_VALUE));
+    const isoState = getSurfaceAppearanceDisplayValue(getLayerIsoLevel);
     const opacityState = getSurfaceAppearanceDisplayValue((layer) => Math.max(0.05, Math.min(1, Number(layer.opacity) || 1)));
     const autoIsoState = getSurfaceAppearanceDisplayValue((layer) => !!getLayerAutoIsoEnabled(layer));
     const presetState = getSurfaceAppearanceDisplayValue((layer) => getSurfaceMaterialPresetKey(layer));
@@ -27257,7 +27297,7 @@
     }
     if (options.updateRenderModeUi) updateRenderModeUI();
     if (options.rebuild !== false) rebuildScene({
-      preserveView: true, syncGraph: false, interactiveLayers: options.interactive ? layers : null,
+      preserveView: true, syncGraph: false, meshInteraction: options.interactive ? 'iso' : null,
     });
     syncAppearanceControlsToActiveLayer();
     renderSceneOutliner();
@@ -27301,7 +27341,7 @@
         ? `All ${getSurfaceAppearanceTargets().length} surfaces in ${active.name || 'Orbitals'}`
         : `Surface - ${layer.labelId || layer.id}: ${layer.name || 'Cube'}`;
     }
-    setViewControlValue(isoInput, Math.max(0, Number(layer.iso) || DEFAULT_ISO_VALUE));
+    setViewControlValue(isoInput, getLayerIsoLevel(layer));
     setViewControlValue(opInput, Math.max(0.05, Math.min(1, Number(layer.opacity) || 1)));
     if (surfaceMaterialPresetSelect) {
       surfaceMaterialPresetSelect.value = getSurfaceMaterialPresetKey(layer);
@@ -33045,22 +33085,18 @@
    * @param {THREE.Material} posMat
    * @param {THREE.Material} negMat
    */
-  function renderStandardSurfaces(vol, iso, min, max, posMat, negMat, layer = null, prepared) {
-    if (max >= iso) {
-      const geomP = makeIsosurface(vol, iso, prepared?.get(iso));
-      const meshP = new THREE.Mesh(geomP, posMat);
-      meshP.userData.sign = 'pos';
-      meshP.userData.surfaceMetricKind = 'scalar';
-      addSurfaceMesh(meshP, layer);
-      if (geomP.index) console.log('[ISO+] triangles', (geomP.index.count / 3) | 0);
-    }
-    if (min <= -iso) {
-      const geomN = makeIsosurface(vol, -iso, prepared?.get(-iso));
-      const meshN = new THREE.Mesh(geomN, negMat);
-      meshN.userData.sign = 'neg';
-      meshN.userData.surfaceMetricKind = 'scalar';
-      addSurfaceMesh(meshN, layer);
-      if (geomN.index) console.log('[ISO-] triangles', (geomN.index.count / 3) | 0);
+  function renderStandardSurfaces(vol, iso, min, max, posMat, negMat, layer = null, meshes) {
+    const lobes = [];
+    if (max >= iso) lobes.push({ sign: 'pos', label: '[ISO+]', level: iso, material: posMat });
+    if (min <= -iso) lobes.push({ sign: 'neg', label: '[ISO-]', level: -iso, material: negMat });
+    for (const { sign, label, level, material } of lobes) {
+      const geometry = makeIsosurface(vol, level, meshes?.get(level));
+      surfaceMeshJobs.sources.set(geometry, { data: vol.data, level });
+      const mesh = new THREE.Mesh(geometry, material);
+      mesh.userData.sign = sign;
+      mesh.userData.surfaceMetricKind = 'scalar';
+      addSurfaceMesh(mesh, layer);
+      if (geometry.index) console.log(label + ' triangles', (geometry.index.count / 3) | 0);
     }
   }
 
@@ -33252,15 +33288,26 @@
 
   /**
    * Recompute scene content for the active file and current render settings.
-   * @param {{preserveView?:boolean, skipAutoIso?:boolean, buildSpace?:boolean}} options
+   * meshInteraction ('orbital' or 'iso') lets a worker prepare large surfaces and
+   * defers the redraw until they are ready. meshes and levels hold its results.
+   * @param {{preserveView?:boolean, skipAutoIso?:boolean, buildSpace?:boolean, meshInteraction?:string,
+   *   meshes?:Map<object, Map<number, object>>, levels?:Map<object, number>}} options
    */
   function rebuildScene(options = {}) {
     if (applyingSession) return;
-    cancelSurfaceMeshes();
-    const requests = planSurfaceMeshes(options.interactiveLayers);
-    if (requests.length) {
-      requestSurfaceMeshes(requests, options);
+    // During a drag, finish and show the running batch, then jump to the newest value.
+    if (options.meshInteraction === 'iso' && surfaceMeshJobs.pending) {
+      surfaceMeshJobs.queued = options;
       return;
+    }
+    cancelSurfaceMeshes();
+    if (options.meshInteraction) {
+      const batch = planSurfaceMeshes(options);
+      if (batch.requests.length) {
+        requestSurfaceMeshes(batch);
+        return;
+      }
+      options = { ...options, meshes: batch.meshes, levels: batch.levels };
     }
     const preserveView = !!options.preserveView;
     const skipAutoIso = !!options.skipAutoIso;
@@ -33315,7 +33362,7 @@
         }
 
         const { min, max } = computeVolumeStats(vol, compMode, arrayMinMax);
-        const iso = Math.max(0, Number(layer.iso) || DEFAULT_ISO_VALUE);
+        const iso = options.levels?.get(layer) ?? getLayerIsoLevel(layer);
         const opacity = Math.max(0.05, Math.min(1, Number(layer.opacity) || 1));
         const posMat = createIsoMaterial('pos', opacity, layer);
         const negMat = createIsoMaterial('neg', opacity, layer);
@@ -33329,7 +33376,7 @@
           if (vol && vol.isTwoComponent && isPhaseLikeComponent(compMode)) {
             renderTwoComponentSurfaces(vol, compMode, iso, opacity, layer);
           } else {
-            renderStandardSurfaces(vol, iso, min, max, posMat, negMat, layer, options.prepared?.get(layer));
+            renderStandardSurfaces(vol, iso, min, max, posMat, negMat, layer, options.meshes?.get(layer));
           }
         } else if (layerRenderMode === 'cloud' && surfacesEnabled) {
           renderClouds(vol, compMode, iso, max, layer);

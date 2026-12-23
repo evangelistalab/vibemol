@@ -536,7 +536,13 @@
         "finishSurfaceMeshes",
         "createSurfaceMeshWorker",
         "postSurfaceMesh",
-        "requestSurfaceMeshes"
+        "requestSurfaceMeshes",
+        "canUseAppWorkers",
+        "reuseSurfaceMesh",
+        "resetSurfaceMeshWorker",
+        "getLayerIsoLevel",
+        "resolveLayerIsoLevel",
+        "listLargeScalarSurfaces"
       ],
       "expectedStatus": "passed"
     }

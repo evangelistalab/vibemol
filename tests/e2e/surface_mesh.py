@@ -8,7 +8,7 @@ from molden_grid import FIXTURES, LATTICE, PENDING, WATER, marker, row, run, vis
 
 OBSERVE = """() => {
   const probe = window.meshProbe = {workers: [], posted: [], replies: [], errors: [], draws: [],
-    comparisons: [], held: [], hold: false, throws: 0};
+    comparisons: [], outstanding: 0, peak: 0, held: [], hold: false, throws: 0};
   const arrays = g => [g.attributes.position.array, g.attributes.normal.array, g.index.array];
   const digest = async a => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', a)),
     x => x.toString(16).padStart(2, '0')).join('');
@@ -17,7 +17,7 @@ OBSERVE = """() => {
     geometry = original;
     api = Object.freeze({...original, makeIsosurface(vol, level, prepared) {
       const g = original.makeIsosurface(vol, level, prepared);
-      probe.draws.push({level, id:prepared?.id ?? null});
+      probe.draws.push({level, id:prepared?.id ?? null, from: !prepared ? 'main' : prepared.id ? 'worker' : 'reused'});
       return g;
     }});
   }});
@@ -32,6 +32,7 @@ OBSERVE = """() => {
         if (probe.failPost) { probe.throws++; throw new Error('mesh post blocked'); }
         const {id, grid, level} = structuredClone(msg);
         super.postMessage(msg, transfer);
+        probe.peak = Math.max(probe.peak, ++probe.outstanding);
         probe.posted.push({id, level, count:grid.data.length});
         pending.set(id, grid);
       };
@@ -53,8 +54,8 @@ OBSERVE = """() => {
           && indices.every(i=>i<positions.length/3)});
         if (probe.hold) {
           event.stopImmediatePropagation();
-          probe.held.push(()=>this.onmessage(event));
-        }
+          probe.held.push(()=>{ probe.outstanding--; this.onmessage(event); });
+        } else probe.outstanding--;
       });
     }
   };
@@ -80,11 +81,16 @@ def workspace(browser, url, filename=LATTICE, *, disable=False):
         marker('surface-mesh', **data, pageErrors=errors)
         assert not errors and not data['errors'] and not data['held']
         assert [r['id'] for r in data['replies']] == [r['id'] for r in data['posted']]
+        assert data['peak'] <= 1 and data['outstanding'] == 0, data
         assert all(r['valid'] for r in data['replies'])
         for expected, actual in data['comparisons']:
             assert expected == actual, (expected, actual)
     finally:
         ctx.close()
+
+
+def sources(draws):
+    return {d['from'] for d in draws}
 
 
 def change_iso(p, value):
@@ -102,7 +108,7 @@ def run_surface_mesh_cases(browser, url):
         row(p, 0).click()
         visible(p, 0)
         draws = p.evaluate('meshProbe.draws')
-        assert draws and all(d['id'] is not None for d in draws), draws
+        assert draws and sources(draws) == {'worker'}, draws
         p.evaluate('meshProbe.hold=true')
         row(p, 1).click()
         p.wait_for_function('meshProbe.held.length === 1')
@@ -114,13 +120,15 @@ def run_surface_mesh_cases(browser, url):
         p.evaluate('meshProbe.draws=[]; meshProbe.hold=true')
         change_iso(p, 0.031)
         p.wait_for_function('meshProbe.held.length === 1')
-        change_iso(p, 0.032)
-        p.wait_for_function('meshProbe.held.length === 2')
-        p.evaluate('meshProbe.hold=false; meshProbe.held.pop()()')
-        p.wait_for_function('meshProbe.draws.length > 0')
-        p.evaluate('meshProbe.held.shift()()')
+        for iso in (0.032, 0.033, 0.034):
+            change_iso(p, iso)
+        assert p.evaluate('meshProbe.outstanding') == 1
+        assert p.evaluate('meshProbe.draws') == []
+        p.evaluate('meshProbe.hold=false; meshProbe.held.shift()()')
+        p.wait_for_function('meshProbe.draws.length >= 4')
         draws = p.evaluate('meshProbe.draws')
-        assert all(abs(d['level']) == 0.032 and d['id'] is not None for d in draws), draws
+        assert [d['level'] for d in draws] == [0.031, -0.031, 0.034, -0.034], draws
+        assert sources(draws) == {'worker'}, draws
         assert p.evaluate('meshProbe.workers.length') == 1
 
         # A snapshot cannot wait for the worker. Deliver the stale reply
@@ -131,9 +139,50 @@ def run_surface_mesh_cases(browser, url):
         image = run(p, 'view.snapshot', {'width':384, 'height':320})
         assert b64decode(image['dataBase64']).startswith(b'\x89PNG\r\n\x1a\n')
         synchronous = p.evaluate('meshProbe.draws')
-        assert synchronous and all(abs(d['level']) == 0.033 and d['id'] is None for d in synchronous), synchronous
+        assert synchronous and all(abs(d['level']) == 0.033 and d['from'] == 'main' for d in synchronous), synchronous
         p.evaluate('meshProbe.held.shift()()')
         assert p.evaluate('meshProbe.draws') == synchronous
+
+        # Selection cancels both the held batch and its queued edit.
+        p.evaluate('meshProbe.draws=[]; meshProbe.hold=true')
+        change_iso(p, 0.035)
+        p.wait_for_function('meshProbe.held.length === 1')
+        change_iso(p, 0.036)
+        row(p, 0).click()
+        p.wait_for_function("document.querySelector('#moldenInspectorBody .vm-list-popover__row--pending')")
+        p.evaluate('meshProbe.hold=false; meshProbe.held.shift()()')
+        visible(p, 0)
+        draws = p.evaluate('meshProbe.draws')
+        assert [d['level'] for d in draws] == [0.02, -0.02], draws
+        assert sources(draws) == {'worker'}, draws
+
+    with workspace(browser, url) as p:
+        shown = run(p, 'orbitals.show', {'indices': [1, 2, 3]})
+        assert shown['visibleIndices'] == [1, 2, 3], shown
+        before = p.evaluate('meshProbe.draws.splice(0)')
+        assert len(before) == 6 and sources(before) == {'main'}, before
+
+        # Only the edited surface is built again. The other two keep their arrays.
+        change_iso(p, 0.031)
+        p.wait_for_function('meshProbe.draws.length >= 6')
+        draws = p.evaluate('meshProbe.draws.splice(0)')
+        assert sorted((abs(d['level']), d['from']) for d in draws) == [(0.02, 'reused')]*4 + [(0.031, 'worker')]*2, draws
+        assert [d['id'] for d in draws if d['id']] == p.evaluate('meshProbe.posted.map(post=>post.id)')
+
+        # A repeated value, such as the change event after a drag, builds nothing.
+        change_iso(p, 0.031)
+        draws = p.evaluate('meshProbe.draws.splice(0)')
+        assert len(draws) == 6 and sources(draws) == {'reused'}, draws
+
+        # The same three surfaces built on the main thread give the same picture.
+        size = {'width': 384, 'height': 320}
+        reused = run(p, 'view.snapshot', size)
+        surface = next(s for s in run(p, 'surfaces.list')['surfaces'] if s['visible'])
+        for shown in (False, True):
+            run(p, 'surfaces.configure', {'id': surface['id'], 'visible': shown})
+        draws = p.evaluate('meshProbe.draws')
+        assert len(draws) == 10 and sources(draws) == {'main'}, draws
+        assert run(p, 'view.snapshot', size)['dataBase64'] == reused['dataBase64']
 
     with workspace(browser, url, WATER) as p:
         row(p, 0).click()
@@ -154,5 +203,5 @@ def run_surface_mesh_cases(browser, url):
             row(p, 0).click()
             visible(p, 0)
             assert p.evaluate('meshProbe.throws') == int(not disable)
-            assert p.evaluate('meshProbe.draws.every(d=>d.id===null)')
+            assert sources(p.evaluate('meshProbe.draws')) == {'main'}
     marker('surface-mesh-completion', seconds=time.monotonic()-start, load=[load,os.getloadavg()[0]])
