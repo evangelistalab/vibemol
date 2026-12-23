@@ -1,6 +1,6 @@
 # VibeMol — current handoff
 
-Reviewed **2026-12-23** for **0.13.0**. [AGENTS.md](AGENTS.md) holds standing
+Reviewed **2026-12-23** for **0.13.1**. [AGENTS.md](AGENTS.md) holds standing
 instructions and release evidence. The [roadmap](docs/roadmap.md) records
 Tracks A, A2 and B. See the [MCP guide](docs/api/mcp.md) for installation.
 
@@ -8,17 +8,17 @@ Tracks A, A2 and B. See the [MCP guide](docs/api/mcp.md) for installation.
 
 | Item | Verified reference |
 | --- | --- |
-| Runtime version in this handoff | **0.13.0**, with [per-scene drawing styles and sizes](docs/releases/v0.13.0.md). |
-| Release merge | [PR #163](https://github.com/evangelistalab/vibemol/pull/163) merged as [`080bd23db4222ec38a94624ceb0ed84aeb65a7ed`](https://github.com/evangelistalab/vibemol/commit/080bd23db4222ec38a94624ceb0ed84aeb65a7ed). |
-| Tested head and tree | [`58c63e5d7b2482a40639fee11677a97a3741d08f`](https://github.com/evangelistalab/vibemol/commit/58c63e5d7b2482a40639fee11677a97a3741d08f) and the merge share tree `39204d5aff89073a7626f1158e291412dac3c2d7`. |
-| Annotated tag | [`v0.13.0`](https://github.com/evangelistalab/vibemol/releases/tag/v0.13.0) points to the merge. Tag object `cd64f30c62b01bee627d7b891af2d525691bf49b`. |
-| Pages deployment | [Run 51341375190](https://github.com/evangelistalab/vibemol/actions/runs/51341375190) deployed the release merge. |
-| Automatic main CI | [Run 51341378049](https://github.com/evangelistalab/vibemol/actions/runs/51341378049) is tracked separately under the merge rule. |
-| Live verification | Both index routes and all 152 versioned assets including the grid worker matched the merge byte-for-byte. Embed `ready` and `app.info` returned 0.13.0 and command version 1. All 60 command IDs matched. The 50 Build entries at `ready` matched the later read. |
-| Tagged MCP verification | Clean pip and uvx checks passed from `v0.13.0` with vibemol-widget 0.12.0. A fitted snapshot showed benzene in the workspace style beside pyridine in Kit at atom scale 0.8. |
-| Release base | [0.12.2 release record](https://github.com/evangelistalab/vibemol/commit/953aa87ed6b3d657967e0c851c0fc994dbb78a39), with [acceptance run 50827467335](https://github.com/evangelistalab/vibemol/actions/runs/50827467335). |
-| [Candidate acceptance 51257495352](https://github.com/evangelistalab/vibemol/actions/runs/51257495352) | **39 passing / 0 failing / 39** across 12 shards, empty accepted set, 115/26 Edit API records, both exporters, all completion records, 68 Forte2 cases, 102 captures twice with exact repeat, eight identity contexts with all minima, units, WebKit, 36 construction stages, 636 widget tests and 38 MCP tests with zero skips. Scene styles took 55.732 s in CI and 5.014 s locally. |
-| Version projection | The [projection receipt](tests/baselines/version-projection-0.13.0.json) records 204 version leaves in 102 captures. The captured API surface and capture provenance stayed unchanged. |
+| Runtime version in this handoff | **0.13.1**, with [measurement and surface commands](docs/releases/v0.13.1.md). |
+| Release merge | [PR #164](https://github.com/evangelistalab/vibemol/pull/164) merged as [`42c109c89e205ea0a8269151cf40de7ccc990551`](https://github.com/evangelistalab/vibemol/commit/42c109c89e205ea0a8269151cf40de7ccc990551). |
+| Tested head and tree | [`dd2d403187e3a73ff1862430272c6cf21ef4a2bb`](https://github.com/evangelistalab/vibemol/commit/dd2d403187e3a73ff1862430272c6cf21ef4a2bb) and the merge share tree `49b80aa897becf4699700149ff21e9fad85c2791`. |
+| Annotated tag | [`v0.13.1`](https://github.com/evangelistalab/vibemol/releases/tag/v0.13.1) points to the merge. Tag object `c253b0d3c432d15aad7631cb509e0eecd37ee8c8`. |
+| Pages deployment | [Run 51394456737](https://github.com/evangelistalab/vibemol/actions/runs/51394456737) deployed the release merge. |
+| Automatic main CI | [Run 51394458587](https://github.com/evangelistalab/vibemol/actions/runs/51394458587) is tracked separately under the merge rule. |
+| Live verification | Both index routes and all 152 versioned assets including the grid worker matched the merge byte-for-byte. Embed `ready` and `app.info` returned 0.13.1 and command version 1. All 68 command IDs matched. The 50 Build entries at `ready` matched the later read. |
+| Tagged MCP verification | Clean pip and uvx checks from `v0.13.1` passed with vibemol-widget 0.12.1, 68 commands and 50 catalog entries. |
+| Release base | [0.13.0 release record](https://github.com/evangelistalab/vibemol/commit/727d94e6364d6ce227bd353226b887089907b816), with [acceptance run 51257495352](https://github.com/evangelistalab/vibemol/actions/runs/51257495352). |
+| [Candidate acceptance 51380303045](https://github.com/evangelistalab/vibemol/actions/runs/51380303045) | **39 passing / 0 failing / 39** across 12 shards, empty accepted set, 115/26 Edit API records, both exporters, all completion records, 68 Forte2 cases, 102 captures twice with exact repeat, eight identity contexts with all minima, units, WebKit, 37 construction stages, 644 widget tests and 38 MCP tests with zero skips. Measurements and surfaces took 70.465 s in CI and 4.403 s locally. |
+| Version projection | [Recording 51356359364](https://github.com/evangelistalab/vibemol/actions/runs/51356359364) added two namespaces with eight members. The [projection receipt](tests/baselines/version-projection-0.13.1.json) records 204 version leaves in 102 captures. |
 
 Documentation-only commits can follow the runtime commit. Check refs before
 starting a branch. Keep existing tags at their release commits.

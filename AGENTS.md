@@ -1,5 +1,39 @@
 # AGENTS.md
 
+## 0.13.1 release — 2026-12-23
+
+- **VibeMol 0.13.1 and vibemol-widget 0.12.1** shipped in [PR #164](https://github.com/evangelistalab/vibemol/pull/164).
+  Merge `42c109c89e205ea0a8269151cf40de7ccc990551` and tested head
+  `dd2d403187e3a73ff1862430272c6cf21ef4a2bb` share tree
+  `49b80aa897becf4699700149ff21e9fad85c2791`. Annotated tag
+  `v0.13.1` (object `c253b0d3c432d15aad7631cb509e0eecd37ee8c8`)
+  points to the merge. [Release notes](docs/releases/v0.13.1.md)
+- Six measurement commands and two surface commands expose the existing
+  controls to the registry, the widget and MCP. Assigning a pending
+  orbital's fallback isovalue explicitly creates one Isovalue step.
+  Undo restores the pending state. An already assigned equal value adds no step.
+- [Acceptance run 51380303045](https://github.com/evangelistalab/vibemol/actions/runs/51380303045) passed all 23 jobs on
+  attempt 1. All 39 browser suites passed with an empty accepted set,
+  both exporters, all completion records, 115 Edit API comparisons,
+  26 atomic rejections and 68 Forte2 cases. The two workers matched 102
+  captures exactly with eight identity contexts meeting all minima.
+  Units, WebKit, 37 construction stages, 644 widget tests and 38 MCP
+  tests passed. The module took 4.403 s locally and 70.465 s in CI.
+  [Run 51364709700](https://github.com/evangelistalab/vibemol/actions/runs/51364709700) remains failed. Its Look References
+  observer used the old editSurfaceStyle signature. All 500 readbacks
+  passed after updating that signature.
+- [Recording 51356359364](https://github.com/evangelistalab/vibemol/actions/runs/51356359364) added only VibeMolMeasure
+  and VibeMolSurfaces with eight members in total. Four serializations
+  agreed. The [projection](tests/baselines/version-projection-0.13.1.json)
+  changed 204 version leaves.
+- [Pages run 51394456737](https://github.com/evangelistalab/vibemol/actions/runs/51394456737) deployed the merge.
+  Both index routes, 151 linked assets and the grid worker matched it
+  byte-for-byte. Live embed `ready` and `app.info` returned 0.13.1 and
+  command version 1. All 68 command IDs matched. The 50 Build entries
+  at ready matched the later read. Clean pip and uvx checks from
+  `v0.13.1` passed against vibemol.org. The automatic
+  [main run 51394458587](https://github.com/evangelistalab/vibemol/actions/runs/51394458587) is monitored separately.
+
 ## 0.13.0 release — 2026-12-23
 
 - **VibeMol 0.13.0** shipped in [PR #163](https://github.com/evangelistalab/vibemol/pull/163).
