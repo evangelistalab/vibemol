@@ -316,3 +316,11 @@ test('the shared history ledger checks the exact runtime recorder and cannot aut
  assert.throws(()=>restoreHistoryApp(source,beforeHistory,{...authorized,vec3Equal:authorized.recordHistoryEntry}),
   /Exact shared-history app targets/);
 });
+
+test('the measurement and surface exposures have exactly their reviewed members',()=>{
+ for (const ns of ['VibeMolMeasure','VibeMolSurfaces']) {
+  const exposed='window.'+ns+' = Object.freeze({ list:';
+  assert(source.includes(exposed));
+  assert.throws(()=>audit(source.replace(exposed,exposed.replace('list:', 'other:'))),new RegExp('Exact '+ns+' exposure'));
+ }
+});

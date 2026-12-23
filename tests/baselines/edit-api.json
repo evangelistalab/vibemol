@@ -4792,6 +4792,369 @@
       "after": "639e3904fd83f6f8f8750f84d37759f6248077453747a11162ed0a0a2c3bc0eb",
       "reason": "Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
       "units": []
+    },
+    "surfaceStyleGroups": {
+      "before": null,
+      "after": "7be408a15de0b2db178ce5cfeb7b9651210dee35c9a80b2cb5c7df46edd243b4",
+      "reason": "Expose the authorized 0.13.1 measurement and surface operations through the same model, panel controls and history.",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "surfaceStyleGroups",
+          "count": 1,
+          "inputs": [
+            "lookModule"
+          ]
+        }
+      ]
+    },
+    "applySurfaceStyle": {
+      "before": null,
+      "after": "194b2e189b2acfd67ab42a9d6593d1939b15c844aa11f94a2be08b27ffd39699",
+      "reason": "Expose the authorized 0.13.1 measurement and surface operations through the same model, panel controls and history.",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "applySurfaceStyle",
+          "count": 6,
+          "inputs": [
+            "getLookSurfaceSettings",
+            "getSurfaceStyleOverrides",
+            "lookLayerFields",
+            "normalizeSurfaceStylePatch",
+            "persistActiveCubeLayerState",
+            "refreshSurfaceStyle"
+          ]
+        }
+      ]
+    },
+    "editSurfaceIsovalue": {
+      "before": null,
+      "after": "9e5ca9e1d64f30450a7a80643aaf2c50293f27c60d3b8826663a8ccef59ef2a5",
+      "reason": "Expose the authorized 0.13.1 measurement and surface operations through the same model, panel controls and history.",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "editSurfaceIsovalue",
+          "count": 7,
+          "inputs": [
+            "applySurfaceStyle",
+            "applyToSurfaceAppearanceTargets",
+            "captureLookUndo",
+            "rebuildScene",
+            "runAppearanceEdit",
+            "scheduleAppearancePresetAutosave",
+            "surfaceStyleGroups"
+          ]
+        }
+      ]
+    },
+    "productMeasurementRow": {
+      "before": null,
+      "after": "d493433c7d5c920bb55d03e041817209ed771487dc677a962c1728b6f99a931f",
+      "reason": "Expose the authorized 0.13.1 measurement and surface operations through the same model, panel controls and history.",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "productMeasurementRow",
+          "count": 0,
+          "inputs": []
+        }
+      ]
+    },
+    "measurementReadback": {
+      "before": null,
+      "after": "7cc277be30ba8b974c42d716eabe83566c3fe9c0a4a9c25da89c50dddd0e3462",
+      "reason": "Expose the authorized 0.13.1 measurement and surface operations through the same model, panel controls and history.",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "measurementReadback",
+          "count": 2,
+          "inputs": [
+            "measurements",
+            "productMeasurementRow"
+          ]
+        }
+      ]
+    },
+    "listProductMeasurements": {
+      "before": null,
+      "after": "bb36b2fb1b5be6438bcfb4965d695779960c8acc03590332a550cec4092ba457",
+      "reason": "Expose the authorized 0.13.1 measurement and surface operations through the same model, panel controls and history.",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "listProductMeasurements",
+          "count": 4,
+          "inputs": [
+            "editApiCall",
+            "measurementReadback",
+            "measurementRecord",
+            "step3bRequest"
+          ]
+        }
+      ]
+    },
+    "productMeasurement": {
+      "before": null,
+      "after": "96b05dbd5f580de0a4c499f366889179b7f15005cc198b41730947e86c5adb13",
+      "reason": "Expose the authorized 0.13.1 measurement and surface operations through the same model, panel controls and history.",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "productMeasurement",
+          "count": 2,
+          "inputs": [
+            "editApiFault",
+            "measurements"
+          ]
+        }
+      ]
+    },
+    "valueProductMeasurement": {
+      "before": null,
+      "after": "fdf88eb44983560134f7cdeab4f9aec7cb5f1f4a1e5f8d30be79891bafb759b9",
+      "reason": "Expose the authorized 0.13.1 measurement and surface operations through the same model, panel controls and history.",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "valueProductMeasurement",
+          "count": 6,
+          "inputs": [
+            "editApiCall",
+            "measurementRecord",
+            "measurements",
+            "productMeasurement",
+            "productMeasurementRow",
+            "step3bRequest"
+          ]
+        }
+      ]
+    },
+    "addProductMeasurement": {
+      "before": null,
+      "after": "356421b7e84ec16e2a5437949fac1313ae0d3ce916e5b81a1ab290aadca5d25d",
+      "reason": "Expose the authorized 0.13.1 measurement and surface operations through the same model, panel controls and history.",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "addProductMeasurement",
+          "count": 10,
+          "inputs": [
+            "editApiCall",
+            "editApiFault",
+            "measurementReadback",
+            "measurementRecord",
+            "measurements",
+            "productMeasurement",
+            "recordHistoryEntry",
+            "step3bRequest",
+            "step3bRequireIdle",
+            "syncMeasurementHistoryState"
+          ]
+        }
+      ]
+    },
+    "removeProductMeasurement": {
+      "before": null,
+      "after": "ad8e548bb4eaede2c38282760ca04e82259e5dc2517a2000a399bdcdcf44a6d3",
+      "reason": "Expose the authorized 0.13.1 measurement and surface operations through the same model, panel controls and history.",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "removeProductMeasurement",
+          "count": 9,
+          "inputs": [
+            "editApiCall",
+            "editApiFault",
+            "measurementReadback",
+            "measurementRecord",
+            "measurements",
+            "recordHistoryEntry",
+            "step3bRequest",
+            "step3bRequireIdle",
+            "syncMeasurementHistoryState"
+          ]
+        }
+      ]
+    },
+    "clearProductMeasurements": {
+      "before": null,
+      "after": "f1b31523be813b41e82466d7c9a1684c4b12667eedee1c5844482bcb2b6e7bd0",
+      "reason": "Expose the authorized 0.13.1 measurement and surface operations through the same model, panel controls and history.",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "clearProductMeasurements",
+          "count": 8,
+          "inputs": [
+            "editApiCall",
+            "measurementReadback",
+            "measurementRecord",
+            "measurements",
+            "recordHistoryEntry",
+            "step3bRequest",
+            "step3bRequireIdle",
+            "syncMeasurementHistoryState"
+          ]
+        }
+      ]
+    },
+    "configureProductMeasurements": {
+      "before": null,
+      "after": "0d1231bee3c5897dc222e14e3e3ab485383ad632f9c81a5db665184fb0fe4a8e",
+      "reason": "Expose the authorized 0.13.1 measurement and surface operations through the same model, panel controls and history.",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "configureProductMeasurements",
+          "count": 9,
+          "inputs": [
+            "editApiCall",
+            "editApiFault",
+            "measurementReadback",
+            "measurementRecord",
+            "measurements",
+            "recordHistoryEntry",
+            "step3bRequest",
+            "step3bRequireIdle",
+            "syncMeasurementHistoryState"
+          ]
+        }
+      ]
+    },
+    "productSurfaceTargets": {
+      "before": null,
+      "after": "d9c43c0e3ceba3d32d47a1d5162d88d78881c098b7dfc02a483ae3a2e2cd38fa",
+      "reason": "Expose the authorized 0.13.1 measurement and surface operations through the same model, panel controls and history.",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "productSurfaceTargets",
+          "count": 3,
+          "inputs": [
+            "figureExporter",
+            "isCubeLikeLayer",
+            "sceneGraphController"
+          ]
+        }
+      ]
+    },
+    "productSurfaceEntry": {
+      "before": null,
+      "after": "2d0c76f93e12651263c6f3698e82c98881d03680cac4f824f72d10a68f9404ec",
+      "reason": "Expose the authorized 0.13.1 measurement and surface operations through the same model, panel controls and history.",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "productSurfaceEntry",
+          "count": 8,
+          "inputs": [
+            "DEFAULT_ISO_VALUE",
+            "SCENE_LAYER_KIND",
+            "buildMoldenGridSpec",
+            "getLayerAutoIsoEnabled",
+            "getLayerSourceVolume",
+            "getLayerSurfaceColors",
+            "getMoldenGridSettings",
+            "lookModule"
+          ]
+        }
+      ]
+    },
+    "listProductSurfaces": {
+      "before": null,
+      "after": "4310aa6ae58bd6ed79854260949784754a9f6bada5d5cdc9d6d7e933028c39e3",
+      "reason": "Expose the authorized 0.13.1 measurement and surface operations through the same model, panel controls and history.",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "listProductSurfaces",
+          "count": 4,
+          "inputs": [
+            "editApiCall",
+            "productSurfaceEntry",
+            "productSurfaceTargets",
+            "step3bRequest"
+          ]
+        }
+      ]
+    },
+    "productSurfacePatch": {
+      "before": null,
+      "after": "36b912d8138d0fed83e08aed33ae85e01695cc61b0799ab4a63754a24e4e6335",
+      "reason": "Expose the authorized 0.13.1 measurement and surface operations through the same model, panel controls and history.",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "productSurfacePatch",
+          "count": 6,
+          "inputs": [
+            "SURFACE_COLOR_SCHEMES",
+            "editApiFault",
+            "getLookSurfaceSettings",
+            "normalizeSurfaceStylePatch",
+            "productSurfaceTargets",
+            "step3bRequest"
+          ]
+        }
+      ]
+    },
+    "configureProductSurface": {
+      "before": null,
+      "after": "906394c9a6e273b5d6ce9f2d41750e5ff85340a97055beb48d4d70340b0fa6de",
+      "reason": "Expose the authorized 0.13.1 measurement and surface operations through the same model, panel controls and history.",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "configureProductSurface",
+          "count": 11,
+          "inputs": [
+            "applyToSurfaceAppearanceTargets",
+            "editApiCall",
+            "editSurfaceIsovalue",
+            "editSurfaceStyle",
+            "getLayerAutoIsoEnabled",
+            "productSurfaceEntry",
+            "productSurfacePatch",
+            "setLayerAutoIsoEnabled",
+            "step3bRequireIdle",
+            "toggleActiveSurfaceVisibility",
+            "updateAutoIsoButtonState"
+          ]
+        }
+      ]
+    },
+    "statement:window.VibeMolMeasure": {
+      "before": null,
+      "after": "d8045476d53fe0218a0d97cb826ceb4d36fa8010ae4386d9e1f204ff36eeacba",
+      "reason": "Expose the authorized 0.13.1 measurement and surface operations through the same model, panel controls and history.",
+      "units": []
+    },
+    "statement:window.VibeMolSurfaces": {
+      "before": null,
+      "after": "80ba9f899dc569edd82348c11ec3e597619af5c9ce27328f94873a06e6ced894",
+      "reason": "Expose the authorized 0.13.1 measurement and surface operations through the same model, panel controls and history.",
+      "units": []
+    },
+    "toggleActiveSurfaceVisibility": {
+      "before": "e1673840261335a0743adb6e669633b94ee3d9841b928ccfb46719a30e601f34",
+      "after": "d0099eeea8c95480c8c30a7778d3d86521e3fe4244e009118db74f4f6eb16720",
+      "reason": "Expose the authorized 0.13.1 measurement and surface operations through the same model, panel controls and history.",
+      "units": []
+    },
+    "setActiveSurfaceToggleState": {
+      "before": "173755c69beb0e7a72aa1c273c86a11a32e1f40468ec6525d59bc1f3e6c2555a",
+      "after": "2334616991858af546bc9bffcae2f4a47c4cc211063b01b9a330ab13eab23e90",
+      "reason": "Expose the authorized 0.13.1 measurement and surface operations through the same model, panel controls and history.",
+      "units": []
+    },
+    "editSurfaceStyle": {
+      "before": "c5911f7daff76e302226a61a5f18bfcd3aa6c02a163b285553dfe827737af42f",
+      "after": "1063e303f5b0aa3b3a372ba83ce85f7cc82f77edff5d043b7f45ecd1d46d37ef",
+      "reason": "Expose the authorized 0.13.1 measurement and surface operations through the same model, panel controls and history.",
+      "units": []
     }
   },
   "placementChanges": {
@@ -5279,7 +5642,7 @@
   "singleHistoryChanges": {
     "app.js": {
       "before": "949b9a347a3ddb1c6754337f1f5c7ea95b74f4bd7035dbfba0c17e339359c268",
-      "after": "21fc635b545d942b01061b21a532c5201d076e214917353f094f51ef26cfedda",
+      "after": "e2be7b67916063d326609849f7bc828fc456edbcc3c4fdf28a2814381b705c4b",
       "functions": {
         "runAppearanceEdit": {
           "before": "b1bb311b3fe80686d50457e63737d33876c51cab3142208091799eb000faa020",
@@ -5288,8 +5651,8 @@
         },
         "statement:property:isoInput.oninput": {
           "before": "b7dfbb107319d98de246a0773dcbf38005299d42905dc00403b8826b9d9b1e61",
-          "after": "f7b74d23a610576432e1dc6ec01738b4bcf67f7669bdd5bc7bbdfe2c83ef7026",
-          "reason": "Record one effective isovalue action on a committed input change."
+          "after": "054ef696e67b1f0b7e1a72e9c9e50791060ad52c99601892a44f774328f3539d",
+          "reason": "Record one effective isovalue action on a committed input change. Share the panel isovalue edit with surfaces.configure (0.13.1)."
         },
         "captureCubeLayerState": {
           "before": null,
@@ -5566,7 +5929,7 @@
     },
     "measurements.js": {
       "before": "c1dc016bc30b55bb5cf33afab11ebb247b2467539b9128ed5a7a48d119ff243b",
-      "after": "d459adc1598d969605e796b6cd7d2518cbed3e62fec128cd727c9c495ad530b1",
+      "after": "bd2f8d987da171a9ceb2723f9a91734f27fe94d8421092ebd66389cf7f91511e",
       "functions": {
         "history": {
           "before": "4330f0607cd56dd865c6f17ca25411ca7a8f54af37b2a7a1e51a0d2c57841135",
@@ -5580,8 +5943,8 @@
         },
         "add": {
           "before": "a35478d2e2ae00a5a5a97f82a956a2530bbdaba7dc8c04c2bd9046dc68a4c6ac",
-          "after": "fe908f5fc0a63837b5881204f17b0f7cc5794ce02696a088df397341a0033483",
-          "reason": "Label and record a new distance, angle or dihedral measurement."
+          "after": "0f9ecd7c8bf3820694c9fe418f75f3b3442c5231454a69acc681fa76aa1f5baf",
+          "reason": "Label and record a new distance, angle or dihedral measurement. Allow measure.add to request exactly one measurement while preserving growing picks (0.13.1)."
         },
         "undo": {
           "before": "00d4722a094555e3779553df8425d6263545751fb1c6a65939fd968399b0cfc3",

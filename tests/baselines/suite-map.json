@@ -20,6 +20,9 @@
   "tests/e2e/scene_styles.py": [
     "tests/e2e/premerge.py"
   ],
+  "tests/e2e/measure_surface_commands.py": [
+    "tests/e2e/premerge.py"
+  ],
   "tests/e2e/scene_element_colors.py": [
     "tests/e2e/premerge.py"
   ],

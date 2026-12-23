@@ -20,6 +20,8 @@
     "VibeMolVectors",
     "VibeMolResults",
     "VibeMolScenes",
+    "VibeMolMeasure",
+    "VibeMolSurfaces",
     "VibeMolMoldenGrid",
     "VibeMolHistory"
   ],
@@ -42,6 +44,8 @@
     "VibeMolVectors": "Step 3b public per-atom vector-set and free-arrow inspection and display commands.",
     "VibeMolResults": "Public results description and vibration playback commands for notebook and console clients (0.10.20).",
     "VibeMolScenes": "Public scene enumeration and activation methods for registry and notebook clients.",
+    "VibeMolMeasure": "Public geometry readings and measurement list, editing and display controls for registry and notebook clients (0.13.1).",
+    "VibeMolSurfaces": "Public listing and editing of grid and orbital surfaces by Figure target ID for registry and notebook clients (0.13.1).",
     "VibeMolHistory": "Public history state, Undo and Redo used by command clients (0.10.24)."
   },
   "limits": [

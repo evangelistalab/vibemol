@@ -88,3 +88,20 @@ test('record-scoped measurements and scene-wide changes share a chronological hi
   history.clearEditHistory();
   assert.equal(history.historyState().undo, 0);
 });
+
+test('single-entry additions share the pick model without recording shorter suffixes', () => {
+  const r = record(), history = [];
+  const add = ids => model.add(r, ids, step => history.push(step), undefined, { single: true });
+  assert.equal(add(['a','b','c','d']), true);
+  assert.deepEqual(model.rows(r).map(row => row.type).join(','), 'dihedral');
+  assert.equal(add(['d','c','b','a']), false);
+  assert.equal(history.length, 1);
+  history[0].undo();
+  assert.equal(model.rows(r).length, 0);
+  history[0].redo();
+  assert.equal(model.rows(r)[0].value, 90);
+  for (let n=0; n<199; ++n) assert.equal(add(['a', 'other-'+n]), true);
+  assert.equal(add(['a','b']), false);
+  assert.equal(model.rows(r).length, 200);
+  assert.equal(history.length, 200);
+});

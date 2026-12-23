@@ -115,6 +115,13 @@ function requireDeletedBinding(ast, name) {
  });
 }
 const privateProductChanges = [
+      'surfaceStyleGroups','applySurfaceStyle','editSurfaceIsovalue',
+      'productMeasurementRow','measurementReadback','listProductMeasurements',
+      'productMeasurement','valueProductMeasurement','addProductMeasurement',
+      'removeProductMeasurement','clearProductMeasurements','configureProductMeasurements',
+      'productSurfaceTargets','productSurfaceEntry','listProductSurfaces',
+      'productSurfacePatch','configureProductSurface',
+      'statement:window.VibeMolMeasure','statement:window.VibeMolSurfaces',
       'statement:tutorialConnection','statement:bindTransformShortcut','isEditTargetHidden','prepareOutlinerEditTarget',
       'statement:metalGrowPreview','beginCatalogMetalDrag','finishCatalogMetalDrag','showMetalBuildPressSites',
       'applyCatalogLigandAtMetal','attachCatalogDonorAtPointer','buildXyzVectorArrows','commitAtomAtHaloGhost','describeMetalLigandMoves',
@@ -238,6 +245,7 @@ function additiveApp(source, baseline, testingChanges={}, productChanges={}, leg
  }
  assert.equal(namedAppStatement(appStatements(currentAst),'statement:property:viewReset.onclick').length,1,
   'Exactly one viewReset.onclick assignment');
+ let measureExposures=0,surfaceExposures=0;
  const preserved=[];let exposed=0,orbitalDeclarations=0,orbitalExposures=0,vectorDeclarations=0,vectorExposures=0,resultsExposures=0,sceneExposures=0;
  const fresh=/^(editApi|createEditApi|createEditSelectionApi|classifyEditApiSource|enterEditApi|callEditApiTesting|defaultEditApiMetalLigandType)/;
  for(const n of appStatements(currentAst)) {
@@ -290,6 +298,18 @@ function additiveApp(source, baseline, testingChanges={}, productChanges={}, leg
    sceneExposures++;
    // Also verify the new statement against its recorded fingerprint below.
   }
+  if(n.type==='ExpressionStatement'&&n.expression.type==='AssignmentExpression'&&n.expression.left.type==='MemberExpression'
+    &&n.expression.left.object.name==='window'&&n.expression.left.property.name==='VibeMolSurfaces') {
+   assert.equal(source.slice(n.start,n.end),'window.VibeMolSurfaces = Object.freeze({ list: listProductSurfaces, configure: configureProductSurface });',
+    'Exact VibeMolSurfaces exposure');
+   surfaceExposures++;
+  }
+  if(n.type==='ExpressionStatement'&&n.expression.type==='AssignmentExpression'&&n.expression.left.type==='MemberExpression'
+    &&n.expression.left.object.name==='window'&&n.expression.left.property.name==='VibeMolMeasure') {
+   assert.equal(source.slice(n.start,n.end),'window.VibeMolMeasure = Object.freeze({ list: listProductMeasurements, value: valueProductMeasurement, add: addProductMeasurement, remove: removeProductMeasurement, clear: clearProductMeasurements, configure: configureProductMeasurements });',
+    'Exact VibeMolMeasure exposure');
+   measureExposures++;
+  }
   const code=source.slice(n.start,n.end).replace(api.testingCode,old.testingCode);
   const name=n.type==='FunctionDeclaration'?n.id.name:statementChanges.get(hash(code));
   if(name&&Object.hasOwn(productChanges,name)) {
@@ -316,6 +336,8 @@ function additiveApp(source, baseline, testingChanges={}, productChanges={}, leg
  assert.equal(orbitalExposures,1,'Exactly one VibeMolOrbitals exposure');
  assert.equal(vectorDeclarations,1,'Exactly one vector product API declaration');
  assert.equal(vectorExposures,1,'Exactly one VibeMolVectors exposure');
+ assert.equal(measureExposures,1,'Exactly one VibeMolMeasure exposure');
+ assert.equal(surfaceExposures,1,'Exactly one VibeMolSurfaces exposure');
  assert.equal(sceneExposures,1,'Exactly one VibeMolScenes exposure');
  assert.equal(resultsExposures,1,'Exactly one VibeMolResults exposure');
  assert.deepEqual([...appliedProductChanges].sort(),Object.keys(productChanges).sort(),'Every declared product change must be checked');

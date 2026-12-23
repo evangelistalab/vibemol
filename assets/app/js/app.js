@@ -11223,8 +11223,7 @@
     return layer ? layer.visible !== false : !!showSurfaces;
   }
 
-  function setActiveSurfaceToggleState(visible) {
-    const layer = getActiveSurfaceVisibilityLayer();
+  function setActiveSurfaceToggleState(visible, layer = getActiveSurfaceVisibilityLayer()) {
     if (layer) {
       layer.visible = !!visible;
       if (isCubeLikeLayer(layer)) persistActiveCubeLayerState(layer, { render: false });
@@ -11235,8 +11234,8 @@
     return 'global';
   }
 
-  function toggleActiveSurfaceVisibility() {
-    const scope = setActiveSurfaceToggleState(!getActiveSurfaceToggleState());
+  function toggleActiveSurfaceVisibility(visible = !getActiveSurfaceToggleState(), layer) {
+    const scope = setActiveSurfaceToggleState(visible, layer);
     updateSurfBtn();
     rebuildScene({ preserveView: true, syncGraph: scope === 'layer' ? false : true });
     if (scope === 'global') scheduleAppearancePresetAutosave();
@@ -28844,25 +28843,29 @@
     renderSceneOutliner();
     scheduleAppearancePresetAutosave();
   }
-  function editSurfaceStyle(patch, phase = 'change', defaults = false) {
-    const layers = defaults ? [] : getSurfaceAppearanceTargets();
+  function surfaceStyleGroups(patch) {
+    return Object.entries(lookModule.surfaceGroups).filter(([, keys]) => keys.some(key => key in patch)).map(([group]) => group);
+  }
+  function editSurfaceStyle(patch, phase = 'change', defaults = false, layers = defaults ? [] : getSurfaceAppearanceTargets()) {
     if (workspaceEnabled && !defaults && !layers.length) return false;
     if (!layers.length) return editAppearanceSettings(normalizeSurfaceStylePatch(patch, getSurfaceStyleDefaults()), phase);
-    const groups = Object.entries(lookModule.surfaceGroups).filter(([, keys]) => keys.some(key => key in patch)).map(([group]) => group);
-    runAppearanceEdit(`surface:${groups.join(',')}:${layers.map(layer => layer.id).join(',')}`, phase, () => {
-      let changed = false;
-      for (const layer of layers) {
-        const overrides = getSurfaceStyleOverrides(layer), current = getLookSurfaceSettings(layer);
-        const next = normalizeSurfaceStylePatch(patch, current);
-        if (groups.every(group => overrides[group]) && Object.keys(next).every(key => next[key] === current[key])) continue;
-        for (const group of groups) overrides[group] = true;
-        for (const [key, value] of Object.entries(next)) layer[lookLayerFields[key]] = value;
-        persistActiveCubeLayerState(layer, { render: false });
-        changed = true;
-      }
-      if (changed) refreshSurfaceStyle(layers, groups);
-      return changed;
-    });
+    const groups = surfaceStyleGroups(patch);
+    runAppearanceEdit(`surface:${groups.join(',')}:${layers.map(layer => layer.id).join(',')}`, phase, () =>
+      applySurfaceStyle(layers, groups, patch));
+  }
+  function applySurfaceStyle(layers, groups, patch) {
+    let changed = false;
+    for (const layer of layers) {
+      const overrides = getSurfaceStyleOverrides(layer), current = getLookSurfaceSettings(layer);
+      const next = normalizeSurfaceStylePatch(patch, current);
+      if (groups.every(group => overrides[group]) && Object.keys(next).every(key => next[key] === current[key])) continue;
+      for (const group of groups) overrides[group] = true;
+      for (const [key, value] of Object.entries(next)) layer[lookLayerFields[key]] = value;
+      persistActiveCubeLayerState(layer, { render: false });
+      changed = true;
+    }
+    if (changed) refreshSurfaceStyle(layers, groups);
+    return changed;
   }
   function resetSurfaceStyleOverrides(groups = ['colors', 'opacity'], all = false) {
     const layers = all ? getAllLookLayers() : getSurfaceAppearanceTargets();
@@ -32273,21 +32276,28 @@
     if (options.render !== false) renderSceneOutliner();
   }
 
-  isoInput.oninput = event => {
-    const nextIso = Math.max(0, Number(isoInput.value) || DEFAULT_ISO_VALUE);
-    const targets = getSurfaceAppearanceTargets();
-    runAppearanceEdit('isovalue:' + targets.map(layer => layer.id).join(','), event?.type, () => {
+  function editSurfaceIsovalue(targets, nextIso, phase, patch) {
+    runAppearanceEdit('isovalue:' + targets.map(layer => layer.id).join(','), phase, () => {
       if (targets.length) {
         applyToSurfaceAppearanceTargets(layer => {
           layer.iso = nextIso;
           layer.isoPending = false;
         }, { targets });
+        if (patch) {
+          const groups = surfaceStyleGroups(patch);
+          applySurfaceStyle(targets, groups, patch);
+        }
       } else {
         surfaceIsoDefault = nextIso;
         rebuildScene({ preserveView: true });
         scheduleAppearancePresetAutosave();
       }
-    }, { label: 'Isovalue', capture: () => captureLookUndo(true) });
+    }, { label: patch ? 'Appearance' : 'Isovalue', capture: () => captureLookUndo(true) });
+  }
+  isoInput.oninput = event => {
+    const nextIso = Math.max(0, Number(isoInput.value) || DEFAULT_ISO_VALUE);
+    const targets = getSurfaceAppearanceTargets();
+    editSurfaceIsovalue(targets, nextIso, event?.type);
   };
   isoInput.onchange = isoInput.oninput;
   if (autoIsoBtn) {
@@ -34287,6 +34297,196 @@
       editApiFault('not-available', 'scene', 'busy', 'idle', 'Finish the current open or export first.');
     }
   }
+
+  function productMeasurementRow({ id, type, atomIds, value, text }) {
+    return { id, type, atomIds, value, label: text };
+  }
+
+  function measurementReadback(record) {
+    const settings = measurements.normalize(record?.measurements);
+    const rows = measurements.rows({ vol: record?.vol, measurements: settings });
+    return { entries: rows.map(productMeasurementRow), units: settings.units, decimals: settings.decimals };
+  }
+
+  function listProductMeasurements(input = {}) {
+    return editApiCall(() => {
+      step3bRequest(input, []);
+      return { value: measurementReadback(measurementRecord()) };
+    });
+  }
+
+  function productMeasurement(record, atomIds) {
+    const type = Array.isArray(atomIds) && ['distance', 'angle', 'dihedral'][atomIds.length - 2];
+    if (!type || !atomIds.every(id => typeof id === 'string' && id.length)) {
+      editApiFault('invalid-params', 'atomIds', atomIds ?? null, '2–4 atom IDs', 'Expected two to four atom IDs.');
+    }
+    if (new Set(atomIds).size !== atomIds.length) {
+      editApiFault('rejected', 'atomIds', atomIds, 'distinct IDs', 'Repeated atom ID.');
+    }
+    const ids = new Set((record?.vol?.atoms || []).map(atom => String(atom.id)));
+    const unknown = atomIds.find(id => !ids.has(id));
+    if (unknown) editApiFault('rejected', 'atomIds', unknown, 'a focused structure atom ID', 'Unknown atom ID: ' + unknown);
+    return { id: measurements.key(type, atomIds), type, atomIds };
+  }
+
+  function valueProductMeasurement(input = {}) {
+    return editApiCall(() => {
+      step3bRequest(input, ['atomIds']);
+      const record = measurementRecord();
+      const entry = productMeasurement(record, input.atomIds);
+      const [row] = measurements.rows({ vol: record.vol, measurements: { ...measurements.normalize(record.measurements), entries: [entry] } });
+      return { value: productMeasurementRow(row) };
+    });
+  }
+
+  function addProductMeasurement(input = {}) {
+    return editApiCall(() => {
+      step3bRequest(input, ['atomIds']);
+      step3bRequireIdle();
+      const record = measurementRecord();
+      const entry = productMeasurement(record, input.atomIds);
+      const current = measurementReadback(record).entries;
+      const duplicate = current.find(row => row.id === entry.id);
+      if (duplicate) return { value: { ...duplicate, added: false } };
+      if (current.length >= measurements.MAX_ENTRIES) {
+        editApiFault('rejected', 'atomIds', current.length, measurements.MAX_ENTRIES, 'Measurement list is full.');
+      }
+      measurements.add(record, entry.atomIds, recordHistoryEntry, syncMeasurementHistoryState, { single: true });
+      return { value: { ...measurementReadback(record).entries.at(-1), added: true } };
+    });
+  }
+
+  function removeProductMeasurement(input = {}) {
+    return editApiCall(() => {
+      step3bRequest(input, ['id']);
+      step3bRequireIdle();
+      const record = measurementRecord();
+      const ids = measurementReadback(record).entries.map(row => row.id);
+      if (!ids.includes(input.id)) editApiFault('invalid-params', 'id', input.id ?? null, ids, 'Unknown measurement ID.');
+      measurements.remove(record, input.id, recordHistoryEntry, syncMeasurementHistoryState);
+      return { value: measurementReadback(record) };
+    });
+  }
+
+  function clearProductMeasurements(input = {}) {
+    return editApiCall(() => {
+      step3bRequest(input, []);
+      step3bRequireIdle();
+      const record = measurementRecord();
+      measurements.clear(record, recordHistoryEntry, syncMeasurementHistoryState);
+      return { value: measurementReadback(record) };
+    });
+  }
+
+  function configureProductMeasurements(input = {}) {
+    return editApiCall(() => {
+      step3bRequest(input, ['units', 'decimals']);
+      if ('units' in input && !['angstrom', 'bohr'].includes(input.units)) {
+        editApiFault('invalid-params', 'units', input.units, ['angstrom', 'bohr'], 'Unknown distance unit.');
+      }
+      if ('decimals' in input && !(Number.isInteger(input.decimals) && input.decimals >= 0 && input.decimals <= 6)) {
+        editApiFault('invalid-params', 'decimals', input.decimals, [0, 6], 'Expected zero to six decimal places.');
+      }
+      step3bRequireIdle();
+      const record = measurementRecord();
+      if (!record) editApiFault('not-available', 'scene', null, 'structure', 'Load a structure first.');
+      measurements.configure(record, input, recordHistoryEntry, syncMeasurementHistoryState);
+      return { value: measurementReadback(record) };
+    });
+  }
+
+  window.VibeMolMeasure = Object.freeze({ list: listProductMeasurements, value: valueProductMeasurement, add: addProductMeasurement, remove: removeProductMeasurement, clear: clearProductMeasurements, configure: configureProductMeasurements });
+
+  function productSurfaceTargets() {
+    return figureExporter.listTargets(sceneGraphController).filter(({ layer }) => isCubeLikeLayer(layer));
+  }
+
+  function productSurfaceEntry({ scene, layer, name }) {
+    const volume = getLayerSourceVolume(layer);
+    const orbital = volume?.kind === 'molden' && Number.isInteger(layer.moldenMoIndex);
+    // Listing a hidden orbital must not materialize its grid.
+    const grid = orbital ? buildMoldenGridSpec(volume, getMoldenGridSettings(layer.record)).nxyz : volume?.nxyz;
+    const kind = layer.kind === SCENE_LAYER_KIND.ARITHMETIC ? 'arithmetic'
+      : orbital ? (volume.results ? 'results' : 'molden') : 'cube';
+    const { pos, neg } = getLayerSurfaceColors(layer);
+    return {
+      id: layer.id, name, sceneKey: scene.sceneKey, kind, visible: layer.visible !== false,
+      iso: Number(layer.iso) || DEFAULT_ISO_VALUE, autoIso: getLayerAutoIsoEnabled(layer),
+      opacity: Math.max(0.05, Math.min(1, Number(layer.opacity) || 1)),
+      colorScheme: lookModule.normalizeSurfaceScheme(layer.colorScheme || 'emory'),
+      posColor: pos, negColor: neg, grid: grid ? Array.from(grid) : null,
+    };
+  }
+
+  function listProductSurfaces(input = {}) {
+    return editApiCall(() => {
+      step3bRequest(input, []);
+      return { value: { surfaces: productSurfaceTargets().map(productSurfaceEntry) } };
+    });
+  }
+
+  function productSurfacePatch(input) {
+    const styles = ['opacity', 'colorScheme', 'posColor', 'negColor'];
+    step3bRequest(input, ['id', 'visible', 'iso', 'autoIso', ...styles]);
+    for (const key of ['visible', 'autoIso']) {
+      if (key in input && typeof input[key] !== 'boolean') editApiFault('invalid-params', key, input[key], 'boolean');
+    }
+    if ('iso' in input && !(Number.isFinite(input.iso) && input.iso > 0)) {
+      editApiFault('invalid-params', 'iso', input.iso, 'positive number', 'Expected a positive isovalue.');
+    }
+    if ('iso' in input && input.autoIso === true) {
+      editApiFault('invalid-params', 'autoIso', true, false, 'Manual iso requires Autoiso off.');
+    }
+    if ('opacity' in input && !(Number.isFinite(input.opacity) && input.opacity >= 0.05 && input.opacity <= 1)) {
+      editApiFault('invalid-params', 'opacity', input.opacity, [0.05, 1], 'Expected opacity between 0.05 and 1.');
+    }
+    const schemes = [...Object.keys(SURFACE_COLOR_SCHEMES), 'custom'];
+    if ('colorScheme' in input && !schemes.includes(input.colorScheme)) {
+      editApiFault('invalid-params', 'colorScheme', input.colorScheme, schemes, 'Unknown surface colour scheme.');
+    }
+    for (const key of ['posColor', 'negColor']) {
+      if (!(key in input)) continue;
+      if (typeof input[key] !== 'string' || !/^#[a-f0-9]{6}$/i.test(input[key])) {
+        editApiFault('invalid-params', key, input[key], '#rrggbb', 'Expected a six-digit hex colour.');
+      }
+      if ('colorScheme' in input && input.colorScheme !== 'custom') {
+        editApiFault('invalid-params', 'colorScheme', input.colorScheme, 'custom', 'Explicit colours require the custom scheme.');
+      }
+    }
+    const patch = Object.fromEntries(styles.filter(key => key in input).map(key => ['surface.' + key, input[key]]));
+    // The panel selects custom automatically when a swatch changes.
+    if ('posColor' in input || 'negColor' in input) delete patch['surface.colorScheme'];
+    const targets = productSurfaceTargets();
+    const target = targets.find(({ layer }) => layer.id === input.id);
+    if (!target) editApiFault('invalid-params', 'id', input.id ?? null, targets.map(t => t.layer.id), 'Unknown surface ID.');
+    const current = getLookSurfaceSettings(target.layer);
+    const normalized = normalizeSurfaceStylePatch(patch, current);
+    const changed = Object.keys(normalized).some(key => current[key] !== normalized[key]);
+    return { target, patch: changed ? patch : undefined };
+  }
+
+  function configureProductSurface(input = {}) {
+    return editApiCall(() => {
+      const { target, patch } = productSurfacePatch(input);
+      step3bRequireIdle();
+      const { layer } = target;
+      // The panel's display switches are outside the appearance transaction.
+      // Capture the manual edit only after those switches and their redraws.
+      if (input.visible !== undefined && input.visible !== (layer.visible !== false)) {
+        toggleActiveSurfaceVisibility(input.visible, layer);
+      }
+      const auto = input.iso === undefined ? input.autoIso : false;
+      if (auto !== undefined && auto !== getLayerAutoIsoEnabled(layer)) {
+        applyToSurfaceAppearanceTargets(item => setLayerAutoIsoEnabled(item, auto), { targets: [layer] });
+        updateAutoIsoButtonState();
+      }
+      if (input.iso !== undefined && (input.iso !== layer.iso || layer.isoPending)) editSurfaceIsovalue([layer], input.iso, 'change', patch);
+      else if (patch) editSurfaceStyle(patch, 'change', false, [layer]);
+      return { value: productSurfaceEntry(target) };
+    });
+  }
+
+  window.VibeMolSurfaces = Object.freeze({ list: listProductSurfaces, configure: configureProductSurface });
 
   function productSceneEntry(scene) {
     const sources = sceneSources.getSources().filter(({ record }) => record._sceneGraphSceneKey === scene.sceneKey);

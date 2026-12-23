@@ -40,11 +40,11 @@
       undo: () => apply(before), redo: () => apply(after) });
     return apply(after);
   }
-  function add(record, atomIds, recordHistoryEntry, onChange) {
+  function add(record, atomIds, recordHistoryEntry, onChange, { single = false } = {}) {
     const type = atomIds.length >= 4 ? 'Dihedral' : atomIds.length === 3 ? 'Angle' : 'Distance';
     return change(record, type, next => {
       for (const [type, size] of Object.entries(sizes)) {
-        if (atomIds.length < size) continue;
+        if (atomIds.length < size || (single && size !== atomIds.length)) continue;
         const ids = atomIds.slice(-size), id = key(type, ids);
         if (new Set(ids).size === size && !next.entries.some(item => item.id === id) && next.entries.length < MAX_ENTRIES) {
           next.entries.push({ id, type, atomIds: ids });

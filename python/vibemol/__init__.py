@@ -2,7 +2,7 @@
 
 from importlib import import_module
 
-__version__ = "0.12.0"
+__version__ = "0.12.1"
 __all__ = ["CommandError", "CommandFuture", "PendingResult", "Viewer"]
 
 

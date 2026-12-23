@@ -52,7 +52,7 @@ def sources():
     for signature in [
             "  function editAppearanceSettings(patch, phase = 'change') {\n",
             "  function editSceneBackgroundColor(value, phase = 'change') {\n",
-            "  function editSurfaceStyle(patch, phase = 'change', defaults = false) {\n",
+            "  function editSurfaceStyle(patch, phase = 'change', defaults = false, layers = defaults ? [] : getSurfaceAppearanceTargets()) {\n",
             "  function editAppearanceComponent(section, patch, options = {}) {\n",
             "  function runAppearanceEdit(key, phase, action, options) {\n",
             "  function applyNamedLook(look, { includeColors = true } = {}) {\n"]:
