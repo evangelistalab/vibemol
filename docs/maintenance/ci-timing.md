@@ -177,7 +177,7 @@ room for the eight jobs that can overlap the matrix. These are checks and
 unit tests, the shared assertion probe, two compatibility checks, two
 characterization workers, WebKit and the Python widget. The plan resolver
 finishes before the browser matrix starts. Each gate starts after its
-workers finish. The 0.10.35 plan has 12 shards and can use **20 of 20**
+workers finish. The 0.12.2 plan has 12 shards and can use **20 of 20**
 concurrent jobs. One overlapping job elsewhere in the organization can
 cause queueing. Measure that delay as part of the 15-minute target.
 [GitHub Actions limits](https://docs.github.com/en/actions/reference/limits#job-concurrency-limits-for-github-hosted-runners)
@@ -226,12 +226,12 @@ diagnostic context.
 
 The hardware WebGL profile ran one part at a time on the same machine and
 peaked at 6.26 on 10 logical cores. Its part subprocess times guided
-the initial proportional estimates. The 0.10.35 plan generated from `f5741dfb` uses
-three direct samples per entry from [50551023846](https://github.com/evangelistalab/vibemol/actions/runs/50551023846),
-[50553454064](https://github.com/evangelistalab/vibemol/actions/runs/50553454064)
-and [50553707414](https://github.com/evangelistalab/vibemol/actions/runs/50553707414).
-Smoke sets the target at 819.31 s. The other shards are `balanced-1`
-through `balanced-11`.
+the initial proportional estimates. The 0.12.2 plan generated from `e99b41f0` uses
+three direct samples per entry from [50730441214](https://github.com/evangelistalab/vibemol/actions/runs/50730441214),
+[50799485817](https://github.com/evangelistalab/vibemol/actions/runs/50799485817)
+and [50801197543](https://github.com/evangelistalab/vibemol/actions/runs/50801197543).
+Look References sets the target at 945.43 s. Smoke runs alone. The other
+shards are `balanced-1` through `balanced-11`.
 
 | Part | Sections | Software-rendered proof | Hardware profile wall time |
 | --- | ---: | --- | ---: |
