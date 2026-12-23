@@ -11,7 +11,7 @@ import time
 from build_commands import marker
 from history_commands import fixture, pick_atom, select_mode, state
 from scene_element_colors import workspace
-from scene_styles import OBSERVE, meshes
+from scene_styles import meshes
 
 CLASSES = {
     'measure.list': 'none', 'measure.value': 'none', 'measure.add': 'step', 'measure.remove': 'step',
@@ -134,6 +134,27 @@ def panel(p, name, value):
     }""", value)
 
 
+# The scene_styles fixture has single bonds. The cube also has curved Kit
+# connectors, where the geometry belongs to the shaft and two flanges.
+# Keep meshes()'s byte comparison and read the finish of each actual mesh.
+OBSERVE = """() => {
+  window.__structures = () => __colorGraph.getScenes().map(s=>__colorGraph.getLayerById(s.moleculeLayerId));
+  window.__meshState = layer => {
+    function pieces(group) {
+      const result = [];
+      group.traverse(m => {
+        if (!m.isMesh) return;
+        const {material: mat, geometry} = m;
+        result.push([geometry.type, m.visible, mat.type, mat.color.getHexString(), mat.vertexColors,
+          mat.opacity, mat.shininess, mat.roughness, mat.metalness, mat.clearcoat, mat.emissiveIntensity]);
+      });
+      return result;
+    }
+    return {atoms:pieces(layer.renderAtomGroup), bonds:pieces(layer.renderBondGroup)};
+  };
+}"""
+
+
 def cube(p):
     call(p, 'files.importExample', id='sample-cube')
     first = surface(p)
@@ -142,6 +163,8 @@ def cube(p):
     call(p, 'scene.setLook', key=key, style='kit', step='Appearance')
     p.evaluate(OBSERVE)
     original = meshes(p)
+    marker('measure-surface', atoms=len(original[0]['atoms']), bonds=len(original[0]['bonds']),
+           meshHash=original[0]['sha256'])
     assert original[0]['atoms'] and original[0]['bonds']
     look = call(p, 'scene.look', key=key)
     before = snapshot(p)
@@ -190,13 +213,32 @@ def cube(p):
 
 def orbital(p):
     call(p, 'files.load', files=[fixture('molden')], options={'clearFirst': True})
+    # scene-sources.reconcile registers hidden metadata for every MO on
+    # import. Showing an existing layer must preserve its Figure target ID.
+    registered = call(p, 'surfaces.list')['surfaces']
+    assert not any(row['visible'] for row in registered)
+    first, = [row for row in registered if row['name'] == 'MO 1']
+    call(p, 'orbitals.show', indices=[1])
+    visible = [row for row in call(p, 'surfaces.list')['surfaces'] if row['visible']]
+    marker('measure-surface', registered=len(registered), first=first, visible=visible)
+    assert visible == [dict(first, visible=True)]
+
+    # Remove the selected layer through the outliner, then exercise the
+    # creation path in addOrbital as well as the reuse path above.
+    p.keyboard.press('Delete')
+    p.locator('.vm-outliner-context-menu__actions').get_by_role('button', name='Delete', exact=True).click()
     initial = call(p, 'surfaces.list')['surfaces']
+    assert len(initial) == len(registered) - 1
+    assert first['id'] not in {row['id'] for row in initial}
     call(p, 'orbitals.show', indices=[1])
     shown = call(p, 'surfaces.list')['surfaces']
-    marker('measure-surface', initial=len(initial), shown=shown)
-    assert len(shown) > len(initial)
-    layer, = [s for s in shown if s['visible']]
-    assert layer['kind'] == 'molden' and len(layer['grid']) == 3
+    initial_ids = {row['id'] for row in initial}
+    added = [row for row in shown if row['id'] not in initial_ids]
+    marker('measure-surface', initial=len(initial), shown=len(shown), added=added)
+    assert len(shown) == len(initial) + 1
+    layer, = added
+    assert layer['visible'] and layer['kind'] == 'molden' and layer['name'] == first['name']
+    assert len(layer['grid']) == 3 and layer['id'] in {t['id'] for t in call(p, 'figure.targets')['targets']}
     hidden = call(p, 'surfaces.configure', id=layer['id'], visible=False)
     assert hidden == dict(layer, visible=False) and hidden in call(p, 'surfaces.list')['surfaces']
 
