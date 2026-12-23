@@ -122,6 +122,9 @@ function matchingIntent(action) {
   if (action.event === 'change' && target(action, '#autoIsoBtn')) {
     return counterpart(['surfaces.configure'], 'setLayerAutoIsoEnabled');
   }
+  if (action.event === 'change' && target(action, 'input[name="enclosedPercent"]')) {
+    return counterpart(['surfaces.configure'], 'editSurfaceIsovalue');
+  }
   if (['change', 'click'].includes(action.event) && target(action, '#surfBtn')) {
     return counterpart(['surfaces.configure'], 'setActiveSurfaceToggleState');
   }

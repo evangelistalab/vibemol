@@ -243,7 +243,7 @@
     }
     if (context.scene && context.record) context.scene.moleculeRecord = context.record;
     return { graph: graph.getState(), sources, records: session.records.map(key => byId.get(key)),
-      activeRecord: context.record || byId.get(session.activeSourceId) || null, preset: session.preset, view: session.view, name: session.name,
+      activeRecord: context.record || byId.get(session.activeSourceId) || null, preset: session.preset, view: session.view, name: session.name, appVersion: session.appVersion,
       vibrationWarning: getVibrationOrderWarning(sources.map(source => source.record)) };
   }
 

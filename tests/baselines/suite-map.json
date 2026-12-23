@@ -23,6 +23,9 @@
   "tests/e2e/measure_surface_commands.py": [
     "tests/e2e/premerge.py"
   ],
+  "tests/e2e/enclosed_percent.py": [
+    "tests/e2e/premerge.py"
+  ],
   "tests/e2e/surface_mesh.py": [
     "tests/e2e/premerge.py"
   ],

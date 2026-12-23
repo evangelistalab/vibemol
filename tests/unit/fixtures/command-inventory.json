@@ -1928,6 +1928,14 @@
           "type": "number",
           "minimum": 0,
           "maximum": 1
+        },
+        "enclosedPercent": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 99
         }
       },
       "required": [],
@@ -2406,6 +2414,14 @@
         },
         "autoIso": {
           "type": "boolean"
+        },
+        "enclosedPercent": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 99
         },
         "opacity": {
           "type": "number",

@@ -3,11 +3,11 @@
 <!-- command-census: generated start -->
 ## Static inventory
 
-The registry contains **68 commands**, of which **18** are API-only. The census found **860** interface action registrations, including static controls without a resolved registration.
+The registry contains **68 commands**, of which **18** are API-only. The census found **861** interface action registrations, including static controls without a resolved registration.
 
 | Same path | Divergent | P1 gaps | P2 gaps | P3 gaps |
 | ---: | ---: | ---: | ---: | ---: |
-| 13 | 95 | 135 | 396 | 221 |
+| 13 | 96 | 135 | 396 | 221 |
 
 The [committed inventory](command-census.json) identifies registrations by file, enclosing function, event and selector, with an ordinal for otherwise identical keys. Repeated interface rows rendered from data share a registration. Run `make census-full` for source locations, potential reachability sets, frame waits and unresolved call sites in `out/test-artifacts/command-census/command-census-full.json`.
 
@@ -67,7 +67,7 @@ Counterparts are matched by intent. A pair shares a path when the static graph f
 | `session.export` | `VibeMolSession.exportText` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 1 | same path | `none` |
 | `session.import` | `VibeMolSession.importText` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 2 | mixed | `reset` |
 | `structure.export` | `VibeMolStructure.exportActiveText` in [`assets/app/js/structure-transport.js`](../../assets/app/js/structure-transport.js) | 1 | divergent | `none` |
-| `surfaces.configure` | `VibeMolSurfaces.configure` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 12 | divergent | `step` |
+| `surfaces.configure` | `VibeMolSurfaces.configure` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 13 | divergent | `step` |
 | `surfaces.list` | `VibeMolSurfaces.list` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 1 | divergent | `none` |
 | `vectors.clear` | `VibeMolVectors.clear` in [`assets/app/js/app.js`](../../assets/app/js/app.js) | 0 | API-only | `step` |
 | `vectors.hide` | `vmVectorDisplay.request` in [`assets/app/js/vectors-model.js`](../../assets/app/js/vectors-model.js) | 2 | divergent | `none` |
@@ -110,6 +110,7 @@ Counterparts are matched by intent. A pair shares a path when the static graph f
 | [`assets/app/js/app.js`](../../assets/app/js/app.js) | `<callback>` | change #surfBtn | setActiveSurfaceToggleState | `surfaces.configure` | `configureProductSurface` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
 | [`assets/app/js/app.js`](../../assets/app/js/app.js) | `<callback>` | change #vibrationAmplitude | applyVibrationPanelSettings | `vibrations.set` | `setProductVibration` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
 | [`assets/app/js/app.js`](../../assets/app/js/app.js) | `<callback>` | change #vibrationSpeed | applyVibrationPanelSettings | `vibrations.set` | `setProductVibration` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
+| [`assets/app/js/app.js`](../../assets/app/js/app.js) | `<callback>` | change input[name="enclosedPercent"] | editSurfaceIsovalue | `surfaces.configure` | `configureProductSurface` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
 | [`assets/app/js/app.js`](../../assets/app/js/app.js) | `<callback>` | click #clearBtn | clearWorkspace | `session.clear` | `clearProductSession` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
 | [`assets/app/js/app.js`](../../assets/app/js/app.js) | `<callback>` | click #emptyState2cBtn | loadProductExample | `files.importExample` | `importProductExample` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |
 | [`assets/app/js/app.js`](../../assets/app/js/app.js) | `<callback>` | click #emptyStateMethaneBtn | loadProductExample | `files.importExample` | `importProductExample` in [`assets/app/js/app.js`](../../assets/app/js/app.js) |

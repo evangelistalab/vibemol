@@ -6,7 +6,7 @@ Choose layers, edit their labels, and drag the grips to reorder. A focused grip 
 
 - **Current view** captures the camera pose, quaternion, zoom, and orbit target once. Square cells preserve the vertical framing. No panel independently fits or centers its contents.
 - **Fit all panels** first builds the union of the selected, rendered geometries, fits once with padding while preserving orientation, and then locks that camera. Both modes use one depth range covering the union plus at least 3 Å of buffer.
-- **Shared iso off** respects each layer's Auto-iso or manual threshold. Auto-iso resolves hidden and deferred orbitals using the same estimator as the viewport, before fitting the common camera; the result is reused for capture. The original iso values and pending flags restore afterward.
+- **Shared iso off** respects each layer's Auto-iso or manual threshold. Auto-iso resolves hidden and deferred orbitals using the same percentage and estimator as the viewport, before fitting the common camera; the result is reused for capture. The original iso values and pending flags restore afterward.
 - **Shared iso on** overrides per-orbital Auto-iso with the active surface's current numeric value, falling back to the first selected surface. The panel shows the fixed value and warns about differences.
 - **Shared Look** is on by default. Geometry, materials, and lighting already share the current Look; this additionally applies its default surface colors and opacity instead of layer overrides. Scientific surface/cloud/2C modes remain layer data. All overrides are restored afterward.
 - **PNG** is one raster figure with pHYs density metadata matching the requested DPI. The default width is 6.5 inches at 300 DPI (1950 pixels).

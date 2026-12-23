@@ -124,6 +124,11 @@ def _valid_response(result):
             and isinstance(error.get("code"), str) and isinstance(error.get("message"), str))
 
 
+def _enclosed(percent):
+    """Pass None on: it asks for the default percentage."""
+    return {} if percent is _UNSET else {"enclosedPercent": percent}
+
+
 def _provided(params):
     return {key: value for key, value in params.items() if value is not None}
 
@@ -293,10 +298,13 @@ class Viewer(anywidget.AnyWidget):
         """Hide selected one-based indices, or all orbitals when omitted."""
         return self.run("orbitals.hide", **({} if indices is None else {"indices": list(indices)}))
 
-    def configure_orbitals(self, indices=None, iso=None, opacity=None) -> CommandFuture:
-        """Configure selected orbitals, defaulting to the currently visible set."""
+    def configure_orbitals(self, indices=None, iso=None, opacity=None, *, enclosed_percent=_UNSET) -> CommandFuture:
+        """Configure selected orbitals, defaulting to the currently visible set.
+
+        enclosed_percent sets the isovalue from the share of the electron inside. None is the default, 85.
+        """
         params = {"indices": None if indices is None else list(indices), "iso": iso, "opacity": opacity}
-        return self.run("orbitals.configure", **_provided(params))
+        return self.run("orbitals.configure", **_provided(params), **_enclosed(enclosed_percent))
 
     def measurements(self) -> CommandFuture:
         """List measurements, raw values and formatted labels on the focused structure."""
@@ -326,13 +334,17 @@ class Viewer(anywidget.AnyWidget):
         """List grid and orbital surfaces across the workspace."""
         return self.run("surfaces.list")
 
-    def configure_surface(self, surface_id, *, visible=None, iso=None, auto_iso=None,
+    def configure_surface(self, surface_id, *, visible=None, iso=None, auto_iso=None, enclosed_percent=_UNSET,
                           opacity=None, color_scheme=None, pos_color=None, neg_color=None) -> CommandFuture:
-        """Edit one surface using an ID from surfaces or figure_targets."""
+        """Edit one surface using an ID from surfaces or figure_targets.
+
+        enclosed_percent sets the isovalue from the share of the electrons inside, 1 to 99.
+        None is the default: 85 for an orbital, 95 for a density.
+        """
         return self.run("surfaces.configure", id=surface_id, **_provided({
             "visible": visible, "iso": iso, "autoIso": auto_iso, "opacity": opacity,
             "colorScheme": color_scheme, "posColor": pos_color, "negColor": neg_color,
-        }))
+        }), **_enclosed(enclosed_percent))
 
     def scenes(self) -> CommandFuture:
         """List scenes in outliner order with source IDs and available data."""

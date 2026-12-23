@@ -2852,10 +2852,14 @@
               </div>
               <div class="vm-field-row">
                 <label class="vm-field-label" for="autoIsoBtn">Auto-iso</label>
-                <div class="vm-field-control">
+                <div class="vm-field-control vm-field-control--enclosed">
                   <label class="vm-toggle" for="autoIsoBtn">
                     <input type="checkbox" id="autoIsoBtn" class="vm-toggle__input" data-tooltip="Autoiso OFF: load/select a .cube/.2ccube/.molden file to apply." />
                     <span class="vm-toggle__thumb" aria-hidden="true"></span>
+                  </label>
+                  <label class="vm-enclosed-percent">
+                    <input name="enclosedPercent" class="vm-slider__value vm-mono" type="text" inputmode="decimal" value="" disabled aria-label="Percentage enclosed by the surface" data-tooltip="Load or select a surface to see the percentage it encloses." />
+                    <span>% enclosed</span>
                   </label>
                 </div>
               </div>

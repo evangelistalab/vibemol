@@ -136,7 +136,7 @@ viewer.scene_look(key).display()
 
 ### Measure geometry and edit surfaces
 
-With vibemol-widget 0.12.1 and VibeMol 0.13.1, start with water loaded,
+With vibemol-widget 0.12.2 and VibeMol 0.14.0, start with water loaded,
 oxygen first. Run each block in a separate notebook cell after the previous
 one has returned its results.
 
@@ -169,6 +169,13 @@ listing = viewer.surfaces()
 ```python
 surface = listing.result()["surfaces"][0]
 viewer.configure_surface(surface["id"], iso=0.03, opacity=0.7, pos_color="#28a745")
+```
+
+To set the isovalue from the share of the electrons inside the surface, pass
+a percentage. `None` restores the default: 85 for an orbital, 95 for a density.
+
+```python
+viewer.configure_surface(surface["id"], enclosed_percent=90)
 ```
 
 The other optional fields are `visible`, `auto_iso`, `color_scheme` and

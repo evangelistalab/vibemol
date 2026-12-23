@@ -170,7 +170,8 @@ def cube(p):
     before = snapshot(p)
     change = dict(iso=0.033, opacity=0.63, posColor='#33bb55')
     row = call(p, 'surfaces.configure', id=sid, step='Appearance', **change)
-    assert row == dict(first, **change, colorScheme='custom') == surface(p), row
+    assert row['enclosedMeasured'] < first['enclosedMeasured']
+    assert row == dict(first, **change, colorScheme='custom', enclosedMeasured=row['enclosedMeasured']) == surface(p), row
     after = snapshot(p)
     marker('measure-surface', before=before, after=after, first=first, changed=row)
     assert before != after
@@ -221,7 +222,8 @@ def orbital(p):
     call(p, 'orbitals.show', indices=[1])
     visible = [row for row in call(p, 'surfaces.list')['surfaces'] if row['visible']]
     marker('measure-surface', registered=len(registered), first=first, visible=visible)
-    assert visible == [dict(first, visible=True)]
+    assert first['enclosedMeasured'] is None and visible[0]['enclosedMeasured'] > 50
+    assert visible == [dict(first, visible=True, enclosedMeasured=visible[0]['enclosedMeasured'])]
 
     # Remove the selected layer through the outliner, then exercise the
     # creation path in addOrbital as well as the reuse path above.
@@ -256,7 +258,9 @@ def pending_isovalue(p, sid):
     assert not auto['visible'] and auto['autoIso'] and pending() is True
     manual = call(p, 'surfaces.configure', id=sid, iso=auto['iso'], step='Isovalue')
     marker('measure-surface', manual=manual, pending=pending())
-    assert manual == dict(auto, autoIso=False) and pending() is False
+    # The share is unknown only while the isovalue is pending.
+    assert auto['enclosedMeasured'] is None
+    assert manual == dict(auto, autoIso=False, enclosedMeasured=manual['enclosedMeasured']) and pending() is False
     assert call(p, 'surfaces.configure', id=sid, iso=manual['iso']) == manual
     call(p, 'history.undo')
     marker('measure-surface', undoPending=pending())
