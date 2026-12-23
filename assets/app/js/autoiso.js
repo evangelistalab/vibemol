@@ -1,6 +1,25 @@
 (function (global) {
   'use strict';
 
+  const BOHR_TO_ANG = 0.529177210903;
+  // The share of the electrons that an automatic surface encloses by default.
+  const DEFAULT_ENCLOSED_PERCENT = Object.freeze({ orbital: 85, density: 95, signed: 85 });
+  // Fixed logarithmic bins. One bin spans 0.9% of the value.
+  const PROFILE_BINS = 4096;
+  const PROFILE_LOW = Math.log(1e-8);
+  const PROFILE_WIDTH = (Math.log(1e8) - PROFILE_LOW) / PROFILE_BINS;
+
+  function profileBin(value) {
+    return Math.max(0, Math.min(PROFILE_BINS, (Math.log(value) - PROFILE_LOW) / PROFILE_WIDTH));
+  }
+
+  // The volume of one grid cell in bohr cubed.
+  function getCellVolume({ axes, units }) {
+    const [[ax, ay, az], [bx, by, bz], [cx, cy, cz]] = axes;
+    const volume = Math.abs(ax * (by * cz - bz * cy) - ay * (bx * cz - bz * cx) + az * (bx * cy - by * cx));
+    return units === 'angstrom' ? volume / BOHR_TO_ANG ** 3 : volume;
+  }
+
   /**
    * Create one auto-iso controller with cache and worker orchestration.
    * @param {{
@@ -54,6 +73,7 @@
         return new WorkerCtor(global.VibeMolAssets?.url(path) || path);
       });
 
+    const gridCaches = new WeakMap();
     let autoIsoWorker = null;
     let autoIsoWorkerSeq = 0;
     const autoIsoWorkerRequests = new Map();
@@ -118,7 +138,7 @@
           for (let k = 0; k < nz; k += step) {
             const v = data[vol.idx(i, j, k)];
             const av = Math.abs(v);
-            visitor(av, v * v);
+            visitor(av, v * v, v);
           }
         }
       }
@@ -166,6 +186,104 @@
         cumulative = next;
       }
       return 0;
+    }
+
+    // Read what the values of a scalar grid describe. An orbital's squares hold one
+    // electron, and a density has no negative part beyond rounding noise.
+    function classifyGrid({ squares, sum, negative }) {
+      if (Math.abs(squares - 1) <= 0.05) return 'orbital';
+      return negative > 0.001 * (sum + 2 * negative) ? 'signed' : 'density';
+    }
+
+    /**
+     * Tabulate how much of a grid lies below each value. Densities count electrons.
+     * Orbitals and signed grids count squared values, as Auto-iso always has.
+     * @param {*} vol
+     * @param {string} compMode
+     * @param {boolean} isOrbital Known from the source file.
+     * @returns {{quantity:string,total:number,max:number,below:Float64Array}}
+     */
+    function measureGrid(vol, compMode, isOrbital) {
+      const stride = pickAutoIsoSampleStride(vol);
+      const cell = getCellVolume(vol) * stride ** 3;
+      const values = new Float64Array(PROFILE_BINS + 1);
+      const squares = new Float64Array(PROFILE_BINS + 1);
+      const integral = { squares: 0, sum: 0, negative: 0 };
+      let max = 0;
+      forEachAutoIsoSample(vol, compMode, stride, (metric, weight, value = metric) => {
+        if (!Number.isFinite(metric) || !Number.isFinite(weight) || metric <= 0 || weight <= 0) return;
+        const bin = 1 + Math.min(PROFILE_BINS - 1, Math.floor(profileBin(metric)));
+        squares[bin] += weight;
+        integral.squares += weight * cell;
+        integral.sum += value * cell;
+        if (value > 0) values[bin] += value * cell;
+        else integral.negative -= value * cell;
+        if (metric > max) max = metric;
+      });
+      const quantity = isOrbital || vol.isTwoComponent ? 'orbital' : classifyGrid(integral);
+      const below = quantity === 'density' ? values : squares;
+      for (let bin = 1; bin <= PROFILE_BINS; bin++) below[bin] += below[bin - 1];
+      // A density is sharper than the grid near a nucleus, so its own sum can be far off.
+      // Outside it is smooth. The atoms give the total, unless the grid holds only a part.
+      const electrons = (vol.atoms || []).reduce((count, atom) => count + (atom.Z || 0), 0);
+      const total = quantity === 'density' && electrons > 0 && integral.sum >= 0.75 * electrons ? electrons : below[PROFILE_BINS];
+      return { quantity, total, max, below };
+    }
+
+    // Published grid buffers never change, so results are kept per buffer and component.
+    function getGridCache(vol, compMode, isOrbital) {
+      const buffer = vol.isTwoComponent && isPhaseLikeComponent(compMode) ? vol.alphaRe : vol.data;
+      if (!gridCaches.has(buffer)) gridCaches.set(buffer, new Map());
+      const caches = gridCaches.get(buffer), key = `${compMode}|${!!isOrbital}`;
+      if (!caches.has(key)) caches.set(key, { profile: null, isovalues: new Map() });
+      return caches.get(key);
+    }
+
+    function getGridProfile(vol, compMode, isOrbital) {
+      return getGridCache(vol, compMode, isOrbital).profile ||= measureGrid(vol, compMode, isOrbital);
+    }
+
+    // Count the electrons left outside a density surface, inwards from the lowest values.
+    function findDensityIso({ total, max, below }, percent) {
+      const outside = (1 - percent / 100) * total;
+      const bin = below.findIndex(count => count >= outside);
+      if (bin < 0) return max;
+      const part = bin > 0 ? (outside - below[bin - 1]) / (below[bin] - below[bin - 1]) : 0;
+      return Math.min(max, Math.exp(PROFILE_LOW + (bin - 1 + part) * PROFILE_WIDTH));
+    }
+
+    /**
+     * Return the isovalue whose surface encloses one percentage of the electrons.
+     * @param {*} vol
+     * @param {string} compMode
+     * @param {number} percent
+     * @param {boolean=} isOrbital Known from the source file, which saves reading the grid's kind.
+     * @returns {number}
+     */
+    function getEnclosingIso(vol, compMode, percent, isOrbital) {
+      const { isovalues } = getGridCache(vol, compMode, isOrbital);
+      if (!isovalues.has(percent)) {
+        const profile = isOrbital ? null : getGridProfile(vol, compMode);
+        isovalues.set(percent, profile?.quantity === 'density' ? findDensityIso(profile, percent)
+          : estimateAutoIsoValue(vol, compMode, percent / 100));
+      }
+      return isovalues.get(percent);
+    }
+
+    /**
+     * Return the percentage that one isovalue encloses, the inverse of getEnclosingIso.
+     * @param {*} vol
+     * @param {string} compMode
+     * @param {number} iso
+     * @param {boolean=} isOrbital
+     * @returns {number}
+     */
+    function getEnclosedPercent(vol, compMode, iso, isOrbital) {
+      const { total, max, below } = getGridProfile(vol, compMode, isOrbital);
+      if (!(total > 0) || iso > max) return 0;
+      const position = profileBin(iso), bin = Math.min(PROFILE_BINS - 1, Math.floor(position));
+      const outside = below[bin] + (position - bin) * (below[bin + 1] - below[bin]);
+      return 100 * Math.max(0, Math.min(1, 1 - outside / total));
     }
 
     function shouldUseAutoIsoWorker(vol) {
@@ -337,9 +455,13 @@
     }
 
     return Object.freeze({
+      DEFAULT_ENCLOSED_PERCENT,
       pickAutoIsoSampleStride,
       forEachAutoIsoSample,
       estimateAutoIsoValue,
+      getGridProfile,
+      getEnclosingIso,
+      getEnclosedPercent,
       shouldUseAutoIsoWorker,
       buildAutoIsoWorkerPayload,
       estimateAutoIsoValueAsync,

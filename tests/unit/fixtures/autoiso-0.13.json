@@ -1,0 +1,33 @@
+{
+  "source": "VibeMol 0.13.1 autoiso.js at a target of 0.85, recorded before the percentage was added",
+  "cubes": {
+    "assets/data/methane/canonical_1.cube": 0.06080181444093379,
+    "assets/data/methane/canonical_2.cube": 0.05354437827246314,
+    "assets/data/methane/canonical_3.cube": 0.058321377684959666,
+    "assets/data/methane/canonical_4.cube": 0.05853124599281686,
+    "assets/data/methane/localized_1.cube": 0.06999334260385977,
+    "assets/data/methane/localized_2.cube": 0.07004425205348688,
+    "assets/data/methane/localized_3.cube": 0.07016691753953024,
+    "assets/data/methane/localized_4.cube": 0.06951445922899088,
+    "assets/data/sample.cube": 0.044056908769719086,
+    "notebooks/Psi_a_5_1-B1.cube": 0.11961109265226619,
+    "notebooks/Psi_a_6_4-A1.cube": 0.05358508986060969
+  },
+  "difference": {
+    "files": [
+      "assets/data/methane/canonical_2.cube",
+      "assets/data/methane/canonical_3.cube"
+    ],
+    "iso": 0.0795870019650903
+  },
+  "spinor": {
+    "file": "assets/data/2ccubes/orbital_8.2ccube",
+    "isovalues": {
+      "alphaRe": 0.041413683402818854,
+      "alphaPhase": 0.0519631814392052,
+      "betaPhase": 0.05196181158009157,
+      "alphaBetaPhase": 0.051963102362119956,
+      "totalBloch": 0.005361473264780458
+    }
+  }
+}
