@@ -1451,7 +1451,9 @@
   // Validated Edit API: end.
 
   // Bulk consumers receive disposable copies, not per-sample Proxy reads.
-  function makeIsosurface(volume, ...args) { return makeIsosurfaceCore(scientificBufferOwner.readVolume(volume), ...args); }
+  function makeIsosurface(volume, level, prepared) {
+    return makeIsosurfaceCore(prepared ? null : scientificBufferOwner.readVolume(volume), level, prepared);
+  }
   function make2CPhaseIsosurface(volume, ...args) { return make2CPhaseIsosurfaceCore(scientificBufferOwner.readVolume(volume), ...args); }
   function make2CTotalColoredIsosurface(volume, ...args) { return make2CTotalColoredIsosurfaceCore(scientificBufferOwner.readVolume(volume), ...args); }
   function buildCloudCubes(volume, ...args) { return buildCloudCubesCore(scientificBufferOwner.readVolume(volume), ...args); }
@@ -1472,6 +1474,7 @@
   const ArithmeticGrid = window.VibeMolArithmeticGrid || {};
   const orbitalGridStore = window.VibeMolGridStore.createGridStore({ publishGrid: grid => scientificBufferOwner.publishVolume(grid) });
   const moldenGridJobs = { worker: null, serial: 0, active: null, queued: null, latest: null };
+  const surfaceMeshJobs = { worker: null, serial: 0, pending: null };
   const arithmeticRunner = window.VibeMolArithmeticRunner.createArithmeticRunner();
   if (![ArithmeticGrid.compute, ArithmeticGrid.validateInputGrids, ArithmeticGrid.formatResampleNotice].every(fn => typeof fn === 'function')) {
     throw new Error('VibeMolArithmeticGrid is not loaded. Ensure assets/app/js/arithmetic-grid.js is included before assets/app/js/app.js.');
@@ -3402,6 +3405,7 @@
    * Remove all currently rendered geometry groups and release GPU resources.
    */
   function clearSceneMeshes() {
+    cancelSurfaceMeshes();
     moleculePickCache.clear();
     bondInteractionContext = null;
     surfaceGeometryDeferred = false;
@@ -9648,6 +9652,92 @@
     }
   }
 
+  // Collect signed levels before clearing the old meshes. Publish a redraw
+  // only when every requested lobe for its visible layers is ready.
+  function planSurfaceMeshes(layers) {
+    const requests = [];
+    if (!layers || !showSurfaces || surfaceRenderSuppressed || typeof window.Worker !== 'function'
+      || window.location.protocol === 'file:' || window.VSCODE_BASE_URI) return requests;
+    for (const layer of layers) {
+      if (!layer || !sceneGraphController.isLayerEffectivelyVisible(layer)
+        || getLayerRenderMode(layer) !== 'surface') continue;
+      const vol = getLayerCubeData(layer);
+      if (!vol || vol.isTwoComponent || !hasVolumetricGrid(vol) || !vol.data || vol.data.length < 250000) continue;
+      const mode = getComponentMode(vol);
+      let iso = Math.max(0, Number(layer.iso) || DEFAULT_ISO_VALUE);
+      if (getLayerAutoIsoEnabled(layer)) {
+        const estimate = estimateSurfaceAutoIso(vol, mode);
+        if (Number.isFinite(estimate) && estimate > 0) iso = estimate;
+      }
+      const { min, max } = computeVolumeStats(vol, mode, arrayMinMax);
+      if (max >= iso) requests.push({ layer, vol, level: iso });
+      if (min <= -iso) requests.push({ layer, vol, level: -iso });
+    }
+    return requests;
+  }
+
+  function cancelSurfaceMeshes() {
+    const batch = surfaceMeshJobs.pending;
+    if (!batch) return;
+    window.clearTimeout(batch.timer);
+    surfaceMeshJobs.pending = null;
+    if (!moldenGridJobs.latest && !moldenRenderFrameId && moldenPendingRowIndex !== -1) {
+      moldenPendingRowIndex = -1;
+      syncMoldenOrbitalsPanel(volumes[currentIndex]);
+    }
+  }
+
+  function finishSurfaceMeshes(batch, failed) {
+    if (!batch || surfaceMeshJobs.pending !== batch) return;
+    if (failed) {
+      surfaceMeshJobs.worker?.terminate();
+      surfaceMeshJobs.worker = null;
+    }
+    // The synchronous redraw cancels this batch before disposing any mesh.
+    rebuildScene({ ...batch.options, interactiveLayers: null, prepared: failed ? null : batch.meshes });
+  }
+
+  function createSurfaceMeshWorker() {
+    const worker = new window.Worker(window.VibeMolAssets.url('./assets/app/js/surface-mesh-worker.js'));
+    worker.onmessage = ({ data }) => {
+      const batch = surfaceMeshJobs.pending;
+      if (!batch || worker !== surfaceMeshJobs.worker || data.id !== batch.id) return;
+      const { layer, level } = batch.requests.shift();
+      if (!batch.meshes.has(layer)) batch.meshes.set(layer, new Map());
+      batch.meshes.get(layer).set(level, data);
+      if (batch.requests.length) postSurfaceMesh(batch);
+      else finishSurfaceMeshes(batch, false);
+    };
+    worker.onerror = worker.onmessageerror = event => {
+      event.preventDefault();
+      if (worker !== surfaceMeshJobs.worker) return;
+      worker.terminate();
+      surfaceMeshJobs.worker = null;
+      finishSurfaceMeshes(surfaceMeshJobs.pending, true);
+    };
+    return worker;
+  }
+
+  function postSurfaceMesh(batch) {
+    const { vol, level } = batch.requests[0];
+    try {
+      surfaceMeshJobs.worker ||= createSurfaceMeshWorker();
+      batch.id = ++surfaceMeshJobs.serial;
+      const { nxyz, origin, axes, data } = vol;
+      const grid = scientificBufferOwner.copy({ nxyz, origin, axes, data });
+      surfaceMeshJobs.worker.postMessage({ id: batch.id, grid, level }, [grid.data.buffer]);
+    } catch {
+      finishSurfaceMeshes(batch, true);
+    }
+  }
+
+  function requestSurfaceMeshes(requests, options) {
+    const batch = { requests, options, meshes: new Map() };
+    surfaceMeshJobs.pending = batch;
+    batch.timer = window.setTimeout(() => finishSurfaceMeshes(batch, true), 60000);
+    postSurfaceMesh(batch);
+  }
+
   /**
    * Trigger Molden cube generation for one orbital row.
    * @param {number} rowIndex
@@ -9666,6 +9756,7 @@
       return false;
     }
     const jobs = moldenGridJobs;
+    cancelSurfaceMeshes();
     jobs.latest = null;
     jobs.queued = null;
     const render = () => {
@@ -9688,9 +9779,9 @@
       moldenRenderFrameId = window.requestAnimationFrame(() => {
         moldenRenderFrameId = 0;
         try {
-          rebuildScene({ preserveView: true });
+          rebuildScene({ preserveView: true, interactiveLayers: options.selectOnly || options.interactive ? [layer] : null });
         } finally {
-          if (!moldenGridJobs.latest) moldenPendingRowIndex = -1;
+          if (!moldenGridJobs.latest && !surfaceMeshJobs.pending) moldenPendingRowIndex = -1;
           syncMoldenOrbitalsPanel(currentIndex >= 0 ? volumes[currentIndex] : null);
         }
       });
@@ -27165,7 +27256,9 @@
       persistActiveCubeLayerState(layer, { render: false });
     }
     if (options.updateRenderModeUi) updateRenderModeUI();
-    if (options.rebuild !== false) rebuildScene({ preserveView: true, syncGraph: false });
+    if (options.rebuild !== false) rebuildScene({
+      preserveView: true, syncGraph: false, interactiveLayers: options.interactive ? layers : null,
+    });
     syncAppearanceControlsToActiveLayer();
     renderSceneOutliner();
     return true;
@@ -32276,13 +32369,13 @@
     if (options.render !== false) renderSceneOutliner();
   }
 
-  function editSurfaceIsovalue(targets, nextIso, phase, patch) {
+  function editSurfaceIsovalue(targets, nextIso, phase, patch, interactive = false) {
     runAppearanceEdit('isovalue:' + targets.map(layer => layer.id).join(','), phase, () => {
       if (targets.length) {
         applyToSurfaceAppearanceTargets(layer => {
           layer.iso = nextIso;
           layer.isoPending = false;
-        }, { targets });
+        }, { targets, interactive });
         if (patch) {
           const groups = surfaceStyleGroups(patch);
           applySurfaceStyle(targets, groups, patch);
@@ -32297,7 +32390,7 @@
   isoInput.oninput = event => {
     const nextIso = Math.max(0, Number(isoInput.value) || DEFAULT_ISO_VALUE);
     const targets = getSurfaceAppearanceTargets();
-    editSurfaceIsovalue(targets, nextIso, event?.type);
+    editSurfaceIsovalue(targets, nextIso, event?.type, undefined, true);
   };
   isoInput.onchange = isoInput.oninput;
   if (autoIsoBtn) {
@@ -32952,9 +33045,9 @@
    * @param {THREE.Material} posMat
    * @param {THREE.Material} negMat
    */
-  function renderStandardSurfaces(vol, iso, min, max, posMat, negMat, layer = null) {
+  function renderStandardSurfaces(vol, iso, min, max, posMat, negMat, layer = null, prepared) {
     if (max >= iso) {
-      const geomP = makeIsosurface(vol, iso);
+      const geomP = makeIsosurface(vol, iso, prepared?.get(iso));
       const meshP = new THREE.Mesh(geomP, posMat);
       meshP.userData.sign = 'pos';
       meshP.userData.surfaceMetricKind = 'scalar';
@@ -32962,7 +33055,7 @@
       if (geomP.index) console.log('[ISO+] triangles', (geomP.index.count / 3) | 0);
     }
     if (min <= -iso) {
-      const geomN = makeIsosurface(vol, -iso);
+      const geomN = makeIsosurface(vol, -iso, prepared?.get(-iso));
       const meshN = new THREE.Mesh(geomN, negMat);
       meshN.userData.sign = 'neg';
       meshN.userData.surfaceMetricKind = 'scalar';
@@ -33163,6 +33256,12 @@
    */
   function rebuildScene(options = {}) {
     if (applyingSession) return;
+    cancelSurfaceMeshes();
+    const requests = planSurfaceMeshes(options.interactiveLayers);
+    if (requests.length) {
+      requestSurfaceMeshes(requests, options);
+      return;
+    }
     const preserveView = !!options.preserveView;
     const skipAutoIso = !!options.skipAutoIso;
     const savedCam = preserveView ? camera.clone() : null;
@@ -33230,7 +33329,7 @@
           if (vol && vol.isTwoComponent && isPhaseLikeComponent(compMode)) {
             renderTwoComponentSurfaces(vol, compMode, iso, opacity, layer);
           } else {
-            renderStandardSurfaces(vol, iso, min, max, posMat, negMat, layer);
+            renderStandardSurfaces(vol, iso, min, max, posMat, negMat, layer, options.prepared?.get(layer));
           }
         } else if (layerRenderMode === 'cloud' && surfacesEnabled) {
           renderClouds(vol, compMode, iso, max, layer);
@@ -35157,6 +35256,7 @@
   }
 
   function captureViewportPng(width, height, transparent) {
+    if (surfaceMeshJobs.pending) rebuildScene({ preserveView: true });
     const viewport = readRendererViewportMetrics();
     const savedCamera = camera.clone();
     const savedProjection = viewState.orthographicProjection;

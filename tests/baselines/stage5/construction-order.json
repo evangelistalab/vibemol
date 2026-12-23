@@ -521,6 +521,24 @@
         "configureProductSurface"
       ],
       "expectedStatus": "passed"
+    },
+    {
+      "label": "0.13.2 Interactive surface mesh worker",
+      "before": "dd2d403187e3a73ff1862430272c6cf21ef4a2bb",
+      "worktree": ".",
+      "consumers": [
+        "assets/app/js/volume-geometry.js"
+      ],
+      "recheck": [
+        "surfaceMeshJobs",
+        "planSurfaceMeshes",
+        "cancelSurfaceMeshes",
+        "finishSurfaceMeshes",
+        "createSurfaceMeshWorker",
+        "postSurfaceMesh",
+        "requestSurfaceMeshes"
+      ],
+      "expectedStatus": "passed"
     }
   ]
 }

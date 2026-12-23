@@ -319,13 +319,19 @@
     return { positions, normals, indices };
   }
 
-  function makeIsosurface(vol, level) {
-    const { positions, normals, indices } = computeIsosurfaceArrays(vol, level);
+  function makeIsosurface(vol, level, prepared) {
+    const { positions, normals, indices } = prepared || computeIsosurfaceArrays(vol, level);
     const geom = new global.THREE.BufferGeometry();
     geom.setIndex(new global.THREE.BufferAttribute(indices, 1));
     geom.setAttribute('position', new global.THREE.BufferAttribute(positions, 3));
     geom.setAttribute('normal', new global.THREE.BufferAttribute(normals, 3));
     return geom;
+  }
+
+  // A classic worker needs the raw arrays, never a THREE geometry.
+  if (typeof window === 'undefined' && typeof global.importScripts === 'function') {
+    global.computeIsosurfaceArrays = computeIsosurfaceArrays;
+    return;
   }
 
   global.VibeMolVolumeGeometry = Object.freeze({

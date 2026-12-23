@@ -1395,8 +1395,8 @@
     },
     "rebuildScene": {
       "before": "cfc7c8c6876cbadb4b7f8af148a4cd242b232174d9d761dd46a5d7871651c11f",
-      "after": "1eae0538275e4434e60585f8f59e0b573d957824743607784d266ea46ec83bb8",
-      "reason": "Move the camera only on new content or explicit user actions (0.10.17)",
+      "after": "9abf595632836c564b36faf54de6260842f2e7a5bc4bf60f6ed4ee0f4b32a05d",
+      "reason": "Move the camera only on new content or explicit user actions (0.10.17) Prepare large interactive orbital and isovalue meshes in a worker and keep synchronous rendering for commands and exports (0.13.2).",
       "units": []
     },
     "getDisplayedMetalBondStyle": {
@@ -2104,8 +2104,8 @@
     },
     "requestMoldenOrbitalRender": {
       "before": "6389d73db2539f11f5d0e3085061de303547e6e58b04a9ae3b923748c2434517",
-      "after": "77944c649f5db79facd54beac2e603bb8983778a4ae409006d7a151c048d1f3e",
-      "reason": "Reveal a hidden Orbitals group when an orbital is shown from its panel or by command (0.10.31). Evaluate large interactive orbital grids in a worker and publish current replies through the shared grid cache (0.10.33).",
+      "after": "a705c81a6d3767141930280e02831a469913cc4100e32f3cd8134c43381559aa",
+      "reason": "Reveal a hidden Orbitals group when an orbital is shown from its panel or by command (0.10.31). Evaluate large interactive orbital grids in a worker and publish current replies through the shared grid cache (0.10.33). Prepare large interactive orbital and isovalue meshes in a worker and keep synchronous rendering for commands and exports (0.13.2).",
       "units": []
     },
     "createAutoHydrogenGeometryResolver": {
@@ -2849,8 +2849,8 @@
     },
     "applyToSurfaceAppearanceTargets": {
       "before": "4b56e8ce6c66f931cd77faa6bf9bb07a682302dc5034aec051fe4b7fe500a26b",
-      "after": "416ebc5ca267129bde90abf3c4d462dcd3b864e69b639ad15a0210021de0fb82",
-      "reason": "Construct the VibeMolOrbitals and VibeMolVectors product APIs (Step 3b).",
+      "after": "3bec809e54a7947e0254429af9df2851afdaf0b889cdc264aabc04ac98166b0a",
+      "reason": "Construct the VibeMolOrbitals and VibeMolVectors product APIs (Step 3b). Prepare large interactive orbital and isovalue meshes in a worker and keep synchronous rendering for commands and exports (0.13.2).",
       "units": [
         {
           "file": "app.js",
@@ -2933,19 +2933,21 @@
     },
     "captureViewportPng": {
       "before": null,
-      "after": "fb03783894a6a7433421fe89e9ab5d02cc13f890753a8b7b95cb94d703e77f65",
-      "reason": "Expose view.set and view.snapshot through the existing camera and PNG paths (Step 3b).",
+      "after": "52d2524bdca27c70a35d9601a0ca891610eb8a1cfec389e8fd4367efc4eac049",
+      "reason": "Expose view.set and view.snapshot through the existing camera and PNG paths (Step 3b). Prepare large interactive orbital and isovalue meshes in a worker and keep synchronous rendering for commands and exports (0.13.2).",
       "units": [
         {
           "file": "app.js",
           "name": "captureViewportPng",
-          "count": 7,
+          "count": 9,
           "inputs": [
             "camera",
             "paintSnapshotFrame",
             "readRendererViewportMetrics",
             "readViewportPng",
+            "rebuildScene",
             "renderer",
+            "surfaceMeshJobs",
             "updateActiveCameraProjection",
             "viewState"
           ]
@@ -4555,8 +4557,8 @@
     },
     "clearSceneMeshes": {
       "before": "029e3d07c4cca269d7a2f9ce775c85b7f2936cdf3f3e9c5e7aeb405332505d36",
-      "after": "e88683f186dd1b4e35db741cf872a1f9ace2a97254922c5f5bcf03f4933e5a47",
-      "reason": "Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
+      "after": "bbabc39fda19d7217781015cf47903a2fda99fd34e3654162b34e1d8cb7fd992",
+      "reason": "Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0). Prepare large interactive orbital and isovalue meshes in a worker and keep synchronous rendering for commands and exports (0.13.2).",
       "units": []
     },
     "useStylizedMoleculeStyle": {
@@ -4830,8 +4832,8 @@
     },
     "editSurfaceIsovalue": {
       "before": null,
-      "after": "9e5ca9e1d64f30450a7a80643aaf2c50293f27c60d3b8826663a8ccef59ef2a5",
-      "reason": "Expose the authorized 0.13.1 measurement and surface operations through the same model, panel controls and history.",
+      "after": "f38056f30e578a535bdfec9f2b48d8bcab2c05f709ea07b7d065f7a8871a7f02",
+      "reason": "Expose the authorized 0.13.1 measurement and surface operations through the same model, panel controls and history. Prepare large interactive orbital and isovalue meshes in a worker and keep synchronous rendering for commands and exports (0.13.2).",
       "units": [
         {
           "file": "app.js",
@@ -5154,6 +5156,139 @@
       "before": "c5911f7daff76e302226a61a5f18bfcd3aa6c02a163b285553dfe827737af42f",
       "after": "1063e303f5b0aa3b3a372ba83ce85f7cc82f77edff5d043b7f45ecd1d46d37ef",
       "reason": "Expose the authorized 0.13.1 measurement and surface operations through the same model, panel controls and history.",
+      "units": []
+    },
+    "makeIsosurface": {
+      "before": "be566b5cffb502e892c53ef7d57e82ed183624a35ec6ddd9ce2c8eb976e3b7f1",
+      "after": "f5c12fc0fbc7e92a28675f5210d854ccc7035750d9a01057d82f5b72f26a026a",
+      "reason": "Prepare large interactive orbital and isovalue meshes in a worker and keep synchronous rendering for commands and exports (0.13.2).",
+      "units": []
+    },
+    "statement:surfaceMeshJobs": {
+      "before": null,
+      "after": "e0f1e27fd19281d3152be317ea71036b171c194538ec4c9c3ffe33c7bd734027",
+      "reason": "Prepare large interactive orbital and isovalue meshes in a worker and keep synchronous rendering for commands and exports (0.13.2).",
+      "units": []
+    },
+    "planSurfaceMeshes": {
+      "before": null,
+      "after": "0bc0b8dae36898e4dea791780e272b420850ffd5bd9165b9142e0d152d286a2b",
+      "reason": "Prepare large interactive orbital and isovalue meshes in a worker and keep synchronous rendering for commands and exports (0.13.2).",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "planSurfaceMeshes",
+          "count": 12,
+          "inputs": [
+            "DEFAULT_ISO_VALUE",
+            "arrayMinMax",
+            "computeVolumeStats",
+            "estimateSurfaceAutoIso",
+            "getComponentMode",
+            "getLayerAutoIsoEnabled",
+            "getLayerCubeData",
+            "getLayerRenderMode",
+            "hasVolumetricGrid",
+            "sceneGraphController",
+            "showSurfaces",
+            "surfaceRenderSuppressed"
+          ]
+        }
+      ]
+    },
+    "cancelSurfaceMeshes": {
+      "before": null,
+      "after": "1e079a92ae63dc2b27c69fc8f93951dedd3a94759495486c738693e1a4244eae",
+      "reason": "Prepare large interactive orbital and isovalue meshes in a worker and keep synchronous rendering for commands and exports (0.13.2).",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "cancelSurfaceMeshes",
+          "count": 7,
+          "inputs": [
+            "currentIndex",
+            "moldenGridJobs",
+            "moldenPendingRowIndex",
+            "moldenRenderFrameId",
+            "surfaceMeshJobs",
+            "syncMoldenOrbitalsPanel",
+            "volumes"
+          ]
+        }
+      ]
+    },
+    "finishSurfaceMeshes": {
+      "before": null,
+      "after": "753379af3adc05a3ab5d3c60334eb08c2db69ccbb49846924463ff4460307ec7",
+      "reason": "Prepare large interactive orbital and isovalue meshes in a worker and keep synchronous rendering for commands and exports (0.13.2).",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "finishSurfaceMeshes",
+          "count": 2,
+          "inputs": [
+            "rebuildScene",
+            "surfaceMeshJobs"
+          ]
+        }
+      ]
+    },
+    "createSurfaceMeshWorker": {
+      "before": null,
+      "after": "4e9ec97fa296ea8193e9904e119b61e0910eca0f0197adbfad398106ebde2cf6",
+      "reason": "Prepare large interactive orbital and isovalue meshes in a worker and keep synchronous rendering for commands and exports (0.13.2).",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "createSurfaceMeshWorker",
+          "count": 3,
+          "inputs": [
+            "finishSurfaceMeshes",
+            "postSurfaceMesh",
+            "surfaceMeshJobs"
+          ]
+        }
+      ]
+    },
+    "postSurfaceMesh": {
+      "before": null,
+      "after": "5475a5cfe83af3d0637ba2f069e2b4243b766dc4b231761efe83e395b32496a5",
+      "reason": "Prepare large interactive orbital and isovalue meshes in a worker and keep synchronous rendering for commands and exports (0.13.2).",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "postSurfaceMesh",
+          "count": 4,
+          "inputs": [
+            "createSurfaceMeshWorker",
+            "finishSurfaceMeshes",
+            "scientificBufferOwner",
+            "surfaceMeshJobs"
+          ]
+        }
+      ]
+    },
+    "requestSurfaceMeshes": {
+      "before": null,
+      "after": "97d08558d12763198b90ae260c1059224c6367bb7a1f6b5e0ea2093434166105",
+      "reason": "Prepare large interactive orbital and isovalue meshes in a worker and keep synchronous rendering for commands and exports (0.13.2).",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "requestSurfaceMeshes",
+          "count": 3,
+          "inputs": [
+            "finishSurfaceMeshes",
+            "postSurfaceMesh",
+            "surfaceMeshJobs"
+          ]
+        }
+      ]
+    },
+    "renderStandardSurfaces": {
+      "before": "524d264253197f02fa4a108223ea707676f07b648284ff972c71f7ea9387d988",
+      "after": "4523a3e92af03adf0a1912e58e893aa75d41695eb45dfd1829ec10b5a383cee4",
+      "reason": "Prepare large interactive orbital and isovalue meshes in a worker and keep synchronous rendering for commands and exports (0.13.2).",
       "units": []
     }
   },
@@ -5642,7 +5777,7 @@
   "singleHistoryChanges": {
     "app.js": {
       "before": "949b9a347a3ddb1c6754337f1f5c7ea95b74f4bd7035dbfba0c17e339359c268",
-      "after": "e2be7b67916063d326609849f7bc828fc456edbcc3c4fdf28a2814381b705c4b",
+      "after": "f6594cd8905f956232df75e5dee2dfbf2f000e4c330ec791473f895520862dd3",
       "functions": {
         "runAppearanceEdit": {
           "before": "b1bb311b3fe80686d50457e63737d33876c51cab3142208091799eb000faa020",
@@ -5651,8 +5786,8 @@
         },
         "statement:property:isoInput.oninput": {
           "before": "b7dfbb107319d98de246a0773dcbf38005299d42905dc00403b8826b9d9b1e61",
-          "after": "054ef696e67b1f0b7e1a72e9c9e50791060ad52c99601892a44f774328f3539d",
-          "reason": "Record one effective isovalue action on a committed input change. Share the panel isovalue edit with surfaces.configure (0.13.1)."
+          "after": "19d6fa2bc96c168962512dc7b4f62e041cee5a63a3da5297ecdc1799ef97ccda",
+          "reason": "Record one effective isovalue action on a committed input change. Share the panel isovalue edit with surfaces.configure (0.13.1). Request background meshes for interactive isovalue changes only (0.13.2)."
         },
         "captureCubeLayerState": {
           "before": null,

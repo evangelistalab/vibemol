@@ -26,6 +26,7 @@ from helpers import ensure_artifact_dir, read_app_version, run_http_server, writ
 from history_commands import run_history_cases
 from registry_gaps import run_registry_gap_cases
 from build_commands import run_build_command_cases
+from surface_mesh import run_surface_mesh_cases
 from scene_element_colors import run_scene_element_color_cases
 from scene_styles import run_scene_style_cases
 from measure_surface_commands import run_measure_surface_cases
@@ -1950,6 +1951,7 @@ def run_browser_sections(sections):
                     if section == 'imports':
                         run_molden_grid_cases(browser, url, MOLDEN_GRID_OBSERVER)
                         run_build_command_cases(browser, url)
+                        run_surface_mesh_cases(browser, url)
                         run_scene_element_color_cases(browser, url)
                         run_scene_style_cases(browser, url)
                         run_measure_surface_cases(browser, url)

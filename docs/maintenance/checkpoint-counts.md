@@ -23,6 +23,7 @@ The manifest requires these raw JSON record cardinalities:
 | `tests/e2e/premerge.py` | `scene-element-colors-completion` | 1 |
 | `tests/e2e/premerge.py` | `scene-styles-completion` | 1 |
 | `tests/e2e/premerge.py` | `measure-surface-completion` | 1 |
+| `tests/e2e/premerge.py` | `surface-mesh-completion` | 1 |
 | `tests/e2e/premerge.py` | `build-commands-completion` | 1 |
 | `tests/e2e/premerge.py` | `edit-testing-case` | 84 |
 | `tests/e2e/premerge.py` | `commands-completion` | 1 |
