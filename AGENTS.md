@@ -1,5 +1,43 @@
 # AGENTS.md
 
+## 0.12.2 release — 2026-12-22
+
+- **VibeMol 0.12.2** shipped in [PR #162](https://github.com/evangelistalab/vibemol/pull/162).
+  Merge `1def067f66880cae08b3aeb6a6ee07b55ffe01a5` and tested head
+  `6b9090b85e218f04444b09d9000d4baa7d687259` share tree
+  `765fb71b67529c211d880b86436c96dfbdbfa23d`. Annotated tag
+  `v0.12.2` (object `98e44733bb7b8a6037ff036fe4c270c476e011a2`)
+  points to the merge. [Release notes](docs/releases/v0.12.2.md)
+- The unchanged browser planner used timings from [50730441214](https://github.com/evangelistalab/vibemol/actions/runs/50730441214),
+  [50799485817](https://github.com/evangelistalab/vibemol/actions/runs/50799485817) and [50801197543](https://github.com/evangelistalab/vibemol/actions/runs/50801197543).
+  Each of the 42 entries has three direct measurements. Look References
+  sets the target at 945.43 s across 12 shards. The four Premerge parts,
+  checkpoint counts and app behaviour are unchanged.
+- [Acceptance run 50827467335](https://github.com/evangelistalab/vibemol/actions/runs/50827467335)
+  passed all 23 jobs on attempt 1. All 39 browser suites passed with an
+  empty accepted set, both exporters, every completion record, 115 Edit
+  API comparisons, 26 atomic rejections and 68 Forte2 cases. Both workers
+  matched 102 captures exactly, with all minima met in eight identity
+  contexts. Units, WebKit, all 36 construction stages, 636 widget tests
+  and 38 MCP tests passed. The [projection receipt](tests/baselines/version-projection-0.12.2.json)
+  records the 204 version leaves. Capture provenance stayed unchanged.
+- The new medians put the longest planned shard at 945.43 s, down from
+  1,144.83 s for the previous layout. The longest actual job took 23:39
+  against 21:46 in the 0.12.1 acceptance run. The only warning was
+  `balanced-7` at 1,371.41 s against 935.40 s planned. Orbitals and Scenes
+  accounted for 387.40 s of the excess. The scene colour module on
+  `balanced-5` took 73.60 s against its 150 s limit.
+- [Pages run 51229272662](https://github.com/evangelistalab/vibemol/actions/runs/51229272662)
+  deployed the release merge. Both index routes, 151 linked versioned
+  assets and the grid worker matched it byte-for-byte. Live embed
+  `ready` and `app.info` returned 0.12.2 and command version 1. All
+  60 command IDs matched. The 50 Build entries at `ready` matched a
+  second call ten seconds later.
+- Clean pip and uvx installs from `v0.12.2` passed `vibemol-mcp --check`
+  against vibemol.org. The Python package remains at 0.12.0.
+  The automatic [main run 51229275051](https://github.com/evangelistalab/vibemol/actions/runs/51229275051)
+  is monitored separately under the merge rule.
+
 ## 0.12.1 release — 2026-12-21
 
 - **VibeMol 0.12.1** shipped in [PR #161](https://github.com/evangelistalab/vibemol/pull/161).
