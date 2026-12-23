@@ -1,8 +1,8 @@
 {
   "baseline": {
-    "commit": "c29fea2ff443c8d51c672505387fd4993c8cea5e",
-    "tag": "v0.13.0",
-    "appSha256": "c32bc7ed5337992bae2f5376a7b2b7bd570db990d41c6b4f0cdfe1cc8ba284a1",
+    "commit": "52b774073b76c02ee70a1b928920923d688e976f",
+    "tag": "declared-api-delta",
+    "appSha256": "5225eda1e3b8dbf4e19cd38be9bbab115ccd5922c87e06155ba4c870220b9b22",
     "viewport": {
       "width": 1512,
       "height": 1000
@@ -18,25 +18,24 @@
       0
     ],
     "metrics": {
-      "lines": 35202,
-      "functionDeclarations": 1352,
+      "lines": 35496,
+      "functionDeclarations": 1369,
       "letDeclarations": 248,
       "constDeclarations": 598
     },
     "captureProvenance": {
       "os": "Linux",
-      "osRelease": "7.0.0-1018-aws",
+      "osRelease": "7.0.0-1020-azure",
       "architecture": "x86_64",
       "browserName": "chromium",
       "browserVersion": "156.0.8078.4",
       "ci": {
         "provider": "GitHub Actions",
-        "runUrl": "https://github.com/evangelistalab/vibemol/actions/runs/50689744776",
+        "runUrl": "https://github.com/evangelistalab/vibemol/actions/runs/51356359364",
         "runAttempt": "1",
         "runnerImage": "ubuntu24"
       }
-    },
-    "recordingMode": "version-projection"
+    }
   },
   "captures": 102,
   "comparison": {
@@ -61,8 +60,8 @@
     "identical": true,
     "exact": true,
     "captureSha256PerRun": [
-      "bc8d47fd53c67a73c59f7a02fe0abbb6762026defe2e6669c1ce3e85f8213d81",
-      "bc8d47fd53c67a73c59f7a02fe0abbb6762026defe2e6669c1ce3e85f8213d81"
+      "d60b4647eb99b2ea7155142d188ff018d9ed331dca7640905910e409b1c12fa9",
+      "d60b4647eb99b2ea7155142d188ff018d9ed331dca7640905910e409b1c12fa9"
     ]
   },
   "api": {
@@ -476,6 +475,14 @@
     "VibeMolLooksUi": [
       "createController"
     ],
+    "VibeMolMeasure": [
+      "add",
+      "clear",
+      "configure",
+      "list",
+      "remove",
+      "value"
+    ],
     "VibeMolMeasurements": [
       "MAX_ENTRIES",
       "add",
@@ -756,6 +763,10 @@
     "VibeMolStyleStudio": [
       "createController"
     ],
+    "VibeMolSurfaces": [
+      "configure",
+      "list"
+    ],
     "VibeMolSymmetry": [
       "analyzePointGroup",
       "applySymmetryPreview",
@@ -973,7 +984,7 @@
       "resolveId"
     ]
   },
-  "goldenSha256": "18dac55a4b1fad0a282d40aea5c56621dc95e4bc226ebed654c7a5ce7c17cc4c",
+  "goldenSha256": "629e3b08db42c3a4385e4d2d3550d512ce915f912eaae845d9386315f5859ff2",
   "pixelDiagnostic": {
     "hashesPerRun": 64,
     "changedSnapshots": []
