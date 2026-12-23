@@ -74,6 +74,10 @@
         </section>
         <section class="vm-appearance-section vm-scene-look" aria-label="Scene look" hidden>
           <h3 class="vm-section-label">Scene look</h3>
+          <label class="vm-field-row"><span class="vm-field-label">Style</span>
+            <select class="vm-scene-style" aria-label="Scene style"></select>
+          </label>
+          <div class="vm-scene-sizes"></div>
           <label class="vm-field-row"><span class="vm-field-label">Colours</span>
             <select class="vm-scene-scheme" aria-label="Scene colours"></select>
           </label>
@@ -137,7 +141,52 @@
     }
 
     const sceneGroup = objectBody.querySelector('.vm-scene-look');
-    const sceneScheme = sceneGroup.querySelector('select');
+    const sceneStyle = sceneGroup.querySelector('.vm-scene-style');
+    const sceneScheme = sceneGroup.querySelector('.vm-scene-scheme');
+    sceneStyle.addEventListener('change', () => {
+      deps.editMoleculeDisplay('sceneLook', { style: sceneStyle.value || null });
+    });
+    const sizes = ['atomScale', 'bondScale'].map(key => {
+      const name = key === 'atomScale' ? 'Atom size' : 'Bond size';
+      const row = document.createElement('div');
+      row.className = 'vm-scene-size';
+      row.innerHTML = `<label class="vm-field-label">${name}
+        <input type="range" min="0.60" max="1.60" step="0.01" aria-label="Scene ${name.toLowerCase()}"></label>
+        <output></output><button type="button" aria-label="Inherit ${name.toLowerCase()}" class="vm-btn vm-btn--ghost vm-btn--sm">Inherit</button>`;
+      const slider = row.querySelector('input'), output = row.querySelector('output'), inherit = row.querySelector('button');
+      const commit = value => deps.editMoleculeDisplay('sceneLook', { [key]: value });
+      slider.addEventListener('input', () => { output.value = slider.valueAsNumber.toFixed(2); });
+      slider.addEventListener('change', () => commit(slider.valueAsNumber));
+      inherit.addEventListener('click', () => commit(null));
+      sceneGroup.querySelector('.vm-scene-sizes').append(row);
+      return looks => {
+        const first = looks[0][key], mixed = looks.some(look => look[key].value !== first.value);
+        inherit.disabled = looks.every(look => look[key].source === 'workspace');
+        slider.value = first.value;
+        output.value = mixed ? 'Mixed' : first.value.toFixed(2);
+        slider.setAttribute('aria-valuetext', output.value + (inherit.disabled ? ' (inherited)' : ''));
+      };
+    });
+
+    function syncStyle(looks) {
+      for (const sync of sizes) sync(looks);
+      const { styleRef, styleModified } = looks[0];
+      const mixed = looks.some(look => look.styleRef?.id !== styleRef?.id || look.styleModified !== styleModified);
+      const saved = global.VibeMolAppearanceLooks?.describe().value?.saved || [];
+      const signature = JSON.stringify([mixed, styleRef, styleModified, saved]);
+      if (signature !== sceneStyle.dataset.options) {
+        sceneStyle.replaceChildren(new Option('Inherit', ''));
+        for (const item of [...global.VibeMolLooks.builtins, ...saved]) sceneStyle.add(new Option(item.name, item.id));
+        if (mixed || styleModified) {
+          const option = new Option(mixed ? 'Mixed' : styleRef.name + ' (copy)', 'recorded');
+          option.disabled = true;
+          sceneStyle.add(option);
+        }
+        sceneStyle.dataset.options = signature;
+      }
+      sceneStyle.value = mixed || styleModified ? 'recorded' : styleRef?.id || '';
+    }
+
     const sceneNotice = sceneGroup.querySelector('p');
     const sceneElements = sceneGroup.querySelector('.vm-scene-elements');
     const mixedScheme = new Option('Mixed', 'mixed');
@@ -167,6 +216,7 @@
       sceneGroup.hidden = !molecules.length;
       if (!molecules.length) return;
       const looks = molecules.map(layer => deps.getMoleculeDisplay(layer, { inspect: true }).sceneLook);
+      syncStyle(looks);
       const mixed = looks.some(look => look.colorsRef !== looks[0].colorsRef);
       mixedScheme.hidden = !mixed;
       sceneScheme.value = mixed ? 'mixed' : looks[0].colorsRef || '';
@@ -238,6 +288,10 @@
     }
     function setTab(value) {
       if (!['object', 'look'].includes(value)) return;
+      // Saved styles can change on the Look tab without changing the scene.
+      if (value === 'object' && tab !== value) {
+        syncSceneLook(deps.getObjects().filter(layer => layer.kind === 'molecule'));
+      }
       tab = value;
       for (const [key, label] of [['object', 'Object'], ['look', 'Look']]) {
         const active = key === tab, button = $('inspector' + label + 'Tab');

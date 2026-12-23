@@ -146,7 +146,7 @@
   const registryGapDefinitions = [
     command('scene.list', 'List workspace scenes and their sources', object(),
       false, 'none', 'VibeMolScenes.list', envelope),
-    command('looks.list', 'List built-in looks and the active style and colors', object(),
+    command('looks.list', 'List built-in and saved looks and the active style and colors', object(),
       false, 'none', 'VibeMolAppearanceLooks.describe', envelope),
     command('figure.targets', 'List Figure panels and rendering limits', object(),
       false, 'none', 'VibeMolFigure.targets', envelope),
@@ -154,10 +154,12 @@
       position: vec3, target: vec3, up: vec3, zoom: nonnegative, reset: boolean,
       orbit: object({ azimuth: angle, elevation: angle }, ['azimuth', 'elevation']),
     }), true, 'none', 'VibeMolOrbitals.setPose', envelope),
-    command('scene.look', 'Read the effective colors of a scene', object({ key: string }, ['key']),
+    command('scene.look', 'Read the effective style, sizes and colors of a scene', object({ key: string }, ['key']),
       false, 'none', 'VibeMolScenes.look', envelope),
-    command('scene.setLook', 'Set or inherit the colors of a scene', object({
-      key: string, colors: { type: ['string', 'null'] },
+    command('scene.setLook', 'Set or inherit the style, sizes and colors of a scene', object({
+      key: string, colors: { type: ['string', 'null'] }, style: { type: ['string', 'null'] },
+      atomScale: { type: ['number', 'null'], minimum: 0.6, maximum: 1.6 },
+      bondScale: { type: ['number', 'null'], minimum: 0.6, maximum: 1.6 },
       elementColors: array(object({ element: { type: ['string', 'integer'] }, color: { type: ['string', 'null'] } }, ['element', 'color'])),
     }, ['key']), true, 'step', 'VibeMolScenes.setLook', envelope),
     command('scene.setVisible', 'Show or hide one scene without changing focus', object({ key: string, visible: boolean }, ['key', 'visible']),

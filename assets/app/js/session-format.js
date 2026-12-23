@@ -233,9 +233,9 @@
         requireValue(layer.parentId == null || (local.has(layer.parentId) && ['orbitals_group', 'measurements_group'].includes(local.get(layer.parentId).kind)), 'invalid layer parent.');
         requireValue(!['orbitals_group', 'measurements_group', 'molecule'].includes(layer.kind) || layer.parentId == null, 'invalid group nesting.');
         requireValue(layer.sourceId == null || sources.has(layer.sourceId), 'missing layer source.');
-        if (Object.hasOwn(layer, 'sceneLook')) {
+        if (Object.hasOwn(layer, 'sceneLook') || Object.hasOwn(layer, 'sceneStyle')) {
           requireValue(layer.kind === 'molecule', 'scene look requires a structure.');
-          try { global.VibeMolLooks.createReferenceController().validateSceneLook(layer.sceneLook); }
+          try { global.VibeMolLooks.createReferenceController().validateSceneLook(layer.sceneLook, { stored: true, sceneStyle: layer.sceneStyle }); }
           catch (error) { requireValue(false, 'invalid scene look: ' + error.message); }
         }
         if (layer.kind === 'molecule') {

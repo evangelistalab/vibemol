@@ -17,6 +17,9 @@
   "tests/e2e/molden_grid.py": [
     "tests/e2e/premerge.py"
   ],
+  "tests/e2e/scene_styles.py": [
+    "tests/e2e/premerge.py"
+  ],
   "tests/e2e/scene_element_colors.py": [
     "tests/e2e/premerge.py"
   ],

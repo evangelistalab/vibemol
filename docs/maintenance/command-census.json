@@ -517,7 +517,7 @@
     },
     {
       "id": "looks.list",
-      "title": "List built-in looks and the active style and colors",
+      "title": "List built-in and saved looks and the active style and colors",
       "mutates": false,
       "undo": "none",
       "target": "VibeMolAppearanceLooks.describe",
@@ -754,7 +754,7 @@
     },
     {
       "id": "scene.look",
-      "title": "Read the effective colors of a scene",
+      "title": "Read the effective style, sizes and colors of a scene",
       "mutates": false,
       "undo": "none",
       "target": "VibeMolScenes.look",
@@ -770,7 +770,7 @@
     },
     {
       "id": "scene.setLook",
-      "title": "Set or inherit the colors of a scene",
+      "title": "Set or inherit the style, sizes and colors of a scene",
       "mutates": true,
       "undo": "step",
       "target": "VibeMolScenes.setLook",
@@ -783,9 +783,10 @@
       ],
       "status": "divergent",
       "counterparts": [
+        "[\"assets/app/js/properties-inspector.js\",\"<callback> > createController > <callback>\",\"click\",\"button\"]",
         "[\"assets/app/js/properties-inspector.js\",\"<callback> > createController > elementRow\",\"change\",\"input\"]",
         "[\"assets/app/js/properties-inspector.js\",\"<callback> > createController > elementRow\",\"click\",\"button\"]",
-        "[\"assets/app/js/properties-inspector.js\",\"<callback> > createController\",\"change\",\"select\"]"
+        "[\"assets/app/js/properties-inspector.js\",\"<callback> > createController\",\"change\",\".vm-scene-scheme\"]"
       ]
     },
     {
@@ -1431,6 +1432,10 @@
       "command": "looks.apply"
     },
     {
+      "key": "[\"assets/app/js/properties-inspector.js\",\"<callback> > createController > <callback>\",\"click\",\"button\"]",
+      "command": "scene.setLook"
+    },
+    {
       "key": "[\"assets/app/js/properties-inspector.js\",\"<callback> > createController > elementRow\",\"change\",\"input\"]",
       "command": "scene.setLook"
     },
@@ -1439,7 +1444,7 @@
       "command": "scene.setLook"
     },
     {
-      "key": "[\"assets/app/js/properties-inspector.js\",\"<callback> > createController\",\"change\",\"select\"]",
+      "key": "[\"assets/app/js/properties-inspector.js\",\"<callback> > createController\",\"change\",\".vm-scene-scheme\"]",
       "command": "scene.setLook"
     },
     {
@@ -1523,7 +1528,7 @@
     },
     "edit": {
       "P1": 0,
-      "P2": 275,
+      "P2": 277,
       "P3": 0
     },
     "export": {
@@ -1563,7 +1568,7 @@
     },
     "scene": {
       "P1": 0,
-      "P2": 99,
+      "P2": 100,
       "P3": 42
     },
     "session": {
@@ -2108,10 +2113,14 @@
     {"key":"[\"assets/app/js/periodic-table.js\",\"<callback> > createPeriodicTableController > bindControls\",\"click\",\"els.elementColorResetAll\"]","family":"looks","priority":"P1","matchedCommands":[]},
     {"key":"[\"assets/app/js/periodic-table.js\",\"<callback> > createPeriodicTableController > bindControls\",\"click\",\"els.elementColorResetOne\"]","family":"edit","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/periodic-table.js\",\"<callback> > createPeriodicTableController > ensurePeriodicTableScene\",\"pointerdown\",\"els.periodicTableCanvas\"]","family":"scene","priority":"P2","matchedCommands":[]},
+    {"key":"[\"assets/app/js/properties-inspector.js\",\"<callback> > createController > <callback>\",\"change\",\"input\"]","family":"edit","priority":"P2","matchedCommands":[]},
+    {"key":"[\"assets/app/js/properties-inspector.js\",\"<callback> > createController > <callback>\",\"click\",\"button\"]","family":"edit","priority":null,"matchedCommands":["scene.setLook"]},
+    {"key":"[\"assets/app/js/properties-inspector.js\",\"<callback> > createController > <callback>\",\"input\",\"input\"]","family":"edit","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/properties-inspector.js\",\"<callback> > createController > elementRow\",\"change\",\"input\"]","family":"edit","priority":null,"matchedCommands":["scene.setLook"]},
     {"key":"[\"assets/app/js/properties-inspector.js\",\"<callback> > createController > elementRow\",\"click\",\"button\"]","family":"edit","priority":null,"matchedCommands":["scene.setLook"]},
     {"key":"[\"assets/app/js/properties-inspector.js\",\"<callback> > createController > toggle\",\"change\",\"control\"]","family":"edit","priority":"P2","matchedCommands":[]},
-    {"key":"[\"assets/app/js/properties-inspector.js\",\"<callback> > createController\",\"change\",\"select\"]","family":"edit","priority":null,"matchedCommands":["scene.setLook"]},
+    {"key":"[\"assets/app/js/properties-inspector.js\",\"<callback> > createController\",\"change\",\".vm-scene-scheme\"]","family":"scene","priority":null,"matchedCommands":["scene.setLook"]},
+    {"key":"[\"assets/app/js/properties-inspector.js\",\"<callback> > createController\",\"change\",\".vm-scene-style\"]","family":"scene","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/properties-inspector.js\",\"<callback> > createController\",\"click\",\"#inspectorClose\"]","family":"edit","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/properties-inspector.js\",\"<callback> > createController\",\"click\",\"$(id)\"]","family":"interface","priority":"P3","matchedCommands":[]},
     {"key":"[\"assets/app/js/properties-inspector.js\",\"<callback> > createController\",\"keydown\",\"[role=\\\"tablist\\\"]\"]","family":"edit","priority":"P2","matchedCommands":[]},

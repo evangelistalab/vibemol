@@ -88,6 +88,25 @@
       return sessionName({ getState: () => state, getScenes: () => state.scenes });
     } catch (_) { return null; }
   }
+  // Keep the colour envelope readable by all 0.12 clients. Never modify
+  // the live Structure, whose history and renderer share a single sceneLook.
+  function captureSceneLook(out) {
+    if (!out.sceneLook) return;
+    const { styleRef, settings } = out.sceneLook;
+    const rendering = settings['appearance.rendering'];
+    const style = pick(settings, ['molecule.style', 'molecule.atomRadiusScale', 'molecule.bondRadiusScale']);
+    if (styleRef) style['appearance.rendering'] = pick(rendering, ['geometry', 'material', 'effects']);
+    if (Object.keys(style).length) {
+      out.sceneStyle = styleRef ? { styleRef, settings: style } : { settings: style };
+      const colors = { ...settings };
+      for (const key of Object.keys(style)) delete colors[key];
+      if (rendering?.coloring) colors['appearance.rendering'] = { coloring: rendering.coloring };
+      out.sceneLook = { ...out.sceneLook, settings: colors };
+      delete out.sceneLook.styleRef;
+    }
+    if (!out.sceneLook.colorsRef && !Object.keys(out.sceneLook.settings).length) delete out.sceneLook;
+  }
+
   function capture({ graph, sources, records, activeRecord, preset, view, appVersion }) {
     const volumeCopies = new WeakMap();
     const scenes = graph.getScenes();
@@ -131,7 +150,7 @@
           moleculeSourceId: ids.get(scene.moleculeRecord),
           layers: scene.layers.map(layer => {
             const out = Object.assign(pick(layer, LAYER_FIELDS), { sourceId: ids.get(layer.record) || null });
-            if (out.sceneLook && !out.sceneLook.colorsRef && !Object.keys(out.sceneLook.settings).length) delete out.sceneLook;
+            captureSceneLook(out);
             if (graph.isCubeLikeLayer(layer)) Object.assign(out, graph.createCubeAppearance(layer));
             if (layer.cubeData && (layer.kind === 'arithmetic' || (!layer.record
               || (layer.isSceneGraphDuplicate && layer.record.vol.kind !== 'molden' && layer.cubeData !== layer.record.vol)))) {
@@ -201,7 +220,11 @@
       const scene = Object.assign(graph.createScene(saved), { sceneKey: saved.sceneKey, moleculeRecord: byId.get(saved.moleculeSourceId) });
       if (scene.kind === 'trajectory') scene.trajectory = scene.moleculeRecord.vol.trajectory;
       for (const entry of saved.layers) {
-        const { volume, ...fields } = entry;
+        const { volume, sceneStyle, ...fields } = entry;
+        if (sceneStyle !== undefined) {
+          const look = global.VibeMolLooks.createReferenceController().validateSceneLook(entry.sceneLook, { stored: true, sceneStyle });
+          if (look.colorsRef || Object.keys(look.settings).length) fields.sceneLook = look;
+        }
         const record = byId.get(entry.sourceId) || null;
         let cubeData = volume || (record && record.vol.kind !== 'molden' && entry.kind === 'cube' ? record.vol : null);
         if (volume) cubeData = restoreVolume(volume, prepareVolume);

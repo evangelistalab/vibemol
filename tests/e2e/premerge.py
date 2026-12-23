@@ -27,6 +27,7 @@ from history_commands import run_history_cases
 from registry_gaps import run_registry_gap_cases
 from build_commands import run_build_command_cases
 from scene_element_colors import run_scene_element_color_cases
+from scene_styles import run_scene_style_cases
 from molden_grid import run_molden_grid_cases
 from step3b_product_apis import step3b_command_cases
 
@@ -1949,6 +1950,7 @@ def run_browser_sections(sections):
                         run_molden_grid_cases(browser, url, MOLDEN_GRID_OBSERVER)
                         run_build_command_cases(browser, url)
                         run_scene_element_color_cases(browser, url)
+                        run_scene_style_cases(browser, url)
                     context = browser.new_context(viewport={'width': 1440, 'height': 1000})
                     page = context.new_page()
                     errors, console_errors, dialogs = [], [], []

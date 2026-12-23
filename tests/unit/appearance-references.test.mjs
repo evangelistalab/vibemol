@@ -126,8 +126,41 @@ test('a Structure inherits workspace settings and resolves schemes before explic
   assert.equal(off[overrides][6], '#00aa00');
   assert.deepEqual(workspace, original);
   for (const settings of [{ 'global.backgroundColor': '#000000' }, { 'molecule.feature.fog': true },
-    { 'lighting.fill': 2 }, { 'molecule.atomRadiusScale': 1 }, { 'molecule.style': 'kit' },
+    { 'lighting.fill': 2 }, { 'molecule.style': 'kit' },
     { [rendering]: { lighting: workspace[rendering].lighting } }, { [rendering]: { coloring: { ...local[rendering].coloring, exposure: 1 } } }]) {
     assert.throws(() => refs.resolveScene(workspace, { settings }), /Invalid scene/);
   }
+});
+
+test('a scene copies only the molecular style and inherits each size independently', () => {
+  const { L, refs, look } = setup();
+  const workspace = copy(look('basic').settings);
+  const rendering = 'appearance.rendering', atom = 'molecule.atomRadiusScale', bond = 'molecule.bondRadiusScale';
+  assert.equal(refs.resolveScene(workspace, { settings: { [atom]: 1 } })[atom], 1);
+  assert.throws(() => refs.validateSceneLook({ settings: { [atom]: 1 } }, { stored: true }), /Invalid scene/);
+  const saved = { ...copy(look('kit')), id: 'user-demo', name: 'Workshop' };
+  saved.settings[bond] = 1.3;
+  refs.setLibrary([saved]);
+  for (const source of [...L.builtins, saved]) {
+    const layer = refs.patchSceneLook(undefined, { style: source.id, atomScale: 0.6, elementColors: [{ Z: 6, color: '#00ff00' }] });
+    const result = refs.resolveScene(workspace, layer);
+    assert.equal(result[atom], 0.6);
+    assert.equal(result[bond], source.settings[bond]);
+    assert.equal(result['global.elementColorOverrides'][6], '#00ff00');
+    assert.deepEqual(Object.keys(layer.settings[rendering]).sort(), ['effects', 'geometry', 'material']);
+    for (const key of ['geometry', 'material', 'effects']) {
+      assert.deepEqual(copy(result[rendering][key]), copy(source.settings[rendering][key]));
+      assert.notEqual(layer.settings[rendering][key], source.settings[rendering][key]);
+    }
+    for (const key of ['coloring', 'lighting', 'surfaceMaterial']) {
+      assert.deepEqual(result[rendering][key], workspace[rendering][key]);
+    }
+    const inherited = refs.patchSceneLook(layer, { style: null, bondScale: null });
+    assert.deepEqual(copy(inherited.settings), { [atom]: 0.6, 'global.elementColorOverrides': { 6: '#00ff00' } });
+    assert.equal(refs.resolveScene(workspace, inherited)[bond], workspace[bond]);
+    const palette = refs.patchSceneLook(layer, { colors: 'toon' });
+    assert.deepEqual(palette.settings[rendering], layer.settings[rendering]);
+    assert.deepEqual(refs.resolveScene(workspace, palette)[rendering].coloring, look('toon').settings[rendering].coloring);
+  }
+  assert.throws(() => refs.patchSceneLook(undefined, { style: 'bad' }), /Unknown scene style/);
 });

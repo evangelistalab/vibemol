@@ -37,7 +37,7 @@ Browser storage belongs to the current browser profile and origin, including the
 
 Portable sessions allow up to 256 MiB of numeric data; browser recovery allows 64 MiB per snapshot. JSON metadata/text is also bounded. Browser quotas may impose a smaller recovery limit. Only two snapshots are retained. A recent-session browser is a separate future feature.
 
-## Scene colours
+## Scene colours and styles
 
 From VibeMol 0.12.0, a Structure (molecule) layer may have a `sceneLook`
 alongside `moleculeDisplay`. Its optional `colorsRef` names a built-in colour
@@ -54,6 +54,17 @@ A layer with no overrides omits the field and follows the workspace Look.
 Recovery uses the same representation. VibeMol 0.11 readers ignore this
 field and drop it when re-saving. The session version stays unchanged.
 See [Scene looks](api/commands.md#scene-looks) for the order of precedence.
+
+From 0.13.0 the same layer can also have a `sceneStyle` field alongside
+`sceneLook`. When a style is copied, `styleRef` records its kind, ID and
+name. Its `settings` store `molecule.style` and the geometry, material and
+effects from `appearance.rendering`. The copy travels with the session,
+even when the original saved look is unavailable. The optional settings
+`molecule.atomRadiusScale` and `molecule.bondRadiusScale` can also appear
+on their own. Missing sizes follow the workspace independently.
+
+VibeMol 0.12 reads the colours and ignores `sceneStyle`. Saving there
+drops the per-scene styles and sizes. The session version is unchanged.
 
 ## Session versions
 
