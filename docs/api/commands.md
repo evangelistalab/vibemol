@@ -31,6 +31,11 @@ including `VibeMolScenes.look`, `setLook` and `setVisible`, their registry
 commands and the shared inspector and rendering operations. These changes
 use the existing Appearance history and keep the Edit API unchanged.
 
+On 2026-12-20 Francesco authorized two public namespaces for VibeMol 0.13.1,
+`VibeMolMeasure` and `VibeMolSurfaces`, their eight commands and the matching
+widget helpers. They use the measurement model, surface controls and existing
+history. No interface action goes through the command registry.
+
 ## Discovery and execution
 
 `window.VibeMolCommands` has `kind: 'vibemol.commands'`, `version: 1`, `list()`, `describe(id)` and `run(id, params = {})`. `list()` returns descriptors sorted by ID. `describe(id)` returns a descriptor or `null`. Both return data you can serialize as JSON.
@@ -87,6 +92,14 @@ A command’s reply never waits for the page to draw. By the time a command succ
 | `figure.targets` | `VibeMolFigure.targets` | No |
 | `view.pose` | `VibeMolOrbitals.setPose` | Yes |
 | `scene.activate` | `VibeMolScenes.activate` | Yes |
+| `measure.list` | `VibeMolMeasure.list` | No |
+| `measure.value` | `VibeMolMeasure.value` | No |
+| `measure.add` | `VibeMolMeasure.add` | Yes |
+| `measure.remove` | `VibeMolMeasure.remove` | Yes |
+| `measure.clear` | `VibeMolMeasure.clear` | Yes |
+| `measure.configure` | `VibeMolMeasure.configure` | Yes |
+| `surfaces.list` | `VibeMolSurfaces.list` | No |
+| `surfaces.configure` | `VibeMolSurfaces.configure` | Yes |
 | `scene.look` | `VibeMolScenes.look` | No |
 | `scene.setLook` | `VibeMolScenes.setLook` | Yes |
 | `scene.setVisible` | `VibeMolScenes.setVisible` | Yes |
@@ -351,6 +364,67 @@ request. Never automatically retry `APPLY_FAILED` or `APPLIED_MISMATCH`.
 A schema error such as `bondOrder: 5` gives `invalid-params` before the
 Edit API runs.
 
+### Measurements
+
+Use the focused structure's atom IDs from `edit.context`. Pass two for a
+distance, three for an angle at the middle atom or four for a signed dihedral
+about the middle bond. The commands work in every mode. The viewer draws
+measurement labels only in Measure mode and never switches mode on your behalf.
+
+```js
+const { value: { atoms } } = await commands.run('edit.context', {});
+const atomIds = [atoms[1].id, atoms[0].id, atoms[2].id];
+const result = await commands.run('measure.value', { atomIds });
+if (result.ok) console.log(result.value.value, result.value.label);
+```
+
+- `measure.value({atomIds})` computes an entry without storing it.
+  Each entry has `id`, `type`, `atomIds`, `value` and `label`. The unrounded
+  value is in ångströms or degrees. Undefined geometry gives `null`.
+- `measure.add({atomIds})` stores exactly one entry and returns it with
+  `added: true`. Repeating the measurement, including in reverse order,
+  returns the stored entry with `added: false`. Unknown or repeated IDs and
+  additions beyond 200 entries return `rejected`.
+- `measure.list({})` returns `{entries, units, decimals}`.
+  `measure.remove({id})`, `measure.clear({})` and
+  `measure.configure({units?, decimals?})` return the updated list.
+  Choose `angstrom` or `bohr` and 0–6 decimal places. Formatting changes
+  the label and leaves the numeric value unchanged.
+
+### Surfaces
+
+`surfaces.list({})` returns `{surfaces}` across all scenes. Each surface
+has its `figure.targets` ID, `name`, `sceneKey`, `kind` (`cube`, `molden`,
+`results` or `arithmetic`), `visible`, `iso`, `autoIso`, `opacity`, `colorScheme`,
+`posColor`, `negColor` and `grid` dimensions `[nx, ny, nz]`. Visibility is
+the layer switch. A hidden parent or a mode that suppresses surfaces can
+still hide the layer. Listing hidden orbitals does not evaluate their grids.
+
+```js
+const { value: { surfaces } } = await commands.run('surfaces.list', {});
+await commands.run('surfaces.configure', {
+  id: surfaces[0].id, iso: 0.03, opacity: 0.7, posColor: '#28a745'
+});
+```
+
+`surfaces.configure` requires an `id` and returns the updated surface.
+An unknown ID gives `invalid-params` with valid IDs in `details.expected`.
+Supply just the fields you want to change.
+
+- `visible` and `autoIso` are booleans. A positive `iso` selects a manual
+  threshold and turns Autoiso off. Combining it with `autoIso: true` is invalid.
+- Opacity ranges from 0.05 to 1. Choose `emory`, `national`, `bright`,
+  `electron`, `tableau` or `custom` for `colorScheme`. Setting either
+  `posColor` or `negColor` to a `#rrggbb` colour selects `custom`. Do not
+  combine an explicit colour with a named palette. Changed colours and
+  opacity override later Look defaults, just as in the inspector.
+- An effective manual threshold change records one **Isovalue** step.
+  A colour or opacity edit records one **Appearance** step, including any
+  simultaneous manual threshold change. Visibility and Autoiso switches
+  happen before that step. Undo leaves both switches as set, even if
+  enabling Autoiso recalculated the threshold. An unchanged request creates
+  no entry.
+
 ### Scenes
 
 `scene.list({})` returns `{scenes}` in outliner order. Each scene includes
@@ -555,7 +629,7 @@ structure activates it when applied and preserves the camera pose.
 
 | Undo class | Effect | Commands |
 | --- | --- | --- |
-| `step` | One entry for an effective change | `build.apply`, `edit.translate`, `vectors.setAtoms`, `vectors.setArrow`, `vectors.remove`, `vectors.clear`, `orbitals.configure`, `preset.import`, `looks.apply`, `scene.setLook` |
+| `step` | One entry for an effective change | `build.apply`, `edit.translate`, `vectors.setAtoms`, `vectors.setArrow`, `vectors.remove`, `vectors.clear`, `orbitals.configure`, `preset.import`, `looks.apply`, `scene.setLook`, `measure.add`, `measure.remove`, `measure.clear`, `measure.configure`, `surfaces.configure` (one Isovalue or Appearance step for manual threshold or style edits, none for visibility or Autoiso alone) |
 | `reset` | Clear Undo and Redo on successful load or clear | `files.load` (including append), `session.import`, `files.importExample`, `files.importPubChem`, `session.clear` |
 | `navigate` | Move one entry between Undo and Redo | `history.undo`, `history.redo` |
 | `none` | Leave both stacks unchanged | All other commands |

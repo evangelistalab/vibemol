@@ -1787,6 +1787,125 @@
     "target": "VibeMolAppearanceLooks.describe"
   },
   {
+    "id": "measure.add",
+    "title": "Add one measurement by ordered atom IDs",
+    "params": {
+      "type": "object",
+      "properties": {
+        "atomIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 2,
+          "maxItems": 4
+        }
+      },
+      "required": [
+        "atomIds"
+      ],
+      "additionalProperties": false
+    },
+    "mutates": true,
+    "undo": "step",
+    "target": "VibeMolMeasure.add"
+  },
+  {
+    "id": "measure.clear",
+    "title": "Clear measurements of the focused structure",
+    "params": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "mutates": true,
+    "undo": "step",
+    "target": "VibeMolMeasure.clear"
+  },
+  {
+    "id": "measure.configure",
+    "title": "Set measurement display units and decimal places",
+    "params": {
+      "type": "object",
+      "properties": {
+        "units": {
+          "type": "string",
+          "enum": [
+            "angstrom",
+            "bohr"
+          ]
+        },
+        "decimals": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 6
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "mutates": true,
+    "undo": "step",
+    "target": "VibeMolMeasure.configure"
+  },
+  {
+    "id": "measure.list",
+    "title": "List measurements of the focused structure",
+    "params": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "mutates": false,
+    "undo": "none",
+    "target": "VibeMolMeasure.list"
+  },
+  {
+    "id": "measure.remove",
+    "title": "Remove one measurement",
+    "params": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "mutates": true,
+    "undo": "step",
+    "target": "VibeMolMeasure.remove"
+  },
+  {
+    "id": "measure.value",
+    "title": "Compute a distance, angle or dihedral without storing it",
+    "params": {
+      "type": "object",
+      "properties": {
+        "atomIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 2,
+          "maxItems": 4
+        }
+      },
+      "required": [
+        "atomIds"
+      ],
+      "additionalProperties": false
+    },
+    "mutates": false,
+    "undo": "none",
+    "target": "VibeMolMeasure.value"
+  },
+  {
     "id": "orbitals.configure",
     "title": "Set Molden orbital appearance",
     "params": {
@@ -2268,6 +2387,70 @@
     "mutates": false,
     "undo": "none",
     "target": "VibeMolStructure.exportActiveText"
+  },
+  {
+    "id": "surfaces.configure",
+    "title": "Set visibility, isovalue, opacity or colours of one surface",
+    "params": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "visible": {
+          "type": "boolean"
+        },
+        "iso": {
+          "type": "number",
+          "minimum": 5e-324
+        },
+        "autoIso": {
+          "type": "boolean"
+        },
+        "opacity": {
+          "type": "number",
+          "minimum": 0.05,
+          "maximum": 1
+        },
+        "colorScheme": {
+          "type": "string",
+          "enum": [
+            "emory",
+            "national",
+            "bright",
+            "electron",
+            "tableau",
+            "custom"
+          ]
+        },
+        "posColor": {
+          "type": "string"
+        },
+        "negColor": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "mutates": true,
+    "undo": "step",
+    "target": "VibeMolSurfaces.configure"
+  },
+  {
+    "id": "surfaces.list",
+    "title": "List grid and orbital surfaces in all scenes",
+    "params": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "mutates": false,
+    "undo": "none",
+    "target": "VibeMolSurfaces.list"
   },
   {
     "id": "vectors.clear",

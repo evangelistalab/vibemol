@@ -27,7 +27,7 @@ test('the public namespaces and complete command inventory match their contracts
   const { commands, host } = fixture();
   assert.deepEqual(Object.keys(host.VibeMolCommandRegistry).sort(), ['createCommandRegistry', 'validateParams']);
   assert.deepEqual(Object.keys(commands).sort(), ['describe', 'kind', 'list', 'run', 'version']);
-  assert.equal(inventory.length, 60);
+  assert.equal(inventory.length, 68);
   assert.deepEqual(inventory.map(row => row.id), inventory.map(row => row.id).sort());
   assert.deepEqual(plain(commands.list()), inventory);
   for (const descriptor of inventory) assert.deepEqual(plain(commands.describe(descriptor.id)), descriptor);
@@ -291,6 +291,15 @@ test('results and vibration commands preserve readbacks and distinguish refused 
 });
 
 const gapCases = [
+  ['measure.list', 'VibeMolMeasure.list', {}, { units: 'bohr' }],
+  ['measure.value', 'VibeMolMeasure.value', { atomIds: ['a', 'b'] }, { atomIds: ['a'] }],
+  ['measure.add', 'VibeMolMeasure.add', { atomIds: ['a', 'b', 'c', 'd'] }, { atomIds: ['a', 'b', 'c', 'd', 'e'] }],
+  ['measure.remove', 'VibeMolMeasure.remove', { id: 'distance:a:b' }, {}],
+  ['measure.clear', 'VibeMolMeasure.clear', {}, { id: 'a' }],
+  ['measure.configure', 'VibeMolMeasure.configure', { units: 'bohr', decimals: 0 }, { decimals: 7 }],
+  ['surfaces.list', 'VibeMolSurfaces.list', {}, { id: 'a' }],
+  ['surfaces.configure', 'VibeMolSurfaces.configure', { id: 'a', visible: true, iso: 0.3, opacity: 0.05,
+    autoIso: false, colorScheme: 'custom', posColor: '#112233', negColor: '#445566' }, { id: 'a', opacity: 0.04 }],
   ['scene.list', 'VibeMolScenes.list', {}, { key: 'missing' }],
   ['looks.list', 'VibeMolAppearanceLooks.describe', {}, { settings: true }],
   ['figure.targets', 'VibeMolFigure.targets', {}, { ids: [] }],

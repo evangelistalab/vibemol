@@ -4,6 +4,7 @@ import asyncio
 from base64 import b64decode
 from contextlib import asynccontextmanager
 import json
+import math
 import os
 from pathlib import Path
 import selectors
@@ -40,7 +41,7 @@ async def client(*args):
         async with stdio_client(server) as (read, write):
             async with ClientSession(read, write) as session:
                 init = await session.initialize()
-                assert (init.server_info.name, init.server_info.version) == ("vibemol", "0.12.0")
+                assert (init.server_info.name, init.server_info.version) == ("vibemol", "0.12.1")
                 [process] = set(psutil.Process().children()) - before
                 children = process.children(recursive=True)
                 profiles = [Path(arg.split("=", 1)[1]) for child in children for arg in child.cmdline()
@@ -70,7 +71,8 @@ def test_registry_and_rendering(app_url, tmp_path):
     async def exercise():
         async with client("--url", app_url, "--root", str(WATER.parent), "--root", str(tmp_path)) as session:
             tools = {t.name: t for t in (await session.list_tools()).tools}
-            assert len(tools) == 64
+            assert len(COMMANDS) == 68
+            assert len(tools) == 72
             assert set(tools) == {d["id"].replace(".", "_") for d in COMMANDS} | {
                 "local_open_files", "local_save_export", "results_check", "results_summary",
             }
@@ -84,6 +86,13 @@ def test_registry_and_rendering(app_url, tmp_path):
             await call(session, "structure_export", error="failed")
             await call(session, "view_snapshot", width=99999, error="invalid-params")
             await call(session, "local_open_files", paths=[str(WATER)])
+            atoms = (await call(session, "edit_context")).structured_content["atoms"]
+            pair = [atom["id"] for atom in atoms[:2]]
+            measured = (await call(session, "measure_value", atomIds=pair)).structured_content
+            assert measured["type"] == "distance" and measured["atomIds"] == pair
+            assert measured["value"] == pytest.approx(math.dist(*(atom["position"] for atom in atoms[:2])),
+                                                     rel=1e-9, abs=1e-12)
+            assert not (await call(session, "measure_list")).structured_content["entries"]
             outside = await call(session, "local_open_files", paths=[str(ROOT / "README.md")], error="server-error")
             assert str(tmp_path) in outside.structured_content["message"]
             description = (await call(session, "results_describe")).structured_content
@@ -318,8 +327,8 @@ def test_check_and_missing_browser(app_url, tmp_path):
     online = check()
     assert online.returncode == 0, online.stderr
     for version in (offline.stderr, online.stderr):
-        assert "vibemol-widget 0.12.0" in version and "mcp 2." in version and "Playwright " in version
-    for item in ("Chromium", app_url, "VibeMol ", "commandVersion 1", "60 commands", "50 catalog entries"):
+        assert "vibemol-widget 0.12.1" in version and "mcp 2." in version and "Playwright " in version
+    for item in ("Chromium", app_url, "VibeMol ", "commandVersion 1", "68 commands", "50 catalog entries"):
         assert item in online.stderr
     missing = check(missing=True)
     assert missing.returncode != 0 and "--offline" in missing.stderr

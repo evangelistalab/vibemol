@@ -13,7 +13,7 @@ Use Python 3.11 or newer and Git. The server ships in the optional `mcp` extra o
 Run these commands in a virtual environment.
 
 ```sh
-python -m pip install "vibemol-widget[mcp] @ git+https://github.com/evangelistalab/vibemol@v0.12.0#subdirectory=python"
+python -m pip install "vibemol-widget[mcp] @ git+https://github.com/evangelistalab/vibemol@v0.13.1#subdirectory=python"
 python -m playwright install chromium
 vibemol-mcp --check
 ```
@@ -23,12 +23,12 @@ vibemol-mcp --check
 Use the same package reference for both commands so that Playwright can find the browser it installed.
 
 ```sh
-package="vibemol-widget[mcp] @ git+https://github.com/evangelistalab/vibemol@v0.12.0#subdirectory=python"
+package="vibemol-widget[mcp] @ git+https://github.com/evangelistalab/vibemol@v0.13.1#subdirectory=python"
 uvx --from "$package" playwright install chromium
 uvx --from "$package" vibemol-mcp --check
 ```
 
-A successful `--check` exits with status 0 and prints the package, MCP SDK, Playwright and browser versions, URL, app and command versions, command count and Build catalog size to stderr. Expect command version 1, 60 commands and 50 catalog entries on the standard release. Only protocol messages go to stdout. If Chromium is missing, install it as above or try `--channel chrome` with an installed Chrome.
+A successful `--check` exits with status 0 and prints the package, MCP SDK, Playwright and browser versions, URL, app and command versions, command count and Build catalog size to stderr. Expect command version 1, 68 commands and 50 catalog entries on the standard release. Only protocol messages go to stdout. If Chromium is missing, install it as above or try `--channel chrome` with an installed Chrome.
 
 ## Connect a client
 
@@ -56,7 +56,7 @@ In **Settings → Developer → Edit Config**, add the `vibemol` entry under `mc
       "command": "/absolute/path/to/uvx",
       "args": [
         "--from",
-        "vibemol-widget[mcp] @ git+https://github.com/evangelistalab/vibemol@v0.12.0#subdirectory=python",
+        "vibemol-widget[mcp] @ git+https://github.com/evangelistalab/vibemol@v0.13.1#subdirectory=python",
         "vibemol-mcp",
         "--root",
         "/absolute/path/to/molecules"

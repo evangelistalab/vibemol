@@ -298,6 +298,42 @@ class Viewer(anywidget.AnyWidget):
         params = {"indices": None if indices is None else list(indices), "iso": iso, "opacity": opacity}
         return self.run("orbitals.configure", **_provided(params))
 
+    def measurements(self) -> CommandFuture:
+        """List measurements, raw values and formatted labels on the focused structure."""
+        return self.run("measure.list")
+
+    def measure_value(self, atom_ids) -> CommandFuture:
+        """Compute a distance, angle or dihedral without adding it to the list."""
+        return self.run("measure.value", atomIds=list(atom_ids))
+
+    def add_measurement(self, atom_ids) -> CommandFuture:
+        """Add one measurement using two to four ordered atom IDs."""
+        return self.run("measure.add", atomIds=list(atom_ids))
+
+    def remove_measurement(self, measurement_id) -> CommandFuture:
+        """Remove a measurement by its ID."""
+        return self.run("measure.remove", id=measurement_id)
+
+    def clear_measurements(self) -> CommandFuture:
+        """Clear the focused structure's measurement list."""
+        return self.run("measure.clear")
+
+    def configure_measurements(self, *, units=None, decimals=None) -> CommandFuture:
+        """Format distances in angstrom or bohr and labels with zero to six decimals."""
+        return self.run("measure.configure", **_provided({"units": units, "decimals": decimals}))
+
+    def surfaces(self) -> CommandFuture:
+        """List grid and orbital surfaces across the workspace."""
+        return self.run("surfaces.list")
+
+    def configure_surface(self, surface_id, *, visible=None, iso=None, auto_iso=None,
+                          opacity=None, color_scheme=None, pos_color=None, neg_color=None) -> CommandFuture:
+        """Edit one surface using an ID from surfaces or figure_targets."""
+        return self.run("surfaces.configure", id=surface_id, **_provided({
+            "visible": visible, "iso": iso, "autoIso": auto_iso, "opacity": opacity,
+            "colorScheme": color_scheme, "posColor": pos_color, "negColor": neg_color,
+        }))
+
     def scenes(self) -> CommandFuture:
         """List scenes in outliner order with source IDs and available data."""
         return self.run("scene.list")

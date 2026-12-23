@@ -20,6 +20,12 @@ const shortcutModes = new Map([
 function matchingIntent(action) {
   if (action.readBindings?.includes('VibeMolAssets.version')) return counterpart(['app.info'], 'VibeMolAssets.version');
   if (action.event === 'click') {
+    if (target(action, '#measurementsPanelBtn')) return counterpart(['measure.list'], 'sync');
+    if (inModule(action, 'measurements-panel')) {
+      if (target(action, "action('clear')")) return counterpart(['measure.clear'], 'clear');
+      if (target(action, "action('units')")) return counterpart(['measure.configure'], 'configure');
+      if (action.owner === 'sync' && target(action, '<button>')) return counterpart(['measure.remove'], 'remove');
+    }
     if (target(action, '#viewReset')) return counterpart(['view.pose'], 'resetFocusedView');
     if (target(action, '#clearBtn')) return counterpart(['session.clear'], 'clearWorkspace');
     if (target(action, '#vibrationResetBtn')) return counterpart(['vibrations.reset'], 'resetVibrationPlayback');
@@ -37,7 +43,7 @@ function matchingIntent(action) {
     if (inModule(action, 'looks-ui') && action.receiver === 'card') return counterpart(['looks.apply'], 'choose');
     if (target(action, '#styleStudioBtn')) return counterpart(['looks.list'], 'sync');
     if (inModule(action, 'figure-panel') && target(action, '[data-export]')) return counterpart(['figure.export'], 'compose');
-    if (inModule(action, 'figure-panel') && target(action, '[data-refresh]')) return counterpart(['figure.targets'], 'sync');
+    if (inModule(action, 'figure-panel') && target(action, '[data-refresh]')) return counterpart(['figure.targets', 'surfaces.list'], 'sync');
   }
   if (inModule(action, 'properties-inspector') && (
     (action.event === 'change' && ['sceneScheme', 'swatch'].includes(action.receiver))
@@ -105,7 +111,19 @@ function matchingIntent(action) {
     return counterpart(['orbitals.show'], 'activateMoldenOrbitalRow');
   }
   if (target(action, '#iso', '#opacity') && ['input', 'change'].includes(action.event)) {
-    return counterpart(['orbitals.configure'], action.target === '#iso' ? 'isoInput.oninput' : 'handleOpacityInput');
+    return counterpart(['orbitals.configure', 'surfaces.configure'], action.target === '#iso' ? 'isoInput.oninput' : 'handleOpacityInput');
+  }
+  if (inModule(action, 'measurements-panel') && action.event === 'change' && target(action, 'select')) {
+    return counterpart(['measure.configure'], 'configure');
+  }
+  if (['input', 'change'].includes(action.event) && target(action, '#posColor', '#negColor', '#schemeSelect')) {
+    return counterpart(['surfaces.configure'], 'editSurfaceStyle');
+  }
+  if (action.event === 'change' && target(action, '#autoIsoBtn')) {
+    return counterpart(['surfaces.configure'], 'setLayerAutoIsoEnabled');
+  }
+  if (['change', 'click'].includes(action.event) && target(action, '#surfBtn')) {
+    return counterpart(['surfaces.configure'], 'setActiveSurfaceToggleState');
   }
   if (action.event === 'change' && inModule(action, 'calculations-panel') && action.owner === 'field') {
     return counterpart(['calculations.configure'], 'field change handler');
@@ -139,8 +157,8 @@ function matchingIntent(action) {
   }
   // A move can still be cancelled until pointerup records the history entry.
   if (action.event === 'pointerup' && action.registration.file === APP && action.target === '#canvas') {
-    return counterpart(['edit.setSelection', 'edit.clearSelection', 'build.apply', 'edit.translate'],
-      'canvas Edit selection branch / handleUnifiedEditControllerPointerUp');
+    return counterpart(['edit.setSelection', 'edit.clearSelection', 'build.apply', 'edit.translate', 'measure.add'],
+      'canvas Edit selection branch / handleUnifiedEditControllerPointerUp / addEditSelection');
   }
   return null;
 }

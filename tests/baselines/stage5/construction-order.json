@@ -492,6 +492,35 @@
         "setProductSceneVisible"
       ],
       "expectedStatus": "passed"
+    },
+    {
+      "label": "0.13.1 Measurements and surfaces",
+      "before": "727d94e6364d6ce227bd353226b887089907b816",
+      "worktree": ".",
+      "consumers": [
+        "assets/app/js/measurements.js",
+        "assets/app/js/commands.js"
+      ],
+      "recheck": [
+        "surfaceStyleGroups",
+        "applySurfaceStyle",
+        "editSurfaceIsovalue",
+        "productMeasurementRow",
+        "measurementReadback",
+        "listProductMeasurements",
+        "productMeasurement",
+        "valueProductMeasurement",
+        "addProductMeasurement",
+        "removeProductMeasurement",
+        "clearProductMeasurements",
+        "configureProductMeasurements",
+        "productSurfaceTargets",
+        "productSurfaceEntry",
+        "listProductSurfaces",
+        "productSurfacePatch",
+        "configureProductSurface"
+      ],
+      "expectedStatus": "passed"
     }
   ]
 }

@@ -34,6 +34,14 @@ SELECTOR = (
 )
 
 NOTES = {
+    "measure_add": "Use edit_context to find atom IDs. Pass two, three or four distinct IDs in atomIds. "
+                   "An angle is centred on the second atom. A repeated measurement returns added=false. "
+                   "Use view_setMode with measure to see labels.",
+    "measure_value": "Pass two to four ordered atom IDs from edit_context. Returns the value in angstroms "
+                     "or degrees without saving it. Use measure_add to keep it.",
+    "surfaces_configure": "Get the id from surfaces_list. Use iso for a positive threshold, opacity from "
+                          "0.05 to 1 and posColor or negColor for a custom hex colour. Set visible to false "
+                          "to hide just that surface.",
     "scene_setLook": "Load two structures from separate files. Get keys with scene_list, reveal each with "
                      "scene_setVisible, then call scene_setLook on the second with style kit, atomScale 0.8 "
                      "and elementColors "

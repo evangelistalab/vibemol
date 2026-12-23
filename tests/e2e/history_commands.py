@@ -50,6 +50,9 @@ def command_classes(browser, url):
         definitions = page.evaluate('() => VibeMolCommands.list()')
     # The next phase exercises the new commands with their native controls and
     # recorded network inputs. Keep the original 39-command inventory exact.
+    from measure_surface_commands import CLASSES as measure_surface_classes
+    check('Measurement and surface Undo inventory',
+          {row['id']: row['undo'] for row in definitions if row['id'] in measure_surface_classes}, measure_surface_classes)
     from scene_element_colors import CLASSES as scene_classes
     check('Scene look Undo inventory', {row['id']: row['undo'] for row in definitions if row['id'] in scene_classes}, scene_classes)
     from build_commands import CLASSES as build_classes
@@ -57,8 +60,9 @@ def command_classes(browser, url):
     check('Track A Undo inventory', {row['id']: row['undo'] for row in definitions if row['id'] in CLASSES}, CLASSES)
     check('Track A2 Undo inventory', {row['id']: row['undo'] for row in definitions if row['id'] in build_classes}, build_classes)
     counts = Counter(row['undo'] for row in definitions)
-    check('complete Undo inventory', counts, {'none': 43, 'step': 10, 'reset': 5, 'navigate': 2})
-    definitions = [row for row in definitions if row['id'] not in CLASSES and row['id'] not in build_classes and row['id'] not in scene_classes]
+    check('complete Undo inventory', counts, {'none': 46, 'step': 15, 'reset': 5, 'navigate': 2})
+    definitions = [row for row in definitions if row['id'] not in CLASSES and row['id'] not in build_classes and row['id'] not in scene_classes
+                   and row['id'] not in measure_surface_classes]
     check('original Undo inventory', Counter(row['undo'] for row in definitions), CLASS_COUNTS)
     labels = {'preset.import': 'Preset', 'orbitals.configure': 'Orbitals'}
     for descriptor in definitions:

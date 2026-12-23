@@ -143,7 +143,29 @@
       true, 'none', 'VibeMolResults.hide', envelope),
   ];
   const angle = { type: 'number', minimum: -360, maximum: 360 };
+  const measurementAtoms = object({ atomIds: array(string, { minItems: 2, maxItems: 4 }) }, ['atomIds']);
   const registryGapDefinitions = [
+    command('measure.list', 'List measurements of the focused structure', object(),
+      false, 'none', 'VibeMolMeasure.list', envelope),
+    command('measure.value', 'Compute a distance, angle or dihedral without storing it', measurementAtoms,
+      false, 'none', 'VibeMolMeasure.value', envelope),
+    command('measure.add', 'Add one measurement by ordered atom IDs', measurementAtoms,
+      true, 'step', 'VibeMolMeasure.add', envelope),
+    command('measure.remove', 'Remove one measurement', object({ id: string }, ['id']),
+      true, 'step', 'VibeMolMeasure.remove', envelope),
+    command('measure.clear', 'Clear measurements of the focused structure', object(),
+      true, 'step', 'VibeMolMeasure.clear', envelope),
+    command('measure.configure', 'Set measurement display units and decimal places', object({
+      units: choice('angstrom', 'bohr'), decimals: { type: 'integer', minimum: 0, maximum: 6 },
+    }), true, 'step', 'VibeMolMeasure.configure', envelope),
+    command('surfaces.list', 'List grid and orbital surfaces in all scenes', object(),
+      false, 'none', 'VibeMolSurfaces.list', envelope),
+    command('surfaces.configure', 'Set visibility, isovalue, opacity or colours of one surface', object({
+      // Smallest positive double. The registry supports inclusive bounds only.
+      id: string, visible: boolean, iso: { type: 'number', minimum: 5e-324 },
+      autoIso: boolean, opacity: { type: 'number', minimum: 0.05, maximum: 1 },
+      colorScheme: choice('emory', 'national', 'bright', 'electron', 'tableau', 'custom'), posColor: string, negColor: string,
+    }, ['id']), true, 'step', 'VibeMolSurfaces.configure', envelope),
     command('scene.list', 'List workspace scenes and their sources', object(),
       false, 'none', 'VibeMolScenes.list', envelope),
     command('looks.list', 'List built-in and saved looks and the active style and colors', object(),

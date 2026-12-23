@@ -534,6 +534,113 @@
       ]
     },
     {
+      "id": "measure.add",
+      "title": "Add one measurement by ordered atom IDs",
+      "mutates": true,
+      "undo": "step",
+      "target": "VibeMolMeasure.add",
+      "targets": [
+        {
+          "name": "VibeMolMeasure.add",
+          "file": "assets/app/js/app.js",
+          "kind": "method"
+        }
+      ],
+      "status": "divergent",
+      "counterparts": [
+        "[\"assets/app/js/app.js\",\"<callback>\",\"pointerup\",\"#canvas\"]"
+      ]
+    },
+    {
+      "id": "measure.clear",
+      "title": "Clear measurements of the focused structure",
+      "mutates": true,
+      "undo": "step",
+      "target": "VibeMolMeasure.clear",
+      "targets": [
+        {
+          "name": "VibeMolMeasure.clear",
+          "file": "assets/app/js/app.js",
+          "kind": "method"
+        }
+      ],
+      "status": "divergent",
+      "counterparts": [
+        "[\"assets/app/js/measurements-panel.js\",\"<callback> > create\",\"click\",\"action('clear')\"]"
+      ]
+    },
+    {
+      "id": "measure.configure",
+      "title": "Set measurement display units and decimal places",
+      "mutates": true,
+      "undo": "step",
+      "target": "VibeMolMeasure.configure",
+      "targets": [
+        {
+          "name": "VibeMolMeasure.configure",
+          "file": "assets/app/js/app.js",
+          "kind": "method"
+        }
+      ],
+      "status": "divergent",
+      "counterparts": [
+        "[\"assets/app/js/measurements-panel.js\",\"<callback> > create\",\"change\",\"select\"]",
+        "[\"assets/app/js/measurements-panel.js\",\"<callback> > create\",\"click\",\"action('units')\"]"
+      ]
+    },
+    {
+      "id": "measure.list",
+      "title": "List measurements of the focused structure",
+      "mutates": false,
+      "undo": "none",
+      "target": "VibeMolMeasure.list",
+      "targets": [
+        {
+          "name": "VibeMolMeasure.list",
+          "file": "assets/app/js/app.js",
+          "kind": "method"
+        }
+      ],
+      "status": "divergent",
+      "counterparts": [
+        "[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#measurementsPanelBtn\"]"
+      ]
+    },
+    {
+      "id": "measure.remove",
+      "title": "Remove one measurement",
+      "mutates": true,
+      "undo": "step",
+      "target": "VibeMolMeasure.remove",
+      "targets": [
+        {
+          "name": "VibeMolMeasure.remove",
+          "file": "assets/app/js/app.js",
+          "kind": "method"
+        }
+      ],
+      "status": "divergent",
+      "counterparts": [
+        "[\"assets/app/js/measurements-panel.js\",\"<callback> > create > sync\",\"click\",\"<button>\"]"
+      ]
+    },
+    {
+      "id": "measure.value",
+      "title": "Compute a distance, angle or dihedral without storing it",
+      "mutates": false,
+      "undo": "none",
+      "target": "VibeMolMeasure.value",
+      "targets": [
+        {
+          "name": "VibeMolMeasure.value",
+          "file": "assets/app/js/app.js",
+          "kind": "method"
+        }
+      ],
+      "status": "API-only",
+      "counterparts": []
+    },
+    {
       "id": "orbitals.configure",
       "title": "Set Molden orbital appearance",
       "mutates": true,
@@ -881,6 +988,53 @@
       ]
     },
     {
+      "id": "surfaces.configure",
+      "title": "Set visibility, isovalue, opacity or colours of one surface",
+      "mutates": true,
+      "undo": "step",
+      "target": "VibeMolSurfaces.configure",
+      "targets": [
+        {
+          "name": "VibeMolSurfaces.configure",
+          "file": "assets/app/js/app.js",
+          "kind": "method"
+        }
+      ],
+      "status": "divergent",
+      "counterparts": [
+        "[\"assets/app/js/app.js\",\"<callback>\",\"change\",\"#autoIsoBtn\"]",
+        "[\"assets/app/js/app.js\",\"<callback>\",\"change\",\"#iso\"]",
+        "[\"assets/app/js/app.js\",\"<callback>\",\"change\",\"#negColor\"]",
+        "[\"assets/app/js/app.js\",\"<callback>\",\"change\",\"#opacity\"]",
+        "[\"assets/app/js/app.js\",\"<callback>\",\"change\",\"#posColor\"]",
+        "[\"assets/app/js/app.js\",\"<callback>\",\"change\",\"#schemeSelect\"]",
+        "[\"assets/app/js/app.js\",\"<callback>\",\"change\",\"#surfBtn\"]",
+        "[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#surfBtn\"]",
+        "[\"assets/app/js/app.js\",\"<callback>\",\"input\",\"#iso\"]",
+        "[\"assets/app/js/app.js\",\"<callback>\",\"input\",\"#negColor\"]",
+        "[\"assets/app/js/app.js\",\"<callback>\",\"input\",\"#opacity\"]",
+        "[\"assets/app/js/app.js\",\"<callback>\",\"input\",\"#posColor\"]"
+      ]
+    },
+    {
+      "id": "surfaces.list",
+      "title": "List grid and orbital surfaces in all scenes",
+      "mutates": false,
+      "undo": "none",
+      "target": "VibeMolSurfaces.list",
+      "targets": [
+        {
+          "name": "VibeMolSurfaces.list",
+          "file": "assets/app/js/app.js",
+          "kind": "method"
+        }
+      ],
+      "status": "divergent",
+      "counterparts": [
+        "[\"assets/app/js/figure-panel.js\",\"<callback> > create\",\"click\",\"[data-refresh]\"]"
+      ]
+    },
+    {
       "id": "vectors.clear",
       "title": "Clear all atom vector sets and free arrows",
       "mutates": true,
@@ -1188,12 +1342,40 @@
       "command": "orbitals.configureGrid"
     },
     {
+      "key": "[\"assets/app/js/app.js\",\"<callback>\",\"change\",\"#autoIsoBtn\"]",
+      "command": "surfaces.configure"
+    },
+    {
       "key": "[\"assets/app/js/app.js\",\"<callback>\",\"change\",\"#iso\"]",
       "command": "orbitals.configure"
     },
     {
+      "key": "[\"assets/app/js/app.js\",\"<callback>\",\"change\",\"#iso\"]",
+      "command": "surfaces.configure"
+    },
+    {
+      "key": "[\"assets/app/js/app.js\",\"<callback>\",\"change\",\"#negColor\"]",
+      "command": "surfaces.configure"
+    },
+    {
       "key": "[\"assets/app/js/app.js\",\"<callback>\",\"change\",\"#opacity\"]",
       "command": "orbitals.configure"
+    },
+    {
+      "key": "[\"assets/app/js/app.js\",\"<callback>\",\"change\",\"#opacity\"]",
+      "command": "surfaces.configure"
+    },
+    {
+      "key": "[\"assets/app/js/app.js\",\"<callback>\",\"change\",\"#posColor\"]",
+      "command": "surfaces.configure"
+    },
+    {
+      "key": "[\"assets/app/js/app.js\",\"<callback>\",\"change\",\"#schemeSelect\"]",
+      "command": "surfaces.configure"
+    },
+    {
+      "key": "[\"assets/app/js/app.js\",\"<callback>\",\"change\",\"#surfBtn\"]",
+      "command": "surfaces.configure"
     },
     {
       "key": "[\"assets/app/js/app.js\",\"<callback>\",\"change\",\"#vibrationAmplitude\"]",
@@ -1218,6 +1400,10 @@
     {
       "key": "[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#emptyStateSampleBtn\"]",
       "command": "files.importExample"
+    },
+    {
+      "key": "[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#measurementsPanelBtn\"]",
+      "command": "measure.list"
     },
     {
       "key": "[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#modeCalculationsBtn\"]",
@@ -1246,6 +1432,10 @@
     {
       "key": "[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#saveStructureBtn\"]",
       "command": "structure.export"
+    },
+    {
+      "key": "[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#surfBtn\"]",
+      "command": "surfaces.configure"
     },
     {
       "key": "[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#vibrationModeTableBody\"]",
@@ -1296,6 +1486,10 @@
       "command": "orbitals.configure"
     },
     {
+      "key": "[\"assets/app/js/app.js\",\"<callback>\",\"input\",\"#iso\"]",
+      "command": "surfaces.configure"
+    },
+    {
       "key": "[\"assets/app/js/app.js\",\"<callback>\",\"input\",\"#moldenGridPadding\"]",
       "command": "orbitals.configureGrid"
     },
@@ -1304,8 +1498,20 @@
       "command": "orbitals.configureGrid"
     },
     {
+      "key": "[\"assets/app/js/app.js\",\"<callback>\",\"input\",\"#negColor\"]",
+      "command": "surfaces.configure"
+    },
+    {
       "key": "[\"assets/app/js/app.js\",\"<callback>\",\"input\",\"#opacity\"]",
       "command": "orbitals.configure"
+    },
+    {
+      "key": "[\"assets/app/js/app.js\",\"<callback>\",\"input\",\"#opacity\"]",
+      "command": "surfaces.configure"
+    },
+    {
+      "key": "[\"assets/app/js/app.js\",\"<callback>\",\"input\",\"#posColor\"]",
+      "command": "surfaces.configure"
     },
     {
       "key": "[\"assets/app/js/app.js\",\"<callback>\",\"keydown\",\"#moldenGridPadding\"]",
@@ -1380,6 +1586,10 @@
       "command": "edit.translate"
     },
     {
+      "key": "[\"assets/app/js/app.js\",\"<callback>\",\"pointerup\",\"#canvas\"]",
+      "command": "measure.add"
+    },
+    {
       "key": "[\"assets/app/js/axis-gizmo.js\",\"<callback> > create > <callback> > <callback>\",\"click\",\"<button>\"]",
       "command": "view.set"
     },
@@ -1408,6 +1618,10 @@
       "command": "figure.targets"
     },
     {
+      "key": "[\"assets/app/js/figure-panel.js\",\"<callback> > create\",\"click\",\"[data-refresh]\"]",
+      "command": "surfaces.list"
+    },
+    {
       "key": "[\"assets/app/js/file-loader.js\",\"<callback> > createFileLoader > installFileInput\",\"change\",\"#fileInput\"]",
       "command": "files.load"
     },
@@ -1430,6 +1644,22 @@
     {
       "key": "[\"assets/app/js/looks-ui.js\",\"<callback> > createController\",\"change\",\"$('lookPreset')\"]",
       "command": "looks.apply"
+    },
+    {
+      "key": "[\"assets/app/js/measurements-panel.js\",\"<callback> > create > sync\",\"click\",\"<button>\"]",
+      "command": "measure.remove"
+    },
+    {
+      "key": "[\"assets/app/js/measurements-panel.js\",\"<callback> > create\",\"change\",\"select\"]",
+      "command": "measure.configure"
+    },
+    {
+      "key": "[\"assets/app/js/measurements-panel.js\",\"<callback> > create\",\"click\",\"action('clear')\"]",
+      "command": "measure.clear"
+    },
+    {
+      "key": "[\"assets/app/js/measurements-panel.js\",\"<callback> > create\",\"click\",\"action('units')\"]",
+      "command": "measure.configure"
     },
     {
       "key": "[\"assets/app/js/properties-inspector.js\",\"<callback> > createController > <callback>\",\"click\",\"button\"]",
@@ -1528,7 +1758,7 @@
     },
     "edit": {
       "P1": 0,
-      "P2": 277,
+      "P2": 273,
       "P3": 0
     },
     "export": {
@@ -1547,14 +1777,14 @@
       "P3": 136
     },
     "looks": {
-      "P1": 76,
+      "P1": 72,
       "P2": 0,
       "P3": 10
     },
     "measurements": {
       "P1": 0,
-      "P2": 11,
-      "P3": 1
+      "P2": 7,
+      "P3": 0
     },
     "orbitals": {
       "P1": 5,
@@ -1712,7 +1942,7 @@
     {"key":"[\"assets/app/js/app.js\",\"<callback> > updateBuildPaletteFilter\",\"click\",\"<button>\"]","family":"edit","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"blur\",\"#moldenGridPadding\"]","family":"orbitals","priority":null,"matchedCommands":["orbitals.configureGrid"]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"blur\",\"#moldenGridStep\"]","family":"orbitals","priority":null,"matchedCommands":["orbitals.configureGrid"]},
-    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"change\",\"#autoIsoBtn\"]","family":"edit","priority":"P2","matchedCommands":[]},
+    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"change\",\"#autoIsoBtn\"]","family":"edit","priority":null,"matchedCommands":["surfaces.configure"]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"change\",\"#autoRot\"]","family":"edit","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"change\",\"#bgColor\"]","family":"looks","priority":"P1","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"change\",\"#cloudType\"]","family":"edit","priority":"P2","matchedCommands":[]},
@@ -1725,7 +1955,7 @@
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"change\",\"#editFragmentSearch\"]","family":"edit","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"change\",\"#editMoleculeSearch\"]","family":"edit","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"change\",\"#elementColors\"]","family":"looks","priority":"P1","matchedCommands":[]},
-    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"change\",\"#iso\"]","family":"edit","priority":null,"matchedCommands":["orbitals.configure"]},
+    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"change\",\"#iso\"]","family":"edit","priority":null,"matchedCommands":["orbitals.configure","surfaces.configure"]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"change\",\"#moldenEnergyFilter\"]","family":"orbitals","priority":"P1","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"change\",\"#moleculeAtomRadiusScale\"]","family":"looks","priority":"P1","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"change\",\"#moleculeBondRadiusScale\"]","family":"looks","priority":"P1","matchedCommands":[]},
@@ -1733,11 +1963,11 @@
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"change\",\"#moleculeFogToggle\"]","family":"looks","priority":"P1","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"change\",\"#moleculeShadowsToggle\"]","family":"looks","priority":"P1","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"change\",\"#moleculeStyle\"]","family":"edit","priority":"P2","matchedCommands":[]},
-    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"change\",\"#negColor\"]","family":"looks","priority":"P1","matchedCommands":[]},
-    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"change\",\"#opacity\"]","family":"edit","priority":null,"matchedCommands":["orbitals.configure"]},
-    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"change\",\"#posColor\"]","family":"looks","priority":"P1","matchedCommands":[]},
+    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"change\",\"#negColor\"]","family":"looks","priority":null,"matchedCommands":["surfaces.configure"]},
+    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"change\",\"#opacity\"]","family":"edit","priority":null,"matchedCommands":["orbitals.configure","surfaces.configure"]},
+    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"change\",\"#posColor\"]","family":"looks","priority":null,"matchedCommands":["surfaces.configure"]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"change\",\"#renderMode\"]","family":"edit","priority":"P2","matchedCommands":[]},
-    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"change\",\"#schemeSelect\"]","family":"edit","priority":"P2","matchedCommands":[]},
+    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"change\",\"#schemeSelect\"]","family":"edit","priority":null,"matchedCommands":["surfaces.configure"]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"change\",\"#showAtomLabelNumbers\"]","family":"edit","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"change\",\"#showAtomLabels\"]","family":"edit","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"change\",\"#showAtoms\"]","family":"edit","priority":"P2","matchedCommands":[]},
@@ -1745,7 +1975,7 @@
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"change\",\"#showBonds\"]","family":"edit","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"change\",\"#showBox\"]","family":"looks","priority":"P1","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"change\",\"#showMultiBonds\"]","family":"edit","priority":"P2","matchedCommands":[]},
-    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"change\",\"#surfBtn\"]","family":"edit","priority":"P2","matchedCommands":[]},
+    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"change\",\"#surfBtn\"]","family":"edit","priority":null,"matchedCommands":["surfaces.configure"]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"change\",\"#surfaceMaterialPreset\"]","family":"looks","priority":"P1","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"change\",\"#surfaceSignFlipBtn\"]","family":"edit","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"change\",\"#trajectoryFps\"]","family":"edit","priority":"P2","matchedCommands":[]},
@@ -1783,7 +2013,7 @@
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#helpBtn\"]","family":"interface","priority":"P3","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#helpClose\"]","family":"interface","priority":"P3","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#helpOverlay\"]","family":"interface","priority":"P3","matchedCommands":[]},
-    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#measurementsPanelBtn\"]","family":"measurements","priority":"P3","matchedCommands":[]},
+    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#measurementsPanelBtn\"]","family":"measurements","priority":null,"matchedCommands":["measure.list"]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#modeCalculationsBtn\"]","family":"calculations","priority":null,"matchedCommands":["view.setMode"]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#modeDisplayBtn\"]","family":"edit","priority":null,"matchedCommands":["view.setMode"]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#modeEditBtn\"]","family":"edit","priority":null,"matchedCommands":["edit.enter","view.setMode"]},
@@ -1804,7 +2034,7 @@
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#skipRecoveryBtn\"]","family":"session","priority":"P1","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#spinorInfoBtn\"]","family":"edit","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#spinorInfoPanelClose\"]","family":"edit","priority":"P2","matchedCommands":[]},
-    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#surfBtn\"]","family":"edit","priority":"P2","matchedCommands":[]},
+    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#surfBtn\"]","family":"edit","priority":null,"matchedCommands":["surfaces.configure"]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#surfaceUseStyleColors\"]","family":"edit","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#surfaceUseStyleOpacity\"]","family":"edit","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#toolbarCollapseBtn\"]","family":"edit","priority":"P2","matchedCommands":[]},
@@ -1856,16 +2086,16 @@
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"input\",\"#dofBlurAmount\"]","family":"looks","priority":"P1","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"input\",\"#dofFocusDistance\"]","family":"looks","priority":"P1","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"input\",\"#dofFocusRange\"]","family":"looks","priority":"P1","matchedCommands":[]},
-    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"input\",\"#iso\"]","family":"edit","priority":null,"matchedCommands":["orbitals.configure"]},
+    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"input\",\"#iso\"]","family":"edit","priority":null,"matchedCommands":["orbitals.configure","surfaces.configure"]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"input\",\"#moldenEnergyFilter\"]","family":"orbitals","priority":"P1","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"input\",\"#moldenGridPadding\"]","family":"orbitals","priority":null,"matchedCommands":["orbitals.configureGrid"]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"input\",\"#moldenGridStep\"]","family":"orbitals","priority":null,"matchedCommands":["orbitals.configureGrid"]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"input\",\"#moleculeAtomRadiusScale\"]","family":"looks","priority":"P1","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"input\",\"#moleculeBondRadiusScale\"]","family":"looks","priority":"P1","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"input\",\"#moleculeFogDepth\"]","family":"looks","priority":"P1","matchedCommands":[]},
-    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"input\",\"#negColor\"]","family":"looks","priority":"P1","matchedCommands":[]},
-    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"input\",\"#opacity\"]","family":"edit","priority":null,"matchedCommands":["orbitals.configure"]},
-    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"input\",\"#posColor\"]","family":"looks","priority":"P1","matchedCommands":[]},
+    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"input\",\"#negColor\"]","family":"looks","priority":null,"matchedCommands":["surfaces.configure"]},
+    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"input\",\"#opacity\"]","family":"edit","priority":null,"matchedCommands":["orbitals.configure","surfaces.configure"]},
+    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"input\",\"#posColor\"]","family":"looks","priority":null,"matchedCommands":["surfaces.configure"]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"input\",\"#rotSpeed\"]","family":"edit","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"input\",\"#trajectoryFrame\"]","family":"edit","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"input\",\"document\"]","family":"edit","priority":"P2","matchedCommands":[]},
@@ -1959,7 +2189,7 @@
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"pointermove\",\"<div>\"]","family":"interface","priority":"P3","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"pointermove\",\"document\",1]","family":"edit","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"pointermove\",\"document\",2]","family":"edit","priority":"P2","matchedCommands":[]},
-    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"pointerup\",\"#canvas\"]","family":"edit","priority":null,"matchedCommands":["build.apply","edit.clearSelection","edit.setSelection","edit.translate"]},
+    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"pointerup\",\"#canvas\"]","family":"edit","priority":null,"matchedCommands":["build.apply","edit.clearSelection","edit.setSelection","edit.translate","measure.add"]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"pointerup\",\"#drop\"]","family":"edit","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"pointerup\",\"<div>\"]","family":"interface","priority":"P3","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"pointerup\",\"document\",1]","family":"edit","priority":"P2","matchedCommands":[]},
@@ -2066,7 +2296,7 @@
     {"key":"[\"assets/app/js/figure-panel.js\",\"<callback> > create\",\"change\",\"document\"]","family":"export","priority":"P1","matchedCommands":[]},
     {"key":"[\"assets/app/js/figure-panel.js\",\"<callback> > create\",\"click\",\"$(selector)\"]","family":"export","priority":"P1","matchedCommands":[]},
     {"key":"[\"assets/app/js/figure-panel.js\",\"<callback> > create\",\"click\",\"[data-close]\"]","family":"export","priority":"P1","matchedCommands":[]},
-    {"key":"[\"assets/app/js/figure-panel.js\",\"<callback> > create\",\"click\",\"[data-refresh]\"]","family":"export","priority":null,"matchedCommands":["figure.targets"]},
+    {"key":"[\"assets/app/js/figure-panel.js\",\"<callback> > create\",\"click\",\"[data-refresh]\"]","family":"export","priority":null,"matchedCommands":["figure.targets","surfaces.list"]},
     {"key":"[\"assets/app/js/figure-panel.js\",\"<callback> > create\",\"keydown\",\"document\"]","family":"export","priority":"P1","matchedCommands":[]},
     {"key":"[\"assets/app/js/figure-panel.js\",\"<callback> > create\",\"pointerdown\",\"document\"]","family":"export","priority":"P1","matchedCommands":[]},
     {"key":"[\"assets/app/js/file-loader.js\",\"<callback> > createFileLoader > installFileInput\",\"change\",\"#fileInput\"]","family":"files","priority":null,"matchedCommands":["files.load","preset.import"]},
@@ -2098,16 +2328,16 @@
     {"key":"[\"assets/app/js/looks-ui.js\",\"<callback> > createController\",\"click\",\"$('lookUpdate')\"]","family":"looks","priority":"P1","matchedCommands":[]},
     {"key":"[\"assets/app/js/looks-ui.js\",\"<callback> > createController\",\"keydown\",\"$('lookNameInput')\"]","family":"looks","priority":"P1","matchedCommands":[]},
     {"key":"[\"assets/app/js/looks-ui.js\",\"<callback> > createController\",\"vm-escape-offers\",\"$('lookNameForm')\"]","family":"looks","priority":"P3","matchedCommands":[]},
-    {"key":"[\"assets/app/js/measurements-panel.js\",\"<callback> > create > sync\",\"click\",\"<button>\"]","family":"measurements","priority":"P2","matchedCommands":[]},
+    {"key":"[\"assets/app/js/measurements-panel.js\",\"<callback> > create > sync\",\"click\",\"<button>\"]","family":"measurements","priority":null,"matchedCommands":["measure.remove"]},
     {"key":"[\"assets/app/js/measurements-panel.js\",\"<callback> > create\",\"change\",\"[data-surfaces]\"]","family":"measurements","priority":"P2","matchedCommands":[]},
-    {"key":"[\"assets/app/js/measurements-panel.js\",\"<callback> > create\",\"change\",\"select\"]","family":"measurements","priority":"P2","matchedCommands":[]},
-    {"key":"[\"assets/app/js/measurements-panel.js\",\"<callback> > create\",\"click\",\"action('clear')\"]","family":"measurements","priority":"P2","matchedCommands":[]},
+    {"key":"[\"assets/app/js/measurements-panel.js\",\"<callback> > create\",\"change\",\"select\"]","family":"measurements","priority":null,"matchedCommands":["measure.configure"]},
+    {"key":"[\"assets/app/js/measurements-panel.js\",\"<callback> > create\",\"click\",\"action('clear')\"]","family":"measurements","priority":null,"matchedCommands":["measure.clear"]},
     {"key":"[\"assets/app/js/measurements-panel.js\",\"<callback> > create\",\"click\",\"action('close')\"]","family":"measurements","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/measurements-panel.js\",\"<callback> > create\",\"click\",\"action('copy')\"]","family":"measurements","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/measurements-panel.js\",\"<callback> > create\",\"click\",\"action('csv')\"]","family":"measurements","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/measurements-panel.js\",\"<callback> > create\",\"click\",\"action('frame')\"]","family":"measurements","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/measurements-panel.js\",\"<callback> > create\",\"click\",\"action('new')\"]","family":"measurements","priority":"P2","matchedCommands":[]},
-    {"key":"[\"assets/app/js/measurements-panel.js\",\"<callback> > create\",\"click\",\"action('units')\"]","family":"measurements","priority":"P2","matchedCommands":[]},
+    {"key":"[\"assets/app/js/measurements-panel.js\",\"<callback> > create\",\"click\",\"action('units')\"]","family":"measurements","priority":null,"matchedCommands":["measure.configure"]},
     {"key":"[\"assets/app/js/periodic-table.js\",\"<callback> > createPeriodicTableController > bindControls\",\"click\",\"els.elementColorClose\"]","family":"edit","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/periodic-table.js\",\"<callback> > createPeriodicTableController > bindControls\",\"click\",\"els.elementColorOverlay\"]","family":"edit","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/periodic-table.js\",\"<callback> > createPeriodicTableController > bindControls\",\"click\",\"els.elementColorResetAll\"]","family":"looks","priority":"P1","matchedCommands":[]},
