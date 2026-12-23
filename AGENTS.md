@@ -1,5 +1,49 @@
 # AGENTS.md
 
+## 0.13.0 release — 2026-12-23
+
+- **VibeMol 0.13.0** shipped in [PR #163](https://github.com/evangelistalab/vibemol/pull/163).
+  Merge `080bd23db4222ec38a94624ceb0ed84aeb65a7ed` and tested head
+  `58c63e5d7b2482a40639fee11677a97a3741d08f` share tree
+  `39204d5aff89073a7626f1158e291412dac3c2d7`. Annotated tag
+  `v0.13.0` (object `cd64f30c62b01bee627d7b891af2d525691bf49b`)
+  points to the merge. [Release notes](docs/releases/v0.13.0.md)
+- Each Structure can copy a built-in or saved drawing style and set atom
+  and bond sizes independently. Lighting, exposure and background remain
+  shared. The inspector and `scene.setLook` use the same Appearance history.
+  Visibility changes no longer accumulate empty groups.
+  [Reader inventory](docs/maintenance/scene-style-inventory.md)
+- Sessions keep colours in `sceneLook` and write styles and sizes beside
+  it in `sceneStyle`. The session version is unchanged. VibeMol 0.12
+  keeps the colours and drops the per-scene styles on re-save. Before
+  adding a built-in, decide how to handle a copied style whose built-in
+  ID is unknown to the reader. The 0.13.0 reader rejects it.
+- [Acceptance run 51257495352](https://github.com/evangelistalab/vibemol/actions/runs/51257495352)
+  passed all 23 jobs on attempt 1. All 39 browser suites passed with an
+  empty accepted set, both exporters, every completion record, 115 Edit
+  API comparisons, 26 atomic rejections and 68 Forte2 cases. Both workers
+  matched 102 captures exactly, with all minima met in eight identity
+  contexts. Units, WebKit, 36 construction stages, 636 widget tests and
+  38 MCP tests passed. The [projection receipt](tests/baselines/version-projection-0.13.0.json)
+  records exactly 204 version leaves. Capture provenance stayed unchanged.
+- The scene style module took 5.014 s locally against 40 s and 55.732 s
+  on `balanced-5` in CI. Both runs restored byte-identical Figure output
+  after returning to inheritance. The two timing warnings were on
+  `balanced-4` and `balanced-7`. The shard plan stayed unchanged.
+- [Pages run 51341375190](https://github.com/evangelistalab/vibemol/actions/runs/51341375190)
+  deployed the merge. Both index routes, 151 linked versioned assets and
+  the grid worker matched it byte-for-byte. Live embed `ready` and
+  `app.info` reported 0.13.0 and command version 1. All 60 command IDs
+  matched. The 50 Build entries at `ready` matched a second call ten
+  seconds later.
+- Clean pip and uvx installs from `v0.13.0` passed `vibemol-mcp --check`
+  against vibemol.org. The Python package remains at 0.12.0. Through the
+  tagged server, benzene inherited both sizes at 1.0 and pyridine used
+  Kit with atom scale 0.8 and bond scale 1.0. A 1440 × 960 snapshot
+  after `view_set` with `fit` true showed both molecules in frame.
+  The automatic [main run 51341378049](https://github.com/evangelistalab/vibemol/actions/runs/51341378049)
+  is monitored separately under the merge rule.
+
 ## 0.12.2 release — 2026-12-22
 
 - **VibeMol 0.12.2** shipped in [PR #162](https://github.com/evangelistalab/vibemol/pull/162).
