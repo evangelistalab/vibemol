@@ -9,6 +9,34 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 ORIGINAL = '928be9df7a5197659a48445ddd6a1f9e79c0d907'
+ORDERED_GLASS_EDITS = [
+    ("==['Physical','Smooth (Phong)','Toon']",
+     "==['Physical','Smooth (Phong)','Toon','Glass']"),
+    ("'toon':['ink','toon']}",
+     "'toon':['ink','toon'],'glass':['glass','glass-shiny']}"),
+    ("defaults={'physical':'basic','phong':'classic','toon':'toon'}",
+     "defaults={'physical':'basic','phong':'classic','toon':'toon','glass':'glass'}"),
+    ("for model in ['phong','toon','physical']:",
+     "for model in ['phong','toon','glass','physical']:"),
+    ("            assert page.locator('#appearanceMaterialEmission').is_visible()\n",
+     "            assert page.locator('#appearanceMaterialEmission').is_visible()==(model!='glass')\n            assert page.locator('input[name=glassGloss]').is_visible()==(model=='glass')\n"),
+    ("for look in ['toon','kit','opal',",
+     "for look in ['toon','kit','glass','opal',"),
+    ("==['Basic','Classic','Ink','Kit','Opal','Porcelain','Toon']",
+     "==['Basic','Classic','Glass','Glass, shiny','Ink','Kit','Opal','Porcelain','Toon']"),
+    ('seven presets, shared material',
+     'nine presets, shared material'),
+    (',mesh.userData.vmWboit?.accumMaterial.uuid,mesh.userData.vmWboit?.revealMaterial.uuid',
+     ',...Object.values(mesh.userData.vmWboit?.passes || {}).map(mat=>mat.uuid)'),
+    ('        const cache=mesh.userData.vmWboit;\n        return [cache.accumMaterial,cache.revealMaterial].map(mat=>mat.userData.vmWboitPass.uniforms.uWboitAlpha.value);\n',
+     '        return Object.values(mesh.userData.vmWboit.passes).map(mat=>mat.userData.vmWboitPass.uniforms.uWboitAlpha.value);\n'),
+    ('reusable surface/WBOIT materials',
+     'reusable surface and transparent-pass materials'),
+    ("            assert mats and all(mat['type']==shaders[expected['model']] for mat in mats),(look['id'],slot,mats)\n",
+     "            glass='glass' in expected\n            assert mats and all(mat['type']==shaders['phong' if glass else expected['model']] for mat in mats),(look['id'],slot,mats)\n            if glass:continue\n"),
+    ('seven exact preset materials',
+     'nine exact preset materials'),
+]
 
 
 class LooksSplitTests(unittest.TestCase):
@@ -46,5 +74,11 @@ class LooksSplitTests(unittest.TestCase):
         # All 15 native Looks Undo actions moved to the shared toolbar in 0.10.24.
         old_click = "page.locator('#lookUndo').click()"
         self.assertEqual(original_source.count(old_click), 15)
-        expected = ast.parse(original_source.replace(old_click, "page.locator('#undoBtn').click()"))
+        source = original_source.replace(old_click, "page.locator('#undoBtn').click()")
+        # Glass and ordered transparent surfaces (0.15.0) changed these lines and no others.
+        for before, after in ORDERED_GLASS_EDITS:
+            with self.subTest(before=before):
+                self.assertEqual(source.count(before), 1)
+            source = source.replace(before, after)
+        expected = ast.parse(source)
         self.assertEqual(cases_in(ast.parse((ROOT / shared).read_text())), cases_in(expected))

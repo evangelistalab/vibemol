@@ -77,7 +77,7 @@ def camera_scope(page, context, url):
         page.locator('#undoBtn').click();assert focus_settings(page)==before
         change(page,control,value)
     focus=focus_settings(page);camera=page.evaluate('() => VibeMolTesting.getCameraSnapshot()')
-    for preset in ['basic','classic','ink','kit','opal','porcelain','toon']:
+    for preset in ['basic','classic','glass','glass-shiny','ink','kit','opal','porcelain','toon']:
         page.locator('#lookPreset').select_option(preset)
         assert focus_settings(page)==focus
         assert not any(key.startswith('render.dof.') for key in l.state(page)['settings'])

@@ -47,6 +47,7 @@
           "surface-mesh-completion": 1,
           "enclosed-percent-completion": 1,
           "ordered-surfaces-completion": 1,
+          "glass-completion": 1,
           "build-commands-completion": 1
         }
       },

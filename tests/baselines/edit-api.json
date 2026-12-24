@@ -1947,8 +1947,8 @@
     },
     "resetSceneDisplayOptions": {
       "before": null,
-      "after": "6e013a39d58ed2e1745262f72ce02ec97ca9e0fa01e2de7d48eb99ef0813ff4a",
-      "reason": "Restore app options to startup defaults while preserving loaded structures and saved libraries. Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0).",
+      "after": "6e5e52fec08509ddfa9ad03a88a8f9371a50d1f44d5ba53453f73024d535b67c",
+      "reason": "Restore app options to startup defaults while preserving loaded structures and saved libraries. Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0). Draw Glass, give each orbital its own colours, and smooth exports of transparent surfaces.",
       "units": [
         {
           "file": "app.js",
@@ -2913,8 +2913,8 @@
     },
     "paintSnapshotFrame": {
       "before": null,
-      "after": "0bbeb4e3622831c420d81989aa7b9606fb5011df76204b19101561131b999611",
-      "reason": "Expose view.set and view.snapshot through the existing camera and PNG paths (Step 3b).",
+      "after": "5bd2afcd78348d60a2eb944c2373fe0b32db8b819c93df622e37323d6d4cf5c9",
+      "reason": "Expose view.set and view.snapshot through the existing camera and PNG paths (Step 3b). Draw Glass, give each orbital its own colours, and smooth exports of transparent surfaces.",
       "units": [
         {
           "file": "app.js",
@@ -2934,13 +2934,13 @@
     },
     "captureViewportPng": {
       "before": null,
-      "after": "52d2524bdca27c70a35d9601a0ca891610eb8a1cfec389e8fd4367efc4eac049",
-      "reason": "Expose view.set and view.snapshot through the existing camera and PNG paths (Step 3b). Prepare large interactive orbital and isovalue meshes in a worker and keep synchronous rendering for commands and exports (0.13.2).",
+      "after": "4d5d33a270e0fea5ac2973f0f4a74e800f58a8167dea5a57983bb8c8fbd07ef3",
+      "reason": "Expose view.set and view.snapshot through the existing camera and PNG paths (Step 3b). Prepare large interactive orbital and isovalue meshes in a worker and keep synchronous rendering for commands and exports (0.13.2). Draw Glass, give each orbital its own colours, and smooth exports of transparent surfaces.",
       "units": [
         {
           "file": "app.js",
           "name": "captureViewportPng",
-          "count": 9,
+          "count": 10,
           "inputs": [
             "camera",
             "paintSnapshotFrame",
@@ -2948,6 +2948,7 @@
             "readViewportPng",
             "rebuildScene",
             "renderer",
+            "smoothExportMetrics",
             "surfaceMeshJobs",
             "updateActiveCameraProjection",
             "viewState"
@@ -4359,8 +4360,8 @@
     },
     "getBondMaterial": {
       "before": "b5e31798a3e7fb5302be8820088544d6e26354b63b111fd991268ca251d95012",
-      "after": "78668d7c3e0380e1c6bada77c15879cef11650af5490de42de5ea8aceecb6645",
-      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0). Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
+      "after": "d6e39607d3f971711f7a311df7551ada02387a4b5455875488d6fb565d4b7527",
+      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0). Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0). Draw Glass, give each orbital its own colours, and smooth exports of transparent surfaces.",
       "units": []
     },
     "getAromaticRingMaterial": {
@@ -4606,8 +4607,8 @@
     },
     "createAtomMaterial": {
       "before": "fe60c3d78f9d5df16c3cf31cc4359f394894453623670f729f03e741e7bc1ff2",
-      "after": "73f17b2696e6b0f0c143dc0a30dc19e217261f24001fba558b48c9436fd19dd4",
-      "reason": "Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
+      "after": "d853bbb0689c0f0e32a4088a9fdde420a58b10bbf78d04886c19e7b2388d0c46",
+      "reason": "Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0). Draw Glass, give each orbital its own colours, and smooth exports of transparent surfaces.",
       "units": []
     },
     "createGhostAtomPreviewMaterial": {
@@ -4813,8 +4814,8 @@
     },
     "applySurfaceStyle": {
       "before": null,
-      "after": "194b2e189b2acfd67ab42a9d6593d1939b15c844aa11f94a2be08b27ffd39699",
-      "reason": "Expose the authorized 0.13.1 measurement and surface operations through the same model, panel controls and history.",
+      "after": "0ca2b8870f415fd29d19d2b20f3f2ce2d42d63e60f13464b31a90aaca6bb3bf6",
+      "reason": "Expose the authorized 0.13.1 measurement and surface operations through the same model, panel controls and history. Draw Glass, give each orbital its own colours, and smooth exports of transparent surfaces.",
       "units": [
         {
           "file": "app.js",
@@ -5091,8 +5092,8 @@
     },
     "productSurfacePatch": {
       "before": null,
-      "after": "c0d808eae55dbbd32dabcbb1d2b1428a9710c31af80e5171c12b7ebdac35c42d",
-      "reason": "Expose the authorized 0.13.1 measurement and surface operations through the same model, panel controls and history. Choose and read the percentage of the electrons that a surface encloses, and count electrons for densities (0.14.0).",
+      "after": "bfb46aef53ad00c84cca191e8432d50744de40a2f6d37b4bafea409acefeb6e1",
+      "reason": "Expose the authorized 0.13.1 measurement and surface operations through the same model, panel controls and history. Choose and read the percentage of the electrons that a surface encloses, and count electrons for densities (0.14.0). Draw Glass, give each orbital its own colours, and smooth exports of transparent surfaces.",
       "units": [
         {
           "file": "app.js",
@@ -5435,8 +5436,8 @@
     },
     "activateFigureTarget": {
       "before": "c0cf8004427f236a7c4e290eb1f34ffc870f423911ef60b9ca4e53e53d907179",
-      "after": "683d3c48f9764d160efc722227b1d4c461f69deb2bda4352154911833bb941a6",
-      "reason": "Choose and read the percentage of the electrons that a surface encloses, and count electrons for densities (0.14.0).",
+      "after": "d526b23c24a8f9a925ae1b94db0a2dfa71792cb27bbf9c3296f03ea6a53a506f",
+      "reason": "Choose and read the percentage of the electrons that a surface encloses, and count electrons for densities (0.14.0). Draw Glass, give each orbital its own colours, and smooth exports of transparent surfaces.",
       "units": []
     },
     "applySessionState": {
@@ -5761,8 +5762,8 @@
     },
     "applyWboitMeshPassPatch": {
       "before": "0a34680eda2a9fe55dbba372a5e741e1c192364fcaa542539d8d8c2c08d4c485",
-      "after": "ba0aaed87982c497e681d23b7e7e691c683a8d1eb7252fc0cc8b7690b9f82f68",
-      "reason": "Draw transparent surfaces in true front-to-back order by depth peeling.",
+      "after": "a3182aeea7b988641bff48229bacb82b3c5882bc5f1d07aa8fcbc5f221366846",
+      "reason": "Draw transparent surfaces in true front-to-back order by depth peeling. Draw Glass, give each orbital its own colours, and smooth exports of transparent surfaces.",
       "units": []
     },
     "renderTransparentWboitPass": {
@@ -5833,8 +5834,8 @@
     },
     "renderOrderedSurfaces": {
       "before": null,
-      "after": "0c5b76d5a1c205df1d7a909f8844632038c1a1cbd5a54b7a702cc5b4cecb1e62",
-      "reason": "Draw transparent surfaces in true front-to-back order by depth peeling.",
+      "after": "66f071a8b906266458cbabbd37fd914b2e2c2da66c4c5324ad8daeccc2894e7c",
+      "reason": "Draw transparent surfaces in true front-to-back order by depth peeling. Draw Glass, give each orbital its own colours, and smooth exports of transparent surfaces.",
       "units": [
         {
           "file": "app.js",
@@ -5863,6 +5864,129 @@
       "before": "684488ace6332bcfec55e1be14813c20faf753760fef02e1f7d9cb3a1fab3cc5",
       "after": null,
       "reason": "Draw transparent surfaces in true front-to-back order by depth peeling.",
+      "units": []
+    },
+    "ensureSceneRenderTargets": {
+      "before": "fa20e46ace2253821c45105c1b9d1c5a5330a144d2997bfdd1ef62d16c5a5817",
+      "after": "13c9d5595d1f0769eabbd270b2f50b0a7fd8c108f1f4a80c2f7f63c6d1e48f88",
+      "reason": "Draw Glass, give each orbital its own colours, and smooth exports of transparent surfaces.",
+      "units": []
+    },
+    "renderSceneFrame": {
+      "before": "63f9fff46c4d015a8aad07bb825f0761051d28453759d157f7562769fdfc7261",
+      "after": "96d976820e77996a1d1df1bcd40296ce5e4423eba2b31094387e845c10a100e7",
+      "reason": "Draw Glass, give each orbital its own colours, and smooth exports of transparent surfaces.",
+      "units": []
+    },
+    "createSurfaceMaterial": {
+      "before": "02748fdb69117984852b001ee8e76d229ba4cc4aeaa32cf13870d7cf52766de5",
+      "after": "3e116919172231b62b2f6b6bc1041b0b4b469ed773c7f3ce134f321f6cb3455c",
+      "reason": "Draw Glass, give each orbital its own colours, and smooth exports of transparent surfaces.",
+      "units": []
+    },
+    "createIsoMaterial": {
+      "before": "d5bf5ba879f07d03f73ab83da119acb1828ca682564f88de92512adfcc624dd3",
+      "after": "aa447c0948af0561b9ce8a363de03180a1baf612a8b8c794827d0b17216c03ca",
+      "reason": "Draw Glass, give each orbital its own colours, and smooth exports of transparent surfaces.",
+      "units": []
+    },
+    "getSurfaceDefaultsForNewLayer": {
+      "before": "4a211035a2b5c7c3f1f35722b973303f68fb8e88af4afe5a3e59b3885a3d2425",
+      "after": "975f8fb2718a1fe83cf76b24852c36ea0ed1954c71448e921d496fcb4a1cf906",
+      "reason": "Draw Glass, give each orbital its own colours, and smooth exports of transparent surfaces.",
+      "units": []
+    },
+    "applySurfaceControlsToActiveCubeLayerFromUi": {
+      "before": "5f285f505d500de5b180c625de430ea0afb108bcfaf841e0de4130baff9b22c5",
+      "after": "d6fa7d4963385e1b9a9d3e03d90d45c72c9cb11e20d54fa281efd20489fbf20e",
+      "reason": "Draw Glass, give each orbital its own colours, and smooth exports of transparent surfaces.",
+      "units": []
+    },
+    "prepareAppearanceAutosaveRestore": {
+      "before": "9c8f53704e7d376e49d383f53e5795d9d163eea486b9ec7e05cc81a0ca0c8bcc",
+      "after": "637515cfb4e35e2936f1799c75035bc24b6c829718d3dafc6b3f0dbb901b9942",
+      "reason": "Draw Glass, give each orbital its own colours, and smooth exports of transparent surfaces.",
+      "units": []
+    },
+    "applyInheritedSurfaceSettings": {
+      "before": "55adc9086c6662e3b6dc108c55660aa9ad47c26ec6c3bf6d84d5aecef52d44aa",
+      "after": "ec838f9053ea63059fd30284e9fda11cfea840263bd6e955539138b789ffef06",
+      "reason": "Draw Glass, give each orbital its own colours, and smooth exports of transparent surfaces.",
+      "units": []
+    },
+    "normalizeSurfaceStylePatch": {
+      "before": "268abb7966b4909404833fd62e35807a1f5366f8d31a40ccb604f45e26196516",
+      "after": "db02408c84fe5228055c8cf69ad34cc0226d88a12b867574766e7f110c659fbe",
+      "reason": "Draw Glass, give each orbital its own colours, and smooth exports of transparent surfaces.",
+      "units": []
+    },
+    "renderFigurePixels": {
+      "before": "6f9e6bccd22016df47de133bc365eb9763b3f8121d4e16c3c281a5cea3f195ba",
+      "after": "7bd47f7ff86b85381d3d5285ba936952da5a1411101ce218030ba6faf3dbfb3d",
+      "reason": "Draw Glass, give each orbital its own colours, and smooth exports of transparent surfaces.",
+      "units": []
+    },
+    "updateGlassFade": {
+      "before": null,
+      "after": "83558dc422f18b71b44e7f310d44d92fd95a40f531b395f77ef4c1b200f415c0",
+      "reason": "Draw Glass, give each orbital its own colours, and smooth exports of transparent surfaces.",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "updateGlassFade",
+          "count": 5,
+          "inputs": [
+            "contentGroup",
+            "glassFade",
+            "glassScene",
+            "scene",
+            "sceneBackgroundColor"
+          ]
+        }
+      ]
+    },
+    "usesGlassSurfaces": {
+      "before": null,
+      "after": "bc44308e079e93bf9b9fd882ff31d021c9c3d1161a24d56b444fcaab063a85f6",
+      "reason": "Draw Glass, give each orbital its own colours, and smooth exports of transparent surfaces.",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "usesGlassSurfaces",
+          "count": 1,
+          "inputs": [
+            "getSurfaceMaterialDescriptor"
+          ]
+        }
+      ]
+    },
+    "smoothExportMetrics": {
+      "before": null,
+      "after": "1e2e9e106548c89ccb87200515b710d1104349a75c990220277a877aa248397b",
+      "reason": "Draw Glass, give each orbital its own colours, and smooth exports of transparent surfaces.",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "smoothExportMetrics",
+          "count": 3,
+          "inputs": [
+            "getRenderedCloudObjects",
+            "renderer",
+            "shouldUseWboitForCurrentFrame"
+          ]
+        }
+      ]
+    },
+    "statement:glassScene": {
+      "before": null,
+      "after": "73cbaea41f651bb1fd705124fdb5ef51a97e8c61a341c92a22e4578d6823745d",
+      "reason": "Draw Glass, give each orbital its own colours, and smooth exports of transparent surfaces.",
+      "units": []
+    },
+    "statement:glassFade": {
+      "before": null,
+      "after": "b84085b2ac8213ed78c61a763029654efccab0a7bc65c27ad12972ef4753aa06",
+      "reason": "Draw Glass, give each orbital its own colours, and smooth exports of transparent surfaces.",
       "units": []
     }
   },
@@ -6351,7 +6475,7 @@
   "singleHistoryChanges": {
     "app.js": {
       "before": "949b9a347a3ddb1c6754337f1f5c7ea95b74f4bd7035dbfba0c17e339359c268",
-      "after": "52e0cba6abf94dfdd315d8aff620a4f47ce96bfff54910bf3fbba65c2d34b012",
+      "after": "aa53b262c149e29f8ff45d3dfff88d81986559ca57d2be6804be578b94406d31",
       "functions": {
         "runAppearanceEdit": {
           "before": "b1bb311b3fe80686d50457e63737d33876c51cab3142208091799eb000faa020",

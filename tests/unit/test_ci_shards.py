@@ -236,6 +236,7 @@ class BrowserJoinTests(unittest.TestCase):
                                    ('premerge','surface-mesh-completion'),
                                    ('premerge','enclosed-percent-completion'),
                                    ('premerge','ordered-surfaces-completion'),
+                                   ('premerge','glass-completion'),
                                    ('premerge','build-commands-completion'),
                                    ('premerge','molden-grid-completion'),
                                    ('build_panel','retired-cache-case')]:
@@ -264,8 +265,9 @@ class BrowserPartTests(unittest.TestCase):
             subprocess.check_output(['git', 'show', '48b7bef6ac22aee74ba1dfb46a323872686cf0ce:'+path],
                                     cwd=ROOT, text=True))
         after = browser_parts.section_hashes(self.suite, sections, lambda path: (ROOT/path).read_text())
-        # 0.10.31 adds the native regressions for #122 and #116.
+        # 0.10.31 adds the native regressions for #122 and #116; 0.15.0 lists the two Glass looks.
         closeout_hashes = {
+            'molecule_styles': 'a2168ef2e1450c3ad60c64e8e0e36110d370af1b6f927aa6c71fafffc13a38ec',
             'molden_browsing': 'becca07000b871ca7760bf751236ca5fe60894d25df18ba6d329c3293a304ae7',
             'molden_fractional_occupations': '3d575095dfa587c9c5265acc1edbd656eee93e19f55b8d9eeb64e34d6236e1bb',
         }

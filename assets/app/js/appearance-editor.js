@@ -97,16 +97,22 @@
       const el = row(parent, id, label, `<div class="vm-slider" data-min="${min}" data-max="${max}" data-precision="${precision}">
         <input id="${id}Range" class="vm-slider__range" type="range" aria-label="${label}"><input id="${id}" class="vm-slider__value vm-mono" type="text" inputmode="decimal" aria-label="${label} value" value="${min}"></div>`);
       el.lastElementChild.classList.add('vm-field-control--slider');
+      const input = $(id);
+      // Controls added since the reference captures carry a name instead of an id.
+      if (options.named) for (const node of [el, ...el.querySelectorAll('[id], [for]')]) {
+        if (node === input) node.name = id;
+        node.removeAttribute('id'); node.removeAttribute('for');
+      }
       const component = deps.createSlider(el.querySelector('.vm-slider'));
       bindLookRow(el, id, label, getter, setter);
-      for (const type of ['input', 'change']) $(id).addEventListener(type, event => {
-        if (type === 'input' && document.activeElement === $(id)) return;
-        const value = Number($(id).value); if (Number.isFinite(value)) setter(Math.max(min, Math.min(max, value)), type);
+      for (const type of ['input', 'change']) input.addEventListener(type, event => {
+        if (type === 'input' && document.activeElement === input) return;
+        const value = Number(input.value); if (Number.isFinite(value)) setter(Math.max(min, Math.min(max, value)), type);
       });
       controls.push(state => {
         el.hidden = options.visible ? !options.visible(state) : false;
         component.setDisabled(options.disabled ? options.disabled(state) : false);
-        if (document.activeElement !== $(id)) component.setValue(getter(state));
+        if (document.activeElement !== input) component.setValue(getter(state));
       });
     }
     function color(parent, id, label, getter, setter, visible = () => true) {
@@ -152,13 +158,14 @@
     }
 
     const { materialFamilies, materialPresets, materialRecipe } = global.VibeMolLooks;
-    select('materialFields', 'appearanceMaterialFamily', 'Family', materialFamilies.map(({ id, name }) => [id, name]), s => s.material.model,
+    function familyOf(material) { return material.glass ? 'glass' : material.model; }
+    select('materialFields', 'appearanceMaterialFamily', 'Family', materialFamilies.map(({ id, name }) => [id, name]), s => familyOf(s.material),
       value => {
         activeMaterialId = null;
         const recipe = materialRecipe(materialFamilies.find(item => item.id === value).defaultRecipe);
         edit('material', recipe.material, 'change', { replace: true, restoreSurfaceMaterial: recipe.surfaceMaterial });
       });
-    $('appearanceMaterialFamily').setAttribute('data-tooltip', 'Start a family with Basic, Classic, or Toon. Undo restores the previous material.');
+    $('appearanceMaterialFamily').setAttribute('data-tooltip', 'Start a family with Basic, Classic, Toon, or Glass. Undo restores the previous material.');
     // Reserve the same reset gutter as Recipe; its reset restores both rows.
     if (deps.showBindings) $('appearanceMaterialFamilyRow').classList.add('vm-style-property');
     const swatchSelect = select('materialFields', 'appearanceMaterialPreset', 'Recipe', [['custom','Custom']], s => s.swatch,
@@ -188,6 +195,10 @@
       ['Iridescence','Pearlescence','iridescence',0,1,2,'materialFields'],
     ]) slider(parent, 'appearanceMaterial'+id, label, min,max,precision,s => s.material[key], (value,phase) => edit('material',{[key]:value},phase),
       { visible: consumes(key) });
+    for (const [key, label, min, max] of [['gloss', 'Gloss', 0, 2], ['softness', 'Softness', 0.05, 2], ['depthFade', 'Depth fade', 0, 1]]) {
+      slider('materialFields', 'glass' + key[0].toUpperCase() + key.slice(1), label, min, max, 2, s => s.material.glass?.[key] ?? min,
+        (value, phase) => edit('material', { glass: { [key]: value } }, phase), { visible: consumes('glass'), named: true });
+    }
     slider('materialFields','appearanceToonBands','Bands',2,8,0,s=>s.material.toonSteps.length,(value,phase)=>edit('material',{toonSteps:Array.from({length:Math.round(value)},(_,i)=>Math.round(255*i/(Math.round(value)-1)))},phase),{visible:consumes('toonSteps')});
     for(let i=0;i<8;i++) slider('materialFields','appearanceToonTone'+i,'Band '+(i+1),0,255,0,s=>s.material.toonSteps[i]??0,
       (value,phase)=>{const toonSteps=[...deps.getRendering().material.toonSteps];toonSteps[i]=Math.round(value);edit('material',{toonSteps},phase);},
@@ -196,7 +207,7 @@
       (value,phase)=>{const range=[...deps.getRendering().material.iridescenceThicknessRange];range[i]=value;range[1-i]=i===0?Math.max(value,range[1]):Math.min(value,range[0]);edit('material',{iridescenceThicknessRange:range},phase);},
       {visible:consumes('iridescenceThicknessRange')});
     color('materialFields','appearanceSpecularColor','Highlight color',s=>s.material.specularColor,(value,phase)=>edit('material',{specularColor:value},phase),consumes('specularColor'));
-    slider('materialFields','appearanceMaterialEmission','Color fill',0,2,2,s=>s.material.emissiveIntensity,(value,phase)=>edit('material',{emissiveIntensity:value},phase));
+    slider('materialFields','appearanceMaterialEmission','Color fill',0,2,2,s=>s.material.emissiveIntensity,(value,phase)=>edit('material',{emissiveIntensity:value},phase),{visible:s=>!s.material.glass});
     color('materialFields','appearanceMaterialTint','Tint',s=>s.material.tint,(value,phase)=>edit('material',{tint:value},phase));
     toggle('materialAdvancedFields','appearanceEmissionUsesColor','Fill from color',s=>s.material.emissiveUsesColor,value=>edit('material',{emissiveUsesColor:value}),consumes('emissiveUsesColor'));
     color('materialAdvancedFields','appearanceEmissionColor','Emission color',s=>s.material.emissiveColor,(value,phase)=>edit('material',{emissiveColor:value},phase),consumes('emissiveColor'));
@@ -278,9 +289,9 @@
       const state={rendering,settings,material,parameters:M.materialParameters(material),surface:deps.captureSurfaceSettings(),swatch:'custom'};
       $('appearanceUseSurfaceMaterial').hidden=!rendering.surfaceMaterial;
       const saved=deps.getMaterials();
-      const recipes=materialPresets.filter(item=>item.family===material.model);
-      const familySaved=saved.filter(item=>item.material.model===material.model).sort((a,b)=>a.name.localeCompare(b.name));
-      const menuKey=JSON.stringify([material.model,familySaved.map(({id,name})=>[id,name])]);
+      const recipes=materialPresets.filter(item=>item.family===familyOf(material));
+      const familySaved=saved.filter(item=>familyOf(item.material)===familyOf(material)).sort((a,b)=>a.name.localeCompare(b.name));
+      const menuKey=JSON.stringify([familyOf(material),familySaved.map(({id,name})=>[id,name])]);
       // Keep the select and its options stable during slider edits and redraws.
       if(menuKey!==recipeMenuKey) {
         const custom=new Option('Custom','custom'); custom.disabled=true;

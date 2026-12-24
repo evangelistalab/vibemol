@@ -6,12 +6,21 @@
   const number = (min, max) => value => typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max;
   const choice = values => value => values.includes(value);
   const bool = value => typeof value === 'boolean';
+  // One pair of colours per orbital, positive first. Each surface takes the pair
+  // that the fewest others use, and keeps it. The first five of the muted set stay
+  // distinct with colour blindness.
+  const perOrbital = (...pairs) => Object.freeze({ pos: pairs[0][0], neg: pairs[0][1], pairs: Object.freeze(pairs.map(Object.freeze)) });
   const surfaceColorSchemes = Object.freeze({
     emory: Object.freeze({ pos: '#ffba04', neg: '#153fc7' }),
     national: Object.freeze({ pos: '#e60000', neg: '#0033a0' }),
     bright: Object.freeze({ pos: '#ffcc00', neg: '#00bfff' }),
     electron: Object.freeze({ pos: '#ff00bf', neg: '#2eb82e' }),
     tableau: Object.freeze({ pos: '#1f77b4', neg: '#d62728' }),
+    orbital: perOrbital(['#334b80', '#e5eeff'], ['#b55505', '#ffd4bc'], ['#0f8681', '#a8eee8'],
+      ['#840e35', '#fdd1d6'], ['#835cbe', '#e3d7fd'], ['#5e7d10', '#d3e7b5'],
+      ['#c2418f', '#fecee6'], ['#8a6d00', '#f0dda9']),
+    'orbital-bright': perOrbital(['#9966ff', '#66a6ff'], ['#ff8a33', '#ffd84d'], ['#12c98a', '#8ff5e6'],
+      ['#f0439a', '#ffb3a6'], ['#b8a200', '#e6f27a'], ['#2b8fd6', '#a9d8ff']),
   });
   const legacySurfaceSchemes = Object.freeze({ classic: 'tableau' });
   function normalizeSurfaceScheme(id) {
@@ -31,8 +40,10 @@
   function surfaceOverrides(values, defaults, saved) {
     const same = (a, b) => typeof a === 'number' && typeof b === 'number' ? Math.abs(a - b) < 1e-8
       : typeof a === 'string' && typeof b === 'string' ? a.toLowerCase() === b.toLowerCase() : a === b;
+    const scheme = normalizeSurfaceScheme(values['surface.colorScheme']);
+    const samePalette = surfaceColorSchemes[scheme]?.pairs && scheme === defaults['surface.colorScheme'];
     return Object.fromEntries(Object.entries(surfaceGroups).map(([group, keys]) => [group,
-      typeof saved?.[group] === 'boolean' ? saved[group] : keys.some(key => !same(
+      typeof saved?.[group] === 'boolean' ? saved[group] : !(group === 'colors' && samePalette) && keys.some(key => !same(
         key === 'surface.colorScheme' ? normalizeSurfaceScheme(values[key]) : values[key],
         key === 'surface.colorScheme' ? normalizeSurfaceScheme(defaults[key]) : defaults[key]))
     ]));
@@ -135,6 +146,22 @@
       'global.backgroundColor':s.background, 'global.elementColorOverrides':{1:s.hydrogen,6:s.carbon,7:s.nitrogen,8:s.oxygen},
       'surface.colorScheme':s.colorScheme, 'surface.posColor':s.positive, 'surface.negColor':s.negative })) });
   }
+  // The look of IboView (G. Knizia): coloured sheets around a small ball-and-stick
+  // molecule. Glass has its own light, so the light rig and tone mapping stay neutral.
+  function glassRecipe(id, name, description, scheme, glass) {
+    const rendering = model.legacy('basic');
+    Object.assign(rendering.geometry, { atomRadii: { 1: 0.18, 6: 0.3, 7: 0.29, 8: 0.27 }, bondRadius: 0.125,
+      sphereWidthSegments: 64, sphereHeightSegments: 40, bondRadialSegments: 36, bondHeightSegments: 1 });
+    Object.assign(rendering.lighting, { exposure: 1, toneMapping: 'none', followTheme: false });
+    rendering.coloring = { palette: 'basic', elementBonds: true, bondColor: '#ffffff' };
+    // The physical part is what an older VibeMol draws instead.
+    rendering.material = model.validateMaterial({ ...model.material({ roughness: 0.15, clearcoat: 1, clearcoatRoughness: 0.02,
+      emissiveIntensity: 0.15, envMapIntensity: 1.5 }), glass: { depthFade: 1, ...glass } });
+    return Object.freeze({ id, name, description, revision: 4, experimental: false, settings: Object.freeze(settings({ ...defaults,
+      'appearance.rendering': rendering, 'molecule.feature.shadows': false, 'surface.opacity': 0.6,
+      'global.backgroundColor': '#ffffff', 'global.elementColorOverrides': { 6: '#999999', 8: '#ff0000' },
+      'surface.colorScheme': scheme, 'surface.posColor': surfaceColorSchemes[scheme].pos, 'surface.negColor': surfaceColorSchemes[scheme].neg })) });
+  }
   const builtins = Object.freeze([
     ...['basic', 'toon', 'kit'].map(id => Object.freeze({ id, name: id[0].toUpperCase() + id.slice(1), revision: 4,
       description: {basic:'Luminous shared finish', toon:'Banded shading and contours', kit:'Collar joints and polished materials'}[id],
@@ -158,6 +185,8 @@
     studioRecipe('atelier','Atelier','Warm mineral palette', { background:'#e8ded1', carbon:'#a97353', hydrogen:'#f4e9d7',
       nitrogen:'#477c89', bond:'#9d8673', positive:'#4b8e91', negative:'#c68b4d', smoothness:0.62,
       environment:0.9, metalness:0.32, coat:0.35, key:3.4, fill:0.7, rim:1.6, atomScale:1.08 },true),
+    glassRecipe('glass', 'Glass', 'Clear orbital lobes', 'orbital', { softness: 0.26, strength: 0.52, gloss: 0.4 }),
+    glassRecipe('glass-shiny', 'Glass, shiny', 'Glossy orbital lobes', 'orbital-bright', { softness: 0.8, strength: 0.7, gloss: 1.22 }),
   ]);
   // Use the looks themselves as the source of truth for shared materials.
   // Keep only complementary finishes in the menu; older descriptors
@@ -178,8 +207,9 @@
     { id: 'physical', name: 'Physical', defaultRecipe: 'basic' },
     { id: 'phong', name: 'Smooth (Phong)', defaultRecipe: 'classic' },
     { id: 'toon', name: 'Toon', defaultRecipe: 'toon' },
+    { id: 'glass', name: 'Glass', defaultRecipe: 'glass' },
   ].map(Object.freeze));
-  const materialPresets = Object.freeze(materialCatalog.map(({ id, name, material }) => Object.freeze({ id, name, family: material.model })));
+  const materialPresets = Object.freeze(materialCatalog.map(({ id, name, material }) => Object.freeze({ id, name, family: material.glass ? 'glass' : material.model })));
   function materialRecipe(id) {
     const recipe = materialCatalog.find(item => item.id === id);
     if (!recipe) throw new Error('Unknown material recipe.');

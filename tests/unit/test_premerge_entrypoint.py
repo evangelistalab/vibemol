@@ -63,6 +63,7 @@ class PremergeEntrypointTests(unittest.TestCase):
             surface_mesh = stack.enter_context(patch.object(premerge, 'run_surface_mesh_cases'))
             enclosed_percent = stack.enter_context(patch.object(premerge, 'run_enclosed_percent_cases'))
             ordered_surfaces = stack.enter_context(patch.object(premerge, 'run_ordered_surface_cases'))
+            glass = stack.enter_context(patch.object(premerge, 'run_glass_cases'))
             builds = stack.enter_context(patch.object(premerge, 'run_build_command_cases'))
             stack.enter_context(patch.object(premerge, 'run_embed_bridge', embed_bridge))
             stack.enter_context(patch.object(edit_api, 'run_matrix', matrix))
@@ -78,6 +79,7 @@ class PremergeEntrypointTests(unittest.TestCase):
         surface_mesh.assert_called_once_with(browser, 'http://fixture')
         enclosed_percent.assert_called_once_with(browser, 'http://fixture')
         ordered_surfaces.assert_called_once_with(browser, 'http://fixture')
+        glass.assert_called_once_with(browser, 'http://fixture')
         self.assertEqual(calls, ['commands', 'embed bridge', 'matrix', 'bridges'])
         self.assertEqual(browser.new_context.call_count, 18)
 

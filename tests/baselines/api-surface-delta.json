@@ -1,29 +1,18 @@
 {
   "schemaVersion": 2,
-  "baseCommit": "727d94e6364d6ce227bd353226b887089907b816",
-  "baselineGzipSha256": "28edc95dd16c246ddd1dc1c58c1fb10fb14809ab550fa1f71e08c17fd518559a",
+  "baseCommit": "ae2f7a9cd67a709c341b6dfe575d5c1e87db422e",
+  "baselineGzipSha256": "f643aa0a01432cf141ab43a125c30bf90a3e398c89c437f036293e3243f2a18f",
   "captures": 102,
   "delta": [
     {
       "operation": "add-api-namespace",
-      "namespace": "VibeMolMeasure",
+      "namespace": "VibeMolDepthPeeling",
       "members": [
-        "add",
-        "clear",
-        "configure",
-        "list",
-        "remove",
-        "value"
-      ]
-    },
-    {
-      "operation": "add-api-namespace",
-      "namespace": "VibeMolSurfaces",
-      "members": [
-        "configure",
-        "list"
+        "FRAGMENT_HEADER",
+        "FRAGMENT_TEST",
+        "createDepthPeeling"
       ]
     }
   ],
-  "authority": "Francesco authorized the two measurement and surface namespaces and their eight members on 2026-12-20 for VibeMol 0.13.1."
+  "authority": "Francesco authorized the module VibeMolDepthPeeling and re-recording the 102 reference captures for it on 2026-12-23 for VibeMol 0.15.0."
 }

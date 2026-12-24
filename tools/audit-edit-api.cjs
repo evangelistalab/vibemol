@@ -165,6 +165,7 @@ const privateProductChanges = [
       'keepStoredDensityIsovalues','validateProductEnclosedPercent',
       'resolveProductOrbitalIndices','validateProductOrbitalAppearance','productOrbitalAppearance',
       'statement:depthPeeling','getTransparentPassMaterial','withTransparentPassMaterials','bindRenderTargetRect','renderOrderedSurfaces',
+      'statement:glassScene','statement:glassFade','updateGlassFade','usesGlassSurfaces','smoothExportMetrics',
 ];
 
 function applyLegacyStatementMoves(legacy, current, moves, productChanges, hash) {

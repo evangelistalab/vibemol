@@ -45,8 +45,9 @@
     bindings, originals, choices, captureOriginals, register, record, trace, tracing: false, read, at,
     choice: (left,right) => { if(left && right) choices.push([left,right]); },
     inventory: () => ({original: originals.map(describe), editor: bindings.map(binding => {
-      const el = document.getElementById(binding.id);
-      return {id:binding.id,type:binding.type,...describe(el), ...paths(binding), min: binding.min, max: binding.max, precision:binding.precision,
+      // Controls added after the reference captures have a name instead of an id.
+      const el = document.getElementById(binding.id) || document.getElementsByName(binding.id)[0];
+      return {type:binding.type,...describe(el), id:binding.id, ...paths(binding), min: binding.min, max: binding.max, precision:binding.precision,
         choices: el?.tagName === 'SELECT' ? [...el.options].filter(o => !o.disabled).map(o => o.value) : null};
     }), choices: choices.map(pair=>pair.map(describe)),
       appearanceDom:fields(document.getElementById('displayInspector')).map(describe),

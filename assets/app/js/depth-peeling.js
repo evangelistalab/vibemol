@@ -15,7 +15,8 @@
     let layers = null;
     // Shared by every surface material of the peeling passes.
     const layerUniforms = { tPeelOpaque: { value: null }, tPeelPrevious: { value: null }, uPeelFirst: { value: true } };
-    const quadUniforms = { tLayer: { value: null }, uPremultiply: { value: 1 } };
+    // uStep: 0 a layer, 1 a premultiplied picture, 2 a picture back to linear colour.
+    const quadUniforms = { tLayer: { value: null }, uStep: { value: 0 }, uDisplay: { value: false } };
     const quadMaterial = new THREE.ShaderMaterial({
       uniforms: quadUniforms,
       transparent: true, depthTest: false, depthWrite: false, toneMapped: false,
@@ -23,10 +24,15 @@
       // Every target has the size of the drawing buffer, so pixels match one to one.
       fragmentShader: `
         uniform sampler2D tLayer;
-        uniform float uPremultiply;
+        uniform int uStep;
+        uniform bool uDisplay;
+        vec3 toDisplay(vec3 c) { return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
+        vec3 toLinear(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c)); }
         void main() {
           vec4 layer = texelFetch(tLayer, ivec2(gl_FragCoord.xy), 0);
-          gl_FragColor = vec4(layer.rgb * mix(1.0, layer.a, uPremultiply), layer.a);
+          vec3 color = uStep == 0 ? layer.rgb : layer.rgb / max(layer.a, 1e-5);
+          if (uDisplay) color = uStep == 2 ? toLinear(color) : toDisplay(color);
+          gl_FragColor = vec4(color * layer.a, layer.a);
         }
       `,
       blending: THREE.CustomBlending, blendEquation: THREE.AddEquation,
@@ -57,20 +63,22 @@
     }
 
     // Blend one premultiplied image under or over what the bound target holds.
-    function blend(texture, { under }) {
+    function blend(texture, step, { under, displayColors = false }) {
       quadUniforms.tLayer.value = texture;
-      quadUniforms.uPremultiply.value = under ? 1 : 0;
+      quadUniforms.uStep.value = step;
+      quadUniforms.uDisplay.value = displayColors;
       quadMaterial.blendSrc = quadMaterial.blendSrcAlpha = under ? THREE.OneMinusDstAlphaFactor : THREE.OneFactor;
       quadMaterial.blendDst = quadMaterial.blendDstAlpha = under ? THREE.OneFactor : THREE.OneMinusSrcAlphaFactor;
       renderer.render(quadScene, camera);
     }
 
     /**
-     * @param {{target:*, accumulator:*, bind:(target:*, clear:boolean)=>void, drawSurfaces:()=>void}} frame
+     * @param {{target:*, accumulator:*, displayColors:boolean, bind:(target:*, clear:boolean)=>void, drawSurfaces:()=>void}} frame
      *   target holds the opaque scene and its depth. bind selects one viewport of a
-     *   target, and clears it to transparent black at the far plane.
+     *   target, and clears it to transparent black at the far plane. displayColors
+     *   blends in the colours of the screen instead of linear light, as Glass needs.
      */
-    function render({ target, accumulator, bind, drawSurfaces }) {
+    function render({ target, accumulator, displayColors, bind, drawSurfaces }) {
       ensureLayers(target);
       layerUniforms.tPeelOpaque.value = target.depthTexture;
       bind(accumulator, true);
@@ -80,10 +88,17 @@
         bind(layers[i % 2], true);
         drawSurfaces();
         bind(accumulator, false);
-        blend(layers[i % 2].texture, { under: true });
+        blend(layers[i % 2].texture, 0, { under: true, displayColors });
+      }
+      if (displayColors) {
+        // The opaque scene is the last layer. Its target then takes the whole picture.
+        blend(target.texture, 1, { under: true, displayColors });
+        bind(target, true);
+        blend(accumulator.texture, 2, { under: false, displayColors });
+        return;
       }
       bind(target, false);
-      blend(accumulator.texture, { under: false });
+      blend(accumulator.texture, 1, { under: false });
     }
 
     function disposeAll() {

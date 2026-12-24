@@ -574,6 +574,42 @@
         "productOrbitalAppearance"
       ],
       "expectedStatus": "passed"
+    },
+    {
+      "label": "0.15.0 Ordered transparent surfaces",
+      "before": "ae2f7a9cd67a709c341b6dfe575d5c1e87db422e",
+      "worktree": ".",
+      "modules": [
+        "assets/app/js/depth-peeling.js"
+      ],
+      "recheck": [
+        "getTransparentPassMaterial",
+        "withTransparentPassMaterials",
+        "bindRenderTargetRect",
+        "renderOrderedSurfaces",
+        "smoothExportMetrics"
+      ],
+      "expectedStatus": "passed"
+    },
+    {
+      "label": "0.15.0 Glass and colours per orbital",
+      "before": "ae2f7a9cd67a709c341b6dfe575d5c1e87db422e",
+      "worktree": ".",
+      "consumers": [
+        "assets/app/js/appearance-model.js",
+        "assets/app/js/appearance-looks.js",
+        "assets/app/js/appearance-editor.js",
+        "assets/app/js/scene-graph.js"
+      ],
+      "recheck": [
+        "updateGlassFade",
+        "usesGlassSurfaces",
+        "createSurfaceMaterial",
+        "getSurfaceDefaultsForNewLayer",
+        "applyInheritedSurfaceSettings",
+        "normalizeSurfaceStylePatch"
+      ],
+      "expectedStatus": "passed"
     }
   ]
 }
