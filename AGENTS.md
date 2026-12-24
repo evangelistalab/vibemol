@@ -1,5 +1,35 @@
 # AGENTS.md
 
+## 0.14.0 release — 2026-12-24
+
+- **VibeMol 0.14.0 and vibemol-widget 0.12.2** shipped in [PR #166](https://github.com/evangelistalab/vibemol/pull/166).
+  Merge `3bc21599d2bbf74d004fdd61a0dc5074d2dd1b15` and tested head
+  `4367371b5b0bdd1ee80356aee291c5ffc1f58cc2` share tree
+  `856853c876a87fc0364300173970191b02094964`. The annotated tag `v0.14.0` is pending: the
+  session that made this release may push branches only, so the maintainer
+  pushes the tag. [Release notes](docs/releases/v0.14.0.md)
+- Automatic isovalues take a percentage per surface, by default 85 for
+  orbitals and 95 for densities. Densities count the electrons outside the
+  surface. Orbital isovalues are unchanged. See
+  [automatic isovalues](docs/automatic-isovalues.md).
+- [Acceptance run 51503790594](https://github.com/evangelistalab/vibemol/actions/runs/51503790594) passed all 23 jobs on
+  attempt 1. All 39 browser suites passed with an empty accepted set,
+  both exporters, all completion records, 115 Edit API comparisons,
+  26 atomic rejections and 68 Forte2 cases. The two workers matched 102
+  captures exactly with eight identity contexts. 1,089 Node and 265 Python
+  unit tests, WebKit, 39 construction stages, 647 widget tests and 38 MCP
+  tests passed. The [projection](tests/baselines/version-projection-0.14.0.json)
+  changed 204 version leaves.
+  [Run 51498674689](https://github.com/evangelistalab/vibemol/actions/runs/51498674689) remains failed. Two tests
+  compared the `orbitals.configure` readback without its two new fields.
+- [Pages run 51507429687](https://github.com/evangelistalab/vibemol/actions/runs/51507429687) deployed the merge.
+  Both index routes and the 124 versioned assets they link matched it
+  byte-for-byte. The live `app.info` returned 0.14.0 and command version 1,
+  with 68 commands. For a hydrogen 1s density on a 0.2 bohr grid, the live
+  isovalues at 90, 95 and 98% were within 1.2% of the exact ones. The tagged
+  pip and uvx checks are pending with the tag. The automatic
+  [main run 51507431881](https://github.com/evangelistalab/vibemol/actions/runs/51507431881) is monitored separately.
+
 ## 0.13.2 release — 2026-12-23
 
 - **VibeMol 0.13.2** shipped in [PR #165](https://github.com/evangelistalab/vibemol/pull/165).
