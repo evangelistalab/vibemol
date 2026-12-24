@@ -2,7 +2,7 @@
   'use strict';
 
   // Single release version. Run `make version-assets` after changing it.
-  const APP_VERSION = '0.14.0';
+  const APP_VERSION = '0.15.0';
   const scriptUrl = global.document?.currentScript?.src;
   const root = scriptUrl ? new URL('../../../', scriptUrl) : null;
 
