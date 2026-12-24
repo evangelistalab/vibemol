@@ -22,6 +22,14 @@ def check(action, actual, expected):
     assert actual == expected, (action, actual, expected)
 
 
+def check_orbital_appearance(action, configured, **expected):
+    """One orbital keeps the default percentage. At a hand-set isovalue it also reports the measured one."""
+    (row,) = configured['orbitals']
+    measured = row['enclosedMeasured']
+    check(action, row, {**expected, 'enclosedPercent': 85, 'enclosedMeasured': measured})
+    assert 0 < measured < 100, (action, measured)
+
+
 def load_product_fixture(page, file):
     loaded = page.evaluate('file => VibeMolEmbed.loadFiles([file], {clearFirst:true})',
                            {'name': file.name, 'text': file.read_text()})
@@ -246,7 +254,7 @@ def orbitals_and_view_cases(page):
     check('nonexclusive show', value(page, 'show', {'indices': [11], 'exclusive': False})['visibleIndices'], [10, 11])
     check('exclusive selection of two', value(page, 'show', {'indices': [11, 12]})['visibleIndices'], [11, 12])
     configured = value(page, 'configure', {'indices': [11], 'iso': 0.04, 'opacity': 0.5})
-    check('applied orbital appearance', configured['orbitals'], [{'index': 11, 'iso': 0.04, 'opacity': 0.5}])
+    check_orbital_appearance('applied orbital appearance', configured, index=11, iso=0.04, opacity=0.5)
     check_finite_readback(page, 'VibeMolOrbitals', 'configure', {'indices': [11]})
     check('targeted hide', value(page, 'hide', {'indices': [12]})['visibleIndices'], [11])
     check('hide all', value(page, 'hide')['visibleIndices'], [])
@@ -888,7 +896,7 @@ def step3b_command_cases(page):
         refusal(command, request, 'invalid-params', field)
     check('orbitals.show completion', accepted('orbitals.show', {'indices':[10,11]})['visibleIndices'], [10,11])
     appearance = accepted('orbitals.configure', {'indices':[10],'iso':0.04,'opacity':0.5})
-    check('orbitals.configure readback', appearance['orbitals'], [{'index':10,'iso':0.04,'opacity':0.5}])
+    check_orbital_appearance('orbitals.configure readback', appearance, index=10, iso=0.04, opacity=0.5)
     use_camera_probe(page)
     wait_for_presented_state(page, '() => window.__step3bRenderedCamera?.isCamera === true')
     for mode in ('edit', 'calculations', 'measure'):

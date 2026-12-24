@@ -142,9 +142,9 @@ def test_iframe_mode_switch_and_orbital_refusal(page, app_url):
         return result["value"]
 
     assert run("orbitals.list")["orbitals"][0]["index"] == 1
-    assert run("orbitals.configure", indices=[1], iso=0.04, opacity=0.5)["orbitals"] == [
-        {"index": 1, "iso": 0.04, "opacity": 0.5},
-    ]
+    row, = run("orbitals.configure", indices=[1], iso=0.04, opacity=0.5)["orbitals"]
+    assert 0 < row.pop("enclosedMeasured") < 100
+    assert row == {"index": 1, "iso": 0.04, "opacity": 0.5, "enclosedPercent": 85}
     assert run("orbitals.hide")["visibleIndices"] == []
     assert run("view.set", projection="orthographic", axis="+x")["projection"] == "orthographic"
     atoms = run("vectors.list")["atomicNumbers"]
