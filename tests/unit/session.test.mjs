@@ -104,6 +104,24 @@ test('session round-trip preserves source identity, topology, graph recipes, app
   assert.equal(legacyCube.iso, decoded.graph.scenes[1].layers.find(fixture.graph.isCubeLikeLayer).iso);
 });
 
+test('the enclosed percentage is saved only when it is set', async () => {
+  const { ctx, fixture, capture, format } = setup();
+  const [cube, derived] = fixture.graph.getScenes()[0].layers.filter(fixture.graph.isCubeLikeLayer);
+  Object.assign(cube, { autoIso: true, enclosedPercent: 97.5 });
+  cube.record._sceneGraphLayerState = { iso: 0.014, enclosedPercent: undefined };
+  derived.enclosedPercent = undefined;
+  const text = await format.encode(capture());
+  const saved = await format.decode(text), layers = saved.graph.scenes[0].layers.filter(fixture.graph.isCubeLikeLayer);
+  assert.equal(layers[0].enclosedPercent, 97.5);
+  assert.equal(text.match(/enclosedPercent/g).length, 1);
+  const restored = ctx.VibeMolSessionModule.hydrate(saved);
+  assert.deepEqual(structuredClone(restored.graph.scenes[0].layers.filter(fixture.graph.isCubeLikeLayer).map(layer => layer.enclosedPercent)),
+    [97.5, undefined, undefined]);
+  assert.equal(restored.appVersion, 'test');
+  // Record states are not validated on opening, so the layer ignores a bad value.
+  assert.equal(Object.hasOwn(ctx.VibeMolSceneGraph.createCubeAppearance({ enclosedPercent: 120 }), 'enclosedPercent'), false);
+});
+
 test('capture retains moved sources after original scene removal and never recreates deleted layers', async () => {
   const {ctx, fixture, capture, format} = setup();
   const [one,two] = fixture.graph.getScenes();
@@ -191,6 +209,7 @@ test('session import rejects damaged buffers and bad graph references before app
     doc => { doc.sources[1].id = doc.sources[0].id; },
     doc => { doc.graph.scenes[0].layers.find(x=>x.kind==='cube').sourceId = 'missing'; },
     doc => { doc.graph.scenes[0].layers.find(x=>x.kind==='cube').isoPending = 'pending'; },
+    ...[0, 99.5, '90', null].map(value => doc => { doc.graph.scenes[0].layers.find(x=>x.kind==='cube').enclosedPercent = value; }),
     doc => { doc.graph.scenes[0].layers.find(x=>x.kind==='cube').styleOverrides = {colors:'yes',opacity:false}; },
     doc => { const l = doc.graph.scenes[0].layers.find(x=>x.kind==='arithmetic'); l.inputs[0].layerId = l.id; },
     doc => { doc.sources[0].volume.nxyz = [999,1,1]; },
@@ -383,4 +402,28 @@ test('sceneStyle is a version-neutral sibling of stage-1 colours, joined only in
   assert.throws(() => format.validate(saved), /requires a structure/i);
   live.sceneLook = refs.patchSceneLook(undefined, style);
   assert.equal(Object.hasOwn(structure(capture().graph.scenes[0]), 'sceneLook'), false);
+});
+
+test('a scene style from a built-in of a newer version keeps its copy and its reference', async () => {
+  const { ctx, fixture, capture, format } = setup();
+  const refs = ctx.VibeMolLooks.createReferenceController();
+  const structure = scene => scene.layers.find(layer => layer.kind === 'molecule');
+  const live = structure(fixture.graph.getScenes()[0]);
+  live.sceneLook = refs.patchSceneLook(undefined, { style: 'kit' });
+  const text = JSON.parse(await format.encode(capture()));
+  const newer = { kind: 'builtin', id: 'glass', name: 'Glass' };
+  structure(text.graph.scenes[0]).sceneStyle.styleRef = newer;
+  const opened = structure(ctx.VibeMolSessionModule.hydrate(await format.decode(JSON.stringify(text))).graph.scenes[0]);
+  assert.deepEqual(structuredClone(opened.sceneLook.styleRef), newer);
+  assert.equal(refs.resolve(newer), null);
+  const workspace = structuredClone(ctx.VibeMolLooks.builtins[0].settings);
+  assert.equal(refs.resolveScene(workspace, opened.sceneLook)['molecule.style'], live.sceneLook.settings['molecule.style']);
+  assert.equal(refs.patchSceneLook(opened.sceneLook, { atomScale: 0.8 }).styleRef.id, 'glass');
+  live.sceneLook = opened.sceneLook;
+  assert.deepEqual(structuredClone(structure(capture().graph.scenes[0]).sceneStyle.styleRef), newer);
+  assert.throws(() => refs.patchSceneLook(undefined, { style: 'glass' }), /Unknown scene style/);
+  for (const bad of [{ ...newer, id: 'user-1' }, { ...newer, kind: 'user' }, { ...newer, id: 'Not valid' }]) {
+    structure(text.graph.scenes[0]).sceneStyle.styleRef = bad;
+    await assert.rejects(format.decode(JSON.stringify(text)).then(format.validate), /invalid scene look/i);
+  }
 });

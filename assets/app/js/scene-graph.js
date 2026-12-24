@@ -94,6 +94,8 @@
       showBox: typeof source.showBox === 'boolean' ? source.showBox : null,
       autoIso,
       autoIsoEnabled: autoIso,
+      // Absent means the default for the kind of grid.
+      ...(source.enclosedPercent >= 1 && source.enclosedPercent <= 99 ? { enclosedPercent: Number(source.enclosedPercent) } : {}),
       opacity: normalizeNumber(source.opacity, DEFAULT_CUBE_APPEARANCE.opacity, 0.05, 1),
       surfaceStyle: normalizeSurfaceStyle(source.surfaceStyle),
       solidPreset: String(source.solidPreset || DEFAULT_CUBE_APPEARANCE.solidPreset),

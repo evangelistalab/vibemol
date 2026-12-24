@@ -159,6 +159,11 @@ const privateProductChanges = [
       'createSurfaceMeshWorker','postSurfaceMesh','requestSurfaceMeshes',
       'canUseAppWorkers','reuseSurfaceMesh','resetSurfaceMeshWorker','getLayerIsoLevel',
       'resolveLayerIsoLevel','listLargeScalarSurfaces',
+      'getEnclosedPercentInput','isOrbitalLayer','getLayerQuantity','getLayerEnclosedPercent',
+      'estimateLayerAutoIso','refreshLayerAutoIso','setLayerEnclosedPercent','measureLayerEnclosedPercent',
+      'formatEnclosedPercent','summarizeEnclosedPercent','syncEnclosedPercentField','applyEnclosedPercentField',
+      'keepStoredDensityIsovalues','validateProductEnclosedPercent',
+      'resolveProductOrbitalIndices','validateProductOrbitalAppearance','productOrbitalAppearance',
 ];
 
 function applyLegacyStatementMoves(legacy, current, moves, productChanges, hash) {

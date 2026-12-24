@@ -6443,10 +6443,6 @@
     hasIsoInput: () => !!isoInput,
     rebuildScene,
   });
-  function estimateSurfaceAutoIso(vol, compMode) {
-    const stride = autoIsoController.pickAutoIsoSampleStride(vol);
-    return autoIsoController.estimateAutoIsoValue(vol, compMode, AUTO_ISO_TARGET_FRACTION, stride);
-  }
   window.addEventListener('beforeunload', disposeDofPostprocessResources);
 
   /**
@@ -9668,7 +9664,7 @@
 
   // The isovalue of the next redraw: a valid Auto-iso estimate, else the layer's own.
   function resolveLayerIsoLevel(layer, vol, mode) {
-    const estimate = getLayerAutoIsoEnabled(layer) ? estimateSurfaceAutoIso(vol, mode) : NaN;
+    const estimate = getLayerAutoIsoEnabled(layer) ? estimateLayerAutoIso(layer, vol, mode) : NaN;
     return Number.isFinite(estimate) && estimate > 0 ? estimate : getLayerIsoLevel(layer);
   }
 
@@ -10078,6 +10074,7 @@
       'iso',
       'autoIso',
       'autoIsoEnabled',
+      'enclosedPercent',
       'opacity',
       'surfaceStyle',
       'solidPreset',
@@ -10465,6 +10462,7 @@
       isoPending: !!(sourceLayer && sourceLayer.isoPending),
       autoIso,
       autoIsoEnabled: autoIso,
+      enclosedPercent: sourceLayer?.enclosedPercent,
       opacity: Math.max(0.05, Math.min(1, Number(sourceLayer && sourceLayer.opacity) || 1)),
       surfaceStyle: 'solid',
       solidPreset: String(sourceLayer && sourceLayer.solidPreset || DEFAULT_SURFACE_MATERIAL_PRESET),
@@ -11228,6 +11226,62 @@
     layer.autoIsoEnabled = next;
   }
 
+  function isOrbitalLayer(layer) {
+    return Number.isInteger(layer.moldenMoIndex) || !!getLayerSourceVolume(layer)?.isTwoComponent;
+  }
+
+  // What a layer's values are: 'orbital', 'density' or 'signed'. A file of
+  // orbitals answers this without its grid, so a deferred one stays deferred.
+  function getLayerQuantity(layer) {
+    if (isOrbitalLayer(layer)) return 'orbital';
+    const vol = getLayerSourceVolume(layer);
+    return hasVolumetricGrid(vol) ? autoIsoController.getGridProfile(vol, getComponentMode(vol)).quantity : null;
+  }
+
+  // The percentage of the electrons that Auto-iso encloses, or would enclose when on.
+  function getLayerEnclosedPercent(layer) {
+    return layer.enclosedPercent ?? autoIsoController.DEFAULT_ENCLOSED_PERCENT[getLayerQuantity(layer) || 'orbital'];
+  }
+
+  function estimateLayerAutoIso(layer, vol, compMode) {
+    return autoIsoController.getEnclosingIso(vol, compMode, getLayerEnclosedPercent(layer), isOrbitalLayer(layer));
+  }
+
+  // Store the current estimate. A failed one keeps the previous isovalue.
+  function refreshLayerAutoIso(layer, vol, compMode) {
+    const iso = estimateLayerAutoIso(layer, vol, compMode);
+    if (!(Number.isFinite(iso) && iso > 0)) return;
+    const changed = layer.isoPending || layer.iso !== iso;
+    layer.iso = iso;
+    layer.isoPending = false;
+    if (changed) persistActiveCubeLayerState(layer, { render: false });
+  }
+
+  // Turn Auto-iso on at one percentage. Null restores the default. A layer that
+  // is not shown resolves its isovalue when it is.
+  function setLayerEnclosedPercent(layer, percent) {
+    const before = getLayerAutoIsoEnabled(layer) ? getLayerEnclosedPercent(layer) : null;
+    delete layer.enclosedPercent;
+    if (percent !== null && percent !== getLayerEnclosedPercent(layer)) layer.enclosedPercent = percent;
+    if (before === getLayerEnclosedPercent(layer)) return;
+    setLayerAutoIsoEnabled(layer, true);
+    layer.isoPending = true;
+    const vol = sceneGraphController.isLayerEffectivelyVisible(layer) ? getLayerCubeData(layer) : null;
+    if (hasVolumetricGrid(vol)) refreshLayerAutoIso(layer, vol, getComponentMode(vol));
+  }
+
+  // The percentage that a layer's isovalue encloses. Null while the isovalue is
+  // pending or an orbital's grid is not in memory: reading it evaluates nothing.
+  function measureLayerEnclosedPercent(layer) {
+    if (layer.isoPending) return null;
+    const { record, moldenMoIndex } = layer;
+    const vol = Number.isInteger(moldenMoIndex) && record?.vol.kind === 'molden'
+      ? orbitalGridStore.peek(record, moldenGridCacheKey(record, moldenMoIndex, getMoldenGridSettings(record)))
+      : getLayerSourceVolume(layer);
+    if (!hasVolumetricGrid(vol)) return null;
+    return autoIsoController.getEnclosedPercent(vol, getComponentMode(vol), getLayerIsoLevel(layer), isOrbitalLayer(layer));
+  }
+
   function getLayerSurfaceColors(layer) {
     const scheme = SURFACE_COLOR_SCHEMES[lookModule.normalizeSurfaceScheme(String(layer && layer.colorScheme || 'emory'))] || SURFACE_COLOR_SCHEMES.emory;
     return {
@@ -11670,8 +11724,45 @@
     setTooltipText(autoIsoBtn, mixed
       ? 'Autoiso differs across these surfaces. Toggle to enable it for all; turn it off for all to edit Iso.'
       : hasGrid || targets.length
-      ? `Autoiso ${enabled ? 'ON' : 'OFF'}: target ${Math.round(AUTO_ISO_TARGET_FRACTION * 100)}% density (cached per orbital/component).`
+      ? `Autoiso ${enabled ? 'ON: the isovalue follows from the percentage enclosed.' : 'OFF: set the isovalue by hand.'}`
       : `Autoiso ${enabled ? 'ON' : 'OFF'}: load/select a .cube/.2ccube/.molden file to apply.`);
+    syncEnclosedPercentField();
+  }
+
+  // A function, not a constant: controls can synchronize while the app is still starting.
+  function getEnclosedPercentInput() {
+    return document.querySelector('input[name="enclosedPercent"]');
+  }
+
+  function formatEnclosedPercent(percent) {
+    return percent === null ? '\u2014' : percent.toFixed(percent < 95 ? 0 : 1);
+  }
+
+  // One text for all the surfaces, or a dash when they differ or one is unknown.
+  function summarizeEnclosedPercent(targets, describe) {
+    const [first, ...others] = targets;
+    const text = first ? describe(first) : '';
+    return others.every(layer => text !== '\u2014' && describe(layer) === text) ? text : '\u2014';
+  }
+
+  /**
+   * With Auto-iso on, the field sets the percentage. Off, it reports what Iso encloses.
+   */
+  function syncEnclosedPercentField() {
+    const targets = getSurfaceAppearanceTargets();
+    const editable = targets.length > 0 && targets.every(getLayerAutoIsoEnabled);
+    const input = getEnclosedPercentInput();
+    input.disabled = !targets.length;
+    input.readOnly = !editable;
+    input.value = summarizeEnclosedPercent(targets, layer => (editable
+      ? String(getLayerEnclosedPercent(layer)) : formatEnclosedPercent(measureLayerEnclosedPercent(layer))));
+    const quantities = new Set(targets.map(getLayerQuantity));
+    const counted = quantities.size > 1 ? 'electrons or squared values'
+      : quantities.has('density') ? 'electrons'
+      : quantities.has('signed') ? 'summed squared values'
+      : `electron in ${targets.length > 1 ? 'each' : 'this'} orbital`;
+    setTooltipText(input, editable ? `Percentage of the ${counted} inside the surface, 1 to 99. Clear it for the default.`
+      : `Percentage of the ${counted} inside the surface at this isovalue. Turn on Auto-iso to set it.`);
   }
   updateAutoIsoButtonState();
 
@@ -29194,7 +29285,7 @@
   }
   function captureCubeLayerState(layer) {
     if (!layer) return null;
-    const fields = ['iso', 'isoPending', 'autoIso', 'autoIsoEnabled', 'opacity', 'surfaceStyle',
+    const fields = ['iso', 'isoPending', 'autoIso', 'autoIsoEnabled', 'enclosedPercent', 'opacity', 'surfaceStyle',
       'solidPreset', 'colorScheme', 'renderMode', 'cloudType', 'signFlip', 'posColor', 'negColor',
       'material', 'styleOverrides'];
     const orbital = Number.isInteger(layer.moldenMoIndex) ? layer.moldenMoIndex : null;
@@ -29231,10 +29322,11 @@
     return true;
   }
 
-  function captureLookUndo(includeIsovalue = false) {
+  // isoFields names the isovalue fields that belong to the same step.
+  function captureLookUndo(isoFields = []) {
     const values = exportPresetEnvelope({ persistScope: APPEARANCE_AUTOSAVE_PERSIST_SCOPE }).settings;
     const settings = { ...lookModule.settings(values), ...Object.fromEntries(Object.keys(lookModule.cameraFields).map(key => [key, values[key]])) };
-    if (includeIsovalue) settings['surface.iso'] = values['surface.iso'];
+    if (isoFields.length) settings['surface.iso'] = values['surface.iso'];
     return { settings,
       references: lookReferences.exportState(),
       molecules: sceneGraphController.getScenes().map(scene => sceneGraphController.getLayerById(scene.moleculeLayerId)).filter(Boolean)
@@ -29243,7 +29335,7 @@
         const settings = getLookSurfaceSettings(layer);
         return { ...captureCubeLayerState(layer), deferRefresh: true, fields: {
           ...Object.fromEntries(Object.entries(lookLayerFields).map(([key, field]) => [field, settings[key]])),
-          ...(includeIsovalue ? { iso: layer.iso, isoPending: layer.isoPending } : {}),
+          ...Object.fromEntries(isoFields.map(field => [field, layer[field]])),
           independentMaterial: !!layer.independentMaterial, styleOverrides: { ...getSurfaceStyleOverrides(layer) },
           material: appearanceModel.clone(getSurfaceMaterialDescriptor(layer)),
         } };
@@ -32378,6 +32470,7 @@
       isoPending: !!layer.isoPending,
       autoIso: getLayerAutoIsoEnabled(layer),
       autoIsoEnabled: getLayerAutoIsoEnabled(layer),
+      enclosedPercent: layer.enclosedPercent,
       opacity: layer.opacity,
       surfaceStyle: layer.surfaceStyle,
       solidPreset: layer.solidPreset,
@@ -32409,31 +32502,45 @@
     if (options.render !== false) renderSceneOutliner();
   }
 
-  function editSurfaceIsovalue(targets, nextIso, phase, patch, interactive = false) {
+  // Set an isovalue by hand, or the percentage that Auto-iso encloses, as one step.
+  // Switching Auto-iso alone stays outside history, so record it only when this edit does it.
+  function editSurfaceIsovalue(targets, { iso, enclosedPercent }, phase, patch, interactive = false) {
+    const isoFields = ['iso', 'isoPending'];
+    if (enclosedPercent !== undefined) {
+      isoFields.push('enclosedPercent');
+      if (!targets.every(getLayerAutoIsoEnabled)) isoFields.push('autoIso', 'autoIsoEnabled');
+    }
+    const assign = enclosedPercent !== undefined ? layer => setLayerEnclosedPercent(layer, enclosedPercent)
+      : layer => Object.assign(layer, { iso, isoPending: false });
     runAppearanceEdit('isovalue:' + targets.map(layer => layer.id).join(','), phase, () => {
       if (targets.length) {
-        applyToSurfaceAppearanceTargets(layer => {
-          layer.iso = nextIso;
-          layer.isoPending = false;
-        }, { targets, interactive });
+        applyToSurfaceAppearanceTargets(assign, { targets, interactive });
         if (patch) {
           const groups = surfaceStyleGroups(patch);
           applySurfaceStyle(targets, groups, patch);
         }
       } else {
-        surfaceIsoDefault = nextIso;
+        surfaceIsoDefault = iso;
         rebuildScene({ preserveView: true });
         scheduleAppearancePresetAutosave();
       }
-    }, { label: patch ? 'Appearance' : 'Isovalue', capture: () => captureLookUndo(true) });
+    }, { label: patch ? 'Appearance' : 'Isovalue', capture: () => captureLookUndo(isoFields) });
   }
   isoInput.oninput = event => {
-    const nextIso = Math.max(0, Number(isoInput.value) || DEFAULT_ISO_VALUE);
-    const targets = getSurfaceAppearanceTargets();
-    editSurfaceIsovalue(targets, nextIso, event?.type, undefined, true);
+    const iso = Math.max(0, Number(isoInput.value) || DEFAULT_ISO_VALUE);
+    editSurfaceIsovalue(getSurfaceAppearanceTargets(), { iso }, event?.type, undefined, true);
   };
   isoInput.onchange = isoInput.oninput;
+  // An empty field restores the default percentage.
+  function applyEnclosedPercentField() {
+    const text = getEnclosedPercentInput().value.replace('%', '').trim();
+    const percent = text === '' ? null : Math.max(1, Math.min(99, Number(text)));
+    const targets = getSurfaceAppearanceTargets();
+    if (targets.length && !Number.isNaN(percent)) editSurfaceIsovalue(targets, { enclosedPercent: percent }, 'change', undefined, true);
+    syncEnclosedPercentField();
+  }
   if (autoIsoBtn) {
+    getEnclosedPercentInput().onchange = applyEnclosedPercentField;
     autoIsoBtn.onchange = () => {
       const layer = getSurfaceAppearanceLayer();
       if (layer) {
@@ -32458,7 +32565,7 @@
         return;
       }
       rebuildScene({ preserveView: true });
-      setHintMessage(`Autoiso ON (${Math.round(AUTO_ISO_TARGET_FRACTION * 100)}% target): cached per orbital/component.`);
+      setHintMessage('Autoiso ON');
     };
   }
   const handleOpacityInput = event => {
@@ -33349,13 +33456,7 @@
 
         if (!skipAutoIso && getLayerAutoIsoEnabled(layer)) {
           try {
-            const estimated = estimateSurfaceAutoIso(vol, compMode);
-            if (Number.isFinite(estimated) && estimated > 0) {
-              const changed = layer.isoPending || layer.iso !== estimated;
-              layer.iso = estimated;
-              layer.isoPending = false;
-              if (changed) persistActiveCubeLayerState(layer, { render: false });
-            }
+            refreshLayerAutoIso(layer, vol, compMode);
           } catch {
             // Keep the layer iso value when auto-iso estimation fails.
           }
@@ -33558,7 +33659,7 @@
         if(!figureAutoIsoValues.has(target.layer)) {
           const vol=getLayerCubeData(target.layer), compMode=getComponentMode(vol);
           selectActiveRawComponent(vol,compMode);
-          figureAutoIsoValues.set(target.layer,hasVolumetricGrid(vol)?estimateSurfaceAutoIso(vol,compMode):NaN);
+          figureAutoIsoValues.set(target.layer,hasVolumetricGrid(vol)?estimateLayerAutoIso(target.layer,vol,compMode):NaN);
         }
         const iso=figureAutoIsoValues.get(target.layer);
         if(Number.isFinite(iso)&&iso>0)Object.assign(target.layer,{iso,isoPending:false});
@@ -33759,6 +33860,18 @@
       preset: exportPresetEnvelope(), view: captureSessionView(), appVersion: APP_VERSION };
   }
 
+  // Before 0.14, Auto-iso weighted a density by its square and drew a much smaller
+  // surface. Keep an older session's picture: fix the isovalue and turn Auto-iso off.
+  function keepStoredDensityIsovalues(appVersion) {
+    const [major, minor] = String(appVersion).split('.').map(Number);
+    if (major > 0 || minor >= 14) return;
+    for (const layer of getAllLookLayers()) {
+      if (!getLayerAutoIsoEnabled(layer) || layer.isoPending || getLayerQuantity(layer) !== 'density') continue;
+      setLayerAutoIsoEnabled(layer, false);
+      persistActiveCubeLayerState(layer, { render: false });
+    }
+  }
+
   function applySessionState(staged) {
     const state = sceneGraphController.getState();
     const previous = { graph: Object.assign({}, state, { scenes: state.scenes.slice(), selectedLayerIds: state.selectedLayerIds.slice(),
@@ -33798,6 +33911,7 @@
       setMoldenInspectorOpen(false);
       install(staged);
       applyingSession = false;
+      keepStoredDensityIsovalues(staged.appVersion);
       rebuildScene({ preserveView: true, skipAutoIso: true });
       clearEditHistory();
       syncLoadedSceneControls();
@@ -34558,6 +34672,8 @@
     return {
       id: layer.id, name, sceneKey: scene.sceneKey, kind, visible: layer.visible !== false,
       iso: Number(layer.iso) || DEFAULT_ISO_VALUE, autoIso: getLayerAutoIsoEnabled(layer),
+      quantity: getLayerQuantity(layer), enclosedPercent: getLayerEnclosedPercent(layer),
+      enclosedMeasured: measureLayerEnclosedPercent(layer),
       opacity: Math.max(0.05, Math.min(1, Number(layer.opacity) || 1)),
       colorScheme: lookModule.normalizeSurfaceScheme(layer.colorScheme || 'emory'),
       posColor: pos, negColor: neg, grid: grid ? Array.from(grid) : null,
@@ -34571,9 +34687,22 @@
     });
   }
 
+  // A percentage sets the isovalue through Auto-iso, so it excludes a manual one.
+  function validateProductEnclosedPercent(input) {
+    if (!('enclosedPercent' in input)) return;
+    const value = input.enclosedPercent;
+    if (value !== null && !(Number.isFinite(value) && value >= 1 && value <= 99)) {
+      editApiFault('invalid-params', 'enclosedPercent', value, [1, 99], 'Expected a percentage from 1 to 99, or null for the default.');
+    }
+    if ('iso' in input || input.autoIso === false) {
+      editApiFault('invalid-params', 'enclosedPercent', value, 'autoIso', 'A percentage turns Autoiso on. It cannot be combined with iso or autoIso false.');
+    }
+  }
+
   function productSurfacePatch(input) {
     const styles = ['opacity', 'colorScheme', 'posColor', 'negColor'];
-    step3bRequest(input, ['id', 'visible', 'iso', 'autoIso', ...styles]);
+    step3bRequest(input, ['id', 'visible', 'iso', 'autoIso', 'enclosedPercent', ...styles]);
+    validateProductEnclosedPercent(input);
     for (const key of ['visible', 'autoIso']) {
       if (key in input && typeof input[key] !== 'boolean') editApiFault('invalid-params', key, input[key], 'boolean');
     }
@@ -34616,18 +34745,23 @@
       const { target, patch } = productSurfacePatch(input);
       step3bRequireIdle();
       const { layer } = target;
+      const { iso, enclosedPercent } = input;
       // The panel's display switches are outside the appearance transaction.
       // Capture the manual edit only after those switches and their redraws.
       if (input.visible !== undefined && input.visible !== (layer.visible !== false)) {
         toggleActiveSurfaceVisibility(input.visible, layer);
       }
-      const auto = input.iso === undefined ? input.autoIso : false;
+      // A manual isovalue needs Autoiso off first. A percentage turns it on in its own step.
+      let auto = input.autoIso;
+      if (iso !== undefined) auto = false;
+      if (enclosedPercent !== undefined) auto = undefined;
       if (auto !== undefined && auto !== getLayerAutoIsoEnabled(layer)) {
         applyToSurfaceAppearanceTargets(item => setLayerAutoIsoEnabled(item, auto), { targets: [layer] });
         updateAutoIsoButtonState();
       }
-      if (input.iso !== undefined && (input.iso !== layer.iso || layer.isoPending)) editSurfaceIsovalue([layer], input.iso, 'change', patch);
-      else if (patch) editSurfaceStyle(patch, 'change', false, [layer]);
+      if (enclosedPercent !== undefined || (iso !== undefined && (iso !== layer.iso || layer.isoPending))) {
+        editSurfaceIsovalue([layer], { iso, enclosedPercent }, 'change', patch);
+      } else if (patch) editSurfaceStyle(patch, 'change', false, [layer]);
       return { value: productSurfaceEntry(target) };
     });
   }
@@ -35199,19 +35333,34 @@
     });
   }
 
+  // Zero-based indices of the requested orbitals, or of the visible ones.
+  function resolveProductOrbitalIndices(target, indices) {
+    if (indices === undefined) return readVisibleMoldenProductIndices(target).map(index => index - 1);
+    return validateMoldenProductIndices(indices, target.items.length, target.items.length);
+  }
+
+  function validateProductOrbitalAppearance(input) {
+    if (input.iso !== undefined && !(Number.isFinite(input.iso) && input.iso > 0)) {
+      editApiFault('invalid-params', 'iso', input.iso, 'positive number', 'Invalid iso: expected a positive number.');
+    }
+    if (input.opacity !== undefined && !(Number.isFinite(input.opacity) && input.opacity >= 0 && input.opacity <= 1)) {
+      editApiFault('invalid-params', 'opacity', input.opacity, [0, 1], 'Invalid opacity: expected a number in [0, 1].');
+    }
+    validateProductEnclosedPercent(input);
+  }
+
+  function productOrbitalAppearance(layer) {
+    return { index: layer.moldenMoIndex + 1, iso: layer.iso, opacity: layer.opacity,
+      enclosedPercent: getLayerEnclosedPercent(layer), enclosedMeasured: measureLayerEnclosedPercent(layer) };
+  }
+
   function configureProductOrbitals(input = {}) {
     return editApiCall(() => {
-      step3bRequest(input, ['indices', 'iso', 'opacity']);
+      step3bRequest(input, ['indices', 'iso', 'opacity', 'enclosedPercent']);
       requireProductOrbitalSurfaces();
       const target = moldenProductSource();
-      const indices = input.indices === undefined ? readVisibleMoldenProductIndices(target).map(index => index - 1)
-        : validateMoldenProductIndices(input.indices, target.items.length, target.items.length);
-      if (input.iso !== undefined && !(Number.isFinite(input.iso) && input.iso > 0)) {
-        editApiFault('invalid-params', 'iso', input.iso, 'positive number', 'Invalid iso: expected a positive number.');
-      }
-      if (input.opacity !== undefined && !(Number.isFinite(input.opacity) && input.opacity >= 0 && input.opacity <= 1)) {
-        editApiFault('invalid-params', 'opacity', input.opacity, [0, 1], 'Invalid opacity: expected a number in [0, 1].');
-      }
+      const indices = resolveProductOrbitalIndices(target, input.indices);
+      validateProductOrbitalAppearance(input);
       step3bRequireIdle();
       const existing = moldenProductLayers(target);
       const before = indices.map(index => captureCubeLayerState(existing.find(layer => layer.moldenMoIndex === index)));
@@ -35226,25 +35375,26 @@
         };
         recordHistoryEntry({ label: 'Orbitals', undo: () => apply(before), redo: () => apply(after) });
       }
-      return { value: { orbitals: layers.map(layer => ({ index: layer.moldenMoIndex + 1, iso: layer.iso, opacity: layer.opacity })) } };
+      return { value: { orbitals: layers.map(productOrbitalAppearance) } };
     });
   }
 
-  function applyMoldenProductAppearance(target, indices, { iso, opacity }) {
-    if (iso === undefined && opacity === undefined) {
+  function applyMoldenProductAppearance(target, indices, { iso, opacity, enclosedPercent }) {
+    if (iso === undefined && opacity === undefined && enclosedPercent === undefined) {
       const existing = new Map(moldenProductLayers(target).map(layer => [layer.moldenMoIndex, layer]));
       return indices.map(index => existing.get(index)).filter(Boolean);
     }
     const layers = indices.map(index => sceneSources.addOrbital(target.record, index, { visible: false }));
     const opacityPatch = opacity === undefined ? undefined
       : normalizeSurfaceStylePatch({ 'surface.opacity': Math.max(0.05, opacity) })['surface.opacity'];
-    const rebuild = iso !== undefined && layers.some(layer => sceneGraphController.isLayerEffectivelyVisible(layer));
+    const rebuild = (iso !== undefined || enclosedPercent !== undefined) && layers.some(layer => sceneGraphController.isLayerEffectivelyVisible(layer));
     applyToSurfaceAppearanceTargets(layer => {
       if (iso !== undefined) {
         setLayerAutoIsoEnabled(layer, false);
         layer.iso = iso;
         layer.isoPending = false;
       }
+      if (enclosedPercent !== undefined) setLayerEnclosedPercent(layer, enclosedPercent);
       if (opacityPatch !== undefined) {
         getSurfaceStyleOverrides(layer).opacity = true;
         layer.opacity = opacityPatch;

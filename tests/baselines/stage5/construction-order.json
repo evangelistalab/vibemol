@@ -545,6 +545,35 @@
         "listLargeScalarSurfaces"
       ],
       "expectedStatus": "passed"
+    },
+    {
+      "label": "0.14.0 Percentage enclosed by a surface",
+      "before": "6641267163b740efe6cad406bee343bd87f4d9e9",
+      "worktree": ".",
+      "consumers": [
+        "assets/app/js/autoiso.js",
+        "assets/app/js/grid-store.js"
+      ],
+      "recheck": [
+        "getEnclosedPercentInput",
+        "isOrbitalLayer",
+        "getLayerQuantity",
+        "getLayerEnclosedPercent",
+        "estimateLayerAutoIso",
+        "refreshLayerAutoIso",
+        "setLayerEnclosedPercent",
+        "measureLayerEnclosedPercent",
+        "formatEnclosedPercent",
+        "summarizeEnclosedPercent",
+        "syncEnclosedPercentField",
+        "applyEnclosedPercentField",
+        "keepStoredDensityIsovalues",
+        "validateProductEnclosedPercent",
+        "resolveProductOrbitalIndices",
+        "validateProductOrbitalAppearance",
+        "productOrbitalAppearance"
+      ],
+      "expectedStatus": "passed"
     }
   ]
 }

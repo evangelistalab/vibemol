@@ -34,7 +34,9 @@
       }
       return grid;
     }
-    return Object.freeze({ get, invalidate: source => sources.delete(source) });
+    // Read a retained grid without evaluating a missing one or marking it as used.
+    const peek = (source, key) => sources.get(source)?.get(key) || null;
+    return Object.freeze({ get, peek, invalidate: source => sources.delete(source) });
   }
   global.VibeMolGridStore = Object.freeze({ createGridStore });
 })(typeof window !== 'undefined' ? window : globalThis);

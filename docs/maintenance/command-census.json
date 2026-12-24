@@ -1009,6 +1009,7 @@
         "[\"assets/app/js/app.js\",\"<callback>\",\"change\",\"#posColor\"]",
         "[\"assets/app/js/app.js\",\"<callback>\",\"change\",\"#schemeSelect\"]",
         "[\"assets/app/js/app.js\",\"<callback>\",\"change\",\"#surfBtn\"]",
+        "[\"assets/app/js/app.js\",\"<callback>\",\"change\",\"input[name=\\\"enclosedPercent\\\"]\"]",
         "[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#surfBtn\"]",
         "[\"assets/app/js/app.js\",\"<callback>\",\"input\",\"#iso\"]",
         "[\"assets/app/js/app.js\",\"<callback>\",\"input\",\"#negColor\"]",
@@ -1384,6 +1385,10 @@
     {
       "key": "[\"assets/app/js/app.js\",\"<callback>\",\"change\",\"#vibrationSpeed\"]",
       "command": "vibrations.set"
+    },
+    {
+      "key": "[\"assets/app/js/app.js\",\"<callback>\",\"change\",\"input[name=\\\"enclosedPercent\\\"]\"]",
+      "command": "surfaces.configure"
     },
     {
       "key": "[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#clearBtn\"]",
@@ -1993,6 +1998,7 @@
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"change\",\"els.editBuildSearchEl\"]","family":"edit","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"change\",\"els.editSelectionCoordinationCuePopoverEl\"]","family":"edit","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"change\",\"els.elementColorPicker\"]","family":"edit","priority":"P2","matchedCommands":[]},
+    {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"change\",\"input[name=\\\"enclosedPercent\\\"]\"]","family":"edit","priority":null,"matchedCommands":["surfaces.configure"]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#alignInertiaBtn\"]","family":"edit","priority":"P2","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#appearanceResetBtn\"]","family":"looks","priority":"P1","matchedCommands":[]},
     {"key":"[\"assets/app/js/app.js\",\"<callback>\",\"click\",\"#appearanceResetCancelBtn\"]","family":"looks","priority":"P1","matchedCommands":[]},

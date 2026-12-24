@@ -234,6 +234,7 @@ class BrowserJoinTests(unittest.TestCase):
                                    ('premerge','scene-styles-completion'),
                                    ('premerge','measure-surface-completion'),
                                    ('premerge','surface-mesh-completion'),
+                                   ('premerge','enclosed-percent-completion'),
                                    ('premerge','build-commands-completion'),
                                    ('premerge','molden-grid-completion'),
                                    ('build_panel','retired-cache-case')]:

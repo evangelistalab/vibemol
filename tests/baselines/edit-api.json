@@ -1395,8 +1395,8 @@
     },
     "rebuildScene": {
       "before": "cfc7c8c6876cbadb4b7f8af148a4cd242b232174d9d761dd46a5d7871651c11f",
-      "after": "a4f3e8f29386940e15bb71581afcbb4eb0db25c63f661f2808f4cab9ee9dd336",
-      "reason": "Move the camera only on new content or explicit user actions (0.10.17) Prepare large interactive orbital and isovalue meshes in a worker and keep synchronous rendering for commands and exports (0.13.2). Prepare every visible large scalar surface, reuse unchanged meshes and keep the surface following the Iso slider (0.13.2).",
+      "after": "996454e4133b8289fcafe1305fe8c56564cbcd0c9aa234c0fa17b19ddc703871",
+      "reason": "Move the camera only on new content or explicit user actions (0.10.17) Prepare large interactive orbital and isovalue meshes in a worker and keep synchronous rendering for commands and exports (0.13.2). Prepare every visible large scalar surface, reuse unchanged meshes and keep the surface following the Iso slider (0.13.2). Choose and read the percentage of the electrons that a surface encloses, and count electrons for densities (0.14.0).",
       "units": []
     },
     "getDisplayedMetalBondStyle": {
@@ -2827,13 +2827,13 @@
     },
     "applyMoldenProductAppearance": {
       "before": null,
-      "after": "114ac14f5382e45c76eeee5f3753a2e1e6b7bd27ba42b3b414cfe5d6c0f01e84",
-      "reason": "Construct the VibeMolOrbitals and VibeMolVectors product APIs (Step 3b).",
+      "after": "656579bdbcb91da8f4262e0c20a3ac7f44d0418a3867a001d1257b60915c5627",
+      "reason": "Construct the VibeMolOrbitals and VibeMolVectors product APIs (Step 3b). Choose and read the percentage of the electrons that a surface encloses, and count electrons for densities (0.14.0).",
       "units": [
         {
           "file": "app.js",
           "name": "applyMoldenProductAppearance",
-          "count": 8,
+          "count": 9,
           "inputs": [
             "applyToSurfaceAppearanceTargets",
             "getSurfaceStyleOverrides",
@@ -2842,6 +2842,7 @@
             "sceneGraphController",
             "sceneSources",
             "setLayerAutoIsoEnabled",
+            "setLayerEnclosedPercent",
             "updateRenderedLayerOpacity"
           ]
         }
@@ -4832,20 +4833,22 @@
     },
     "editSurfaceIsovalue": {
       "before": null,
-      "after": "f38056f30e578a535bdfec9f2b48d8bcab2c05f709ea07b7d065f7a8871a7f02",
-      "reason": "Expose the authorized 0.13.1 measurement and surface operations through the same model, panel controls and history. Prepare large interactive orbital and isovalue meshes in a worker and keep synchronous rendering for commands and exports (0.13.2).",
+      "after": "03e3f4403f2179313c47830c51a1fa2bcdb5397c65bbcce924719af11ed33a23",
+      "reason": "Expose the authorized 0.13.1 measurement and surface operations through the same model, panel controls and history. Prepare large interactive orbital and isovalue meshes in a worker and keep synchronous rendering for commands and exports (0.13.2). Choose and read the percentage of the electrons that a surface encloses, and count electrons for densities (0.14.0).",
       "units": [
         {
           "file": "app.js",
           "name": "editSurfaceIsovalue",
-          "count": 7,
+          "count": 9,
           "inputs": [
             "applySurfaceStyle",
             "applyToSurfaceAppearanceTargets",
             "captureLookUndo",
+            "getLayerAutoIsoEnabled",
             "rebuildScene",
             "runAppearanceEdit",
             "scheduleAppearancePresetAutosave",
+            "setLayerEnclosedPercent",
             "surfaceStyleGroups"
           ]
         }
@@ -5045,22 +5048,25 @@
     },
     "productSurfaceEntry": {
       "before": null,
-      "after": "2d0c76f93e12651263c6f3698e82c98881d03680cac4f824f72d10a68f9404ec",
-      "reason": "Expose the authorized 0.13.1 measurement and surface operations through the same model, panel controls and history.",
+      "after": "a54210cd5bb67e142c3255ffcab5a1d4b8f720c83ec37d65a2ef3c35fba0140b",
+      "reason": "Expose the authorized 0.13.1 measurement and surface operations through the same model, panel controls and history. Choose and read the percentage of the electrons that a surface encloses, and count electrons for densities (0.14.0).",
       "units": [
         {
           "file": "app.js",
           "name": "productSurfaceEntry",
-          "count": 8,
+          "count": 11,
           "inputs": [
             "DEFAULT_ISO_VALUE",
             "SCENE_LAYER_KIND",
             "buildMoldenGridSpec",
             "getLayerAutoIsoEnabled",
+            "getLayerEnclosedPercent",
+            "getLayerQuantity",
             "getLayerSourceVolume",
             "getLayerSurfaceColors",
             "getMoldenGridSettings",
-            "lookModule"
+            "lookModule",
+            "measureLayerEnclosedPercent"
           ]
         }
       ]
@@ -5085,28 +5091,29 @@
     },
     "productSurfacePatch": {
       "before": null,
-      "after": "36b912d8138d0fed83e08aed33ae85e01695cc61b0799ab4a63754a24e4e6335",
-      "reason": "Expose the authorized 0.13.1 measurement and surface operations through the same model, panel controls and history.",
+      "after": "c0d808eae55dbbd32dabcbb1d2b1428a9710c31af80e5171c12b7ebdac35c42d",
+      "reason": "Expose the authorized 0.13.1 measurement and surface operations through the same model, panel controls and history. Choose and read the percentage of the electrons that a surface encloses, and count electrons for densities (0.14.0).",
       "units": [
         {
           "file": "app.js",
           "name": "productSurfacePatch",
-          "count": 6,
+          "count": 7,
           "inputs": [
             "SURFACE_COLOR_SCHEMES",
             "editApiFault",
             "getLookSurfaceSettings",
             "normalizeSurfaceStylePatch",
             "productSurfaceTargets",
-            "step3bRequest"
+            "step3bRequest",
+            "validateProductEnclosedPercent"
           ]
         }
       ]
     },
     "configureProductSurface": {
       "before": null,
-      "after": "906394c9a6e273b5d6ce9f2d41750e5ff85340a97055beb48d4d70340b0fa6de",
-      "reason": "Expose the authorized 0.13.1 measurement and surface operations through the same model, panel controls and history.",
+      "after": "5e3d0e2398629c43aa099d26210e149cad5a7b7f9a00cce97db7f65aa3084f2b",
+      "reason": "Expose the authorized 0.13.1 measurement and surface operations through the same model, panel controls and history. Choose and read the percentage of the electrons that a surface encloses, and count electrons for densities (0.14.0).",
       "units": [
         {
           "file": "app.js",
@@ -5360,15 +5367,15 @@
     },
     "resolveLayerIsoLevel": {
       "before": null,
-      "after": "43a9469fda780bd08a8002810a8f86b0139e0499846d01d60dd74fd1a46cd908",
-      "reason": "Prepare every visible large scalar surface, reuse unchanged meshes and keep the surface following the Iso slider (0.13.2).",
+      "after": "124e151ce2333cbffb82e2ee1aa706259c86347fda9d268f3ec9a6f18bb04bb9",
+      "reason": "Prepare every visible large scalar surface, reuse unchanged meshes and keep the surface following the Iso slider (0.13.2). Choose and read the percentage of the electrons that a surface encloses, and count electrons for densities (0.14.0).",
       "units": [
         {
           "file": "app.js",
           "name": "resolveLayerIsoLevel",
           "count": 3,
           "inputs": [
-            "estimateSurfaceAutoIso",
+            "estimateLayerAutoIso",
             "getLayerAutoIsoEnabled",
             "getLayerIsoLevel"
           ]
@@ -5395,6 +5402,344 @@
           ]
         }
       ]
+    },
+    "sanitizeRecordLayerSessionState": {
+      "before": "8a8f009efcf0590c0ffa87d6f72b5f19e115b0c0dfa4b18faad7df8cdca21843",
+      "after": "403ea52e2639748e50b2fc692c64d1ffb9a697268fa2c3ed6053296226db60d6",
+      "reason": "Choose and read the percentage of the electrons that a surface encloses, and count electrons for densities (0.14.0).",
+      "units": []
+    },
+    "copyCubeLayerAppearance": {
+      "before": "24989f26bc5c028548f75a481d9d5abfe65409aa1071a7b782d001ffb024e415",
+      "after": "19d62ac5c18129aef211987d65145de538332a2e92f70e5a3919f47e25e03582",
+      "reason": "Choose and read the percentage of the electrons that a surface encloses, and count electrons for densities (0.14.0).",
+      "units": []
+    },
+    "updateAutoIsoButtonState": {
+      "before": "def31f65ea50a3bbad5b815056c083b6444a558052a76085dee90ac377c06f27",
+      "after": "bd79cdb7fd61350230bcf56c159d7e630c2419786a0b6f9e0150c43130c83023",
+      "reason": "Choose and read the percentage of the electrons that a surface encloses, and count electrons for densities (0.14.0).",
+      "units": []
+    },
+    "persistActiveCubeLayerState": {
+      "before": "c0f88e437ab1a80d637720018c89edf2842376c7b48e54f571c8bb67c35f5f30",
+      "after": "f681e92f5561bb6404c615623297645adb9ee255f0a3ba0c26f33ed06c39744d",
+      "reason": "Choose and read the percentage of the electrons that a surface encloses, and count electrons for densities (0.14.0).",
+      "units": []
+    },
+    "statement:if:autoIsoBtn": {
+      "before": "c1d415d02f651d67868004c4e9201a454674a425e9acd9f95c4848610fec137e",
+      "after": "15638fa2b850b045f069f7f18ae69fe182dbea8521f12031dbf51970c0054d69",
+      "reason": "Choose and read the percentage of the electrons that a surface encloses, and count electrons for densities (0.14.0).",
+      "units": []
+    },
+    "activateFigureTarget": {
+      "before": "c0cf8004427f236a7c4e290eb1f34ffc870f423911ef60b9ca4e53e53d907179",
+      "after": "683d3c48f9764d160efc722227b1d4c461f69deb2bda4352154911833bb941a6",
+      "reason": "Choose and read the percentage of the electrons that a surface encloses, and count electrons for densities (0.14.0).",
+      "units": []
+    },
+    "applySessionState": {
+      "before": "8994eca9d4d8d5a6de6a002423bb2d1dedab2b989023350c94c4fc093eab9974",
+      "after": "23359bef4cc6beacabe98618add0dd58587cc7522ea053fe308258b6e113b3f7",
+      "reason": "Choose and read the percentage of the electrons that a surface encloses, and count electrons for densities (0.14.0).",
+      "units": []
+    },
+    "getEnclosedPercentInput": {
+      "before": null,
+      "after": "2a39e991bb4b4cc1492547794a5cbd4e2f7f2bfbde175f2dea070d9386f43e8f",
+      "reason": "Choose and read the percentage of the electrons that a surface encloses, and count electrons for densities (0.14.0).",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "getEnclosedPercentInput",
+          "count": 0,
+          "inputs": []
+        }
+      ]
+    },
+    "isOrbitalLayer": {
+      "before": null,
+      "after": "885f8189947206c90e2824c20fc8c42bd0bc99ee8feea34409ff692fa4bb8e60",
+      "reason": "Choose and read the percentage of the electrons that a surface encloses, and count electrons for densities (0.14.0).",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "isOrbitalLayer",
+          "count": 1,
+          "inputs": [
+            "getLayerSourceVolume"
+          ]
+        }
+      ]
+    },
+    "getLayerQuantity": {
+      "before": null,
+      "after": "96bd1f2257fad1020731bc009423f2575295c31e90bc55d072f7288dfac3e44d",
+      "reason": "Choose and read the percentage of the electrons that a surface encloses, and count electrons for densities (0.14.0).",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "getLayerQuantity",
+          "count": 5,
+          "inputs": [
+            "autoIsoController",
+            "getComponentMode",
+            "getLayerSourceVolume",
+            "hasVolumetricGrid",
+            "isOrbitalLayer"
+          ]
+        }
+      ]
+    },
+    "getLayerEnclosedPercent": {
+      "before": null,
+      "after": "8a4eca8d929d1e7b6ef286cbbadf6f20e84a5d4b6965880e756da91e6b530db6",
+      "reason": "Choose and read the percentage of the electrons that a surface encloses, and count electrons for densities (0.14.0).",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "getLayerEnclosedPercent",
+          "count": 2,
+          "inputs": [
+            "autoIsoController",
+            "getLayerQuantity"
+          ]
+        }
+      ]
+    },
+    "estimateLayerAutoIso": {
+      "before": null,
+      "after": "386ac66fb695e1834e0a39f44a9efa068d0016cb800824932737e8800cac5bba",
+      "reason": "Choose and read the percentage of the electrons that a surface encloses, and count electrons for densities (0.14.0).",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "estimateLayerAutoIso",
+          "count": 3,
+          "inputs": [
+            "autoIsoController",
+            "getLayerEnclosedPercent",
+            "isOrbitalLayer"
+          ]
+        }
+      ]
+    },
+    "refreshLayerAutoIso": {
+      "before": null,
+      "after": "137bb5f1a8af200d78831d11341c1c2404fb947d17feeb00fdec71a5a33b4f85",
+      "reason": "Choose and read the percentage of the electrons that a surface encloses, and count electrons for densities (0.14.0).",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "refreshLayerAutoIso",
+          "count": 2,
+          "inputs": [
+            "estimateLayerAutoIso",
+            "persistActiveCubeLayerState"
+          ]
+        }
+      ]
+    },
+    "setLayerEnclosedPercent": {
+      "before": null,
+      "after": "4e2e8e57d782ed55856c57e421e336470af7467d932ae411fcd0465256f76892",
+      "reason": "Choose and read the percentage of the electrons that a surface encloses, and count electrons for densities (0.14.0).",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "setLayerEnclosedPercent",
+          "count": 8,
+          "inputs": [
+            "getComponentMode",
+            "getLayerAutoIsoEnabled",
+            "getLayerCubeData",
+            "getLayerEnclosedPercent",
+            "hasVolumetricGrid",
+            "refreshLayerAutoIso",
+            "sceneGraphController",
+            "setLayerAutoIsoEnabled"
+          ]
+        }
+      ]
+    },
+    "measureLayerEnclosedPercent": {
+      "before": null,
+      "after": "1e0e824329f801d60a222414f91392e3e9e8816722a76a2053a1a12fb76a0982",
+      "reason": "Choose and read the percentage of the electrons that a surface encloses, and count electrons for densities (0.14.0).",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "measureLayerEnclosedPercent",
+          "count": 9,
+          "inputs": [
+            "autoIsoController",
+            "getComponentMode",
+            "getLayerIsoLevel",
+            "getLayerSourceVolume",
+            "getMoldenGridSettings",
+            "hasVolumetricGrid",
+            "isOrbitalLayer",
+            "moldenGridCacheKey",
+            "orbitalGridStore"
+          ]
+        }
+      ]
+    },
+    "formatEnclosedPercent": {
+      "before": null,
+      "after": "a3356c54bffc12168a28ef9cd77ad6cf3e67a2da703a1ffac05e02785c25fa71",
+      "reason": "Choose and read the percentage of the electrons that a surface encloses, and count electrons for densities (0.14.0).",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "formatEnclosedPercent",
+          "count": 0,
+          "inputs": []
+        }
+      ]
+    },
+    "summarizeEnclosedPercent": {
+      "before": null,
+      "after": "87a69d2a64bade51c89334084181f0f6ef60794075b834410601eef2ea397342",
+      "reason": "Choose and read the percentage of the electrons that a surface encloses, and count electrons for densities (0.14.0).",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "summarizeEnclosedPercent",
+          "count": 0,
+          "inputs": []
+        }
+      ]
+    },
+    "syncEnclosedPercentField": {
+      "before": null,
+      "after": "dcf7b8fab7458f0acd9836be0def92d8440cb58162774e7726821a912f463900",
+      "reason": "Choose and read the percentage of the electrons that a surface encloses, and count electrons for densities (0.14.0).",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "syncEnclosedPercentField",
+          "count": 9,
+          "inputs": [
+            "formatEnclosedPercent",
+            "getEnclosedPercentInput",
+            "getLayerAutoIsoEnabled",
+            "getLayerEnclosedPercent",
+            "getLayerQuantity",
+            "getSurfaceAppearanceTargets",
+            "measureLayerEnclosedPercent",
+            "setTooltipText",
+            "summarizeEnclosedPercent"
+          ]
+        }
+      ]
+    },
+    "applyEnclosedPercentField": {
+      "before": null,
+      "after": "9c7c5d4bd7fff50db16b57072a2d19188e991f629972717901923f08167facd9",
+      "reason": "Choose and read the percentage of the electrons that a surface encloses, and count electrons for densities (0.14.0).",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "applyEnclosedPercentField",
+          "count": 4,
+          "inputs": [
+            "editSurfaceIsovalue",
+            "getEnclosedPercentInput",
+            "getSurfaceAppearanceTargets",
+            "syncEnclosedPercentField"
+          ]
+        }
+      ]
+    },
+    "keepStoredDensityIsovalues": {
+      "before": null,
+      "after": "a87cfea012b0cb8635579f853e8f7af1e340a2c9bd4b580610a44ec118b446cb",
+      "reason": "Choose and read the percentage of the electrons that a surface encloses, and count electrons for densities (0.14.0).",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "keepStoredDensityIsovalues",
+          "count": 5,
+          "inputs": [
+            "getAllLookLayers",
+            "getLayerAutoIsoEnabled",
+            "getLayerQuantity",
+            "persistActiveCubeLayerState",
+            "setLayerAutoIsoEnabled"
+          ]
+        }
+      ]
+    },
+    "validateProductEnclosedPercent": {
+      "before": null,
+      "after": "33219c243330771dd7978ce6fe5e5ffd6fd7c505e0ca8970addadfb098f1c6fc",
+      "reason": "Choose and read the percentage of the electrons that a surface encloses, and count electrons for densities (0.14.0).",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "validateProductEnclosedPercent",
+          "count": 1,
+          "inputs": [
+            "editApiFault"
+          ]
+        }
+      ]
+    },
+    "resolveProductOrbitalIndices": {
+      "before": null,
+      "after": "52bbaf83497f990c55621ddc34c4e86cb57e087133fad4768bfd2888791ec6ff",
+      "reason": "Choose and read the percentage of the electrons that a surface encloses, and count electrons for densities (0.14.0).",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "resolveProductOrbitalIndices",
+          "count": 2,
+          "inputs": [
+            "readVisibleMoldenProductIndices",
+            "validateMoldenProductIndices"
+          ]
+        }
+      ]
+    },
+    "validateProductOrbitalAppearance": {
+      "before": null,
+      "after": "32eb5d49bfde62a96fb9a2e18221639236517d58fd3fa31f5c9eb7ba19e324e8",
+      "reason": "Choose and read the percentage of the electrons that a surface encloses, and count electrons for densities (0.14.0).",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "validateProductOrbitalAppearance",
+          "count": 2,
+          "inputs": [
+            "editApiFault",
+            "validateProductEnclosedPercent"
+          ]
+        }
+      ]
+    },
+    "productOrbitalAppearance": {
+      "before": null,
+      "after": "8523bca8d5417da318ab20d819ce82626b5575b75d1620420231e05db5a8f3a3",
+      "reason": "Choose and read the percentage of the electrons that a surface encloses, and count electrons for densities (0.14.0).",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "productOrbitalAppearance",
+          "count": 2,
+          "inputs": [
+            "getLayerEnclosedPercent",
+            "measureLayerEnclosedPercent"
+          ]
+        }
+      ]
+    },
+    "estimateSurfaceAutoIso": {
+      "before": "851fd1fcbf04457eea0fe7c10d9802e97aeae6926d3b794f9026184a89534beb",
+      "after": null,
+      "reason": "Choose and read the percentage of the electrons that a surface encloses, and count electrons for densities (0.14.0).",
+      "units": []
     }
   },
   "placementChanges": {
@@ -5882,7 +6227,7 @@
   "singleHistoryChanges": {
     "app.js": {
       "before": "949b9a347a3ddb1c6754337f1f5c7ea95b74f4bd7035dbfba0c17e339359c268",
-      "after": "5b0f5dea16de94516a3a788acd285552e83f5c3fe7840a40d6d10ccc7e18a044",
+      "after": "6ad14ca1da84e59328af34331bd166f6e5a8a7819e197918ae1af69bcddeb5b9",
       "functions": {
         "runAppearanceEdit": {
           "before": "b1bb311b3fe80686d50457e63737d33876c51cab3142208091799eb000faa020",
@@ -5891,13 +6236,13 @@
         },
         "statement:property:isoInput.oninput": {
           "before": "b7dfbb107319d98de246a0773dcbf38005299d42905dc00403b8826b9d9b1e61",
-          "after": "19d6fa2bc96c168962512dc7b4f62e041cee5a63a3da5297ecdc1799ef97ccda",
-          "reason": "Record one effective isovalue action on a committed input change. Share the panel isovalue edit with surfaces.configure (0.13.1). Request background meshes for interactive isovalue changes only (0.13.2)."
+          "after": "638dbec65ba8e0f8570b327fa94063991b32a31cbf7ae84f7bb57d8d4561123f",
+          "reason": "Record one effective isovalue action on a committed input change. Share the panel isovalue edit with surfaces.configure (0.13.1). Request background meshes for interactive isovalue changes only (0.13.2). Choose and read the percentage of the electrons that a surface encloses, and count electrons for densities (0.14.0)."
         },
         "captureCubeLayerState": {
           "before": null,
-          "after": "64b7f6fc79d96d3bd3a3b9e6ad2dafcfe3d6e25342c4c88f283a75fbc81c9c52",
-          "reason": "Capture the orbital layer and its exact persisted source slot."
+          "after": "831d25184c859f71dce448e1b43f8a9c024f63237c42a6ebfb878546dd013805",
+          "reason": "Capture the orbital layer and its exact persisted source slot. Choose and read the percentage of the electrons that a surface encloses, and count electrons for densities (0.14.0)."
         },
         "restoreCubeLayerState": {
           "before": null,
@@ -5906,8 +6251,8 @@
         },
         "captureLookUndo": {
           "before": "6b4f9cdfdab805aae1669c6ddaed2ca1a305cfe2bd993d3491db4706dcc8a7b7",
-          "after": "4f5771477cb4562278ee7c70ecd72e9af3bf75771b6fa8c51ef441ed4e92eedb",
-          "reason": "Retain exact prior molecule overrides and affected source states. Preserve the optional Structure scene look through Appearance Undo and Redo (0.12.0)."
+          "after": "c3584fb223db09e2171a3aba430b5ce3e452b3f634888b220eca147099d57d1a",
+          "reason": "Retain exact prior molecule overrides and affected source states. Preserve the optional Structure scene look through Appearance Undo and Redo (0.12.0). Choose and read the percentage of the electrons that a surface encloses, and count electrons for densities (0.14.0)."
         },
         "restoreLookUndo": {
           "before": "4df1cbbfc26fd2dbe1eb2019c0b7be17499ff44735ba4a6e9d0ce2250fd75dd5",
@@ -5921,8 +6266,8 @@
         },
         "configureProductOrbitals": {
           "before": "74092db76cdb942823ff6e6daa255c279d9452db6756cf7715a5f888ebef502a",
-          "after": "810679db00b06b3910cb28f28fef61a7c3cff29901b7050a0ed1bcec70cb3ace",
-          "reason": "Capture and restore changed orbital appearance fields.",
+          "after": "238bbeb1a5aebea2a1e59024908f592441f4d831585672d2bfc3d598ff764538",
+          "reason": "Capture and restore changed orbital appearance fields. Choose and read the percentage of the electrons that a surface encloses, and count electrons for densities (0.14.0).",
           "unit": {
             "file": "app.js",
             "name": "configureProductOrbitals",
@@ -5931,17 +6276,17 @@
               "applyMoldenProductAppearance",
               "captureCubeLayerState",
               "editApiCall",
-              "editApiFault",
               "moldenProductLayers",
               "moldenProductSource",
-              "readVisibleMoldenProductIndices",
+              "productOrbitalAppearance",
               "recordHistoryEntry",
               "requireProductOrbitalSurfaces",
+              "resolveProductOrbitalIndices",
               "restoreCubeLayerState",
               "scheduleAppearancePresetAutosave",
               "step3bRequest",
               "step3bRequireIdle",
-              "validateMoldenProductIndices"
+              "validateProductOrbitalAppearance"
             ]
           }
         },

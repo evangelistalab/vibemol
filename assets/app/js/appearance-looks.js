@@ -285,8 +285,10 @@
     }
     if ('styleRef' in value && (!only(ref, ['kind', 'id', 'name']) || !['builtin', 'user'].includes(ref.kind)
       || typeof ref.id !== 'string' || !/^[a-z0-9-]{1,80}$/.test(ref.id)
-      || (ref.kind === 'builtin' ? !builtins.some(item => item.id === ref.id) : !ref.id.startsWith('user-'))
+      || (ref.kind === 'user') !== ref.id.startsWith('user-')
       || typeof ref.name !== 'string' || !ref.name.trim() || ref.name.length > 60)) throw new Error('Invalid scene style reference.');
+    // A newer version can name a built-in that this one lacks. The style is stored
+    // in full, so draw the copy, as for a deleted saved look. Commands refuse unknown IDs.
     if ((styleKey in patch) !== !!ref || styleParts.some(key => Object.hasOwn(rendering || {}, key) !== !!ref)) {
       throw new Error('Invalid scene style copy.');
     }

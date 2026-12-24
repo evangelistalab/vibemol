@@ -16,6 +16,8 @@ Focusing an Orbitals group opens Appearance for all its cube/arithmetic children
 
 `isoPending` distinguishes an unassigned Auto-iso value from the stored numeric rendering fallback. Enabling Auto-iso marks the value pending; a successful estimate or manual iso edit clears it. Pending outliner rows omit the iso label, including after Auto-iso is disabled without assigning a new value. This state is copied and saved per layer. Older sessions without the field retain their existing assigned values.
 
+`enclosedPercent` on a layer is the percentage that Auto-iso encloses. When it is absent, the default follows from the grid: 85 for an orbital or a signed grid, 95 for a density. It travels with `autoIso` through copies, session state and Undo. `autoiso.js` tabulates each grid buffer once. The table answers what the grid holds, a density's isovalue at any percentage, and the percentage that any isovalue encloses. `getLayerQuantity()` and the read-out never evaluate a deferred orbital. Sessions saved before 0.14 keep a density's stored isovalue with Auto-iso off, because its automatic value changed.
+
 `scene-outliner.js` owns the tree DOM, rename sessions, drag feedback, context menus, and arithmetic form. It calls model/controller operations supplied by `app.js`. Its stylesheet is separate from the HTML shell. Rename inputs stay mounted during unrelated redraws.
 
 ## Grid arithmetic

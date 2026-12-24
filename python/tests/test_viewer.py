@@ -267,7 +267,7 @@ def test_widget_version_matches_project_metadata():
     project = pyproject.read_text().split("[project]", 1)[1].split("\n[", 1)[0]
     version = re.search(r'^version\s*=\s*"([^"]+)"$', project, re.MULTILINE)
     assert version is not None
-    assert __version__ == version[1] == "0.12.1"
+    assert __version__ == version[1] == "0.12.2"
 
 
 C1 = {"kind": "labels", "labels": ["C1"]}
@@ -305,6 +305,10 @@ def test_load_forwards_xyz_units_and_returns_receipt(viewer):
     ("surfaces", (), {}, "surfaces.list", {}),
     ("configure_surface", ("cube-1",), {"visible": False, "auto_iso": False, "pos_color": "#aabbcc"},
      "surfaces.configure", {"id": "cube-1", "visible": False, "autoIso": False, "posColor": "#aabbcc"}),
+    ("configure_surface", ("cube-1",), {"enclosed_percent": 97.5}, "surfaces.configure",
+     {"id": "cube-1", "enclosedPercent": 97.5}),
+    ("configure_surface", ("cube-1",), {"enclosed_percent": None}, "surfaces.configure",
+     {"id": "cube-1", "enclosedPercent": None}),
     ("scenes", (), {}, "scene.list", {}),
     ("scene_look", ("s1",), {}, "scene.look", {"key": "s1"}),
     ("set_scene_look", ("s1",), {"colors": None}, "scene.setLook", {"key": "s1", "colors": None}),
@@ -342,6 +346,8 @@ def test_load_forwards_xyz_units_and_returns_receipt(viewer):
     ("hide_orbitals", ((11,),), {}, "orbitals.hide", {"indices": [11]}),
     ("configure_orbitals", (), {"indices": (10,), "iso": 0.04, "opacity": 0},
      "orbitals.configure", {"indices": [10], "iso": 0.04, "opacity": 0}),
+    ("configure_orbitals", ((10,),), {"enclosed_percent": 90}, "orbitals.configure",
+     {"indices": [10], "enclosedPercent": 90}),
     ("set_view", (), {}, "view.set", {"fit": True}),
     ("set_view", (), {"axis": "+x", "fit": False, "projection": "orthographic"}, "view.set",
      {"axis": "+x", "fit": False, "projection": "orthographic"}),

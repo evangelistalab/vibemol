@@ -86,6 +86,7 @@
   const dimension = { type: 'integer', minimum: 1, maximum: 4096 };
   const nonnegative = { type: 'number', minimum: 0 };
   const vectorLength = { ...nonnegative, maximum: 20 };
+  const enclosedPercent = { type: ['number', 'null'], minimum: 1, maximum: 99 };
   const step3bDefinitions = [
     command('orbitals.list', 'List orbitals for the active Molden source', object(),
       false, 'none', 'VibeMolOrbitals.list', envelope),
@@ -95,7 +96,7 @@
     command('orbitals.hide', 'Hide selected or all Molden orbitals', object({ indices: orbitalIndices }),
       true, 'none', 'VibeMolOrbitals.hide', envelope),
     command('orbitals.configure', 'Set Molden orbital appearance', object({
-      indices: orbitalIndices, iso: nonnegative, opacity: { ...nonnegative, maximum: 1 },
+      indices: orbitalIndices, iso: nonnegative, opacity: { ...nonnegative, maximum: 1 }, enclosedPercent,
     }), true, 'step', 'VibeMolOrbitals.configure', envelope),
     command('view.set', 'Set the viewport projection, framing or axis', object({
       axis: choice('+x', '-x', '+y', '-y', '+z', '-z'), fit: boolean, projection: choice('perspective', 'orthographic'),
@@ -163,7 +164,7 @@
     command('surfaces.configure', 'Set visibility, isovalue, opacity or colours of one surface', object({
       // Smallest positive double. The registry supports inclusive bounds only.
       id: string, visible: boolean, iso: { type: 'number', minimum: 5e-324 },
-      autoIso: boolean, opacity: { type: 'number', minimum: 0.05, maximum: 1 },
+      autoIso: boolean, enclosedPercent, opacity: { type: 'number', minimum: 0.05, maximum: 1 },
       colorScheme: choice('emory', 'national', 'bright', 'electron', 'tableau', 'custom'), posColor: string, negColor: string,
     }, ['id']), true, 'step', 'VibeMolSurfaces.configure', envelope),
     command('scene.list', 'List workspace scenes and their sources', object(),

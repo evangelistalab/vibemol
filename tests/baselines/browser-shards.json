@@ -45,6 +45,7 @@
           "scene-styles-completion": 1,
           "measure-surface-completion": 1,
           "surface-mesh-completion": 1,
+          "enclosed-percent-completion": 1,
           "build-commands-completion": 1
         }
       },

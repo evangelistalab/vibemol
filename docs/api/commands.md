@@ -163,6 +163,8 @@ While the current mode suppresses surfaces, `orbitals.show` and `orbitals.config
 indices and occupations. `orbitals.show` accepts one to eight distinct indices and
 defaults to exclusive visibility. `orbitals.hide` hides all when indices are
 omitted. `orbitals.configure` applies iso and opacity and returns the applied values.
+Its `enclosedPercent` works as in [`surfaces.configure`](#surfaces). Each returned
+orbital includes `enclosedPercent` and `enclosedMeasured`.
 
 `view.snapshot` returns an image/png payload with `width`, `height` and `dataBase64`.
 Optional dimensions range from 1 to 4096 pixels per side. Use `transparent: true`
@@ -395,7 +397,8 @@ if (result.ok) console.log(result.value.value, result.value.label);
 
 `surfaces.list({})` returns `{surfaces}` across all scenes. Each surface
 has its `figure.targets` ID, `name`, `sceneKey`, `kind` (`cube`, `molden`,
-`results` or `arithmetic`), `visible`, `iso`, `autoIso`, `opacity`, `colorScheme`,
+`results` or `arithmetic`), `visible`, `iso`, `autoIso`, `quantity`, `enclosedPercent`,
+`enclosedMeasured`, `opacity`, `colorScheme`,
 `posColor`, `negColor` and `grid` dimensions `[nx, ny, nz]`. Visibility is
 the layer switch. A hidden parent or a mode that suppresses surfaces can
 still hide the layer. Listing hidden orbitals does not evaluate their grids.
@@ -407,23 +410,37 @@ await commands.run('surfaces.configure', {
 });
 ```
 
+- `quantity` says what the grid holds: `orbital`, `density` or `signed` (spin and
+  difference densities). VibeMol reads it from the values. It is `null` when an
+  arithmetic surface has no valid grid.
+- `enclosedPercent` is the percentage that Autoiso encloses, or would enclose when
+  switched on: 85 by default for orbitals and signed grids, 95 for densities.
+- `enclosedMeasured` is the percentage that the current isovalue encloses, whether
+  Autoiso is on or off. It is `null` when the grid is not in memory, as for an
+  orbital that has not been shown, and while an isovalue is pending.
+
+[Automatic isovalues](../automatic-isovalues.md) explains what is counted.
+
 `surfaces.configure` requires an `id` and returns the updated surface.
 An unknown ID gives `invalid-params` with valid IDs in `details.expected`.
 Supply just the fields you want to change.
 
 - `visible` and `autoIso` are booleans. A positive `iso` selects a manual
   threshold and turns Autoiso off. Combining it with `autoIso: true` is invalid.
+- `enclosedPercent`, a number from 1 to 99, sets the isovalue through Autoiso and
+  turns it on. `null` restores the default. Combining it with `iso` or with
+  `autoIso: false` is invalid.
 - Opacity ranges from 0.05 to 1. Choose `emory`, `national`, `bright`,
   `electron`, `tableau` or `custom` for `colorScheme`. Setting either
   `posColor` or `negColor` to a `#rrggbb` colour selects `custom`. Do not
   combine an explicit colour with a named palette. Changed colours and
   opacity override later Look defaults, just as in the inspector.
-- An effective manual threshold change records one **Isovalue** step.
-  A colour or opacity edit records one **Appearance** step, including any
-  simultaneous manual threshold change. Visibility and Autoiso switches
-  happen before that step. Undo leaves both switches as set, even if
-  enabling Autoiso recalculated the threshold. An unchanged request creates
-  no entry.
+- An effective manual threshold or percentage change records one **Isovalue**
+  step. A colour or opacity edit records one **Appearance** step, including
+  any simultaneous threshold or percentage change. Visibility and Autoiso
+  switches happen before that step. Undo leaves both switches as set, even if
+  enabling Autoiso recalculated the threshold. When a percentage turned Autoiso
+  on, Undo turns it off again. An unchanged request creates no entry.
 
 ### Scenes
 

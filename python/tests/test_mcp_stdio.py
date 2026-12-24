@@ -41,7 +41,7 @@ async def client(*args):
         async with stdio_client(server) as (read, write):
             async with ClientSession(read, write) as session:
                 init = await session.initialize()
-                assert (init.server_info.name, init.server_info.version) == ("vibemol", "0.12.1")
+                assert (init.server_info.name, init.server_info.version) == ("vibemol", "0.12.2")
                 [process] = set(psutil.Process().children()) - before
                 children = process.children(recursive=True)
                 profiles = [Path(arg.split("=", 1)[1]) for child in children for arg in child.cmdline()
@@ -327,7 +327,7 @@ def test_check_and_missing_browser(app_url, tmp_path):
     online = check()
     assert online.returncode == 0, online.stderr
     for version in (offline.stderr, online.stderr):
-        assert "vibemol-widget 0.12.1" in version and "mcp 2." in version and "Playwright " in version
+        assert "vibemol-widget 0.12.2" in version and "mcp 2." in version and "Playwright " in version
     for item in ("Chromium", app_url, "VibeMol ", "commandVersion 1", "68 commands", "50 catalog entries"):
         assert item in online.stderr
     missing = check(missing=True)
