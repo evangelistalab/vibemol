@@ -155,6 +155,10 @@ const privateProductChanges = [
       'configureProductGrid','resetVibrationPlayback','resetProductVibration','statement:window.VibeMolScenes',
       'syncResultsPanel','openResultsFrequencies','setResultsPanelOpen',
       'statement:moldenGridJobs','startMoldenGridJob','moldenGridCacheKey',
+      'statement:surfaceMeshJobs','planSurfaceMeshes','cancelSurfaceMeshes','finishSurfaceMeshes',
+      'createSurfaceMeshWorker','postSurfaceMesh','requestSurfaceMeshes',
+      'canUseAppWorkers','reuseSurfaceMesh','resetSurfaceMeshWorker','getLayerIsoLevel',
+      'resolveLayerIsoLevel','listLargeScalarSurfaces',
 ];
 
 function applyLegacyStatementMoves(legacy, current, moves, productChanges, hash) {

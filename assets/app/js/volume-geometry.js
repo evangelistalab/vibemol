@@ -267,9 +267,9 @@
    * Vertices are welded in voxel space and then transformed into angstroms.
    * @param {{nxyz:number[],data:Float32Array,idx:(i:number,j:number,k:number)=>number,axes:number[][],origin:number[]}} vol
    * @param {number} level
-   * @returns {THREE.BufferGeometry}
+   * @returns {{positions:Float32Array,normals:Float32Array,indices:Uint32Array}}
    */
-  function makeIsosurface(vol, level) {
+  function computeIsosurfaceArrays(vol, level) {
     const [nx, ny, nz] = vol.nxyz;
     const sampler = (x, y, z) => {
       const i = Math.max(0, Math.min(nx - 1, Math.floor(x)));
@@ -316,11 +316,22 @@
       sampleStep: 0.5,
     });
 
+    return { positions, normals, indices };
+  }
+
+  function makeIsosurface(vol, level, prepared) {
+    const { positions, normals, indices } = prepared || computeIsosurfaceArrays(vol, level);
     const geom = new global.THREE.BufferGeometry();
     geom.setIndex(new global.THREE.BufferAttribute(indices, 1));
     geom.setAttribute('position', new global.THREE.BufferAttribute(positions, 3));
     geom.setAttribute('normal', new global.THREE.BufferAttribute(normals, 3));
     return geom;
+  }
+
+  // A classic worker needs the raw arrays, never a THREE geometry.
+  if (typeof window === 'undefined' && typeof global.importScripts === 'function') {
+    global.computeIsosurfaceArrays = computeIsosurfaceArrays;
+    return;
   }
 
   global.VibeMolVolumeGeometry = Object.freeze({

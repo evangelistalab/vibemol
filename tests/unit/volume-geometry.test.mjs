@@ -2,6 +2,32 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { evaluateInContext, loadGlobalModules } from './load-global-module.mjs';
 
+// Raw position, normal and index bytes captured on dd2d4031 before extraction.
+// Compare the typed arrays before JSON serialization loses signed zero.
+const originalMeshes = {
+  '0.5': [
+    '0000000000000000000000002878073f0000000000000000000000002878073f00000000',
+    '83745f3e8374df3e83745f3f83745f3e8374df3e83745f3f83745f3e8374df3e83745f3f',
+    '000000000100000002000000010000000200000000000000'
+  ],
+  '1.5': [
+    '3d344b3f2878073f2878073f3d344b3f2878873f2878073f3d344b3f2878073f2878873f',
+    '0000803f00000000000000000000803f00000000000000000000803f0000000000000000',
+    '000000000100000002000000000000000100000002000000'
+  ],
+  '-1.5': [
+    '3d344b3f2878073f2878073f3d344b3f2878873f2878073f3d344b3f2878073f2878873f',
+    '0000803f00000000000000000000803f00000000000000000000803f0000000000000000',
+    '000000000100000002000000'
+  ]
+};
+
+function assertMeshBytes(geometry, level) {
+  const arrays = [geometry.attributes.position.array, geometry.attributes.normal.array, geometry.index.array];
+  assert.deepEqual(arrays.map(a => Buffer.from(a.buffer, a.byteOffset, a.byteLength).toString('hex')),
+    originalMeshes[level]);
+}
+
 function createThreeStub() {
   class Vector3 {
     constructor(x = 0, y = 0, z = 0) {
@@ -47,6 +73,7 @@ test('volume geometry converts atom and world coordinates between bohr and angst
   const context = loadGlobalModules(['assets/app/js/element-utils.js', 'assets/app/js/volume-geometry.js'], {
     globals: {
       THREE: createThreeStub(),
+      assertMeshBytes,
       isosurface: { marchingCubes: () => ({ positions: [], cells: [] }) },
     },
   });
@@ -72,6 +99,7 @@ test('volume geometry maps voxel coordinates and welds marching-cubes vertices',
   const context = loadGlobalModules(['assets/app/js/element-utils.js', 'assets/app/js/volume-geometry.js'], {
     globals: {
       THREE: createThreeStub(),
+      assertMeshBytes,
       isosurface: {
         marchingCubes: () => ({
           positions: [
@@ -97,6 +125,7 @@ test('volume geometry maps voxel coordinates and welds marching-cubes vertices',
       axes: [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
     };
     const geom = window.VibeMolVolumeGeometry.makeIsosurface(vol, 0.5);
+    assertMeshBytes(geom, 0.5);
     return {
       world: window.VibeMolVolumeGeometry.voxelToWorld(vol, [1, 2, 3]),
       index: Array.from(geom.index.array),
@@ -115,6 +144,7 @@ test('volume geometry applies gradient-based normals to welded isosurface vertic
   const context = loadGlobalModules(['assets/app/js/element-utils.js', 'assets/app/js/volume-geometry.js'], {
     globals: {
       THREE: createThreeStub(),
+      assertMeshBytes,
       isosurface: {
         marchingCubes: () => ({
           positions: [
@@ -148,6 +178,7 @@ test('volume geometry applies gradient-based normals to welded isosurface vertic
       axes: [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
     };
     const geom = window.VibeMolVolumeGeometry.makeIsosurface(vol, 1.5);
+    assertMeshBytes(geom, 1.5);
     return {
       uniqueVertexCount: geom.attributes.position.count,
       normals: Array.from(geom.attributes.normal.array),
@@ -168,6 +199,7 @@ test('volume geometry keeps gradient normals consistent for negative lobes', () 
   const context = loadGlobalModules(['assets/app/js/element-utils.js', 'assets/app/js/volume-geometry.js'], {
     globals: {
       THREE: createThreeStub(),
+      assertMeshBytes,
       isosurface: {
         marchingCubes: () => ({
           positions: [
@@ -199,6 +231,7 @@ test('volume geometry keeps gradient normals consistent for negative lobes', () 
       axes: [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
     };
     const geom = window.VibeMolVolumeGeometry.makeIsosurface(vol, -1.5);
+    assertMeshBytes(geom, -1.5);
     return Array.from(geom.attributes.normal.array);
   })())`));
 

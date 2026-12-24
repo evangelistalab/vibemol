@@ -1395,8 +1395,8 @@
     },
     "rebuildScene": {
       "before": "cfc7c8c6876cbadb4b7f8af148a4cd242b232174d9d761dd46a5d7871651c11f",
-      "after": "1eae0538275e4434e60585f8f59e0b573d957824743607784d266ea46ec83bb8",
-      "reason": "Move the camera only on new content or explicit user actions (0.10.17)",
+      "after": "a4f3e8f29386940e15bb71581afcbb4eb0db25c63f661f2808f4cab9ee9dd336",
+      "reason": "Move the camera only on new content or explicit user actions (0.10.17) Prepare large interactive orbital and isovalue meshes in a worker and keep synchronous rendering for commands and exports (0.13.2). Prepare every visible large scalar surface, reuse unchanged meshes and keep the surface following the Iso slider (0.13.2).",
       "units": []
     },
     "getDisplayedMetalBondStyle": {
@@ -2104,8 +2104,8 @@
     },
     "requestMoldenOrbitalRender": {
       "before": "6389d73db2539f11f5d0e3085061de303547e6e58b04a9ae3b923748c2434517",
-      "after": "77944c649f5db79facd54beac2e603bb8983778a4ae409006d7a151c048d1f3e",
-      "reason": "Reveal a hidden Orbitals group when an orbital is shown from its panel or by command (0.10.31). Evaluate large interactive orbital grids in a worker and publish current replies through the shared grid cache (0.10.33).",
+      "after": "f17895a59482de9729a15d001964ce3f320d1f51b4f755dc99e62a8cd92bac91",
+      "reason": "Reveal a hidden Orbitals group when an orbital is shown from its panel or by command (0.10.31). Evaluate large interactive orbital grids in a worker and publish current replies through the shared grid cache (0.10.33). Prepare large interactive orbital and isovalue meshes in a worker and keep synchronous rendering for commands and exports (0.13.2). Prepare every visible large scalar surface, reuse unchanged meshes and keep the surface following the Iso slider (0.13.2).",
       "units": []
     },
     "createAutoHydrogenGeometryResolver": {
@@ -2849,8 +2849,8 @@
     },
     "applyToSurfaceAppearanceTargets": {
       "before": "4b56e8ce6c66f931cd77faa6bf9bb07a682302dc5034aec051fe4b7fe500a26b",
-      "after": "416ebc5ca267129bde90abf3c4d462dcd3b864e69b639ad15a0210021de0fb82",
-      "reason": "Construct the VibeMolOrbitals and VibeMolVectors product APIs (Step 3b).",
+      "after": "d4df5a12bd5ffa29a2e7798b0ea1f96d94f74234a33e15953431c773bd8502a5",
+      "reason": "Construct the VibeMolOrbitals and VibeMolVectors product APIs (Step 3b). Prepare large interactive orbital and isovalue meshes in a worker and keep synchronous rendering for commands and exports (0.13.2). Prepare every visible large scalar surface, reuse unchanged meshes and keep the surface following the Iso slider (0.13.2).",
       "units": [
         {
           "file": "app.js",
@@ -2933,19 +2933,21 @@
     },
     "captureViewportPng": {
       "before": null,
-      "after": "fb03783894a6a7433421fe89e9ab5d02cc13f890753a8b7b95cb94d703e77f65",
-      "reason": "Expose view.set and view.snapshot through the existing camera and PNG paths (Step 3b).",
+      "after": "52d2524bdca27c70a35d9601a0ca891610eb8a1cfec389e8fd4367efc4eac049",
+      "reason": "Expose view.set and view.snapshot through the existing camera and PNG paths (Step 3b). Prepare large interactive orbital and isovalue meshes in a worker and keep synchronous rendering for commands and exports (0.13.2).",
       "units": [
         {
           "file": "app.js",
           "name": "captureViewportPng",
-          "count": 7,
+          "count": 9,
           "inputs": [
             "camera",
             "paintSnapshotFrame",
             "readRendererViewportMetrics",
             "readViewportPng",
+            "rebuildScene",
             "renderer",
+            "surfaceMeshJobs",
             "updateActiveCameraProjection",
             "viewState"
           ]
@@ -4555,8 +4557,8 @@
     },
     "clearSceneMeshes": {
       "before": "029e3d07c4cca269d7a2f9ce775c85b7f2936cdf3f3e9c5e7aeb405332505d36",
-      "after": "e88683f186dd1b4e35db741cf872a1f9ace2a97254922c5f5bcf03f4933e5a47",
-      "reason": "Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0).",
+      "after": "bbabc39fda19d7217781015cf47903a2fda99fd34e3654162b34e1d8cb7fd992",
+      "reason": "Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0). Prepare large interactive orbital and isovalue meshes in a worker and keep synchronous rendering for commands and exports (0.13.2).",
       "units": []
     },
     "useStylizedMoleculeStyle": {
@@ -4830,8 +4832,8 @@
     },
     "editSurfaceIsovalue": {
       "before": null,
-      "after": "9e5ca9e1d64f30450a7a80643aaf2c50293f27c60d3b8826663a8ccef59ef2a5",
-      "reason": "Expose the authorized 0.13.1 measurement and surface operations through the same model, panel controls and history.",
+      "after": "f38056f30e578a535bdfec9f2b48d8bcab2c05f709ea07b7d065f7a8871a7f02",
+      "reason": "Expose the authorized 0.13.1 measurement and surface operations through the same model, panel controls and history. Prepare large interactive orbital and isovalue meshes in a worker and keep synchronous rendering for commands and exports (0.13.2).",
       "units": [
         {
           "file": "app.js",
@@ -5155,6 +5157,244 @@
       "after": "1063e303f5b0aa3b3a372ba83ce85f7cc82f77edff5d043b7f45ecd1d46d37ef",
       "reason": "Expose the authorized 0.13.1 measurement and surface operations through the same model, panel controls and history.",
       "units": []
+    },
+    "makeIsosurface": {
+      "before": "be566b5cffb502e892c53ef7d57e82ed183624a35ec6ddd9ce2c8eb976e3b7f1",
+      "after": "f5c12fc0fbc7e92a28675f5210d854ccc7035750d9a01057d82f5b72f26a026a",
+      "reason": "Prepare large interactive orbital and isovalue meshes in a worker and keep synchronous rendering for commands and exports (0.13.2).",
+      "units": []
+    },
+    "statement:surfaceMeshJobs": {
+      "before": null,
+      "after": "8cd8ab6f78ddc3f88c4f40b1b60bd3ab99fadb9607c895bdf7dcc4dfa49be530",
+      "reason": "Prepare large interactive orbital and isovalue meshes in a worker and keep synchronous rendering for commands and exports (0.13.2). Prepare every visible large scalar surface, reuse unchanged meshes and keep the surface following the Iso slider (0.13.2).",
+      "units": []
+    },
+    "planSurfaceMeshes": {
+      "before": null,
+      "after": "7b1ba1475e4d0fff58a48142c5cce96dc2607cff59899e7bb38c285e66ac1e7e",
+      "reason": "Prepare large interactive orbital and isovalue meshes in a worker and keep synchronous rendering for commands and exports (0.13.2). Prepare every visible large scalar surface, reuse unchanged meshes and keep the surface following the Iso slider (0.13.2).",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "planSurfaceMeshes",
+          "count": 7,
+          "inputs": [
+            "arrayMinMax",
+            "canUseAppWorkers",
+            "computeVolumeStats",
+            "getComponentMode",
+            "listLargeScalarSurfaces",
+            "resolveLayerIsoLevel",
+            "reuseSurfaceMesh"
+          ]
+        }
+      ]
+    },
+    "cancelSurfaceMeshes": {
+      "before": null,
+      "after": "5b8f9581d5a85ee920e26992c43f631c285afbb01c1de878dc8369384674d68a",
+      "reason": "Prepare large interactive orbital and isovalue meshes in a worker and keep synchronous rendering for commands and exports (0.13.2). Prepare every visible large scalar surface, reuse unchanged meshes and keep the surface following the Iso slider (0.13.2).",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "cancelSurfaceMeshes",
+          "count": 7,
+          "inputs": [
+            "currentIndex",
+            "moldenGridJobs",
+            "moldenPendingRowIndex",
+            "moldenRenderFrameId",
+            "surfaceMeshJobs",
+            "syncMoldenOrbitalsPanel",
+            "volumes"
+          ]
+        }
+      ]
+    },
+    "finishSurfaceMeshes": {
+      "before": null,
+      "after": "b5a6bf6b81e80c8a40c50b33ed4aa497458bed43bbfd4f965183688f108e07bf",
+      "reason": "Prepare large interactive orbital and isovalue meshes in a worker and keep synchronous rendering for commands and exports (0.13.2). Prepare every visible large scalar surface, reuse unchanged meshes and keep the surface following the Iso slider (0.13.2).",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "finishSurfaceMeshes",
+          "count": 3,
+          "inputs": [
+            "rebuildScene",
+            "resetSurfaceMeshWorker",
+            "surfaceMeshJobs"
+          ]
+        }
+      ]
+    },
+    "createSurfaceMeshWorker": {
+      "before": null,
+      "after": "33c26810ed468504d62a5cabe18b9e9b12acf2b07650d5e9c5c68f1e71aac6d2",
+      "reason": "Prepare large interactive orbital and isovalue meshes in a worker and keep synchronous rendering for commands and exports (0.13.2). Prepare every visible large scalar surface, reuse unchanged meshes and keep the surface following the Iso slider (0.13.2).",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "createSurfaceMeshWorker",
+          "count": 4,
+          "inputs": [
+            "finishSurfaceMeshes",
+            "postSurfaceMesh",
+            "resetSurfaceMeshWorker",
+            "surfaceMeshJobs"
+          ]
+        }
+      ]
+    },
+    "postSurfaceMesh": {
+      "before": null,
+      "after": "2215e3044b17411a3cc65ad9f8338ef30150a559265b5fb23b4d3854fb7ff045",
+      "reason": "Prepare large interactive orbital and isovalue meshes in a worker and keep synchronous rendering for commands and exports (0.13.2). Prepare every visible large scalar surface, reuse unchanged meshes and keep the surface following the Iso slider (0.13.2).",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "postSurfaceMesh",
+          "count": 4,
+          "inputs": [
+            "createSurfaceMeshWorker",
+            "finishSurfaceMeshes",
+            "scientificBufferOwner",
+            "surfaceMeshJobs"
+          ]
+        }
+      ]
+    },
+    "requestSurfaceMeshes": {
+      "before": null,
+      "after": "e25d6ecbc650b5fb12e17cc0014b0c332e16cac804e08d6674353522d70dd3aa",
+      "reason": "Prepare large interactive orbital and isovalue meshes in a worker and keep synchronous rendering for commands and exports (0.13.2). Prepare every visible large scalar surface, reuse unchanged meshes and keep the surface following the Iso slider (0.13.2).",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "requestSurfaceMeshes",
+          "count": 3,
+          "inputs": [
+            "finishSurfaceMeshes",
+            "postSurfaceMesh",
+            "surfaceMeshJobs"
+          ]
+        }
+      ]
+    },
+    "renderStandardSurfaces": {
+      "before": "524d264253197f02fa4a108223ea707676f07b648284ff972c71f7ea9387d988",
+      "after": "a1fd77a9e6791dd02bf345c61955ec6c1da15188ee86e8a7a197485bfe93dd98",
+      "reason": "Prepare large interactive orbital and isovalue meshes in a worker and keep synchronous rendering for commands and exports (0.13.2). Prepare every visible large scalar surface, reuse unchanged meshes and keep the surface following the Iso slider (0.13.2).",
+      "units": []
+    },
+    "syncSurfaceMixedIndicators": {
+      "before": "214b12949863de0048d0983165e3b8a116bae95c25b1c7a85e9b3bc31341a9a2",
+      "after": "6a491df086eea2744fa392bde254d3cdd747ece8d40ea3e377bcf2b4940aee05",
+      "reason": "Prepare every visible large scalar surface, reuse unchanged meshes and keep the surface following the Iso slider (0.13.2).",
+      "units": []
+    },
+    "syncAppearanceControlsToActiveLayer": {
+      "before": "476f61a543c4ed88a4513cd7a0ba6af339e267de7ac44e30257bdd297e7b9fb7",
+      "after": "6b6048105e0ce62e93d9dd77dcabe12b65334c655e98670f5bc15cd75994aa04",
+      "reason": "Prepare every visible large scalar surface, reuse unchanged meshes and keep the surface following the Iso slider (0.13.2).",
+      "units": []
+    },
+    "canUseAppWorkers": {
+      "before": null,
+      "after": "437c8e509a7e1c52bed48fa32b939c510608d252d193e2983b9a265de056e63c",
+      "reason": "Prepare every visible large scalar surface, reuse unchanged meshes and keep the surface following the Iso slider (0.13.2).",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "canUseAppWorkers",
+          "count": 0,
+          "inputs": []
+        }
+      ]
+    },
+    "reuseSurfaceMesh": {
+      "before": null,
+      "after": "9b2956f5b998fc72e03a38a0c4a2f8f8f7a40ae400d1cd7a1b4b857f464a4dff",
+      "reason": "Prepare every visible large scalar surface, reuse unchanged meshes and keep the surface following the Iso slider (0.13.2).",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "reuseSurfaceMesh",
+          "count": 1,
+          "inputs": [
+            "surfaceMeshJobs"
+          ]
+        }
+      ]
+    },
+    "resetSurfaceMeshWorker": {
+      "before": null,
+      "after": "b442be0b1cecb4914f74730776f16706800edfddb56b8cbd0821290f2f552e47",
+      "reason": "Prepare every visible large scalar surface, reuse unchanged meshes and keep the surface following the Iso slider (0.13.2).",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "resetSurfaceMeshWorker",
+          "count": 1,
+          "inputs": [
+            "surfaceMeshJobs"
+          ]
+        }
+      ]
+    },
+    "getLayerIsoLevel": {
+      "before": null,
+      "after": "9e7233cc7ac3dbc81c79bf10cbf434e2cf24f8b59548715f18c6fa759250280e",
+      "reason": "Prepare every visible large scalar surface, reuse unchanged meshes and keep the surface following the Iso slider (0.13.2).",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "getLayerIsoLevel",
+          "count": 1,
+          "inputs": [
+            "DEFAULT_ISO_VALUE"
+          ]
+        }
+      ]
+    },
+    "resolveLayerIsoLevel": {
+      "before": null,
+      "after": "43a9469fda780bd08a8002810a8f86b0139e0499846d01d60dd74fd1a46cd908",
+      "reason": "Prepare every visible large scalar surface, reuse unchanged meshes and keep the surface following the Iso slider (0.13.2).",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "resolveLayerIsoLevel",
+          "count": 3,
+          "inputs": [
+            "estimateSurfaceAutoIso",
+            "getLayerAutoIsoEnabled",
+            "getLayerIsoLevel"
+          ]
+        }
+      ]
+    },
+    "listLargeScalarSurfaces": {
+      "before": null,
+      "after": "2f9b10aa081226201b75e474c9ff4316745ea65dcc6a8043d0634d0ee1b86de4",
+      "reason": "Prepare every visible large scalar surface, reuse unchanged meshes and keep the surface following the Iso slider (0.13.2).",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "listLargeScalarSurfaces",
+          "count": 7,
+          "inputs": [
+            "getLayerCubeData",
+            "getLayerRenderMode",
+            "hasVolumetricGrid",
+            "isCubeLikeLayer",
+            "sceneGraphController",
+            "showSurfaces",
+            "surfaceRenderSuppressed"
+          ]
+        }
+      ]
     }
   },
   "placementChanges": {
@@ -5642,7 +5882,7 @@
   "singleHistoryChanges": {
     "app.js": {
       "before": "949b9a347a3ddb1c6754337f1f5c7ea95b74f4bd7035dbfba0c17e339359c268",
-      "after": "e2be7b67916063d326609849f7bc828fc456edbcc3c4fdf28a2814381b705c4b",
+      "after": "5b0f5dea16de94516a3a788acd285552e83f5c3fe7840a40d6d10ccc7e18a044",
       "functions": {
         "runAppearanceEdit": {
           "before": "b1bb311b3fe80686d50457e63737d33876c51cab3142208091799eb000faa020",
@@ -5651,8 +5891,8 @@
         },
         "statement:property:isoInput.oninput": {
           "before": "b7dfbb107319d98de246a0773dcbf38005299d42905dc00403b8826b9d9b1e61",
-          "after": "054ef696e67b1f0b7e1a72e9c9e50791060ad52c99601892a44f774328f3539d",
-          "reason": "Record one effective isovalue action on a committed input change. Share the panel isovalue edit with surfaces.configure (0.13.1)."
+          "after": "19d6fa2bc96c168962512dc7b4f62e041cee5a63a3da5297ecdc1799ef97ccda",
+          "reason": "Record one effective isovalue action on a committed input change. Share the panel isovalue edit with surfaces.configure (0.13.1). Request background meshes for interactive isovalue changes only (0.13.2)."
         },
         "captureCubeLayerState": {
           "before": null,
