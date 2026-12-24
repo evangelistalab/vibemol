@@ -172,14 +172,13 @@ def live_view(p):
     p.evaluate("""() => {
         const canvas = [...document.querySelectorAll('canvas')].sort((a, b) => b.width*b.height - a.width*a.height)[0];
         const gl = canvas.getContext('webgl2'), begin = gl.beginQuery, read = gl.getQueryParameter;
-        let asked = 0, silent = false;
+        let asked = 0, all = false;
         gl.beginQuery = function (...args) { asked++; return begin.apply(this, args); };
-        // A card that never answers leaves a new view at all layers.
-        gl.getQueryParameter = function (...args) { return !silent && read.apply(this, args); };
+        // A card that finds something in every layer keeps the view at all layers.
+        gl.getQueryParameter = function (...args) { return all || read.apply(this, args); };
         const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
         window.__liveView = async full => {
-            silent = full;
-            if (full) VibeMolTesting.rebuildScene();
+            all = full;
             const layers = [];
             for (let i = 0; i < 16; i++) {
                 asked = 0;
@@ -194,7 +193,7 @@ def live_view(p):
         };
     }""")
     picture(p, list(p.ordered_ids.values()))
-    # Beside each other, then behind each other: two and four faces, and one empty layer.
+    # Beside each other, then behind each other: two and four faces, and a look for one more.
     for position, up, drawn in [([9, 0, 0], [0, 1, 0], 3), ([0, 0, 9], [0, 1, 0], 5)]:
         call(p, 'view.pose', position=position, target=[0, 0, 0], up=up)
         live = p.evaluate('() => __liveView(false)')

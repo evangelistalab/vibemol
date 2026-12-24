@@ -7350,7 +7350,7 @@
       target,
       accumulator: wboitAccumTarget,
       displayColors: surfaces.some(surface => surface.userData.vmWboit.sourceMaterial.userData.vmGlass),
-      liveView: live ? [rect.x, ...surfaces.map(surface => surface.geometry.id)].join() : '',
+      liveView: live ? { key: [rect.x, ...surfaces.map(surface => surface.geometry.id)].join(), surfaceCount: surfaces.length } : null,
       bind: (layer, clear) => {
         // The accumulator shares the depth of the opaque scene, which must survive.
         if (clear) clearRenderTargetRect(layer, rect, 0x000000, 0, { clearDepth: layer !== wboitAccumTarget && layer !== target });
@@ -7361,7 +7361,14 @@
         bindRenderTargetRect(layer, rect);
         renderer.setScissor(area.x, area.y, area.width, area.height);
       },
-      drawSurfaces: () => renderer.render(scene, camera),
+      drawSurfaces: (depthOnly) => {
+        for (const { material } of surfaces) {
+          material.colorWrite = !depthOnly;
+          material.depthWrite = depthOnly;
+          material.depthFunc = depthOnly ? THREE.LessEqualDepth : THREE.EqualDepth;
+        }
+        renderer.render(scene, camera);
+      },
     }));
   }
 

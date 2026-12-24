@@ -16,7 +16,7 @@
   function createDepthPeeling({ THREE, renderer, camera }) {
     let layers = null;
     // Shared by every surface material of the peeling passes.
-    const layerUniforms = { tPeelOpaque: { value: null }, tPeelPrevious: { value: null }, uPeelFirst: { value: true } };
+    const layerUniforms = { tPeelOpaque: { value: null }, tPeelPrevious: { value: null }, uPeelFirst: { value: true }, uPeelDepth: { value: true } };
     // uStep: 0 a layer, 1 a premultiplied picture, 2 a picture back to linear colour.
     const quadUniforms = { tLayer: { value: null }, uStep: { value: 0 }, uDisplay: { value: false } };
     const quadMaterial = new THREE.ShaderMaterial({
@@ -42,9 +42,10 @@
     const quadScene = new THREE.Scene();
     quadScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), quadMaterial));
 
-    // A live view draws the layers that its last picture filled, and one more. When
-    // that one is filled too, the next picture draws all. The answer of the graphics
-    // card comes a frame or two late, so an exported picture never relies on it.
+    // A live view draws the layers that its last picture filled, and looks for one
+    // more. When it finds one, the next picture draws all. A new view expects two
+    // faces per surface. The answer of the graphics card comes a frame or two late, so
+    // an exported picture never relies on it.
     const gl = renderer.getContext();
     const liveViews = new Map();
 
@@ -53,15 +54,15 @@
       liveViews.clear();
     }
 
-    function readLiveView(key) {
+    function readLiveView({ key, surfaceCount }) {
       if (!liveViews.has(key)) {
         if (liveViews.size >= MAX_LIVE_VIEWS) disposeLiveViews();
-        liveViews.set(key, { layers: LAYER_COUNT, queries: [], asked: 0 });
+        liveViews.set(key, { filled: Math.min(LAYER_COUNT, 2 * surfaceCount), queries: [], asked: 0 });
       }
       const view = liveViews.get(key);
       if (view.asked && gl.getQueryParameter(view.queries[view.asked - 1], gl.QUERY_RESULT_AVAILABLE)) {
         const filled = view.queries.slice(0, view.asked).filter(query => gl.getQueryParameter(query, gl.QUERY_RESULT)).length;
-        view.layers = filled === view.asked ? LAYER_COUNT : filled + 1;
+        view.filled = filled < view.asked ? filled : LAYER_COUNT;
         view.asked = 0;
       }
       return view;
@@ -107,30 +108,42 @@
     }
 
     /**
-     * @param {{target:*, accumulator:*, displayColors:boolean, liveView:string=, bind:(target:*, clear:boolean)=>void, bindArea:(target:*, clear:boolean)=>void, drawSurfaces:()=>void}} frame
+     * @param {{target:*, accumulator:*, displayColors:boolean, liveView:{key:string, surfaceCount:number}|null=, bind:(target:*, clear:boolean)=>void, bindArea:(target:*, clear:boolean)=>void, drawSurfaces:(depthOnly:boolean)=>void}} frame
      *   target holds the opaque scene and its depth. bind selects one viewport of a
      *   target, and clears it to transparent black at the far plane. bindArea does the
      *   same for the part that the surfaces can cover. displayColors
      *   blends in the colours of the screen instead of linear light, as Glass needs.
      *   liveView names a view that redraws all the time, with the surfaces in it.
+     *   drawSurfaces either finds the nearest depth or lights the faces at that depth.
      */
     function render({ target, accumulator, displayColors, liveView, bind, bindArea, drawSurfaces }) {
       ensureLayers(target);
       layerUniforms.tPeelOpaque.value = target.depthTexture;
       bind(accumulator, true);
       const view = liveView ? readLiveView(liveView) : null;
-      const count = view ? view.layers : LAYER_COUNT;
+      const count = view ? view.filled : LAYER_COUNT;
       const ask = !!view && !view.asked;
-      for (let i = 0; i < count; i++) {
+      // Find the nearest faces behind the previous layer.
+      const findLayer = (i) => {
         layerUniforms.uPeelFirst.value = i === 0;
         layerUniforms.tPeelPrevious.value = layers[(i + 1) % 2].depthTexture;
+        layerUniforms.uPeelDepth.value = true;
         bindArea(layers[i % 2], true);
-        if (ask) drawCounted(view, i, drawSurfaces);
-        else drawSurfaces();
+        if (ask) drawCounted(view, i, () => drawSurfaces(true));
+        else drawSurfaces(true);
+      };
+      for (let i = 0; i < count; i++) {
+        findLayer(i);
+        // Light only those.
+        layerUniforms.uPeelDepth.value = false;
+        drawSurfaces(false);
         bindArea(accumulator, false);
         blend(layers[i % 2].texture, 0, { under: true, displayColors });
       }
-      if (ask) view.asked = count;
+      if (ask) {
+        if (count < LAYER_COUNT) findLayer(count);
+        view.asked = Math.min(LAYER_COUNT, count + 1);
+      }
       if (displayColors) {
         // The opaque scene is the last layer. Its target then takes the whole picture.
         blend(target.texture, 1, { under: true, displayColors });
@@ -152,15 +165,21 @@
     return Object.freeze({ render, layerUniforms, dispose, disposeAll });
   }
 
-  // Added to a surface shader: keep the nearest fragment behind the previous layer.
+  // Added to a surface shader: the depth step keeps the nearest fragment behind the
+  // previous layer. Both steps share one program, so their depths are equal.
   const FRAGMENT_HEADER = `uniform sampler2D tPeelOpaque;
 uniform sampler2D tPeelPrevious;
 uniform bool uPeelFirst;
+uniform bool uPeelDepth;
 `;
   const FRAGMENT_TEST = `
-  ivec2 vmPeelPixel = ivec2(gl_FragCoord.xy);
-  if (gl_FragCoord.z >= texelFetch(tPeelOpaque, vmPeelPixel, 0).r) discard;
-  if (!uPeelFirst && gl_FragCoord.z <= texelFetch(tPeelPrevious, vmPeelPixel, 0).r) discard;
+  if (uPeelDepth) {
+    ivec2 vmPeelPixel = ivec2(gl_FragCoord.xy);
+    if (gl_FragCoord.z >= texelFetch(tPeelOpaque, vmPeelPixel, 0).r) discard;
+    if (!uPeelFirst && gl_FragCoord.z <= texelFetch(tPeelPrevious, vmPeelPixel, 0).r) discard;
+    gl_FragColor = vec4(0.0);
+    return;
+  }
 `;
 
   global.VibeMolDepthPeeling = Object.freeze({ createDepthPeeling, FRAGMENT_HEADER, FRAGMENT_TEST });
