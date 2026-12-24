@@ -1,5 +1,31 @@
 # AGENTS.md
 
+## 0.13.2 release — 2026-12-23
+
+- **VibeMol 0.13.2** shipped in [PR #165](https://github.com/evangelistalab/vibemol/pull/165).
+  Merge `1b8975d2fef09eae3fe4fb32bff1d6335e559979` and tested head
+  `0829c5bf092ca5ca0e2d58e083ff2ee1958a4888` share tree
+  `606ee1005dca575dfaa06c69073461de9db016b1`. The annotated tag `v0.13.2` is pending: the session
+  that made this release may push branches only, so the maintainer pushes
+  the tag. [Release notes](docs/releases/v0.13.2.md)
+- Interactive isovalue meshes of large grids are built in
+  `surface-mesh-worker.js`. The surfaces are identical to 0.13.1.
+- [Acceptance run 51450813753](https://github.com/evangelistalab/vibemol/actions/runs/51450813753) passed all 23 jobs on
+  attempt 1. All 39 browser suites passed with an empty accepted set,
+  both exporters, all completion records, 115 Edit API comparisons,
+  26 atomic rejections and 68 Forte2 cases. The two workers matched 102
+  captures exactly with eight identity contexts. 1,077 Node and 265 Python
+  unit tests, WebKit, 38 construction stages, 644 widget tests and 38 MCP
+  tests passed. The [projection](tests/baselines/version-projection-0.13.2.json)
+  changed 204 version leaves.
+- [Pages run 51496187817](https://github.com/evangelistalab/vibemol/actions/runs/51496187817) deployed the merge.
+  Both index routes and the 124 versioned assets they link matched it
+  byte-for-byte. The live `app.info` returned 0.13.2 and command version 1,
+  with 68 commands. On a synthetic 90³ grid the live page started the mesh
+  worker, and the surface followed the Iso slider. The tagged pip and uvx checks
+  are pending with the tag. The widget is unchanged at 0.12.1. The automatic
+  [main run 51496190013](https://github.com/evangelistalab/vibemol/actions/runs/51496190013) is monitored separately.
+
 ## 0.13.1 release — 2026-12-23
 
 - **VibeMol 0.13.1 and vibemol-widget 0.12.1** shipped in [PR #164](https://github.com/evangelistalab/vibemol/pull/164).
