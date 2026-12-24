@@ -1,13 +1,62 @@
 # AGENTS.md
 
+## 0.15.1 release — 2026-12-24
+
+- **VibeMol 0.15.1** shipped in [PR #168](https://github.com/evangelistalab/vibemol/pull/168).
+  Merge `5c501f35bc998045075107ad886e8a8090650830` and tested head
+  `4d0343d680bd578e6b21eef98000543a0a70045d` share tree
+  `27d5fb86f8a019d40d5309e2141bc42713c231e2`. The annotated tag `v0.15.1`
+  is pending: the session that made this release may push branches only, so
+  the maintainer pushes the tag. [Release notes](docs/releases/v0.15.1.md)
+- 0.15.0 drew dark dots on transparent surfaces on real graphics cards, and
+  with Glass it left out everything outside the area around the orbitals.
+  CI draws without a graphics card and missed the first error. Look at each
+  change to the drawing on a real graphics card before its release.
+- [Acceptance run 51665472858](https://github.com/evangelistalab/vibemol/actions/runs/51665472858) passed all 23 jobs on
+  attempt 1. All 39 browser suites passed with an empty accepted set. 1,095
+  Node and 267 Python unit tests, WebKit, 41 construction stages, 647 widget
+  tests and 38 MCP tests passed. The
+  [projection](tests/baselines/version-projection-0.15.1.json) changed 204
+  version leaves.
+- [Pages run 51684979000](https://github.com/evangelistalab/vibemol/actions/runs/51684979000) deployed the merge.
+  Both index routes and the 125 versioned assets they link matched it
+  byte-for-byte. The live `app.info` returned 0.15.1 and command version 1,
+  with 68 commands. On an M1 Max, the live Glass and Glass, shiny looks drew
+  two overlapping orbitals without dots and with the background over the whole
+  view. The tagged pip and uvx checks are pending with the tag. The widget is
+  unchanged at 0.12.2. The automatic
+  [main run 51684981406](https://github.com/evangelistalab/vibemol/actions/runs/51684981406) is monitored separately.
+
+## 0.15.0 release — 2026-12-24
+
+- **VibeMol 0.15.0** shipped in [PR #167](https://github.com/evangelistalab/vibemol/pull/167) and was
+  replaced by 0.15.1 on the same day. Merge
+  `fe982811f55c594b4624a7088a5b898c7286a068` and tested head
+  `f0db3f6ba2ca3a30ed0d2cd6ad3b26024f390644` share tree
+  `659cf7df635c2e466b8850eec89e52aae4368acc`. The annotated tag `v0.15.0`
+  is pending with `v0.15.1`. [Release notes](docs/releases/v0.15.0.md)
+- Transparent surfaces blend in true front-to-back order by depth peeling.
+  Glass and Glass, shiny are new looks with colours per orbital. See
+  [appearance looks](docs/appearance-looks.md).
+- The 102 reference captures were recorded twice in
+  [run 51535997058](https://github.com/evangelistalab/vibemol/actions/runs/51535997058) for the new namespace
+  `VibeMolDepthPeeling`, with the owner's approval.
+- [Acceptance run 51655056637](https://github.com/evangelistalab/vibemol/actions/runs/51655056637) passed all 23 jobs. One
+  browser action may take 60 seconds in the browser suites, with the owner's
+  approval. Runs [51603278287](https://github.com/evangelistalab/vibemol/actions/runs/51603278287), [51621985682](https://github.com/evangelistalab/vibemol/actions/runs/51621985682), [51635804881](https://github.com/evangelistalab/vibemol/actions/runs/51635804881)
+  remain failed: a list of colour schemes was out of date, and actions passed
+  the former limit of 30 seconds without a graphics card.
+- [Pages run 51663241885](https://github.com/evangelistalab/vibemol/actions/runs/51663241885) deployed the merge, and its
+  files matched. [Main run 51663244787](https://github.com/evangelistalab/vibemol/actions/runs/51663244787) passed.
+
 ## 0.14.0 release — 2026-12-24
 
 - **VibeMol 0.14.0 and vibemol-widget 0.12.2** shipped in [PR #166](https://github.com/evangelistalab/vibemol/pull/166).
   Merge `3bc21599d2bbf74d004fdd61a0dc5074d2dd1b15` and tested head
   `4367371b5b0bdd1ee80356aee291c5ffc1f58cc2` share tree
-  `856853c876a87fc0364300173970191b02094964`. The annotated tag `v0.14.0` is pending: the
-  session that made this release may push branches only, so the maintainer
-  pushes the tag. [Release notes](docs/releases/v0.14.0.md)
+  `856853c876a87fc0364300173970191b02094964`. Annotated tag `v0.14.0`
+  (object `e118d63df10072ec8aacc37d08692f48850875a3`) points to the merge.
+  [Release notes](docs/releases/v0.14.0.md)
 - Automatic isovalues take a percentage per surface, by default 85 for
   orbitals and 95 for densities. Densities count the electrons outside the
   surface. Orbital isovalues are unchanged. See
@@ -27,7 +76,7 @@
   byte-for-byte. The live `app.info` returned 0.14.0 and command version 1,
   with 68 commands. For a hydrogen 1s density on a 0.2 bohr grid, the live
   isovalues at 90, 95 and 98% were within 1.2% of the exact ones. The tagged
-  pip and uvx checks are pending with the tag. The automatic
+  pip and uvx checks were not made. The automatic
   [main run 51507431881](https://github.com/evangelistalab/vibemol/actions/runs/51507431881) is monitored separately.
 
 ## 0.13.2 release — 2026-12-23
@@ -35,9 +84,9 @@
 - **VibeMol 0.13.2** shipped in [PR #165](https://github.com/evangelistalab/vibemol/pull/165).
   Merge `1b8975d2fef09eae3fe4fb32bff1d6335e559979` and tested head
   `0829c5bf092ca5ca0e2d58e083ff2ee1958a4888` share tree
-  `606ee1005dca575dfaa06c69073461de9db016b1`. The annotated tag `v0.13.2` is pending: the session
-  that made this release may push branches only, so the maintainer pushes
-  the tag. [Release notes](docs/releases/v0.13.2.md)
+  `606ee1005dca575dfaa06c69073461de9db016b1`. Annotated tag `v0.13.2`
+  (object `bed5f8e59b68eb33de7ba094c5b875e6262a69b5`) points to the merge.
+  [Release notes](docs/releases/v0.13.2.md)
 - Interactive isovalue meshes of large grids are built in
   `surface-mesh-worker.js`. The surfaces are identical to 0.13.1.
 - [Acceptance run 51450813753](https://github.com/evangelistalab/vibemol/actions/runs/51450813753) passed all 23 jobs on
@@ -53,7 +102,7 @@
   byte-for-byte. The live `app.info` returned 0.13.2 and command version 1,
   with 68 commands. On a synthetic 90³ grid the live page started the mesh
   worker, and the surface followed the Iso slider. The tagged pip and uvx checks
-  are pending with the tag. The widget is unchanged at 0.12.1. The automatic
+  were not made. The widget is unchanged at 0.12.1. The automatic
   [main run 51496190013](https://github.com/evangelistalab/vibemol/actions/runs/51496190013) is monitored separately.
 
 ## 0.13.1 release — 2026-12-23

@@ -1,6 +1,6 @@
 # VibeMol — current handoff
 
-Reviewed **2026-12-24** for **0.14.0**. [AGENTS.md](AGENTS.md) holds standing
+Reviewed **2026-12-24** for **0.15.1**. [AGENTS.md](AGENTS.md) holds standing
 instructions and release evidence. The [roadmap](docs/roadmap.md) records
 Tracks A, A2 and B. See the [MCP guide](docs/api/mcp.md) for installation.
 
@@ -8,17 +8,17 @@ Tracks A, A2 and B. See the [MCP guide](docs/api/mcp.md) for installation.
 
 | Item | Verified reference |
 | --- | --- |
-| Runtime version in this handoff | **0.14.0**, with [the percentage of the electrons enclosed by a surface](docs/releases/v0.14.0.md). |
-| Release merge | [PR #166](https://github.com/evangelistalab/vibemol/pull/166) merged as [`3bc21599d2bbf74d004fdd61a0dc5074d2dd1b15`](https://github.com/evangelistalab/vibemol/commit/3bc21599d2bbf74d004fdd61a0dc5074d2dd1b15). |
-| Tested head and tree | [`4367371b5b0bdd1ee80356aee291c5ffc1f58cc2`](https://github.com/evangelistalab/vibemol/commit/4367371b5b0bdd1ee80356aee291c5ffc1f58cc2) and the merge share tree `856853c876a87fc0364300173970191b02094964`. |
-| Annotated tag | `v0.14.0` is pending, as is `v0.13.2`. The maintainer pushes both to their merges. |
-| Pages deployment | [Run 51507429687](https://github.com/evangelistalab/vibemol/actions/runs/51507429687) deployed the release merge. |
-| Automatic main CI | [Run 51507431881](https://github.com/evangelistalab/vibemol/actions/runs/51507431881) is tracked separately under the merge rule. |
-| Live verification | Both index routes and the 124 versioned assets they link matched the merge byte-for-byte. `app.info` returned 0.14.0 and command version 1, with 68 commands. Live isovalues for a hydrogen 1s density at 90, 95 and 98% were within 1.2% of the exact ones. |
+| Runtime version in this handoff | **0.15.1**, with [Glass orbitals and true front-to-back transparency](docs/releases/v0.15.0.md) and [two fixes](docs/releases/v0.15.1.md). |
+| Release merge | [PR #168](https://github.com/evangelistalab/vibemol/pull/168) merged as [`5c501f35bc998045075107ad886e8a8090650830`](https://github.com/evangelistalab/vibemol/commit/5c501f35bc998045075107ad886e8a8090650830). |
+| Tested head and tree | [`4d0343d680bd578e6b21eef98000543a0a70045d`](https://github.com/evangelistalab/vibemol/commit/4d0343d680bd578e6b21eef98000543a0a70045d) and the merge share tree `27d5fb86f8a019d40d5309e2141bc42713c231e2`. |
+| Annotated tag | `v0.15.1` is pending, as is `v0.15.0`. The maintainer pushes both to their merges. |
+| Pages deployment | [Run 51684979000](https://github.com/evangelistalab/vibemol/actions/runs/51684979000) deployed the release merge. |
+| Automatic main CI | [Run 51684981406](https://github.com/evangelistalab/vibemol/actions/runs/51684981406) is tracked separately under the merge rule. |
+| Live verification | Both index routes and the 125 versioned assets they link matched the merge byte-for-byte. `app.info` returned 0.15.1 and command version 1, with 68 commands. On an M1 Max, Glass and Glass, shiny drew two overlapping orbitals without dots and with the background over the whole view. |
 | Tagged MCP verification | Pending with the tag. vibemol-widget is at 0.12.2. |
-| Release base | [0.13.2 release record](https://github.com/evangelistalab/vibemol/commit/6641267163b740efe6cad406bee343bd87f4d9e9), with [acceptance run 51450813753](https://github.com/evangelistalab/vibemol/actions/runs/51450813753). |
-| [Candidate acceptance 51503790594](https://github.com/evangelistalab/vibemol/actions/runs/51503790594) | **39 passing / 0 failing / 39** across 12 shards, empty accepted set, 115/26 Edit API records, both exporters, all completion records, 68 Forte2 cases, 102 captures twice with exact repeat, eight identity contexts, 1,089 Node and 265 Python unit tests, WebKit, 39 construction stages, 647 widget tests and 38 MCP tests. |
-| Version projection | The [projection receipt](tests/baselines/version-projection-0.14.0.json) records 204 version leaves in 102 captures. The captured API surface stayed unchanged. |
+| Release base | [0.15.0 merge](https://github.com/evangelistalab/vibemol/commit/fe982811f55c594b4624a7088a5b898c7286a068), with [acceptance run 51655056637](https://github.com/evangelistalab/vibemol/actions/runs/51655056637). |
+| [Candidate acceptance 51665472858](https://github.com/evangelistalab/vibemol/actions/runs/51665472858) | **39 passing / 0 failing / 39** across 12 shards, empty accepted set, 1,095 Node and 267 Python unit tests, WebKit, 41 construction stages, 647 widget tests and 38 MCP tests. |
+| Version projection | The [projection receipt](tests/baselines/version-projection-0.15.1.json) records 204 version leaves in 102 captures. The captured API surface stayed unchanged from 0.15.0. |
 
 Documentation-only commits can follow the runtime commit. Check refs before
 starting a branch. Keep existing tags at their release commits.
