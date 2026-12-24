@@ -78,12 +78,14 @@ OBSERVE = """(() => {
 
 
 @contextmanager
-def workspace(browser, url):
+def workspace(browser, url, routes=None):
     page = browser.new_page(viewport={'width': 1440, 'height': 940})
     errors = []
     try:
         page.on('pageerror', lambda error: errors.append(str(error)))
         page.add_init_script(OBSERVE)
+        for pattern, handler in (routes or {}).items():
+            page.route(pattern, handler)
         page.goto(url + '?appearanceStudy=1', wait_until='domcontentloaded')
         page.wait_for_function('()=>window.VibeMolCommands && window.VibeMolAppearanceLooks')
         yield page

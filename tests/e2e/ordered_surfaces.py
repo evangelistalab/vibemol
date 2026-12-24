@@ -258,6 +258,68 @@ def split_view(p):
     assert min(halves) > 200 and names == ['peel'] and snapshot['active'] and not snapshot['fallback']
 
 
+def whole_view(p):
+    """Glass covers a small part of the view. The rest keeps its background and atoms."""
+    atoms = {'name': 'far.xyz', 'text': '2\natoms beside the surface\nO 12 0 0\nO -12 0 0\n'}
+    call(p, 'files.load', files=[atoms, blob('small.cube', 0)], options={'clearFirst': True})
+    call(p, 'looks.apply', style='glass', colors='glass')
+    for row in call(p, 'scene.list')['scenes']:
+        call(p, 'scene.setVisible', key=row['key'], visible=True)
+    call(p, 'view.pose', position=[0, 0, 60], target=[0, 0, 0], up=[0, 1, 0])
+    p.wait_for_function('()=>VibeMolTesting.getWboitSnapshot().transparentSurfaceCount >= 1')
+    frames = p.evaluate("""async () => {
+        const canvas = [...document.querySelectorAll('canvas')].sort((a, b) => b.width*b.height - a.width*a.height)[0];
+        const pictures = [];
+        for (let i = 0; i < 12; i++) {
+            await new Promise(resolve => requestAnimationFrame(resolve));
+            pictures.push(canvas.toDataURL().split(',')[1]);
+        }
+        return pictures;
+    }""")
+    frames.append(call(p, 'view.snapshot', **SIZE)['dataBase64'])
+    seen = p.evaluate("""async frames => Promise.all(frames.map(async frame => {
+        const {data, width, height} = await __orderedPixels(frame);
+        let clear = 0, left = 0, right = 0;
+        for (let i = 0; i < data.length; i += 4) {
+            const x = (i/4) % width / width;
+            if (data[i+3] < 255) clear++;
+            if (i/4 > 0.6*width*height) continue; // The axes below are red too.
+            // Red oxygen, far from the surface in the middle.
+            if (data[i] - data[i+1] > 80 && x < 0.4) left++;
+            if (data[i] - data[i+1] > 80 && x > 0.6) right++;
+        }
+        return {corner: [...data.subarray(0, 4)], clear, left, right};
+    }))""", frames)
+    marker('ordered-surfaces', case='whole view', first=seen[0], snapshot=seen[-1])
+    for frame in seen:
+        assert frame['corner'] == [255]*4 and frame['clear'] == 0 and min(frame['left'], frame['right']) > 5, seen
+
+
+def inexact_depth(browser, url):
+    """A card that stores depths one step too near must not draw a face twice."""
+    read = 'texelFetch(tPeelPrevious, vmPeelPixel, 0).r'
+    source = (ROOT / 'assets/app/js/depth-peeling.js').read_text()
+    assert source.count(read) == 1
+    # Every second pixel, since a card is not wrong everywhere.
+    step = f'({read} - (((vmPeelPixel.x + vmPeelPixel.y) & 1) == 0 ? 6.0e-8 : 0.0))'
+    inexact = source.replace(read, step)
+    routes = {'**/depth-peeling.js*': lambda route: route.fulfill(body=inexact, content_type='text/javascript')}
+    with workspace(browser, url, routes=routes) as p:
+        setup(p)
+        look_from(p, 1)
+        result = picture(p, list(p.ordered_ids.values()))
+    with workspace(browser, url) as p:
+        setup(p)
+        look_from(p, 1)
+        expected = picture(p, list(p.ordered_ids.values()))
+        most = p.evaluate("""async ([a, b]) => {
+            const [x, y] = await Promise.all([a, b].map(__orderedPixels));
+            return x.data.reduce((most, v, i) => Math.max(most, Math.abs(v - y.data[i])), 0);
+        }""", [result, expected])
+    marker('ordered-surfaces', case='inexact depth', difference=most)
+    assert most <= 1, most
+
+
 def run_ordered_surface_cases(browser, url):
     start = time.monotonic()
     marker('ordered-surfaces-start', load=os.getloadavg()[0])
@@ -270,7 +332,9 @@ def run_ordered_surface_cases(browser, url):
         live_view(p)
         averaging_with_clouds(p)
         split_view(p)
+        whole_view(p)
         assert not [text for text in messages if 'ReadPixels' not in text], messages
+    inexact_depth(browser, url)
     marker('ordered-surfaces-completion', elapsedSeconds=time.monotonic()-start, load=os.getloadavg()[0])
 
 
