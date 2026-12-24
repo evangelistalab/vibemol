@@ -146,6 +146,7 @@
       }
       if (displayColors) {
         // The opaque scene is the last layer. Its target then takes the whole picture.
+        bind(accumulator, false);
         blend(target.texture, 1, { under: true, displayColors });
         bind(target, true);
         blend(accumulator.texture, 2, { under: false, displayColors });
@@ -167,6 +168,8 @@
 
   // Added to a surface shader: the depth step keeps the nearest fragment behind the
   // previous layer. Both steps share one program, so their depths are equal.
+  // Graphics cards can store a depth one step away from gl_FragCoord.z. The margin of
+  // four steps keeps a face from being drawn again behind itself.
   const FRAGMENT_HEADER = `uniform sampler2D tPeelOpaque;
 uniform sampler2D tPeelPrevious;
 uniform bool uPeelFirst;
@@ -176,7 +179,7 @@ uniform bool uPeelDepth;
   if (uPeelDepth) {
     ivec2 vmPeelPixel = ivec2(gl_FragCoord.xy);
     if (gl_FragCoord.z >= texelFetch(tPeelOpaque, vmPeelPixel, 0).r) discard;
-    if (!uPeelFirst && gl_FragCoord.z <= texelFetch(tPeelPrevious, vmPeelPixel, 0).r) discard;
+    if (!uPeelFirst && gl_FragCoord.z <= texelFetch(tPeelPrevious, vmPeelPixel, 0).r + 2.4e-7) discard;
     gl_FragColor = vec4(0.0);
     return;
   }
