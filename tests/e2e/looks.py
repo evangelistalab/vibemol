@@ -390,7 +390,7 @@ def surface_opacity_rendering(page,context,url):
               if(difference>8)changed++;
             }
             frames.push({value,changed,resources:[...opacityMeshes].filter(mesh=>mesh.parent).map(mesh=>[
-              mesh.geometry.uuid,mesh.material.uuid,mesh.userData.vmWboit?.accumMaterial.uuid,mesh.userData.vmWboit?.revealMaterial.uuid
+              mesh.geometry.uuid,mesh.material.uuid,...Object.values(mesh.userData.vmWboit?.passes || {}).map(mat=>mat.uuid)
             ]),alpha:[...opacityMeshes].filter(mesh=>mesh.parent).map(mesh=>mesh.material.opacity)});
           }
           document.querySelector('#opacity').dispatchEvent(new Event('change',{bubbles:true}));
@@ -407,12 +407,11 @@ def surface_opacity_rendering(page,context,url):
       VibeMolAppearanceLooks.edit('material',{roughness:.61});
       await new Promise(requestAnimationFrame);
       return [...opacityMeshes].filter(mesh=>mesh.parent).flatMap(mesh=>{
-        const cache=mesh.userData.vmWboit;
-        return [cache.accumMaterial,cache.revealMaterial].map(mat=>mat.userData.vmWboitPass.uniforms.uWboitAlpha.value);
+        return Object.values(mesh.userData.vmWboit.passes).map(mat=>mat.userData.vmWboitPass.uniforms.uWboitAlpha.value);
       });
     }''')
     assert changed and all(alpha==0.55 for alpha in changed),changed
-    print('[looks] first-frame opacity, stable frames during drag/full-opacity transitions, reusable surface/WBOIT materials, and shader variants: passed',flush=True)
+    print('[looks] first-frame opacity, stable frames during drag/full-opacity transitions, reusable surface and transparent-pass materials, and shader variants: passed',flush=True)
 
 
 def surface_opacity_controls(page,context,url):

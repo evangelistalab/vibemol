@@ -48,7 +48,7 @@ class CheckpointContractTests(unittest.TestCase):
                                       'step3b-command-completion':1, 'embed-bridge-completion':1,
                                       'history-command-completion':1, 'registry-gaps-completion':1, 'first-molden-surface-camera':4,
                                       'molden-grid-completion':1, 'build-commands-completion':1, 'scene-element-colors-completion':1,
-                                      'scene-styles-completion':1, 'measure-surface-completion':1, 'surface-mesh-completion':1, 'enclosed-percent-completion':1},
+                                      'scene-styles-completion':1, 'measure-surface-completion':1, 'surface-mesh-completion':1, 'enclosed-percent-completion':1, 'ordered-surfaces-completion':1},
             'tests/e2e/smoke.py': {'video-activation':58, 'video-export-completion':2, 'smoke-spinor-launcher':8},
             'tests/e2e/look_references.py': {'registry-readback':500},
             'tests/e2e/axis_gizmo.py': {'escape-native-case':62},
@@ -71,7 +71,8 @@ class CheckpointContractTests(unittest.TestCase):
         manifest = json.loads((ROOT/'tests/baselines/browser-suite.json').read_text())
         for marker in ('step3b-command-completion', 'history-command-completion', 'registry-gaps-completion',
                        'molden-grid-completion', 'build-commands-completion', 'scene-element-colors-completion', 'scene-styles-completion',
-                       'measure-surface-completion', 'surface-mesh-completion', 'enclosed-percent-completion'):
+                       'measure-surface-completion', 'surface-mesh-completion', 'enclosed-percent-completion',
+                       'ordered-surfaces-completion'):
             for count in (None, 2):
                 altered = copy.deepcopy(manifest)
                 premerge = altered['checkpointCounts']['tests/e2e/premerge.py']

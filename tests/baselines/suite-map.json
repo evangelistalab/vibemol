@@ -26,6 +26,9 @@
   "tests/e2e/enclosed_percent.py": [
     "tests/e2e/premerge.py"
   ],
+  "tests/e2e/ordered_surfaces.py": [
+    "tests/e2e/premerge.py"
+  ],
   "tests/e2e/surface_mesh.py": [
     "tests/e2e/premerge.py"
   ],

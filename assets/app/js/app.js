@@ -2698,6 +2698,7 @@
   const wboitCompositeMaterial = createWboitCompositeMaterial(wboitCompositeUniforms);
   const wboitCompositeQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), wboitCompositeMaterial);
   wboitCompositeScene.add(wboitCompositeQuad);
+  const depthPeeling = window.VibeMolDepthPeeling.createDepthPeeling({ THREE, renderer, camera: dofPostCamera });
 
   // State
   let volumes = []; // {name, vol}
@@ -2955,6 +2956,7 @@
     disposeTarget(sceneRenderTarget);
     disposeTarget(wboitAccumTarget);
     disposeTarget(wboitRevealTarget);
+    depthPeeling.dispose();
     sceneRenderTarget = null;
     wboitAccumTarget = null;
     wboitRevealTarget = null;
@@ -2969,6 +2971,7 @@
    */
   function disposeDofPostprocessResources() {
     disposeSceneRenderTargets();
+    depthPeeling.disposeAll();
     disposeSceneEnvironmentResources();
     try {
       if (dofPostQuad.geometry && dofPostQuad.geometry.dispose) dofPostQuad.geometry.dispose();
@@ -6115,8 +6118,7 @@
   function disposeWboitMaterialsForRenderable(renderable) {
     const cache = renderable && renderable.userData ? renderable.userData.vmWboit : null;
     if (!cache) return;
-    try { if (cache.accumMaterial && cache.accumMaterial.dispose) cache.accumMaterial.dispose(); } catch { }
-    try { if (cache.revealMaterial && cache.revealMaterial.dispose) cache.revealMaterial.dispose(); } catch { }
+    for (const material of Object.values(cache.passes)) material.dispose();
     if (renderable && renderable.userData) delete renderable.userData.vmWboit;
   }
 
@@ -6151,14 +6153,15 @@
   }
 
   /**
-   * Patch one mesh material clone so it outputs WBOIT accumulation or revealage.
+   * Patch one mesh material clone so it outputs WBOIT accumulation or revealage,
+   * or one depth-peeling layer with its plain colour and opacity.
    * @param {THREE.Material} material
-   * @param {{pass:'accum'|'reveal'}} options
+   * @param {{pass:'accum'|'reveal'|'peel'}} options
    * @returns {THREE.Material}
    */
   function applyWboitMeshPassPatch(material, options = {}) {
     if (!(material && typeof material === 'object')) return material;
-    const pass = options.pass === 'reveal' ? 'reveal' : 'accum';
+    const pass = options.pass === 'reveal' || options.pass === 'peel' ? options.pass : 'accum';
     const previousOnBeforeCompile = typeof material.onBeforeCompile === 'function'
       ? material.onBeforeCompile.bind(material)
       : null;
@@ -6193,6 +6196,13 @@
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <tonemapping_fragment>', '')
         .replace('#include <colorspace_fragment>', '');
+      if (pass === 'peel') {
+        Object.assign(shader.uniforms, depthPeeling.layerUniforms);
+        shader.fragmentShader = window.VibeMolDepthPeeling.FRAGMENT_HEADER + shader.fragmentShader
+          .replace('void main() {', 'void main() {' + window.VibeMolDepthPeeling.FRAGMENT_TEST)
+          .replace('#include <opaque_fragment>', 'gl_FragColor = vec4(outgoingLight, clamp(uWboitAlpha, 0.0, 1.0));');
+        return;
+      }
       shader.fragmentShader = shader.fragmentShader.replace(
         '#include <opaque_fragment>',
         pass === 'accum'
@@ -6206,8 +6216,15 @@
     };
     material.transparent = true;
     material.depthTest = true;
-    material.depthWrite = false;
+    material.depthWrite = pass === 'peel';
     material.toneMapped = false;
+    material.needsUpdate = true;
+    if (pass === 'peel') {
+      // Depth orders both faces, so one draw per surface is enough.
+      material.forceSinglePass = true;
+      material.blending = THREE.NoBlending;
+      return material;
+    }
     material.blending = THREE.CustomBlending;
     material.blendEquation = THREE.AddEquation;
     material.blendEquationAlpha = THREE.AddEquation;
@@ -6222,7 +6239,6 @@
       material.blendSrcAlpha = THREE.ZeroFactor;
       material.blendDstAlpha = THREE.OneMinusSrcAlphaFactor;
     }
-    material.needsUpdate = true;
     return material;
   }
 
@@ -6389,33 +6405,22 @@
   }
 
   /**
-   * Ensure cached WBOIT pass materials exist for one transparent renderable.
+   * Return the cached material that draws one renderable in one transparent pass.
    * @param {THREE.Object3D} renderable
-   * @returns {{sourceMaterial:THREE.Material,accumMaterial:THREE.Material,revealMaterial:THREE.Material}|null}
+   * @param {'accum'|'reveal'|'peel'} pass
+   * @returns {THREE.Material|null}
    */
-  function ensureWboitRenderablePassMaterials(renderable) {
-    if (!(renderable && renderable.material)) return null;
-    const sourceMaterial = renderable.material;
-    const existing = renderable.userData && renderable.userData.vmWboit;
-    if (existing && existing.sourceMaterial === sourceMaterial && existing.accumMaterial && existing.revealMaterial) {
-      return existing;
+  function getTransparentPassMaterial(renderable, pass) {
+    const sourceMaterial = renderable?.material;
+    if (!sourceMaterial) return null;
+    if (renderable.userData.vmWboit?.sourceMaterial !== sourceMaterial) {
+      disposeWboitMaterialsForRenderable(renderable);
+      renderable.userData.vmWboit = { sourceMaterial, passes: {} };
     }
-    disposeWboitMaterialsForRenderable(renderable);
-    const accumMaterial = renderable.isPoints
-      ? createCloudPointWboitMaterial(renderable, { pass: 'accum' })
-      : cloneMeshMaterialForWboit(sourceMaterial);
-    const revealMaterial = renderable.isPoints
-      ? createCloudPointWboitMaterial(renderable, { pass: 'reveal' })
-      : cloneMeshMaterialForWboit(sourceMaterial);
-    if (!(accumMaterial && revealMaterial)) return null;
-    if (!renderable.isPoints) {
-      applyWboitMeshPassPatch(accumMaterial, { pass: 'accum' });
-      applyWboitMeshPassPatch(revealMaterial, { pass: 'reveal' });
-    }
-    const cache = { sourceMaterial, accumMaterial, revealMaterial };
-    renderable.userData = renderable.userData || {};
-    renderable.userData.vmWboit = cache;
-    return cache;
+    const { passes } = renderable.userData.vmWboit;
+    passes[pass] ||= renderable.isPoints ? createCloudPointWboitMaterial(renderable, { pass })
+      : applyWboitMeshPassPatch(cloneMeshMaterialForWboit(sourceMaterial), { pass });
+    return passes[pass];
   }
 
   const autoIsoController = createAutoIsoController({
@@ -7230,6 +7235,32 @@
   }
 
   /**
+   * Run one draw callback with only the given renderables visible, each in its
+   * material for one transparent pass.
+   * @param {THREE.Object3D[]} renderables
+   * @param {'accum'|'reveal'|'peel'} pass
+   * @param {() => void} draw
+   */
+  function withTransparentPassMaterials(renderables, pass, draw) {
+    const restore = [];
+    withSceneBackgroundDisabled(() => withContentGroupVisibility(renderables, { hideNonSurfaces: true }, () => {
+      for (const renderable of renderables) {
+        const passMaterial = getTransparentPassMaterial(renderable, pass);
+        if (!passMaterial) continue;
+        if (renderable.isPoints) syncCloudPointWboitMaterial(renderable, renderable.material, passMaterial);
+        else syncWboitMeshPassMaterial(renderable.material, passMaterial, getRenderableAlphaValue(renderable));
+        restore.push([renderable, renderable.material]);
+        renderable.material = passMaterial;
+      }
+      try {
+        draw();
+      } finally {
+        for (const entry of restore) entry[0].material = entry[1];
+      }
+    }));
+  }
+
+  /**
    * Render one WBOIT transparent pass into the provided target rectangle.
    * @param {THREE.WebGLRenderTarget} target
    * @param {{x:number,y:number,width:number,height:number}} rect
@@ -7237,25 +7268,32 @@
    * @param {'accum'|'reveal'} pass
    */
   function renderTransparentWboitPass(target, rect, visibleRenderables, pass) {
-    const restore = [];
+    bindRenderTargetRect(target, rect);
+    withTransparentPassMaterials(visibleRenderables, pass, () => renderer.render(scene, camera));
+  }
+
+  function bindRenderTargetRect(target, rect) {
     renderer.setRenderTarget(target);
     renderer.setScissorTest(true);
     applyRendererRect(rect);
-    withSceneBackgroundDisabled(() => withContentGroupVisibility(visibleRenderables, { hideNonSurfaces: true }, () => {
-      for (const renderable of visibleRenderables) {
-        const cache = ensureWboitRenderablePassMaterials(renderable);
-        if (!cache) continue;
-        const passMaterial = pass === 'reveal' ? cache.revealMaterial : cache.accumMaterial;
-        if (renderable.isPoints) syncCloudPointWboitMaterial(renderable, renderable.material, passMaterial);
-        else syncWboitMeshPassMaterial(renderable.material, passMaterial, getRenderableAlphaValue(renderable));
-        restore.push([renderable, renderable.material]);
-        renderable.material = passMaterial;
-      }
-      try {
-        renderer.render(scene, camera);
-      } finally {
-        for (const entry of restore) entry[0].material = entry[1];
-      }
+  }
+
+  /**
+   * Render transparent surfaces in true front-to-back order over the opaque scene.
+   * @param {THREE.WebGLRenderTarget} target
+   * @param {{x:number,y:number,width:number,height:number}} rect
+   * @param {THREE.Object3D[]} surfaces
+   */
+  function renderOrderedSurfaces(target, rect, surfaces) {
+    withTransparentPassMaterials(surfaces, 'peel', () => depthPeeling.render({
+      target,
+      accumulator: wboitAccumTarget,
+      bind: (layer, clear) => {
+        // The accumulator shares the depth of the opaque scene, which must survive.
+        if (clear) clearRenderTargetRect(layer, rect, 0x000000, 0, { clearDepth: layer !== wboitAccumTarget });
+        else bindRenderTargetRect(layer, rect);
+      },
+      drawSurfaces: () => renderer.render(scene, camera),
     }));
   }
 
@@ -7284,7 +7322,7 @@
   }
 
   /**
-   * Render one viewport rectangle through the opaque scene + WBOIT transparent pipeline.
+   * Render one viewport rectangle: the opaque scene, then the transparent surfaces.
    * @param {{cssHeight:number}} metrics
    * @param {THREE.WebGLRenderTarget} sceneTarget
    * @param {{x:number,y:number,width:number,height:number}} rect
@@ -7300,6 +7338,11 @@
     withSharedSceneShadowMap(renderables, () => {
       renderSceneRect(sceneTarget, rect, [], { hideNonSurfaces: false, clearDepth: true, clearColor: true });
       if (!renderables.length) return;
+      // A cloud overlaps itself thousands of times, so its views blend by averaging.
+      if (!renderables.some(renderable => renderable.userData?.vmCloudRenderable)) {
+        renderOrderedSurfaces(sceneTarget, rect, renderables);
+        return;
+      }
       clearRenderTargetRect(wboitAccumTarget, rect, 0x000000, 0.0, { clearDepth: false });
       clearRenderTargetRect(wboitRevealTarget, rect, 0xffffff, 1.0, { clearDepth: false });
       renderTransparentWboitPass(wboitAccumTarget, rect, renderables, 'accum');

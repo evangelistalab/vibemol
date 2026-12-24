@@ -1443,8 +1443,8 @@ The [command registry v0](docs/api/commands.md) exposes `window.VibeMolCommandRe
 - Autoiso caches per file/component/orbital and falls back to synchronous estimation when the worker path is unavailable.
 - Surface hover metrics are shown only for normalized orbital-like grids (`∫q² dV ≈ 1`) and are cached per surface.
 - Standard and 2C isosurface normals are derived from scalar-field gradients rather than triangle-averaged face normals, which keeps shading stable across browsers and material styles.
-- Transparent isosurfaces use weighted blended order-independent transparency (WBOIT) when supported; unsupported renderers fall back to the simpler transparent path without changing the UI contract.
-- Cloud rendering supports both `Cubes` and `Points`; cloud transparency uses the same WBOIT pipeline as surfaces when supported and falls back transparently when it is not.
+- Transparent isosurfaces blend in true front-to-back order (depth peeling, eight layers, `depth-peeling.js`) when supported; unsupported renderers fall back to the simpler transparent path without changing the UI contract.
+- Cloud rendering supports both `Cubes` and `Points`; cloud transparency, and any surface in the same view, uses weighted averaging (WBOIT) when supported and falls back transparently when it is not.
 - Preset import supports `strict` and `relaxed` modes and preserves unknown keys for round-trip safety.
 - Preset `extensions.builder.fragmentOpsByFile` stores fragment-builder operation logs and restores them on load; replay is not implemented yet.
 - Scene teardown performs deep, deduplicated GPU resource disposal.

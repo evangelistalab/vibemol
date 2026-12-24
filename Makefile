@@ -33,6 +33,7 @@ JS_CHECK_FILES = \
 	assets/app/js/bond-geometry.js \
 	assets/app/js/auto-hydrogen.js \
 	assets/app/js/autoiso.js \
+	assets/app/js/depth-peeling.js \
 	assets/app/js/cloud-rendering.js \
 	assets/app/js/bond-editing.js \
 	assets/app/js/edit-ui.js \

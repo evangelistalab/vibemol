@@ -164,6 +164,7 @@ const privateProductChanges = [
       'formatEnclosedPercent','summarizeEnclosedPercent','syncEnclosedPercentField','applyEnclosedPercentField',
       'keepStoredDensityIsovalues','validateProductEnclosedPercent',
       'resolveProductOrbitalIndices','validateProductOrbitalAppearance','productOrbitalAppearance',
+      'statement:depthPeeling','getTransparentPassMaterial','withTransparentPassMaterials','bindRenderTargetRect','renderOrderedSurfaces',
 ];
 
 function applyLegacyStatementMoves(legacy, current, moves, productChanges, hash) {

@@ -1,0 +1,247 @@
+"""Transparent surfaces blend in true front-to-back order, on screen and in every export."""
+
+import math
+import os
+from pathlib import Path
+import time
+
+from build_commands import marker
+from history_commands import run
+from scene_element_colors import workspace
+
+ROOT = Path(__file__).resolve().parents[2]
+SIZE = {'width': 480, 'height': 400}
+BLUE, BROWN = '#102060', '#703010'
+
+# Compare two overlapping surfaces with the exact blend of each surface alone, in
+# 0-255 colour levels, and read colours from a picture.
+PIXELS = """
+window.__orderedScenes = new Set();
+{
+    const update = THREE.Object3D.prototype.updateMatrixWorld;
+    THREE.Object3D.prototype.updateMatrixWorld = function (force) {
+        if (this.isScene) __orderedScenes.add(this);
+        return update.call(this, force);
+    };
+}
+window.__orderedPixels = async data => {
+    const bitmap = await createImageBitmap(await (await fetch('data:image/png;base64,' + data)).blob());
+    const canvas = new OffscreenCanvas(bitmap.width, bitmap.height), context = canvas.getContext('2d');
+    context.drawImage(bitmap, 0, 0);
+    return context.getImageData(0, 0, bitmap.width, bitmap.height);
+};
+window.__orderedBlend = async (...pictures) => {
+    const [f, b, t, frontMask, backMask] = (await Promise.all(pictures.map(__orderedPixels))).map(image => image.data);
+    const linear = v => (v /= 255) <= 0.04045 ? v/12.92 : ((v + 0.055)/1.055)**2.4;
+    const display = v => 255*(v <= 0.0031308 ? 12.92*v : 1.055*v**(1/2.4) - 0.055);
+    // Two layers at 50% cover 75%. Edges, the atom and the axes cover something else.
+    const twoLayers = (mask, i) => Math.abs(mask[i+3]/255 - 0.75) < 0.01;
+    const differences = [];
+    for (let i = 0; i < f.length; i += 4) {
+        if (!twoLayers(frontMask, i) || !twoLayers(backMask, i)) continue;
+        // The other 25% is the white background, or the surface behind.
+        for (let k = i; k < i + 3; k++) {
+            differences.push(Math.abs(display(linear(f[k]) - 0.25 + 0.25*linear(b[k])) - t[k]));
+        }
+    }
+    differences.sort((x, y) => x - y);
+    return {count: differences.length, median: differences[differences.length >> 1],
+        most: differences[Math.floor(0.95*differences.length)]};
+};
+// The surfaces beside the atom in the middle.
+window.__orderedColour = async data => {
+    const {data: pixels, width, height} = await __orderedPixels(data);
+    const i = 4*(width*(height >> 1) + (width >> 1) + 16);
+    return [...pixels.subarray(i, i + 4)];
+};
+// The mean colour and share of a transparent picture that one surface alone covers.
+window.__orderedAlone = async data => {
+    const {data: pixels, width, height} = await __orderedPixels(data), sum = [0, 0, 0];
+    let count = 0;
+    for (let i = 0; i < pixels.length; i += 4) {
+        if (Math.abs(pixels[i+3]/255 - 0.75) > 0.01) continue;
+        sum.forEach((_, k) => { sum[k] += pixels[i+k]; });
+        count++;
+    }
+    return {count, colour: sum.map(v => v/count)};
+};
+// Playwright would call a function that the script returns.
+null;
+"""
+
+
+def blob(name, z):
+    """One closed surface centred at (0, 0, z) in bohr."""
+    n, h = 30, 0.5
+    origin = -0.5*(n - 1)*h
+    lines = [name, 'blob', f'1 {origin} {origin} {origin}']
+    lines += [f'{n} ' + ' '.join(str(h if i == j else 0) for j in range(3)) for i in range(3)]
+    axis = [origin + i*h for i in range(n)]
+    values = [f'{2*math.exp(-0.35*(x*x + y*y + (w - z)**2)):.5E}' for x in axis for y in axis for w in axis]
+    return {'name': name, 'text': '\n'.join(lines + ['1 1 0 0 0', ' '.join(values)]) + '\n'}
+
+
+def call(p, command, **params):
+    return run(p, command, params)
+
+
+def picture(p, visible, **options):
+    for sid in p.ordered_ids.values():
+        call(p, 'surfaces.configure', id=sid, visible=sid in visible)
+    return call(p, 'view.snapshot', **SIZE, **options)['dataBase64']
+
+
+def look_from(p, side):
+    call(p, 'view.pose', position=[0, 0, side*9], target=[0, 0, 0], up=[0, 1, 0])
+
+
+def settings(p, values):
+    result = p.evaluate("s => VibeMolPreset.import({kind:'vibemol.preset', presetVersion:1, settings:s})", values)
+    assert result['ok'], result
+
+
+def setup(p):
+    p.evaluate(PIXELS)
+    call(p, 'files.load', files=[blob('blue.cube', -1.2), blob('brown.cube', 1.2)], options={'clearFirst': True})
+    p.ordered_ids = {row['name']: row['id'] for row in call(p, 'surfaces.list')['surfaces']}
+    settings(p, {'molecule.feature.shadows': False})
+    p.evaluate("()=>VibeMolAppearanceLooks.edit('lighting', {toneMapping:'none'})")
+    for name, color in [('blue.cube', BLUE), ('brown.cube', BROWN)]:
+        call(p, 'surfaces.configure', id=p.ordered_ids[name], iso=1.45, opacity=0.5, visible=True, posColor=color)
+
+
+def exact_blend(p):
+    """Against the blend computed from each surface alone, whichever is in front."""
+    blue, brown = p.ordered_ids['blue.cube'], p.ordered_ids['brown.cube']
+    for projection in ['perspective', 'orthographic']:
+        call(p, 'view.set', projection=projection)
+        for side, front, back in [(1, brown, blue), (-1, blue, brown)]:
+            look_from(p, side)
+            pictures = [picture(p, ids) for ids in ([front], [back], [front, back])]
+            pictures += [picture(p, ids, transparent=True) for ids in ([front], [back])]
+            result = p.evaluate('p => __orderedBlend(...p)', pictures)
+            marker('ordered-surfaces', case='exact blend', projection=projection, side=side, **result)
+            assert result['count'] > 3_000 and result['median'] <= 1 and result['most'] <= 3, result
+    call(p, 'view.set', projection='perspective')
+
+
+def front_wins(p, label, draw, opacity=255):
+    """The nearer surface sets the colour. Averaging gives both views the same colour."""
+    seen = {}
+    for side in (1, -1):
+        look_from(p, side)
+        seen[side] = p.evaluate('d => __orderedColour(d)', draw())
+        red, _, blue, alpha = seen[side]
+        assert side*(red - blue) > 12 and alpha == opacity, (label, seen)
+    marker('ordered-surfaces', case=label, colours=seen)
+
+
+def every_picture(p):
+    both = list(p.ordered_ids.values())
+
+    def snapshot(**options):
+        return lambda: picture(p, both, **options)
+    front_wins(p, 'snapshot', snapshot())
+    # Four layers at 50% leave 1/16 of the background.
+    front_wins(p, 'transparent background', snapshot(transparent=True), opacity=239)
+    call(p, 'view.set', projection='orthographic')
+    front_wins(p, 'orthographic', snapshot())
+    call(p, 'view.set', projection='perspective')
+    settings(p, {'render.dof.enabled': True, 'render.dof.blurAmount': 2})
+    front_wins(p, 'depth of field', snapshot())
+    settings(p, {'render.dof.enabled': False})
+    p.evaluate("()=>VibeMolAppearanceLooks.edit('lighting', {toneMapping:'aces'})")
+    front_wins(p, 'ACES tone mapping', snapshot())
+    p.evaluate("()=>VibeMolAppearanceLooks.edit('lighting', {toneMapping:'none'})")
+
+    targets = [dict(id=row['id']) for row in call(p, 'figure.targets')['targets'] if row['id'] in both]
+    assert len(targets) == 2
+
+    # One panel draws one target: its front and back faces, in its own look.
+    look_from(p, 1)
+    panel = call(p, 'figure.export', targets=targets[:1], width=480, camera='current', background='transparent',
+                 sharedLook=False)['dataBase64']
+    shown = p.evaluate('d => __orderedAlone(d)', panel)
+    marker('ordered-surfaces', case='Figure', panel=shown)
+    red, _, blue = shown['colour']
+    assert shown['count'] > 500 and blue - red > 40, shown
+
+
+def passes(p):
+    return p.evaluate("""ids => ids.map(id => {
+        const layer = __colorGraph.getLayerById(id), mesh = layer.posMesh;
+        return Object.keys(mesh?.userData.vmWboit?.passes || {}).sort();
+    })""", list(p.ordered_ids.values()))
+
+
+def averaging_with_clouds(p):
+    """A cloud overlaps itself, so a view that shows one still averages."""
+    picture(p, list(p.ordered_ids.values()))
+    assert passes(p) == [['peel'], ['peel']]
+    first = p.ordered_ids['blue.cube']
+    p.evaluate("()=>VibeMolWorkbench.open('inspector')")
+    p.locator(f'.vm-outliner-row[data-id="{first}"]').click()
+    p.locator('#renderMode').evaluate("""el => {
+        el.value = 'cloud';
+        el.dispatchEvent(new Event('input', {bubbles:true}));
+        el.dispatchEvent(new Event('change', {bubbles:true}));
+    }""")
+    p.wait_for_function('()=>VibeMolTesting.getWboitSnapshot().cloudRenderableCount > 0')
+    picture(p, list(p.ordered_ids.values()))
+    snapshot = p.evaluate('()=>VibeMolTesting.getWboitSnapshot()')
+    assert snapshot['active'] and not snapshot['fallback'], snapshot
+    second = passes(p)[1]
+    marker('ordered-surfaces', case='cloud and surface', passes=second, clouds=snapshot['cloudRenderableCount'])
+    assert second == ['accum', 'reveal'], second
+
+
+def split_view(p):
+    """Each half of the alpha/beta view peels its own surfaces and stays in its half."""
+    path = 'assets/data/2ccubes/orbital_0.2ccube'
+    call(p, 'files.load', files=[{'name': 'orbital_0.2ccube', 'text': (ROOT / path).read_text()}],
+         options={'clearFirst': True})
+    settings(p, {'twoComponent.mode': 'alphaBetaPhase', 'surface.opacity': 0.5})
+    p.wait_for_function('()=>VibeMolTesting.getWboitSnapshot().transparentSurfaceCount >= 2')
+    data = call(p, 'view.snapshot', **SIZE)['dataBase64']
+    halves = p.evaluate("""async data => {
+        const {data: pixels, width} = await __orderedPixels(data), counts = [0, 0];
+        for (let i = 0; i < pixels.length; i += 4) {
+            const range = Math.max(...pixels.subarray(i, i+3)) - Math.min(...pixels.subarray(i, i+3));
+            if (range > 40) counts[(i/4) % width < width/2 ? 0 : 1]++;
+        }
+        return counts;
+    }""", data)
+    names = p.evaluate("""()=>{
+        const names = new Set();
+        __orderedScenes.forEach(scene => scene.traverse(o => Object.keys(o.userData.vmWboit?.passes || {}).forEach(n => names.add(n))));
+        return [...names];
+    }""")
+    snapshot = p.evaluate('()=>VibeMolTesting.getWboitSnapshot()')
+    marker('ordered-surfaces', case='alpha/beta view', coloured=halves, passes=names)
+    assert min(halves) > 200 and names == ['peel'] and snapshot['active'] and not snapshot['fallback']
+
+
+def run_ordered_surface_cases(browser, url):
+    start = time.monotonic()
+    marker('ordered-surfaces-start', load=os.getloadavg()[0])
+    with workspace(browser, url) as p:
+        messages = []
+        p.on('console', lambda m: messages.append(m.text) if 'WebGL' in m.text or 'WBOIT' in m.text else None)
+        setup(p)
+        exact_blend(p)
+        every_picture(p)
+        averaging_with_clouds(p)
+        split_view(p)
+        assert not [text for text in messages if 'ReadPixels' not in text], messages
+    marker('ordered-surfaces-completion', elapsedSeconds=time.monotonic()-start, load=os.getloadavg()[0])
+
+
+if __name__ == '__main__':
+    from helpers import run_http_server
+    from playwright.sync_api import sync_playwright
+    with run_http_server(ROOT) as url, sync_playwright() as pw:
+        browser = pw.chromium.launch(headless=True)
+        try:
+            run_ordered_surface_cases(browser, url)
+        finally:
+            browser.close()

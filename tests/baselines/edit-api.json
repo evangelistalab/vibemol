@@ -5740,6 +5740,130 @@
       "after": null,
       "reason": "Choose and read the percentage of the electrons that a surface encloses, and count electrons for densities (0.14.0).",
       "units": []
+    },
+    "disposeSceneRenderTargets": {
+      "before": "a7fe8daa16670efa3570f8813c870009f0c743af9c5c180942a7bdddc98d747d",
+      "after": "eeb9cdde8fbde01213f9e59c2d1feb290c71b6127732ea047de2a1e7a4321254",
+      "reason": "Draw transparent surfaces in true front-to-back order by depth peeling.",
+      "units": []
+    },
+    "disposeDofPostprocessResources": {
+      "before": "628f68e7a6d96d5d03a372b0aa68db344b25a919009a062a3d98b63e4997657a",
+      "after": "7c39627238704084867665b47987ecd6a771c4bdfa0304fdefefc2029a4a37f2",
+      "reason": "Draw transparent surfaces in true front-to-back order by depth peeling.",
+      "units": []
+    },
+    "disposeWboitMaterialsForRenderable": {
+      "before": "df261b0ef46b919de3e4e09671d6c5804ebd34037b6b59ba9a16fc6d9a71d77b",
+      "after": "e42ed72fb2b3437142d1669d1693818e5631039e7cac2de3aeced4ca626b0a86",
+      "reason": "Draw transparent surfaces in true front-to-back order by depth peeling.",
+      "units": []
+    },
+    "applyWboitMeshPassPatch": {
+      "before": "0a34680eda2a9fe55dbba372a5e741e1c192364fcaa542539d8d8c2c08d4c485",
+      "after": "ba0aaed87982c497e681d23b7e7e691c683a8d1eb7252fc0cc8b7690b9f82f68",
+      "reason": "Draw transparent surfaces in true front-to-back order by depth peeling.",
+      "units": []
+    },
+    "renderTransparentWboitPass": {
+      "before": "430f8f9616ee8ccb214a2c305fe59f926c6d182c24e02a6872cdf547c6ff9308",
+      "after": "ab9ff7bdc9f169f93cc47ceb3627706f976b5da032f267c635e7dcd0255d2646",
+      "reason": "Draw transparent surfaces in true front-to-back order by depth peeling.",
+      "units": []
+    },
+    "renderWboitViewportRect": {
+      "before": "9052a6b060679d0d9e6ed72c9d172b6757d89503e07f2dbf42f6a8a88a41c2de",
+      "after": "9c6b8e28a9caff598c77ab68d4be068fed303421b67e270909e058ba1753475b",
+      "reason": "Draw transparent surfaces in true front-to-back order by depth peeling.",
+      "units": []
+    },
+    "getTransparentPassMaterial": {
+      "before": null,
+      "after": "5389744a7ced882d71e7faa31c99c01bf57dfc8b6909438f6e2bb21902139a6f",
+      "reason": "Draw transparent surfaces in true front-to-back order by depth peeling.",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "getTransparentPassMaterial",
+          "count": 4,
+          "inputs": [
+            "applyWboitMeshPassPatch",
+            "cloneMeshMaterialForWboit",
+            "createCloudPointWboitMaterial",
+            "disposeWboitMaterialsForRenderable"
+          ]
+        }
+      ]
+    },
+    "withTransparentPassMaterials": {
+      "before": null,
+      "after": "96628a205c6e88374a52515bb38220d8868dea3afb5ad12d96fa4dce1e047c10",
+      "reason": "Draw transparent surfaces in true front-to-back order by depth peeling.",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "withTransparentPassMaterials",
+          "count": 6,
+          "inputs": [
+            "getRenderableAlphaValue",
+            "getTransparentPassMaterial",
+            "syncCloudPointWboitMaterial",
+            "syncWboitMeshPassMaterial",
+            "withContentGroupVisibility",
+            "withSceneBackgroundDisabled"
+          ]
+        }
+      ]
+    },
+    "bindRenderTargetRect": {
+      "before": null,
+      "after": "1f7265496f1b3bccd9ad86c88d38e2bcb3404a7388cc6c555c2084848c04928f",
+      "reason": "Draw transparent surfaces in true front-to-back order by depth peeling.",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "bindRenderTargetRect",
+          "count": 2,
+          "inputs": [
+            "applyRendererRect",
+            "renderer"
+          ]
+        }
+      ]
+    },
+    "renderOrderedSurfaces": {
+      "before": null,
+      "after": "0c5b76d5a1c205df1d7a909f8844632038c1a1cbd5a54b7a702cc5b4cecb1e62",
+      "reason": "Draw transparent surfaces in true front-to-back order by depth peeling.",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "renderOrderedSurfaces",
+          "count": 8,
+          "inputs": [
+            "bindRenderTargetRect",
+            "camera",
+            "clearRenderTargetRect",
+            "depthPeeling",
+            "renderer",
+            "scene",
+            "wboitAccumTarget",
+            "withTransparentPassMaterials"
+          ]
+        }
+      ]
+    },
+    "statement:depthPeeling": {
+      "before": null,
+      "after": "a26905f76e9325decd2d903ab077458a3a9ebd057c0c96197baa1850e2020c93",
+      "reason": "Draw transparent surfaces in true front-to-back order by depth peeling.",
+      "units": []
+    },
+    "ensureWboitRenderablePassMaterials": {
+      "before": "684488ace6332bcfec55e1be14813c20faf753760fef02e1f7d9cb3a1fab3cc5",
+      "after": null,
+      "reason": "Draw transparent surfaces in true front-to-back order by depth peeling.",
+      "units": []
     }
   },
   "placementChanges": {
@@ -6227,7 +6351,7 @@
   "singleHistoryChanges": {
     "app.js": {
       "before": "949b9a347a3ddb1c6754337f1f5c7ea95b74f4bd7035dbfba0c17e339359c268",
-      "after": "6ad14ca1da84e59328af34331bd166f6e5a8a7819e197918ae1af69bcddeb5b9",
+      "after": "52e0cba6abf94dfdd315d8aff620a4f47ce96bfff54910bf3fbba65c2d34b012",
       "functions": {
         "runAppearanceEdit": {
           "before": "b1bb311b3fe80686d50457e63737d33876c51cab3142208091799eb000faa020",
