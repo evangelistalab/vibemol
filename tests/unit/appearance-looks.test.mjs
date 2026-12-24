@@ -81,13 +81,14 @@ test('color scheme matching ignores material/lighting/opacity and compares maps 
   assert.equal(looks.colors(old)['surface.posColor'],looks.surfaceColorSchemes.national.pos);
 });
 
-test('three families partition the recipes and provide valid starting materials', () => {
+test('four families partition the recipes and provide valid starting materials', () => {
   const looks=api();
-  const expected={physical:['basic','emissive','gel','matte','metal','opal','porcelain'],phong:['classic','kit'],toon:['ink','toon']};
+  const expected={physical:['basic','emissive','gel','matte','metal','opal','porcelain'],phong:['classic','kit'],toon:['ink','toon'],glass:['glass','glass-shiny']};
   assert.deepEqual(plain(looks.materialFamilies.map(item=>item.id)),Object.keys(expected));
   for(const family of looks.materialFamilies) {
     assert.deepEqual(plain(looks.materialPresets.filter(item=>item.family===family.id).map(item=>item.id)),expected[family.id]);
-    assert.equal(looks.materialRecipe(family.defaultRecipe).material.model,family.id);
+    const { material } = looks.materialRecipe(family.defaultRecipe);
+    assert.equal(material.glass ? 'glass' : material.model,family.id);
     assert.ok(Object.isFrozen(family));
   }
 });
@@ -95,7 +96,7 @@ test('three families partition the recipes and provide valid starting materials'
 test('every visible look has an exact independent material recipe', () => {
   const looks = api();
   assert.deepEqual(plain(looks.materialPresets.map(item => item.name)),
-    ['Basic', 'Classic', 'Emissive', 'Gel', 'Ink', 'Kit', 'Matte', 'Metal', 'Opal', 'Porcelain', 'Toon']);
+    ['Basic', 'Classic', 'Emissive', 'Gel', 'Glass', 'Glass, shiny', 'Ink', 'Kit', 'Matte', 'Metal', 'Opal', 'Porcelain', 'Toon']);
   for (const look of looks.builtins.filter(item => !item.experimental)) {
     const rendering = look.settings['appearance.rendering'], recipe = looks.materialRecipe(look.id);
     const expected = plain({ material: rendering.material, surfaceMaterial: rendering.surfaceMaterial });

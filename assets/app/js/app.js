@@ -1872,6 +1872,9 @@
   let sceneEnvironmentLoadError = '';
   // Default to white background
   scene.background = new THREE.Color(0xffffff);
+  // Uniforms of every Glass material: the middle of the scene with the fade length, and the colour far away.
+  const glassScene = { vmGlassCentre: { value: new THREE.Vector4() }, vmGlassFar: { value: new THREE.Color(0xffffff) } };
+  const glassFade = { used: false, bounds: new THREE.Box3(), point: new THREE.Vector3(), size: new THREE.Vector3() };
   const DEFAULT_PERSPECTIVE_FOV = 45;
   const perspectiveCamera = new THREE.PerspectiveCamera(DEFAULT_PERSPECTIVE_FOV, 2, 0.1, 1e6);
   const DEFAULT_VIEW_UP = new THREE.Vector3(0, 0, 1);
@@ -1993,6 +1996,21 @@
   function updateSceneLightRigOrientation() {
     sceneLightRig.quaternion.copy(camera.quaternion);
     sceneLightRig.updateMatrixWorld();
+  }
+
+  /** Let Glass atoms and lobes fade into the background, from the middle of the visible Glass atoms. */
+  function updateGlassFade() {
+    if (!glassFade.used) return;
+    const { bounds, point, size } = glassFade;
+    bounds.makeEmpty();
+    contentGroup.traverseVisible(node => {
+      if (node.userData.type === 'atom' && node.material?.userData?.vmGlass) bounds.expandByPoint(node.getWorldPosition(point));
+    });
+    // 11.64 angstrom suits molecules up to that size. A larger one fades over its own size.
+    const length = bounds.isEmpty() ? 0 : Math.max(11.64, bounds.getSize(size).length());
+    bounds.getCenter(point);
+    glassScene.vmGlassCentre.value.set(point.x, point.y, point.z, length);
+    glassScene.vmGlassFar.value.set(scene.background?.isColor ? scene.background : sceneBackgroundColor);
   }
 
   /** Fit cached mesh bounds in light space so empty space does not waste shadow texels. */
@@ -2698,6 +2716,7 @@
   const wboitCompositeMaterial = createWboitCompositeMaterial(wboitCompositeUniforms);
   const wboitCompositeQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), wboitCompositeMaterial);
   wboitCompositeScene.add(wboitCompositeQuad);
+  const depthPeeling = window.VibeMolDepthPeeling.createDepthPeeling({ THREE, renderer, camera: dofPostCamera });
 
   // State
   let volumes = []; // {name, vol}
@@ -2955,6 +2974,7 @@
     disposeTarget(sceneRenderTarget);
     disposeTarget(wboitAccumTarget);
     disposeTarget(wboitRevealTarget);
+    depthPeeling.dispose();
     sceneRenderTarget = null;
     wboitAccumTarget = null;
     wboitRevealTarget = null;
@@ -2969,6 +2989,7 @@
    */
   function disposeDofPostprocessResources() {
     disposeSceneRenderTargets();
+    depthPeeling.disposeAll();
     disposeSceneEnvironmentResources();
     try {
       if (dofPostQuad.geometry && dofPostQuad.geometry.dispose) dofPostQuad.geometry.dispose();
@@ -3035,7 +3056,8 @@
     const width = Math.max(1, Number(metrics && metrics.bufferWidth) || 1);
     const height = Math.max(1, Number(metrics && metrics.bufferHeight) || 1);
     const needsWboitTargets = ensureWboitSupport();
-    const colorType = needsWboitTargets && renderer.toneMapping === THREE.ACESFilmicToneMapping ? THREE.HalfFloatType : THREE.UnsignedByteType;
+    // ACES needs values above 1. Glass blends in display colours, which 8 bits of linear light cannot hold.
+    const colorType = needsWboitTargets && (renderer.toneMapping === THREE.ACESFilmicToneMapping || usesGlassSurfaces()) ? THREE.HalfFloatType : THREE.UnsignedByteType;
     const needsResize = !sceneRenderTarget
       || sceneRenderTarget.width !== width
       || sceneRenderTarget.height !== height
@@ -3183,6 +3205,7 @@
     layoutMeasurementLabels(metrics);
     updateSceneLightRigOrientation();
     updateSceneShadowBounds();
+    updateGlassFade();
     let didSplit = false;
     wboitActiveFrame = false;
     if (sceneTarget && shouldUseWboitForCurrentFrame()) {
@@ -4098,7 +4121,8 @@
    */
   function createAtomMaterial(look, color, z) {
     const descriptor = appearanceModel.resolvedMaterial(look['appearance.rendering'], 'atoms', z);
-    const mat = appearanceModel.createMaterial(THREE, descriptor, color, getToonGradientTexture('atom', descriptor.toonSteps));
+    glassFade.used ||= !!descriptor.glass;
+    const mat = appearanceModel.createMaterial(THREE, descriptor, color, getToonGradientTexture('atom', descriptor.toonSteps), { glassScene });
     mat.userData.vmAppearanceTarget = 'atoms'; mat.userData.vmAppearanceZ = z; mat.userData.vmAppearanceColor = color.getHexString();
     return mat;
   }
@@ -4225,7 +4249,7 @@
     const cacheKey = JSON.stringify([descriptor, coloring, options]);
     if (bondMaterialCache.has(cacheKey)) return bondMaterialCache.get(cacheKey);
     const mat = appearanceModel.createMaterial(THREE, descriptor, new THREE.Color(options.color || coloring.bondColor),
-      getToonGradientTexture('bond', descriptor.toonSteps), { vertexColors: options.vertexColors ?? coloring.elementBonds });
+      getToonGradientTexture('bond', descriptor.toonSteps), { vertexColors: options.vertexColors ?? coloring.elementBonds, glassScene });
     mat.userData.vmAppearanceTarget = 'bonds';
     mat.userData.vmAppearanceBondOptions = { ...options };
     bondMaterialCache.set(cacheKey, mat);
@@ -5952,10 +5976,12 @@
    * Resolve the look's surface finish, including Basic's original orbital recipe.
    */
   function getSurfaceMaterialDescriptor() { return appearanceModel.resolvedMaterial(appearanceState, 'surfaces'); }
-  function createSurfaceMaterial(color, opacity, layer, vertexColors = false) {
+  function usesGlassSurfaces() { return !!getSurfaceMaterialDescriptor().glass; }
+  // Glass draws only the outside of a lobe. Positive lobes are wound inwards, negative ones outwards.
+  function createSurfaceMaterial(color, opacity, layer, vertexColors = false, outside = THREE.BackSide) {
     const descriptor = getSurfaceMaterialDescriptor(layer);
-    const mat = appearanceModel.createMaterial(THREE, descriptor, color, getToonGradientTexture('surface', descriptor.toonSteps), { vertexColors });
-    mat.side = THREE.DoubleSide; mat.opacity = opacity;
+    const mat = appearanceModel.createMaterial(THREE, descriptor, color, getToonGradientTexture('surface', descriptor.toonSteps), { vertexColors, lobe: true, glassScene });
+    mat.side = descriptor.glass ? outside : THREE.DoubleSide; mat.opacity = opacity;
     // Count the near wall once when casting an opacity-weighted surface shadow.
     mat.shadowSide = THREE.FrontSide;
     mat.userData.vmAppearanceTarget = 'surfaces';
@@ -5964,7 +5990,8 @@
   }
   function createIsoMaterial(sign, opacity, layer = null) {
     const colors = layer ? getLayerRenderSurfaceColors(layer) : { pos: posColor.value, neg: negColor.value };
-    return createSurfaceMaterial(new THREE.Color(sign === 'neg' ? colors.neg : colors.pos), opacity, layer);
+    return createSurfaceMaterial(new THREE.Color(sign === 'neg' ? colors.neg : colors.pos), opacity, layer, false,
+      sign === 'neg' ? THREE.FrontSide : THREE.BackSide);
   }
   function createIsoMaterial2C(opacity, layer = null) {
     return createSurfaceMaterial(new THREE.Color(0xffffff), opacity, layer, true);
@@ -6115,8 +6142,7 @@
   function disposeWboitMaterialsForRenderable(renderable) {
     const cache = renderable && renderable.userData ? renderable.userData.vmWboit : null;
     if (!cache) return;
-    try { if (cache.accumMaterial && cache.accumMaterial.dispose) cache.accumMaterial.dispose(); } catch { }
-    try { if (cache.revealMaterial && cache.revealMaterial.dispose) cache.revealMaterial.dispose(); } catch { }
+    for (const material of Object.values(cache.passes)) material.dispose();
     if (renderable && renderable.userData) delete renderable.userData.vmWboit;
   }
 
@@ -6151,14 +6177,15 @@
   }
 
   /**
-   * Patch one mesh material clone so it outputs WBOIT accumulation or revealage.
+   * Patch one mesh material clone so it outputs WBOIT accumulation or revealage,
+   * or one depth-peeling layer with its plain colour and opacity.
    * @param {THREE.Material} material
-   * @param {{pass:'accum'|'reveal'}} options
+   * @param {{pass:'accum'|'reveal'|'peel'}} options
    * @returns {THREE.Material}
    */
   function applyWboitMeshPassPatch(material, options = {}) {
     if (!(material && typeof material === 'object')) return material;
-    const pass = options.pass === 'reveal' ? 'reveal' : 'accum';
+    const pass = options.pass === 'reveal' || options.pass === 'peel' ? options.pass : 'accum';
     const previousOnBeforeCompile = typeof material.onBeforeCompile === 'function'
       ? material.onBeforeCompile.bind(material)
       : null;
@@ -6193,11 +6220,24 @@
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <tonemapping_fragment>', '')
         .replace('#include <colorspace_fragment>', '');
+      // Glass hides more where a lobe is seen at an angle.
+      const alpha = `#ifdef VM_GLASS_COVER
+        float vmAlpha = clamp(uWboitAlpha * vmGlassCover, 0.0, 1.0);
+      #else
+        float vmAlpha = clamp(uWboitAlpha, 0.0, 1.0);
+      #endif`;
+      if (pass === 'peel') {
+        Object.assign(shader.uniforms, depthPeeling.layerUniforms);
+        shader.fragmentShader = window.VibeMolDepthPeeling.FRAGMENT_HEADER + shader.fragmentShader
+          .replace('void main() {', 'void main() {' + window.VibeMolDepthPeeling.FRAGMENT_TEST)
+          .replace('#include <opaque_fragment>', alpha + '\n\tgl_FragColor = vec4(outgoingLight, vmAlpha);');
+        return;
+      }
       shader.fragmentShader = shader.fragmentShader.replace(
         '#include <opaque_fragment>',
         pass === 'accum'
-          ? `float vmAlpha = clamp(uWboitAlpha, 0.0, 1.0);\n\tvec3 vmFinalLight = outgoingLight;\n\tfloat vmViewZ = max(1e-5, abs(vmWboitViewPosition.z));\n\tfloat vmWeight = vmWboitWeight(vmViewZ, vmAlpha);\n\tgl_FragColor = vec4(vmFinalLight * vmAlpha * vmWeight, vmAlpha * vmWeight);`
-          : `float vmAlpha = clamp(uWboitAlpha, 0.0, 1.0);\n\tgl_FragColor = vec4(0.0, 0.0, 0.0, vmAlpha);`
+          ? `${alpha}\n\tvec3 vmFinalLight = outgoingLight;\n\tfloat vmViewZ = max(1e-5, abs(vmWboitViewPosition.z));\n\tfloat vmWeight = vmWboitWeight(vmViewZ, vmAlpha);\n\tgl_FragColor = vec4(vmFinalLight * vmAlpha * vmWeight, vmAlpha * vmWeight);`
+          : `${alpha}\n\tgl_FragColor = vec4(0.0, 0.0, 0.0, vmAlpha);`
       );
     };
     material.customProgramCacheKey = () => {
@@ -6206,8 +6246,15 @@
     };
     material.transparent = true;
     material.depthTest = true;
-    material.depthWrite = false;
+    material.depthWrite = pass === 'peel';
     material.toneMapped = false;
+    material.needsUpdate = true;
+    if (pass === 'peel') {
+      // Depth orders both faces, so one draw per surface is enough.
+      material.forceSinglePass = true;
+      material.blending = THREE.NoBlending;
+      return material;
+    }
     material.blending = THREE.CustomBlending;
     material.blendEquation = THREE.AddEquation;
     material.blendEquationAlpha = THREE.AddEquation;
@@ -6222,7 +6269,6 @@
       material.blendSrcAlpha = THREE.ZeroFactor;
       material.blendDstAlpha = THREE.OneMinusSrcAlphaFactor;
     }
-    material.needsUpdate = true;
     return material;
   }
 
@@ -6389,33 +6435,22 @@
   }
 
   /**
-   * Ensure cached WBOIT pass materials exist for one transparent renderable.
+   * Return the cached material that draws one renderable in one transparent pass.
    * @param {THREE.Object3D} renderable
-   * @returns {{sourceMaterial:THREE.Material,accumMaterial:THREE.Material,revealMaterial:THREE.Material}|null}
+   * @param {'accum'|'reveal'|'peel'} pass
+   * @returns {THREE.Material|null}
    */
-  function ensureWboitRenderablePassMaterials(renderable) {
-    if (!(renderable && renderable.material)) return null;
-    const sourceMaterial = renderable.material;
-    const existing = renderable.userData && renderable.userData.vmWboit;
-    if (existing && existing.sourceMaterial === sourceMaterial && existing.accumMaterial && existing.revealMaterial) {
-      return existing;
+  function getTransparentPassMaterial(renderable, pass) {
+    const sourceMaterial = renderable?.material;
+    if (!sourceMaterial) return null;
+    if (renderable.userData.vmWboit?.sourceMaterial !== sourceMaterial) {
+      disposeWboitMaterialsForRenderable(renderable);
+      renderable.userData.vmWboit = { sourceMaterial, passes: {} };
     }
-    disposeWboitMaterialsForRenderable(renderable);
-    const accumMaterial = renderable.isPoints
-      ? createCloudPointWboitMaterial(renderable, { pass: 'accum' })
-      : cloneMeshMaterialForWboit(sourceMaterial);
-    const revealMaterial = renderable.isPoints
-      ? createCloudPointWboitMaterial(renderable, { pass: 'reveal' })
-      : cloneMeshMaterialForWboit(sourceMaterial);
-    if (!(accumMaterial && revealMaterial)) return null;
-    if (!renderable.isPoints) {
-      applyWboitMeshPassPatch(accumMaterial, { pass: 'accum' });
-      applyWboitMeshPassPatch(revealMaterial, { pass: 'reveal' });
-    }
-    const cache = { sourceMaterial, accumMaterial, revealMaterial };
-    renderable.userData = renderable.userData || {};
-    renderable.userData.vmWboit = cache;
-    return cache;
+    const { passes } = renderable.userData.vmWboit;
+    passes[pass] ||= renderable.isPoints ? createCloudPointWboitMaterial(renderable, { pass })
+      : applyWboitMeshPassPatch(cloneMeshMaterialForWboit(sourceMaterial), { pass });
+    return passes[pass];
   }
 
   const autoIsoController = createAutoIsoController({
@@ -7230,6 +7265,32 @@
   }
 
   /**
+   * Run one draw callback with only the given renderables visible, each in its
+   * material for one transparent pass.
+   * @param {THREE.Object3D[]} renderables
+   * @param {'accum'|'reveal'|'peel'} pass
+   * @param {() => void} draw
+   */
+  function withTransparentPassMaterials(renderables, pass, draw) {
+    const restore = [];
+    withSceneBackgroundDisabled(() => withContentGroupVisibility(renderables, { hideNonSurfaces: true }, () => {
+      for (const renderable of renderables) {
+        const passMaterial = getTransparentPassMaterial(renderable, pass);
+        if (!passMaterial) continue;
+        if (renderable.isPoints) syncCloudPointWboitMaterial(renderable, renderable.material, passMaterial);
+        else syncWboitMeshPassMaterial(renderable.material, passMaterial, getRenderableAlphaValue(renderable));
+        restore.push([renderable, renderable.material]);
+        renderable.material = passMaterial;
+      }
+      try {
+        draw();
+      } finally {
+        for (const entry of restore) entry[0].material = entry[1];
+      }
+    }));
+  }
+
+  /**
    * Render one WBOIT transparent pass into the provided target rectangle.
    * @param {THREE.WebGLRenderTarget} target
    * @param {{x:number,y:number,width:number,height:number}} rect
@@ -7237,25 +7298,77 @@
    * @param {'accum'|'reveal'} pass
    */
   function renderTransparentWboitPass(target, rect, visibleRenderables, pass) {
-    const restore = [];
+    bindRenderTargetRect(target, rect);
+    withTransparentPassMaterials(visibleRenderables, pass, () => renderer.render(scene, camera));
+  }
+
+  function bindRenderTargetRect(target, rect) {
     renderer.setRenderTarget(target);
     renderer.setScissorTest(true);
     applyRendererRect(rect);
-    withSceneBackgroundDisabled(() => withContentGroupVisibility(visibleRenderables, { hideNonSurfaces: true }, () => {
-      for (const renderable of visibleRenderables) {
-        const cache = ensureWboitRenderablePassMaterials(renderable);
-        if (!cache) continue;
-        const passMaterial = pass === 'reveal' ? cache.revealMaterial : cache.accumMaterial;
-        if (renderable.isPoints) syncCloudPointWboitMaterial(renderable, renderable.material, passMaterial);
-        else syncWboitMeshPassMaterial(renderable.material, passMaterial, getRenderableAlphaValue(renderable));
-        restore.push([renderable, renderable.material]);
-        renderable.material = passMaterial;
+  }
+
+  /**
+   * Find the part of a viewport that surfaces can cover, from their bounding boxes.
+   * @param {THREE.Mesh[]} surfaces
+   * @param {{x:number,y:number,width:number,height:number}} rect
+   * @returns {{x:number,y:number,width:number,height:number}}
+   */
+  function getSurfacesRect(surfaces, rect) {
+    const toClip = new THREE.Matrix4(), corner = new THREE.Vector4();
+    let left = 1, right = -1, bottom = 1, top = -1;
+    for (const { geometry, matrixWorld } of surfaces) {
+      if (!geometry.boundingBox) geometry.computeBoundingBox();
+      const { min, max } = geometry.boundingBox;
+      toClip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(matrixWorld);
+      for (let i = 0; i < 8; i++) {
+        corner.set(i & 1 ? max.x : min.x, i & 2 ? max.y : min.y, i & 4 ? max.z : min.z, 1).applyMatrix4(toClip);
+        if (!(corner.w > 0)) return rect; // Behind the camera, or a box that is not finite.
+        left = Math.min(left, corner.x / corner.w);
+        right = Math.max(right, corner.x / corner.w);
+        bottom = Math.min(bottom, corner.y / corner.w);
+        top = Math.max(top, corner.y / corner.w);
       }
-      try {
+    }
+    // Whole pixels, one wider on each side, inside the viewport.
+    const pixel = (value, size, round) => THREE.MathUtils.clamp(round((value + 1) / 2 * size), 0, size);
+    const x0 = pixel(left, rect.width, v => Math.floor(v) - 1), x1 = pixel(right, rect.width, v => Math.ceil(v) + 1);
+    const y0 = pixel(bottom, rect.height, v => Math.floor(v) - 1), y1 = pixel(top, rect.height, v => Math.ceil(v) + 1);
+    return { x: rect.x + x0, y: rect.y + y0, width: Math.max(0, x1 - x0), height: Math.max(0, y1 - y0) };
+  }
+
+  /**
+   * Render transparent surfaces in true front-to-back order over the opaque scene.
+   * @param {THREE.WebGLRenderTarget} target
+   * @param {{x:number,y:number,width:number,height:number}} rect
+   * @param {THREE.Object3D[]} surfaces
+   * @param {boolean=} live Whether this is the viewport, which redraws all the time.
+   */
+  function renderOrderedSurfaces(target, rect, surfaces, live) {
+    const area = getSurfacesRect(surfaces, rect);
+    withTransparentPassMaterials(surfaces, 'peel', () => depthPeeling.render({
+      target,
+      accumulator: wboitAccumTarget,
+      displayColors: surfaces.some(surface => surface.userData.vmWboit.sourceMaterial.userData.vmGlass),
+      liveView: live ? { key: [rect.x, ...surfaces.map(surface => surface.geometry.id)].join(), surfaceCount: surfaces.length } : null,
+      bind: (layer, clear) => {
+        // The accumulator shares the depth of the opaque scene, which must survive.
+        if (clear) clearRenderTargetRect(layer, rect, 0x000000, 0, { clearDepth: layer !== wboitAccumTarget && layer !== target });
+        else bindRenderTargetRect(layer, rect);
+      },
+      bindArea: (layer, clear) => {
+        if (clear) clearRenderTargetRect(layer, area, 0x000000, 0);
+        bindRenderTargetRect(layer, rect);
+        renderer.setScissor(area.x, area.y, area.width, area.height);
+      },
+      drawSurfaces: (depthOnly) => {
+        for (const { material } of surfaces) {
+          material.colorWrite = !depthOnly;
+          material.depthWrite = depthOnly;
+          material.depthFunc = depthOnly ? THREE.LessEqualDepth : THREE.EqualDepth;
+        }
         renderer.render(scene, camera);
-      } finally {
-        for (const entry of restore) entry[0].material = entry[1];
-      }
+      },
     }));
   }
 
@@ -7284,8 +7397,8 @@
   }
 
   /**
-   * Render one viewport rectangle through the opaque scene + WBOIT transparent pipeline.
-   * @param {{cssHeight:number}} metrics
+   * Render one viewport rectangle: the opaque scene, then the transparent surfaces.
+   * @param {{cssHeight:number, live:boolean=}} metrics
    * @param {THREE.WebGLRenderTarget} sceneTarget
    * @param {{x:number,y:number,width:number,height:number}} rect
    * @param {number} cssWidth
@@ -7300,6 +7413,11 @@
     withSharedSceneShadowMap(renderables, () => {
       renderSceneRect(sceneTarget, rect, [], { hideNonSurfaces: false, clearDepth: true, clearColor: true });
       if (!renderables.length) return;
+      // A cloud overlaps itself thousands of times, so its views blend by averaging.
+      if (!renderables.some(renderable => renderable.userData?.vmCloudRenderable)) {
+        renderOrderedSurfaces(sceneTarget, rect, renderables, metrics.live);
+        return;
+      }
       clearRenderTargetRect(wboitAccumTarget, rect, 0x000000, 0.0, { clearDepth: false });
       clearRenderTargetRect(wboitRevealTarget, rect, 0xffffff, 1.0, { clearDepth: false });
       renderTransparentWboitPass(wboitAccumTarget, rect, renderables, 'accum');
@@ -7467,7 +7585,7 @@
     editToolUi?.sync();
     const metrics = readRendererViewportMetrics();
     const sceneTarget = beginSceneFrameTarget(metrics);
-    renderSceneFrame(metrics, sceneTarget);
+    renderSceneFrame({ ...metrics, live: true }, sceneTarget);
     endSceneFramePresentation(metrics, sceneTarget);
 
     // FPS update
@@ -10119,6 +10237,7 @@
       colorScheme: scheme,
       posColor: scheme === 'custom' ? surfacePosColorDefault : (schemeDefaults ? schemeDefaults.pos : null),
       negColor: scheme === 'custom' ? surfaceNegColorDefault : (schemeDefaults ? schemeDefaults.neg : null),
+      ...sceneGraphController.pickSurfaceColors({ colorScheme: scheme }),
       renderMode: renderMode === 'cloud' ? 'cloud' : 'surfaces',
       cloudType: cloudType === 'points' ? 'points' : 'volumetric',
       cloudStride: 2,
@@ -27489,8 +27608,9 @@
       layer.negColor = normalizeHexColor(negColor && negColor.value, DEFAULT_NEG_SURFACE_COLOR);
     } else {
       const scheme = SURFACE_COLOR_SCHEMES[layer.colorScheme] || SURFACE_COLOR_SCHEMES.emory;
-      layer.posColor = scheme.pos;
-      layer.negColor = scheme.neg;
+      const own = sceneGraphController.pickSurfaceColors(layer, layer.colorScheme);
+      layer.posColor = own?.posColor || scheme.pos;
+      layer.negColor = own?.negColor || scheme.neg;
     }
     persistActiveCubeLayerState(layer);
     return true;
@@ -28724,6 +28844,7 @@
         if (!isPlainObject(value)) return;
         for (const [key, child] of Object.entries(value)) {
           const childPath = `${path}.${key}`;
+          if (/aterial\.glass$/.test(childPath)) continue; // An optional part of either material. The model validates it.
           if (!Object.hasOwn(expected, key)) throw new Error(`Unsupported autosaved appearance field: ${childPath}`);
           if (childPath.endsWith('.atomRadii')) continue; // The model validates its numeric element/radius map.
           if (childPath.endsWith('.byElement')) {
@@ -28967,7 +29088,8 @@
     }
     const defaults = getSurfaceDefaultsForNewLayer();
     for (const layer of getAllLookLayers()) {
-      Object.assign(layer, createCubeAppearance(defaults));
+      const own = sceneGraphController.pickSurfaceColors(layer, defaults.colorScheme);
+      Object.assign(layer, createCubeAppearance({ ...defaults, ...own }));
       persistActiveCubeLayerState(layer, { render: false });
     }
   }
@@ -29039,21 +29161,25 @@
   function applyInheritedSurfaceSettings(layers, settings = getSurfaceStyleDefaults()) {
     for (const layer of layers) {
       const overrides = getSurfaceStyleOverrides(layer);
+      // Choose before the defaults overwrite the pair that this surface already has.
+      const own = !overrides.colors && sceneGraphController.pickSurfaceColors(layer, settings['surface.colorScheme']);
       for (const [group, keys] of Object.entries(lookModule.surfaceGroups)) {
         if (!overrides[group]) for (const key of keys) if (key in settings) layer[lookLayerFields[key]] = settings[key];
       }
+      Object.assign(layer, own);
       persistActiveCubeLayerState(layer, { render: false });
     }
   }
-  function normalizeSurfaceStylePatch(patch, base) {
+  function normalizeSurfaceStylePatch(patch, base, layer = null) {
     const next = { ...patch };
     if ('surface.opacity' in next) next['surface.opacity'] = Math.max(0.05, Math.min(1, Number(next['surface.opacity']) || 1));
     if ('surface.colorScheme' in next) {
       next['surface.colorScheme'] = lookModule.normalizeSurfaceScheme(next['surface.colorScheme']);
       const scheme = SURFACE_COLOR_SCHEMES[next['surface.colorScheme']];
       if (!scheme && next['surface.colorScheme'] !== 'custom') throw new Error('Unknown surface color scheme.');
-      next['surface.posColor'] = scheme?.pos || base['surface.posColor'];
-      next['surface.negColor'] = scheme?.neg || base['surface.negColor'];
+      const own = layer && sceneGraphController.pickSurfaceColors(layer, next['surface.colorScheme']);
+      next['surface.posColor'] = own?.posColor || scheme?.pos || base['surface.posColor'];
+      next['surface.negColor'] = own?.negColor || scheme?.neg || base['surface.negColor'];
     } else if ('surface.posColor' in next || 'surface.negColor' in next) {
       next['surface.colorScheme'] = 'custom';
       for (const key of ['surface.posColor', 'surface.negColor']) next[key] = normalizeHexColor(next[key], base[key]);
@@ -29081,7 +29207,7 @@
     let changed = false;
     for (const layer of layers) {
       const overrides = getSurfaceStyleOverrides(layer), current = getLookSurfaceSettings(layer);
-      const next = normalizeSurfaceStylePatch(patch, current);
+      const next = normalizeSurfaceStylePatch(patch, current, layer);
       if (groups.every(group => overrides[group]) && Object.keys(next).every(key => next[key] === current[key])) continue;
       for (const group of groups) overrides[group] = true;
       for (const [key, value] of Object.entries(next)) layer[lookLayerFields[key]] = value;
@@ -33665,7 +33791,8 @@
         if(Number.isFinite(iso)&&iso>0)Object.assign(target.layer,{iso,isoPending:false});
       }
       if(options.sharedLook)Object.assign(target.layer,{opacity:surfaceOpacityDefault,colorScheme:surfaceColorSchemeDefault,
-        posColor:surfacePosColorDefault,negColor:surfaceNegColorDefault,styleOverrides:{}});
+        posColor:surfacePosColorDefault,negColor:surfaceNegColorDefault,styleOverrides:{},
+        ...sceneGraphController.pickSurfaceColors(target.layer,surfaceColorSchemeDefault)});
     }
   }
   function figureHelpers() {
@@ -33681,8 +33808,9 @@
   }
   function renderFigurePixels(size,pixelScale) {
     const metrics={cssWidth:size,cssHeight:size,bufferWidth:size,bufferHeight:size,dpr:1};
-    const target=ensureSceneRenderTargets(metrics);renderer.setRenderTarget(target);
-    renderSceneFrame(metrics,target);
+    const smooth=smoothExportMetrics(metrics);
+    const target=ensureSceneRenderTargets(smooth);renderer.setRenderTarget(target);
+    renderSceneFrame(smooth,target);
     if(!figureFinalTarget || figureFinalTarget.width!==size) {
       figureFinalTarget?.dispose();
       figureFinalTarget=new THREE.WebGLRenderTarget(size,size,{format:THREE.RGBAFormat,type:THREE.UnsignedByteType,depthBuffer:false});
@@ -34735,7 +34863,7 @@
     const target = targets.find(({ layer }) => layer.id === input.id);
     if (!target) editApiFault('invalid-params', 'id', input.id ?? null, targets.map(t => t.layer.id), 'Unknown surface ID.');
     const current = getLookSurfaceSettings(target.layer);
-    const normalized = normalizeSurfaceStylePatch(patch, current);
+    const normalized = normalizeSurfaceStylePatch(patch, current, target.layer);
     const changed = Object.keys(normalized).some(key => current[key] !== normalized[key]);
     return { target, patch: changed ? patch : undefined };
   }
@@ -35431,10 +35559,20 @@
     return renderer.domElement.toDataURL('image/png');
   }
 
-  function paintSnapshotFrame(metrics, transparent) {
+  // The window smooths edges only when it is drawn directly. Transparent surfaces need
+  // intermediate targets, so exports draw those at twice the size and average them.
+  // Larger pictures than 4 megapixels keep the plain size, to limit the memory.
+  function smoothExportMetrics(metrics) {
+    const bufferWidth = 2 * metrics.bufferWidth, bufferHeight = 2 * metrics.bufferHeight;
+    if (!shouldUseWboitForCurrentFrame() || getRenderedCloudObjects(() => true).length
+      || bufferWidth * bufferHeight > 4096 * 4096 || Math.max(bufferWidth, bufferHeight) > renderer.capabilities.maxTextureSize) return metrics;
+    return { ...metrics, bufferWidth, bufferHeight };
+  }
+
+  function paintSnapshotFrame(metrics, transparent, targetMetrics = metrics) {
     function paint() {
-      const target = beginSceneFrameTarget(metrics);
-      renderSceneFrame(metrics, target);
+      const target = beginSceneFrameTarget(targetMetrics);
+      renderSceneFrame(target ? targetMetrics : metrics, target);
       endSceneFramePresentation(metrics, target);
       renderAxisOverlayPass(metrics);
     }
@@ -35462,7 +35600,7 @@
       renderer.setSize(width, height, false);
       viewState.orthographicProjection = null;
       updateActiveCameraProjection(width, height);
-      paintSnapshotFrame(metrics, transparent);
+      paintSnapshotFrame(metrics, transparent, smoothExportMetrics(metrics));
       return readViewportPng();
     } finally {
       renderer.setSize(viewport.bufferWidth, viewport.bufferHeight, false);

@@ -13,7 +13,17 @@
     emissiveIntensity: 0, emissiveScale: 1, emissiveMix: 0, envMapIntensity: 0, iridescence: 0,
     vertexEmissiveColor: null, vertexEmissiveIntensity: null,
     toonSteps: [12, 64, 142, 255], iridescenceThicknessRange: [180, 420], byElement: {} });
+  // Glass is an extra part of a physical material. Other materials keep their exact
+  // saved form, and an older VibeMol that ignores it draws the physical one.
+  const GLASS_LIMITS = Object.freeze({ softness: [0.05, 2], strength: [0, 2], gloss: [0, 2], ring: [-1, 1], depthFade: [0, 1] });
+  const GLASS_DEFAULT = Object.freeze({ softness: 0.26, strength: 0.52, gloss: 0.4, ring: -0.5, depthFade: 0 });
   const material = patch => ({ ...clone(MATERIAL_DEFAULT), ...clone(patch || {}) });
+  function validateGlass(value) {
+    if (!object(value)) throw new Error('Invalid Glass settings.');
+    const out = { ...GLASS_DEFAULT, ...value };
+    for (const [key, [min, max]] of Object.entries(GLASS_LIMITS)) if (!finite(out[key], min, max)) throw new Error(`Invalid Glass ${key}.`);
+    return Object.fromEntries(Object.keys(GLASS_DEFAULT).map(key => [key, out[key]]));
+  }
   function validateMaterial(value) {
     if (!object(value) || !['physical', 'phong', 'toon'].includes(value.model)) throw new Error('Invalid material model.');
     const out = material(value);
@@ -31,7 +41,8 @@
       validateMaterial({ ...out, ...patch, byElement: {} });
     }
     out.byElement = {};
-    return Object.fromEntries(Object.keys(MATERIAL_DEFAULT).map(key => [key, clone(out[key])]));
+    const valid = Object.fromEntries(Object.keys(MATERIAL_DEFAULT).map(key => [key, clone(out[key])]));
+    return out.glass == null ? valid : { ...valid, glass: validateGlass(out.glass) };
   }
   const SURFACE_PRESETS = Object.freeze({
     emissive: { roughness: 1, clearcoat: 1, emissiveIntensity: 0.8 },
@@ -138,7 +149,9 @@
   }
   const resolvedMaterial = (state, target) => target === 'surfaces' && state.surfaceMaterial ? state.surfaceMaterial : state.material;
   function patchMaterial(value, patch) {
-    const next = validateMaterial({ ...value, ...patch });
+    // Another model replaces Glass. A partial Glass patch keeps its other settings.
+    const glass = patch.glass ? { ...value.glass, ...patch.glass } : 'model' in patch ? null : value.glass;
+    const next = validateMaterial({ ...value, ...patch, glass });
     if (['emissiveIntensity','emissiveColor','emissiveUsesColor','emissiveScale','emissiveMix'].some(key => key in patch)) {
       next.vertexEmissiveColor = null; next.vertexEmissiveIntensity = null;
     }
@@ -151,6 +164,8 @@
     'reflectivity', 'specularIntensity', 'specularColor', 'envMapIntensity', 'iridescence', 'iridescenceThicknessRange']);
   function materialParameters(value) {
     const d = validateMaterial(value);
+    // Glass ignores the light rig, so only its own settings and the tint apply.
+    if (d.glass) return Object.freeze({ supported: ['tint', 'glass'], active: ['tint', 'glass'] });
     const supported = new Set(['tint', 'emissiveIntensity', 'emissiveUsesColor', 'emissiveColor', 'emissiveScale', 'emissiveMix']);
     if (d.model === 'physical') for (const key of physicalParameters) supported.add(key);
     // Phong has no environment map in this renderer; envMapIntensity is a
@@ -170,10 +185,11 @@
   function materialEqual(left, right) {
     if (left == null || right == null) return left == null && right == null;
     const a = validateMaterial(left), b = validateMaterial(right);
-    if (a.model !== b.model) return false;
+    if (a.model !== b.model || !a.glass !== !b.glass) return false;
     const same = (x, y) => typeof x === 'number' ? typeof y === 'number' && Math.abs(x - y) < 1e-8
       : Array.isArray(x) ? Array.isArray(y) && x.length === y.length && x.every((v, i) => same(v, y[i]))
       : typeof x === 'string' ? typeof y === 'string' && x.toLowerCase() === y.toLowerCase() : x === y;
+    if (a.glass) return same(a.tint, b.tint) && Object.keys(GLASS_DEFAULT).every(key => same(a.glass[key], b.glass[key]));
     const keys = new Set([...materialParameters(a).active, ...materialParameters(b).active]);
     for (const key of keys) if (!key.startsWith('emissive') && !same(a[key], b[key])) return false;
     // Compare fill separately for uniform and vertex-colored geometry. Legacy
@@ -190,8 +206,66 @@
     };
     return same(fill(a, false), fill(b, false)) && same(fill(a, true), fill(b, true));
   }
+  // Glass has its own light, so its colours look the same under every light rig.
+  // Three lights stay with the camera: x to the right, y up, z to the viewer.
+  const GLASS_LIGHTS = [[1, [1, 1, 1.414]], [0.6, [-1.732, -1, 3.464]], [0.5, [1.732, -1, 3.464]]];
+  const glassNumber = value => Number(value).toFixed(6);
+  const GLASS_LIGHT_CODE = GLASS_LIGHTS.map(([weight, direction]) => {
+    const length = Math.hypot(...direction);
+    return `c = max(dot(n, vec3(${direction.map(v => glassNumber(v / length)).join(', ')})), 0.0);
+      light.x += ${glassNumber(weight)} * pow(c, vmGlass.x);
+      light.y += ${glassNumber(weight)} * (vmGlass.w * pow(c, 16.0) + 1.2 * pow(c, 64.0));`;
+  }).join('\n      ');
+
+  /**
+   * A thin coloured sheet: soft even light, a highlight with a darker ring, and
+   * more cover where the sheet is seen at an angle. All of it in display colours.
+   * options.lobe marks an orbital surface; the molecule has half its gloss.
+   * options.glassScene holds the uniforms that every Glass material shares: the
+   * scene centre with its fade length, and the colour far away.
+   */
+  function createGlassMaterial(THREE, d, color, options) {
+    const mat = new THREE.MeshPhongMaterial({ color, vertexColors: !!options.vertexColors });
+    const uniforms = { vmGlass: { value: new THREE.Vector4(d.softness, d.strength, d.gloss * (options.lobe ? 1 : 0.5), d.ring) },
+      vmGlassDepthFade: { value: d.depthFade },
+      vmGlassCentre: { value: new THREE.Vector4() }, vmGlassFar: { value: new THREE.Color(0xffffff) }, ...options.glassScene };
+    mat.userData.vmGlass = true;
+    mat.onBeforeCompile = shader => {
+      Object.assign(shader.uniforms, uniforms);
+      shader.fragmentShader = `#define VM_GLASS_COVER
+        uniform vec4 vmGlass, vmGlassCentre;
+        uniform vec3 vmGlassFar;
+        uniform float vmGlassDepthFade;
+        vec2 vmGlassLight(vec3 n) {
+          vec2 light = vec2(0.0);
+          float c;
+          ${GLASS_LIGHT_CODE}
+          return light;
+        }
+        vec3 vmToDisplay(vec3 c) { return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
+        vec3 vmToLinear(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c)); }
+      ` + shader.fragmentShader.replace('#include <opaque_fragment>', `
+        vec3 vmToViewer = isOrthographic ? vec3(0.0, 0.0, 1.0) : normalize(vViewPosition);
+        vec3 vmOutward = dot(normal, vmToViewer) < 0.0 ? -normal : normal;
+        vec2 vmLit = vmGlassLight(vmOutward);
+        float vmSoft = vmGlass.y * vmLit.x;
+        vec3 vmShown = clamp(vmToDisplay(diffuseColor.rgb) * vmSoft + vmGlass.z * vmLit.y, 0.0, 1.0);
+        float vmBehind = vViewPosition.z + (viewMatrix * vec4(vmGlassCentre.xyz, 1.0)).z - 0.5;
+        vmShown = mix(vmShown, vmToDisplay(vmGlassFar), vmGlassDepthFade * (vmGlassCentre.w > 0.0 ? clamp(vmBehind / vmGlassCentre.w, 0.0, 1.0) : 0.0));
+        float vmGlassCover = vmSoft / clamp(dot(vmOutward, vmToViewer), 0.1, 1.0);
+        // The transparent passes use the cover themselves. This is for a system without them.
+        #ifndef OPAQUE
+          diffuseColor.a = clamp(diffuseColor.a * vmGlassCover, 0.0, 1.0);
+        #endif
+        outgoingLight = vmToLinear(vmShown);
+        #include <opaque_fragment>`);
+    };
+    mat.customProgramCacheKey = () => 'vm-glass-v1';
+    return mat;
+  }
   function createMaterial(THREE, value, color, gradient, options = {}) {
     const d = value, col = color.clone().multiply(new THREE.Color(d.tint));
+    if (d.glass) return createGlassMaterial(THREE, d.glass, col, options);
     const emissive = d.emissiveUsesColor ? col.clone().multiplyScalar(d.emissiveScale) : new THREE.Color(d.emissiveColor);
     if (d.emissiveUsesColor && d.emissiveMix) emissive.lerp(new THREE.Color(d.emissiveColor), d.emissiveMix);
     const common = { color: col, emissive, emissiveIntensity: d.emissiveIntensity, vertexColors: !!options.vertexColors };

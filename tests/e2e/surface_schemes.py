@@ -9,7 +9,8 @@ from appearance_controls import change
 LABELS = {
     'emory': 'Emory (gold + / blue −)', 'national': 'National (red + / navy −)',
     'bright': 'Bright (yellow + / sky −)', 'electron': 'Electron (magenta + / green −)',
-    'tableau': 'Tableau (blue + / red −)', 'custom': 'Custom',
+    'tableau': 'Tableau (blue + / red −)', 'orbital': 'Per orbital',
+    'orbital-bright': 'Per orbital, bright', 'custom': 'Custom',
 }
 LEGACY = {'surface.colorScheme': 'classic', 'surface.posColor': '#1f77b4', 'surface.negColor': '#d62728'}
 

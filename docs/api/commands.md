@@ -431,7 +431,8 @@ Supply just the fields you want to change.
   turns it on. `null` restores the default. Combining it with `iso` or with
   `autoIso: false` is invalid.
 - Opacity ranges from 0.05 to 1. Choose `emory`, `national`, `bright`,
-  `electron`, `tableau` or `custom` for `colorScheme`. Setting either
+  `electron`, `tableau`, `orbital`, `orbital-bright` or `custom` for `colorScheme`.
+  The two `orbital` palettes give each surface a pair of colours that few others use. Setting either
   `posColor` or `negColor` to a `#rrggbb` colour selects `custom`. Do not
   combine an explicit colour with a named palette. Changed colours and
   opacity override later Look defaults, just as in the inspector.

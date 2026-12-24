@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import contextlib
+import functools
 import http.client
+import inspect
 import json
 import os
 import pathlib
@@ -234,3 +236,40 @@ def configure_chromium_gl():
 
 
 configure_chromium_gl()
+
+
+ACTION_TIMEOUT_MS = 60_000
+
+
+def with_action_limit(action):
+    @functools.wraps(action)
+    def run(target, *args, **options):
+        options.setdefault('timeout', ACTION_TIMEOUT_MS)
+        return action(target, *args, **options)
+    return run
+
+
+def allow_slow_actions():
+    """Give one browser action 60 s instead of 30 s before it counts as a hang.
+
+    Without a graphics card a frame with transparent surfaces takes a large part of a
+    second, and an action waits for several frames. Waits, navigations, assertions and
+    explicit timeouts keep their limits.
+    """
+    try:
+        from playwright.sync_api import Locator, Page
+    except ImportError:
+        return
+
+    for owner in (Locator, Page):
+        for name, action in list(vars(owner).items()):
+            if name.startswith(('_', 'wait_for')) or not inspect.isfunction(action):
+                continue
+            parameters = inspect.signature(action).parameters
+            # Page methods without a selector, except screenshot, load or await something.
+            acts = owner is Locator or 'selector' in parameters or name == 'screenshot'
+            if acts and 'timeout' in parameters:
+                setattr(owner, name, with_action_limit(action))
+
+
+allow_slow_actions()

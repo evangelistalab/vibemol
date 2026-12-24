@@ -411,17 +411,17 @@ test('a scene style from a built-in of a newer version keeps its copy and its re
   const live = structure(fixture.graph.getScenes()[0]);
   live.sceneLook = refs.patchSceneLook(undefined, { style: 'kit' });
   const text = JSON.parse(await format.encode(capture()));
-  const newer = { kind: 'builtin', id: 'glass', name: 'Glass' };
+  const newer = { kind: 'builtin', id: 'later', name: 'Later' };
   structure(text.graph.scenes[0]).sceneStyle.styleRef = newer;
   const opened = structure(ctx.VibeMolSessionModule.hydrate(await format.decode(JSON.stringify(text))).graph.scenes[0]);
   assert.deepEqual(structuredClone(opened.sceneLook.styleRef), newer);
   assert.equal(refs.resolve(newer), null);
   const workspace = structuredClone(ctx.VibeMolLooks.builtins[0].settings);
   assert.equal(refs.resolveScene(workspace, opened.sceneLook)['molecule.style'], live.sceneLook.settings['molecule.style']);
-  assert.equal(refs.patchSceneLook(opened.sceneLook, { atomScale: 0.8 }).styleRef.id, 'glass');
+  assert.equal(refs.patchSceneLook(opened.sceneLook, { atomScale: 0.8 }).styleRef.id, 'later');
   live.sceneLook = opened.sceneLook;
   assert.deepEqual(structuredClone(structure(capture().graph.scenes[0]).sceneStyle.styleRef), newer);
-  assert.throws(() => refs.patchSceneLook(undefined, { style: 'glass' }), /Unknown scene style/);
+  assert.throws(() => refs.patchSceneLook(undefined, { style: 'later' }), /Unknown scene style/);
   for (const bad of [{ ...newer, id: 'user-1' }, { ...newer, kind: 'user' }, { ...newer, id: 'Not valid' }]) {
     structure(text.graph.scenes[0]).sceneStyle.styleRef = bad;
     await assert.rejects(format.decode(JSON.stringify(text)).then(format.validate), /invalid scene look/i);

@@ -500,6 +500,23 @@
       return `L${maxIndex + 1}`;
     }
 
+    /**
+     * The colours of one surface under a palette with a pair per orbital: its own
+     * pair if it has one, else the pair that the fewest loaded surfaces use. Every
+     * cube file is a scene of its own, so scenes do not count separately.
+     * @returns {{posColor:string,negColor:string}|null} null for other palettes
+     */
+    function pickSurfaceColors(surface, colorScheme = surface.colorScheme) {
+      const pairs = global.VibeMolLooks?.surfaceColorSchemes[colorScheme]?.pairs;
+      if (!pairs) return null;
+      const has = (layer, [pos, neg]) => layer.colorScheme === colorScheme && layer.posColor === pos && layer.negColor === neg;
+      const colors = ([posColor, negColor]) => ({ posColor, negColor });
+      const layers = getScenes().flatMap(scene => listLayers(scene)), own = layers.includes(surface) && pairs.find(pair => has(surface, pair));
+      if (own) return colors(own);
+      const counts = pairs.map(pair => layers.filter(layer => layer !== surface && has(layer, pair)).length);
+      return colors(pairs[counts.indexOf(Math.min(...counts))]);
+    }
+
     function addCubeLayer(sceneOrId, props = {}, defaults = {}) {
       const scene = typeof sceneOrId === 'string' ? findScene(sceneOrId) : sceneOrId;
       if (!scene) return null;
@@ -762,6 +779,7 @@
       addLayer,
       addMoleculeLayer,
       ensureOrbitalsGroup,
+      pickSurfaceColors,
       addCubeLayer,
       addArithmeticLayer,
       ensureMeasurementsGroup,

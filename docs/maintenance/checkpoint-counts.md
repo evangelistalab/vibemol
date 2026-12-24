@@ -25,6 +25,8 @@ The manifest requires these raw JSON record cardinalities:
 | `tests/e2e/premerge.py` | `measure-surface-completion` | 1 |
 | `tests/e2e/premerge.py` | `surface-mesh-completion` | 1 |
 | `tests/e2e/premerge.py` | `enclosed-percent-completion` | 1 |
+| `tests/e2e/premerge.py` | `ordered-surfaces-completion` | 1 |
+| `tests/e2e/premerge.py` | `glass-completion` | 1 |
 | `tests/e2e/premerge.py` | `build-commands-completion` | 1 |
 | `tests/e2e/premerge.py` | `edit-testing-case` | 84 |
 | `tests/e2e/premerge.py` | `commands-completion` | 1 |
@@ -36,7 +38,7 @@ The manifest requires these raw JSON record cardinalities:
 | `tests/e2e/smoke.py` | `video-activation` | 58 |
 | `tests/e2e/smoke.py` | `video-export-completion` | 2 |
 | `tests/e2e/smoke.py` | `smoke-spinor-launcher` | 8 |
-| `tests/e2e/look_references.py` | `registry-readback` | 500 |
+| `tests/e2e/look_references.py` | `registry-readback` | 600 |
 | `tests/e2e/axis_gizmo.py` | `escape-native-case` | 62 |
 | `tests/e2e/edit_tool.py` | `metal-native-case` | 28 |
 | `tests/e2e/edit_tool.py` | `edit-tool-state` | 59 |

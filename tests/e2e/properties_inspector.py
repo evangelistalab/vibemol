@@ -164,7 +164,7 @@ def main():
             assert page.evaluate('VibeMolAppearanceLooks.snapshot().styleRef.id')==saved['id']
             page.locator('#appearanceGeometrySection').evaluate('el=>el.open=false')
             page.locator('#appearanceMaterialsSection').evaluate('el=>el.open=true')
-            for look in ['basic','classic','ink','kit','opal','porcelain','toon']:
+            for look in ['basic','classic','glass','glass-shiny','ink','kit','opal','porcelain','toon']:
                 page.locator('#lookPreset').select_option(look)
                 assert page.locator('#appearanceMaterialPreset').input_value() == look
             page.locator('#lookPreset').select_option(saved['id'])
@@ -173,10 +173,10 @@ def main():
             page.locator('#appearanceMaterialPresetRow .vm-property-reset').click()
             assert page.evaluate('VibeMolAppearanceLooks.material()') == material_before
             counts = {}
-            for kind in ['basic','classic','emissive','gel','ink','kit','matte','metal','opal','porcelain','toon']:
+            for kind in ['basic','classic','emissive','gel','glass','glass-shiny','ink','kit','matte','metal','opal','porcelain','toon']:
                 choose_material(page,kind)
                 assert page.locator('#appearanceMaterialPreset').input_value() == kind
-                family = page.evaluate('VibeMolAppearanceLooks.material().model')
+                family = page.evaluate("(material => material.glass ? 'glass' : material.model)(VibeMolAppearanceLooks.material())")
                 assert page.locator('#appearanceMaterialFamily').input_value() == family
                 assert page.locator('#appearanceMaterialPreset option[value="basic"]').count() == (family == 'physical')
                 sample = page.evaluate('__vmqa.snap()'); counts[kind] = len(sample['materialControls'])

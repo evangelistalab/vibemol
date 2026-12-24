@@ -115,7 +115,7 @@ def run(page):
     camera = page.evaluate('() => VibeMolTesting.getCameraSnapshot()')
     page.locator('#displayInspectorBtn').click()
     quick_preset = page.locator('#appearanceLookPreset')
-    assert quick_preset.locator('option').evaluate_all('els=>els.slice(1).map(el=>el.textContent)') == ['Basic','Classic','Ink','Kit','Opal','Porcelain','Toon']
+    assert quick_preset.locator('option').evaluate_all('els=>els.slice(1).map(el=>el.textContent)') == ['Basic','Classic','Glass','Glass, shiny','Ink','Kit','Opal','Porcelain','Toon']
     quick_preset.select_option('classic')
     assert not page.locator('#styleStudio').is_visible()
     assert page.locator('#lookPreset').input_value() == 'classic'
@@ -125,10 +125,11 @@ def run(page):
     assert page.locator('#styleStudioBtn').get_attribute('aria-expanded') == 'true'
     assert page.locator('#styleStudio #appearanceGeometrySection, #styleStudio #appearanceMaterialsSection, #styleStudio #appearanceLightingSection').count() == 3
     assert not page.locator('#appearanceMaterialsSection').evaluate('el=>el.open')
-    assert page.locator('.vm-look-card').evaluate_all('els=>els.map(el=>el.textContent)') == ['Basic','Classic','Ink','Kit','Opal','Porcelain','Toon']
+    assert page.locator('.vm-look-card').evaluate_all('els=>els.map(el=>el.textContent)') == ['Basic','Classic','Glass','Glass, shiny','Ink','Kit','Opal','Porcelain','Toon']
     page.wait_for_function('() => [...document.querySelectorAll(".vm-look-card img")].every(im=>im.complete&&im.naturalWidth>0)')
-    for name in ['basic','classic','ink','kit','opal','porcelain','toon']:
+    for name in ['basic','classic','glass','glass-shiny','ink','kit','opal','porcelain','toon']:
         card = page.locator(f'.vm-look-card[data-look="{name}"]')
+        card.scroll_into_view_if_needed()
         before = card.bounding_box(); card.hover()
         assert card.bounding_box() == before, 'Cards must stay stationary on hover'
         card.click()

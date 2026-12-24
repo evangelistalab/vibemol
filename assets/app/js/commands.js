@@ -165,7 +165,7 @@
       // Smallest positive double. The registry supports inclusive bounds only.
       id: string, visible: boolean, iso: { type: 'number', minimum: 5e-324 },
       autoIso: boolean, enclosedPercent, opacity: { type: 'number', minimum: 0.05, maximum: 1 },
-      colorScheme: choice('emory', 'national', 'bright', 'electron', 'tableau', 'custom'), posColor: string, negColor: string,
+      colorScheme: choice('emory', 'national', 'bright', 'electron', 'tableau', 'orbital', 'orbital-bright', 'custom'), posColor: string, negColor: string,
     }, ['id']), true, 'step', 'VibeMolSurfaces.configure', envelope),
     command('scene.list', 'List workspace scenes and their sources', object(),
       false, 'none', 'VibeMolScenes.list', envelope),

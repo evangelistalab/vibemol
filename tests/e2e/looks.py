@@ -68,13 +68,13 @@ def material_families(page, context, url):
             editor(page)
         page.locator('#appearanceGeometrySection').evaluate('el=>el.open=false')
         family=page.locator('#appearanceMaterialFamily'); recipe=page.locator('#appearanceMaterialPreset')
-        assert family.locator('option').all_text_contents()==['Physical','Smooth (Phong)','Toon']
+        assert family.locator('option').all_text_contents()==['Physical','Smooth (Phong)','Toon','Glass']
         expected={'physical':['basic','emissive','gel','matte','metal','opal','porcelain'],
-                  'phong':['classic','kit'],'toon':['ink','toon']}
-        defaults={'physical':'basic','phong':'classic','toon':'toon'}
+                  'phong':['classic','kit'],'toon':['ink','toon'],'glass':['glass','glass-shiny']}
+        defaults={'physical':'basic','phong':'classic','toon':'toon','glass':'glass'}
         before=rendering(page); camera=page.evaluate('VibeMolTesting.getCameraSnapshot()')
         geometry_ids=[mat['geometryId'] for mat in page.evaluate('VibeMolTesting.getSurfaceMaterialSnapshot()')]
-        for model in ['phong','toon','physical']:
+        for model in ['phong','toon','glass','physical']:
             family.select_option(model)
             assert recipe.input_value()==defaults[model]
             assert recipe.locator('option').evaluate_all('els=>els.map(el=>el.value)')==['custom',*expected[model]]
@@ -86,7 +86,8 @@ def material_families(page, context, url):
             assert page.locator('#appearanceMaterialMetalness').is_visible()==(model=='physical')
             assert page.locator('#appearanceMaterialShininess').is_visible()==(model=='phong')
             assert page.locator('#appearanceToonTone0').is_visible()==(model=='toon')
-            assert page.locator('#appearanceMaterialEmission').is_visible()
+            assert page.locator('#appearanceMaterialEmission').is_visible()==(model!='glass')
+            assert page.locator('input[name=glassGloss]').is_visible()==(model=='glass')
             family_box=family.bounding_box();recipe_box=recipe.bounding_box()
             assert abs(family_box['x']-recipe_box['x'])<1 and abs(family_box['width']-recipe_box['width'])<1
             camera_equal(camera,page.evaluate('VibeMolTesting.getCameraSnapshot()'))
@@ -162,7 +163,7 @@ def independent_colors(page, context, url):
         camera=page.evaluate('VibeMolTesting.getCameraSnapshot()')
         molecule=page.evaluate('VibeMolStructure.exportActive().volume')
         geometry_ids=[m['geometryId'] for m in page.evaluate('VibeMolTesting.getSurfaceMaterialSnapshot()')]
-        for look in ['toon','kit','opal','porcelain','ink','basic','classic']:
+        for look in ['toon','kit','glass','opal','porcelain','ink','basic','classic']:
             page.locator('#lookPreset').select_option(look)
             assert colors()==original_colors and page.locator('#lookColorPreset').input_value()=='classic'
             assert page.locator('#appearanceMaterialPreset').input_value()==look
@@ -266,7 +267,7 @@ def components_and_saving(page, context, url):
     assert page.evaluate('() => VibeMolTesting.getLookLightingSnapshot()')==original_lights
     assert not set(retired).intersection(page.evaluate('() => VibeMolPreset.listKeys()'))
     assert not set(retired).intersection(page.evaluate('() => Object.keys(VibeMolPreset.export().settings)'))
-    assert page.locator('#lookPreset option').all_text_contents()[1:]==['Basic','Classic','Ink','Kit','Opal','Porcelain','Toon']
+    assert page.locator('#lookPreset option').all_text_contents()[1:]==['Basic','Classic','Glass','Glass, shiny','Ink','Kit','Opal','Porcelain','Toon']
     assert page.locator('#appearanceMaterialTarget, #appearanceMaterialModel, #appearanceLinkBonds, #lookFinishScope').count()==0
     assert not page.locator('#rowSurfaceMaterialPreset').is_visible()
     for style,expected in [('basic','MeshPhysicalMaterial'),('toon','MeshToonMaterial'),('kit','MeshPhongMaterial'),
@@ -353,7 +354,7 @@ def components_and_saving(page, context, url):
     editor(page);page.set_viewport_size({'width':390,'height':844})
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
     assert page.locator('#appearanceMaterialPreset').evaluate('el => el.classList.contains("vm-select")')
-    print('[looks] seven presets, shared material, studio lighting, undo, libraries, import/export, defaults, reload: passed',flush=True)
+    print('[looks] nine presets, shared material, studio lighting, undo, libraries, import/export, defaults, reload: passed',flush=True)
 
 
 def surface_opacity_rendering(page,context,url):
@@ -390,7 +391,7 @@ def surface_opacity_rendering(page,context,url):
               if(difference>8)changed++;
             }
             frames.push({value,changed,resources:[...opacityMeshes].filter(mesh=>mesh.parent).map(mesh=>[
-              mesh.geometry.uuid,mesh.material.uuid,mesh.userData.vmWboit?.accumMaterial.uuid,mesh.userData.vmWboit?.revealMaterial.uuid
+              mesh.geometry.uuid,mesh.material.uuid,...Object.values(mesh.userData.vmWboit?.passes || {}).map(mat=>mat.uuid)
             ]),alpha:[...opacityMeshes].filter(mesh=>mesh.parent).map(mesh=>mesh.material.opacity)});
           }
           document.querySelector('#opacity').dispatchEvent(new Event('change',{bubbles:true}));
@@ -407,12 +408,11 @@ def surface_opacity_rendering(page,context,url):
       VibeMolAppearanceLooks.edit('material',{roughness:.61});
       await new Promise(requestAnimationFrame);
       return [...opacityMeshes].filter(mesh=>mesh.parent).flatMap(mesh=>{
-        const cache=mesh.userData.vmWboit;
-        return [cache.accumMaterial,cache.revealMaterial].map(mat=>mat.userData.vmWboitPass.uniforms.uWboitAlpha.value);
+        return Object.values(mesh.userData.vmWboit.passes).map(mat=>mat.userData.vmWboitPass.uniforms.uWboitAlpha.value);
       });
     }''')
     assert changed and all(alpha==0.55 for alpha in changed),changed
-    print('[looks] first-frame opacity, stable frames during drag/full-opacity transitions, reusable surface/WBOIT materials, and shader variants: passed',flush=True)
+    print('[looks] first-frame opacity, stable frames during drag/full-opacity transitions, reusable surface and transparent-pass materials, and shader variants: passed',flush=True)
 
 
 def surface_opacity_controls(page,context,url):
@@ -598,7 +598,10 @@ def shared_material_presets(page,context,url):
         for slot in ['atoms','bonds','surfaces']:
             expected=(recipe['surfaceMaterial'] if slot=='surfaces' else None) or recipe['material']
             mats=page.evaluate('slot => VibeMolTesting.getLookMaterialSnapshot(slot)',slot)
-            assert mats and all(mat['type']==shaders[expected['model']] for mat in mats),(look['id'],slot,mats)
+            # Glass has its own light. It uses none of the physical settings that an older version would draw.
+            glass='glass' in expected
+            assert mats and all(mat['type']==shaders['phong' if glass else expected['model']] for mat in mats),(look['id'],slot,mats)
+            if glass:continue
             parameters=fields+['iridescence'] if expected['model']=='physical' else ['emissiveIntensity']
             if expected['model']=='phong':parameters+=['shininess']
             for mat in mats:
@@ -638,7 +641,7 @@ def shared_material_presets(page,context,url):
             mats=other.evaluate('slot => VibeMolTesting.getLookMaterialSnapshot(slot)',slot)
             assert mats and all(mat['type']=='MeshPhysicalMaterial' and mat['roughness']==0.15 for mat in mats)
     finally:fresh.close()
-    print('[looks] seven exact preset materials plus four distinct finishes on all targets; legacy imports and Gel look/session round-trip: passed',flush=True)
+    print('[looks] nine exact preset materials plus four distinct finishes on all targets; legacy imports and Gel look/session round-trip: passed',flush=True)
 
 
 def material_color_fill(page,context,url):

@@ -482,7 +482,7 @@ def visual_schemes(browser, url):
     # QA artifact so it cannot cover the creation badge under inspection.
     page.add_style_tag(content='#surfaceHoverLabel { display: none !important; }')
     schemes=page.locator('#schemeSelect option').evaluate_all('(els)=>els.map(e=>e.value).filter(v=>v && v!=="custom")')
-    assert len(schemes)==5,schemes
+    assert len(schemes)==7,schemes
     report={}
     for theme in ['light','dark']:
         if page.locator('#themeToggleInput').is_checked() != (theme == 'dark'):
@@ -498,7 +498,7 @@ def visual_schemes(browser, url):
           return {accent:root.getPropertyValue('--vm-color-tool-active').trim(),panel:root.getPropertyValue('--vm-color-surface-panel').trim(),text:badge.color};
         }''')
     (p.ARTIFACTS/'edit-tool-colors.json').write_text(json.dumps(report,indent=2))
-    page.close();print('[edit tool] both themes × five orbital schemes rendered (QA-only surface visibility): passed',flush=True)
+    page.close();print('[edit tool] both themes × seven orbital schemes rendered (QA-only surface visibility): passed',flush=True)
 
 
 def atom_settings(page, url):

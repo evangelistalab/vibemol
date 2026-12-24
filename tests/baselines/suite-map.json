@@ -26,6 +26,12 @@
   "tests/e2e/enclosed_percent.py": [
     "tests/e2e/premerge.py"
   ],
+  "tests/e2e/ordered_surfaces.py": [
+    "tests/e2e/premerge.py"
+  ],
+  "tests/e2e/glass.py": [
+    "tests/e2e/premerge.py"
+  ],
   "tests/e2e/surface_mesh.py": [
     "tests/e2e/premerge.py"
   ],
@@ -1115,6 +1121,12 @@
   ],
   "assets/app/js/cloud-rendering.js": [
     "tests/e2e/premerge.py"
+  ],
+  "assets/app/js/depth-peeling.js": [
+    "tests/e2e/premerge.py",
+    "tests/e2e/surface_shadows.py",
+    "tests/e2e/surface_schemes.py",
+    "tests/e2e/figure.py"
   ],
   "assets/app/js/element-utils.js": [
     "tests/e2e/premerge.py"
