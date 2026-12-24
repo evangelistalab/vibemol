@@ -31,7 +31,7 @@ The material is stored as a physical one with an extra `glass` part. VibeMol 0.1
 
 ### Per orbital
 
-The palettes **Per orbital** (eight pairs) and **Per orbital, bright** (six) give every surface its own pair of colours. A new surface takes the pair that the fewest loaded surfaces use, and keeps it. The first five pairs stay distinct with red-green colour blindness. Sessions store the colours with each surface. Glass uses the first palette and Glass, shiny the second.
+The palettes **Per orbital** (eight pairs) and **Per orbital, bright** (six) give every surface its own pair of colours. A new surface takes the pair that the fewest loaded surfaces use, and keeps it. All orbitals of a Molden file count, shown or not, so every eighth one in the list (sixth with the bright palette) has the same pair. The first five pairs stay distinct with red-green colour blindness. Sessions store the colours with each surface. Glass uses the first palette and Glass, shiny the second.
 
 ## Surface palette names and compatibility
 
