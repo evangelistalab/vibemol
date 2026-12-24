@@ -164,7 +164,7 @@ const privateProductChanges = [
       'formatEnclosedPercent','summarizeEnclosedPercent','syncEnclosedPercentField','applyEnclosedPercentField',
       'keepStoredDensityIsovalues','validateProductEnclosedPercent',
       'resolveProductOrbitalIndices','validateProductOrbitalAppearance','productOrbitalAppearance',
-      'statement:depthPeeling','getTransparentPassMaterial','withTransparentPassMaterials','bindRenderTargetRect','renderOrderedSurfaces',
+      'statement:depthPeeling','getTransparentPassMaterial','withTransparentPassMaterials','bindRenderTargetRect','getSurfacesRect','renderOrderedSurfaces',
       'statement:glassScene','statement:glassFade','updateGlassFade','usesGlassSurfaces','smoothExportMetrics',
 ];
 

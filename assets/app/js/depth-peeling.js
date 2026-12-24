@@ -4,6 +4,8 @@
   // Enough for two overlapping orbitals: each lobe adds a front and a back face.
   // Anything deeper is hidden almost completely by the layers before it.
   const LAYER_COUNT = 8;
+  // The two halves of a split view, and the scene before and after a change.
+  const MAX_LIVE_VIEWS = 4;
 
   /**
    * Draw transparent surfaces in true front-to-back order. Each pass keeps, per
@@ -40,6 +42,38 @@
     const quadScene = new THREE.Scene();
     quadScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), quadMaterial));
 
+    // A live view draws the layers that its last picture filled, and one more. When
+    // that one is filled too, the next picture draws all. The answer of the graphics
+    // card comes a frame or two late, so an exported picture never relies on it.
+    const gl = renderer.getContext();
+    const liveViews = new Map();
+
+    function disposeLiveViews() {
+      for (const view of liveViews.values()) view.queries.forEach(query => gl.deleteQuery(query));
+      liveViews.clear();
+    }
+
+    function readLiveView(key) {
+      if (!liveViews.has(key)) {
+        if (liveViews.size >= MAX_LIVE_VIEWS) disposeLiveViews();
+        liveViews.set(key, { layers: LAYER_COUNT, queries: [], asked: 0 });
+      }
+      const view = liveViews.get(key);
+      if (view.asked && gl.getQueryParameter(view.queries[view.asked - 1], gl.QUERY_RESULT_AVAILABLE)) {
+        const filled = view.queries.slice(0, view.asked).filter(query => gl.getQueryParameter(query, gl.QUERY_RESULT)).length;
+        view.layers = filled === view.asked ? LAYER_COUNT : filled + 1;
+        view.asked = 0;
+      }
+      return view;
+    }
+
+    function drawCounted(view, index, draw) {
+      const query = view.queries[index] ||= gl.createQuery();
+      gl.beginQuery(gl.ANY_SAMPLES_PASSED, query);
+      draw();
+      gl.endQuery(gl.ANY_SAMPLES_PASSED);
+    }
+
     function createLayer(width, height) {
       const target = new THREE.WebGLRenderTarget(width, height, {
         type: THREE.HalfFloatType, format: THREE.RGBAFormat,
@@ -73,23 +107,30 @@
     }
 
     /**
-     * @param {{target:*, accumulator:*, displayColors:boolean, bind:(target:*, clear:boolean)=>void, drawSurfaces:()=>void}} frame
+     * @param {{target:*, accumulator:*, displayColors:boolean, liveView:string=, bind:(target:*, clear:boolean)=>void, bindArea:(target:*, clear:boolean)=>void, drawSurfaces:()=>void}} frame
      *   target holds the opaque scene and its depth. bind selects one viewport of a
-     *   target, and clears it to transparent black at the far plane. displayColors
+     *   target, and clears it to transparent black at the far plane. bindArea does the
+     *   same for the part that the surfaces can cover. displayColors
      *   blends in the colours of the screen instead of linear light, as Glass needs.
+     *   liveView names a view that redraws all the time, with the surfaces in it.
      */
-    function render({ target, accumulator, displayColors, bind, drawSurfaces }) {
+    function render({ target, accumulator, displayColors, liveView, bind, bindArea, drawSurfaces }) {
       ensureLayers(target);
       layerUniforms.tPeelOpaque.value = target.depthTexture;
       bind(accumulator, true);
-      for (let i = 0; i < LAYER_COUNT; i++) {
+      const view = liveView ? readLiveView(liveView) : null;
+      const count = view ? view.layers : LAYER_COUNT;
+      const ask = !!view && !view.asked;
+      for (let i = 0; i < count; i++) {
         layerUniforms.uPeelFirst.value = i === 0;
         layerUniforms.tPeelPrevious.value = layers[(i + 1) % 2].depthTexture;
-        bind(layers[i % 2], true);
-        drawSurfaces();
-        bind(accumulator, false);
+        bindArea(layers[i % 2], true);
+        if (ask) drawCounted(view, i, drawSurfaces);
+        else drawSurfaces();
+        bindArea(accumulator, false);
         blend(layers[i % 2].texture, 0, { under: true, displayColors });
       }
+      if (ask) view.asked = count;
       if (displayColors) {
         // The opaque scene is the last layer. Its target then takes the whole picture.
         blend(target.texture, 1, { under: true, displayColors });
@@ -103,6 +144,7 @@
 
     function disposeAll() {
       dispose();
+      disposeLiveViews();
       quadMaterial.dispose();
       quadScene.children[0].geometry.dispose();
     }

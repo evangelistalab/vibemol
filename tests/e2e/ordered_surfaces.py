@@ -167,6 +167,44 @@ def every_picture(p):
     assert shown['count'] > 500 and blue - red > 40, shown
 
 
+def live_view(p):
+    """The viewport stops after the last filled layer, and shows the same picture."""
+    p.evaluate("""() => {
+        const canvas = [...document.querySelectorAll('canvas')].sort((a, b) => b.width*b.height - a.width*a.height)[0];
+        const gl = canvas.getContext('webgl2'), begin = gl.beginQuery, read = gl.getQueryParameter;
+        let asked = 0, silent = false;
+        gl.beginQuery = function (...args) { asked++; return begin.apply(this, args); };
+        // A card that never answers leaves a new view at all layers.
+        gl.getQueryParameter = function (...args) { return !silent && read.apply(this, args); };
+        const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
+        window.__liveView = async full => {
+            silent = full;
+            if (full) VibeMolTesting.rebuildScene();
+            const layers = [];
+            for (let i = 0; i < 16; i++) {
+                asked = 0;
+                await frame();
+                if (asked) layers.push(asked);
+            }
+            return {layers, picture: canvas.toDataURL().split(',')[1]};
+        };
+        window.__livePictures = async (a, b) => {
+            const [x, y] = await Promise.all([a, b].map(__orderedPixels));
+            return x.data.reduce((most, v, i) => Math.max(most, Math.abs(v - y.data[i])), 0);
+        };
+    }""")
+    picture(p, list(p.ordered_ids.values()))
+    # Beside each other, then behind each other: two and four faces, and one empty layer.
+    for position, up, drawn in [([9, 0, 0], [0, 1, 0], 3), ([0, 0, 9], [0, 1, 0], 5)]:
+        call(p, 'view.pose', position=position, target=[0, 0, 0], up=up)
+        live = p.evaluate('() => __liveView(false)')
+        full = p.evaluate('() => __liveView(true)')
+        most = p.evaluate('([a, b]) => __livePictures(a, b)', [live['picture'], full['picture']])
+        marker('ordered-surfaces', case='live view', layers=live['layers'], all=full['layers'], difference=most)
+        assert live['layers'][-1] == drawn and full['layers'][-1] == 8 and most <= 1, (live['layers'], full['layers'], most)
+    p.evaluate('() => __liveView(false)')
+
+
 def passes(p):
     return p.evaluate("""ids => ids.map(id => {
         const layer = __colorGraph.getLayerById(id), mesh = layer.posMesh;
@@ -230,6 +268,7 @@ def run_ordered_surface_cases(browser, url):
         setup(p)
         exact_blend(p)
         every_picture(p)
+        live_view(p)
         averaging_with_clouds(p)
         split_view(p)
         assert not [text for text in messages if 'ReadPixels' not in text], messages

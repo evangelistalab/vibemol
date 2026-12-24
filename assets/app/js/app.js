@@ -7309,20 +7309,57 @@
   }
 
   /**
+   * Find the part of a viewport that surfaces can cover, from their bounding boxes.
+   * @param {THREE.Mesh[]} surfaces
+   * @param {{x:number,y:number,width:number,height:number}} rect
+   * @returns {{x:number,y:number,width:number,height:number}}
+   */
+  function getSurfacesRect(surfaces, rect) {
+    const toClip = new THREE.Matrix4(), corner = new THREE.Vector4();
+    let left = 1, right = -1, bottom = 1, top = -1;
+    for (const { geometry, matrixWorld } of surfaces) {
+      if (!geometry.boundingBox) geometry.computeBoundingBox();
+      const { min, max } = geometry.boundingBox;
+      toClip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(matrixWorld);
+      for (let i = 0; i < 8; i++) {
+        corner.set(i & 1 ? max.x : min.x, i & 2 ? max.y : min.y, i & 4 ? max.z : min.z, 1).applyMatrix4(toClip);
+        if (!(corner.w > 0)) return rect; // Behind the camera, or a box that is not finite.
+        left = Math.min(left, corner.x / corner.w);
+        right = Math.max(right, corner.x / corner.w);
+        bottom = Math.min(bottom, corner.y / corner.w);
+        top = Math.max(top, corner.y / corner.w);
+      }
+    }
+    // Whole pixels, one wider on each side, inside the viewport.
+    const pixel = (value, size, round) => THREE.MathUtils.clamp(round((value + 1) / 2 * size), 0, size);
+    const x0 = pixel(left, rect.width, v => Math.floor(v) - 1), x1 = pixel(right, rect.width, v => Math.ceil(v) + 1);
+    const y0 = pixel(bottom, rect.height, v => Math.floor(v) - 1), y1 = pixel(top, rect.height, v => Math.ceil(v) + 1);
+    return { x: rect.x + x0, y: rect.y + y0, width: Math.max(0, x1 - x0), height: Math.max(0, y1 - y0) };
+  }
+
+  /**
    * Render transparent surfaces in true front-to-back order over the opaque scene.
    * @param {THREE.WebGLRenderTarget} target
    * @param {{x:number,y:number,width:number,height:number}} rect
    * @param {THREE.Object3D[]} surfaces
+   * @param {boolean=} live Whether this is the viewport, which redraws all the time.
    */
-  function renderOrderedSurfaces(target, rect, surfaces) {
+  function renderOrderedSurfaces(target, rect, surfaces, live) {
+    const area = getSurfacesRect(surfaces, rect);
     withTransparentPassMaterials(surfaces, 'peel', () => depthPeeling.render({
       target,
       accumulator: wboitAccumTarget,
       displayColors: surfaces.some(surface => surface.userData.vmWboit.sourceMaterial.userData.vmGlass),
+      liveView: live ? [rect.x, ...surfaces.map(surface => surface.geometry.id)].join() : '',
       bind: (layer, clear) => {
         // The accumulator shares the depth of the opaque scene, which must survive.
         if (clear) clearRenderTargetRect(layer, rect, 0x000000, 0, { clearDepth: layer !== wboitAccumTarget && layer !== target });
         else bindRenderTargetRect(layer, rect);
+      },
+      bindArea: (layer, clear) => {
+        if (clear) clearRenderTargetRect(layer, area, 0x000000, 0);
+        bindRenderTargetRect(layer, rect);
+        renderer.setScissor(area.x, area.y, area.width, area.height);
       },
       drawSurfaces: () => renderer.render(scene, camera),
     }));
@@ -7354,7 +7391,7 @@
 
   /**
    * Render one viewport rectangle: the opaque scene, then the transparent surfaces.
-   * @param {{cssHeight:number}} metrics
+   * @param {{cssHeight:number, live:boolean=}} metrics
    * @param {THREE.WebGLRenderTarget} sceneTarget
    * @param {{x:number,y:number,width:number,height:number}} rect
    * @param {number} cssWidth
@@ -7371,7 +7408,7 @@
       if (!renderables.length) return;
       // A cloud overlaps itself thousands of times, so its views blend by averaging.
       if (!renderables.some(renderable => renderable.userData?.vmCloudRenderable)) {
-        renderOrderedSurfaces(sceneTarget, rect, renderables);
+        renderOrderedSurfaces(sceneTarget, rect, renderables, metrics.live);
         return;
       }
       clearRenderTargetRect(wboitAccumTarget, rect, 0x000000, 0.0, { clearDepth: false });
@@ -7541,7 +7578,7 @@
     editToolUi?.sync();
     const metrics = readRendererViewportMetrics();
     const sceneTarget = beginSceneFrameTarget(metrics);
-    renderSceneFrame(metrics, sceneTarget);
+    renderSceneFrame({ ...metrics, live: true }, sceneTarget);
     endSceneFramePresentation(metrics, sceneTarget);
 
     // FPS update

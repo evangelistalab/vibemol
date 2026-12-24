@@ -5774,8 +5774,8 @@
     },
     "renderWboitViewportRect": {
       "before": "9052a6b060679d0d9e6ed72c9d172b6757d89503e07f2dbf42f6a8a88a41c2de",
-      "after": "9c6b8e28a9caff598c77ab68d4be068fed303421b67e270909e058ba1753475b",
-      "reason": "Draw transparent surfaces in true front-to-back order by depth peeling.",
+      "after": "6c73b09a0b31ffcf76b91ad4f8df35c2ee7d338e45ce730734a1233e6bc61430",
+      "reason": "Draw transparent surfaces in true front-to-back order by depth peeling. Draw transparent surfaces in true front-to-back order by depth peeling, and only the layers and the area that they fill.",
       "units": []
     },
     "getTransparentPassMaterial": {
@@ -5834,18 +5834,19 @@
     },
     "renderOrderedSurfaces": {
       "before": null,
-      "after": "66f071a8b906266458cbabbd37fd914b2e2c2da66c4c5324ad8daeccc2894e7c",
-      "reason": "Draw transparent surfaces in true front-to-back order by depth peeling. Draw Glass, give each orbital its own colours, and smooth exports of transparent surfaces.",
+      "after": "4dfc3fbc3039e21f3ff3bda41af79327b86f31870994557258b30ff6b8954875",
+      "reason": "Draw transparent surfaces in true front-to-back order by depth peeling. Draw Glass, give each orbital its own colours, and smooth exports of transparent surfaces. Draw transparent surfaces in true front-to-back order by depth peeling, and only the layers and the area that they fill.",
       "units": [
         {
           "file": "app.js",
           "name": "renderOrderedSurfaces",
-          "count": 8,
+          "count": 9,
           "inputs": [
             "bindRenderTargetRect",
             "camera",
             "clearRenderTargetRect",
             "depthPeeling",
+            "getSurfacesRect",
             "renderer",
             "scene",
             "wboitAccumTarget",
@@ -5988,6 +5989,28 @@
       "after": "b84085b2ac8213ed78c61a763029654efccab0a7bc65c27ad12972ef4753aa06",
       "reason": "Draw Glass, give each orbital its own colours, and smooth exports of transparent surfaces.",
       "units": []
+    },
+    "render": {
+      "before": "573a826a0b641b27f1f9d218edd4fdb457fe20e5f9aacab583110768b1a36af1",
+      "after": "5f04e5f6f4af54ee880fac08608011aae66a7e65bf1f0018c22a616f8c5b4244",
+      "reason": "Draw transparent surfaces in true front-to-back order by depth peeling, and only the layers and the area that they fill.",
+      "units": []
+    },
+    "getSurfacesRect": {
+      "before": null,
+      "after": "ac1c3f888837cdf0b439ab11576d99af9d93b13d58fbf8d07941f9680781aaf4",
+      "reason": "Draw transparent surfaces in true front-to-back order by depth peeling, and only the layers and the area that they fill.",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "getSurfacesRect",
+          "count": 2,
+          "inputs": [
+            "THREE",
+            "camera"
+          ]
+        }
+      ]
     }
   },
   "placementChanges": {
@@ -6475,7 +6498,7 @@
   "singleHistoryChanges": {
     "app.js": {
       "before": "949b9a347a3ddb1c6754337f1f5c7ea95b74f4bd7035dbfba0c17e339359c268",
-      "after": "aa53b262c149e29f8ff45d3dfff88d81986559ca57d2be6804be578b94406d31",
+      "after": "4da355d59d16cc369194ac81c512a6eebc86f61deafeb66ecf29b3ac9b8ce3cf",
       "functions": {
         "runAppearanceEdit": {
           "before": "b1bb311b3fe80686d50457e63737d33876c51cab3142208091799eb000faa020",
