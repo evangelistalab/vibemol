@@ -23,7 +23,7 @@ ORDERED_GLASS_EDITS = [
     ("for look in ['toon','kit','opal',",
      "for look in ['toon','kit','glass','opal',"),
     ("==['Basic','Classic','Ink','Kit','Opal','Porcelain','Toon']",
-     "==['Basic','Classic','Glass','Glass, shiny','Ink','Kit','Opal','Porcelain','Toon']"),
+     "==['Basic','Classic','IBOView','IBOView, shiny','Ink','Kit','Opal','Porcelain','Toon']"),
     ('seven presets, shared material',
      'nine presets, shared material'),
     (',mesh.userData.vmWboit?.accumMaterial.uuid,mesh.userData.vmWboit?.revealMaterial.uuid',

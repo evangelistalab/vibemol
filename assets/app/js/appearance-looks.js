@@ -185,8 +185,8 @@
     studioRecipe('atelier','Atelier','Warm mineral palette', { background:'#e8ded1', carbon:'#a97353', hydrogen:'#f4e9d7',
       nitrogen:'#477c89', bond:'#9d8673', positive:'#4b8e91', negative:'#c68b4d', smoothness:0.62,
       environment:0.9, metalness:0.32, coat:0.35, key:3.4, fill:0.7, rim:1.6, atomScale:1.08 },true),
-    glassRecipe('glass', 'Glass', 'Clear orbital lobes', 'orbital', { softness: 0.26, strength: 0.52, gloss: 0.4 }),
-    glassRecipe('glass-shiny', 'Glass, shiny', 'Glossy orbital lobes', 'orbital-bright', { softness: 0.8, strength: 0.7, gloss: 1.22 }),
+    glassRecipe('glass', 'IBOView', 'Clear orbital lobes', 'orbital', { softness: 0.26, strength: 0.52, gloss: 0.4 }),
+    glassRecipe('glass-shiny', 'IBOView, shiny', 'Glossy orbital lobes', 'orbital-bright', { softness: 0.8, strength: 0.7, gloss: 1.22 }),
   ]);
   // Use the looks themselves as the source of truth for shared materials.
   // Keep only complementary finishes in the menu; older descriptors

@@ -47,7 +47,7 @@ def complete_look_tiles(page, context, url):
     for id_ in ['basic', 'classic', 'glass', 'glass-shiny', 'ink', 'kit', 'opal', 'porcelain', 'toon']:
         colors.select_option('basic');tile(id_).click()
         assert full(id_) and menus() == [id_, id_] and pressed() == [id_], (id_, menus(), pressed())
-        assert page.locator('#lookStatus').inner_text() == {'glass-shiny': 'Glass, shiny'}.get(id_, id_.capitalize()) + ' applied.'
+        assert page.locator('#lookStatus').inner_text() == {'glass': 'IBOView', 'glass-shiny': 'IBOView, shiny'}.get(id_, id_.capitalize()) + ' applied.'
         assert page.evaluate('VibeMolStructure.exportActive().volume') == molecule
         now = page.evaluate('VibeMolTesting.getCameraSnapshot()')
         # Hovering the inspector can disable orbit controls; framing stays fixed.
@@ -67,7 +67,7 @@ def complete_look_tiles(page, context, url):
     colors.focus();page.keyboard.press('Tab')
     assert tile('basic').evaluate('el=>el===document.activeElement && el.matches(":focus-visible")')
     assert css(tile('basic'))['shadow'] != 'none'
-    # Classic, Glass, Glass (shiny), Ink, Kit, Opal
+    # Classic, IBOView, IBOView (shiny), Ink, Kit, Opal
     for _ in range(6): page.keyboard.press('Tab')
     assert tile('opal').evaluate('el=>el===document.activeElement && el.matches(":focus-visible")')
     assert 'inset' in css(tile('opal'))['shadow'] and '3px' in css(tile('opal'))['shadow']

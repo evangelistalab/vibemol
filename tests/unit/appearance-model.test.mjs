@@ -77,7 +77,7 @@ test('recipe matching preserves legacy vertex fill overrides', () => {
 });
 
 test('shared materials remain independent of geometry and lighting', () => {
-  assert.deepEqual(plain(L.builtins.filter(item=>!item.experimental).map(item=>item.name)), ['Basic','Toon','Kit','Classic','Porcelain','Ink','Opal','Glass','Glass, shiny']);
+  assert.deepEqual(plain(L.builtins.filter(item=>!item.experimental).map(item=>item.name)), ['Basic','Toon','Kit','Classic','Porcelain','Ink','Opal','IBOView','IBOView, shiny']);
   const kit = M.legacy('kit'), original = plain(kit);
   kit.material = M.material({model:'toon'});
   const result = M.normalize(kit);

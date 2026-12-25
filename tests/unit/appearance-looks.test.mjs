@@ -96,7 +96,7 @@ test('four families partition the recipes and provide valid starting materials',
 test('every visible look has an exact independent material recipe', () => {
   const looks = api();
   assert.deepEqual(plain(looks.materialPresets.map(item => item.name)),
-    ['Basic', 'Classic', 'Emissive', 'Gel', 'Glass', 'Glass, shiny', 'Ink', 'Kit', 'Matte', 'Metal', 'Opal', 'Porcelain', 'Toon']);
+    ['Basic', 'Classic', 'Emissive', 'Gel', 'IBOView', 'IBOView, shiny', 'Ink', 'Kit', 'Matte', 'Metal', 'Opal', 'Porcelain', 'Toon']);
   for (const look of looks.builtins.filter(item => !item.experimental)) {
     const rendering = look.settings['appearance.rendering'], recipe = looks.materialRecipe(look.id);
     const expected = plain({ material: rendering.material, surfaceMaterial: rendering.surfaceMaterial });
