@@ -1,6 +1,6 @@
 # VibeMol — current handoff
 
-Reviewed **2026-12-24** for **0.15.1**. [AGENTS.md](AGENTS.md) holds standing
+Reviewed **2026-12-24** for **0.15.2**. [AGENTS.md](AGENTS.md) holds standing
 instructions and release evidence. The [roadmap](docs/roadmap.md) records
 Tracks A, A2 and B. See the [MCP guide](docs/api/mcp.md) for installation.
 
@@ -8,7 +8,7 @@ Tracks A, A2 and B. See the [MCP guide](docs/api/mcp.md) for installation.
 
 | Item | Verified reference |
 | --- | --- |
-| Runtime version in this handoff | **0.15.1**, with [Glass orbitals and true front-to-back transparency](docs/releases/v0.15.0.md) and [two fixes](docs/releases/v0.15.1.md). |
+| Runtime version in this handoff | **0.15.2**, which only [renames two looks](docs/releases/v0.15.2.md) and has no CI run of its own. The rows below describe 0.15.1, with [Glass orbitals and true front-to-back transparency](docs/releases/v0.15.0.md) and [two fixes](docs/releases/v0.15.1.md). |
 | Release merge | [PR #168](https://github.com/evangelistalab/vibemol/pull/168) merged as [`5c501f35bc998045075107ad886e8a8090650830`](https://github.com/evangelistalab/vibemol/commit/5c501f35bc998045075107ad886e8a8090650830). |
 | Tested head and tree | [`4d0343d680bd578e6b21eef98000543a0a70045d`](https://github.com/evangelistalab/vibemol/commit/4d0343d680bd578e6b21eef98000543a0a70045d) and the merge share tree `27d5fb86f8a019d40d5309e2141bc42713c231e2`. |
 | Annotated tag | `v0.15.1` is pending, as is `v0.15.0`. The maintainer pushes both to their merges. |

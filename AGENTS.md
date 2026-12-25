@@ -1,5 +1,18 @@
 # AGENTS.md
 
+## 0.15.2 release — 2026-12-24
+
+- **VibeMol 0.15.2** went straight to `main` at the owner's request, without a
+  pull request and without CI. Its release commit is
+  `3658d81004abcc2ac1e6c4932ab424648b749f98`. The annotated tag
+  `v0.15.2` is pending. [Release notes](docs/releases/v0.15.2.md)
+- The looks `glass` and `glass-shiny` are now named IBOView and IBOView,
+  shiny. Their ids and the Glass material family are unchanged.
+- Lint, 1,095 Node and 267 Python unit tests, `style_studio.py` and
+  `look_tiles.py` passed locally. The
+  [projection](tests/baselines/version-projection-0.15.2.json) changed 204
+  version leaves. The code last passed the full CI as 0.15.1.
+
 ## 0.15.1 release — 2026-12-24
 
 - **VibeMol 0.15.1** shipped in [PR #168](https://github.com/evangelistalab/vibemol/pull/168).
