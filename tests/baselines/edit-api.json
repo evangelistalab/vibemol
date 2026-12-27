@@ -2913,21 +2913,19 @@
     },
     "paintSnapshotFrame": {
       "before": null,
-      "after": "5bd2afcd78348d60a2eb944c2373fe0b32db8b819c93df622e37323d6d4cf5c9",
-      "reason": "Expose view.set and view.snapshot through the existing camera and PNG paths (Step 3b). Draw Glass, give each orbital its own colours, and smooth exports of transparent surfaces.",
+      "after": "ee86f69247bdb5698bcd20535a299570089e2e37de01cfdf3d74523d75a99c9b",
+      "reason": "Expose view.set and view.snapshot through the existing camera and PNG paths (Step 3b). Draw Glass, give each orbital its own colours, and smooth exports of transparent surfaces. Map tones in figures as on screen, and keep the chosen background in every final pass.",
       "units": [
         {
           "file": "app.js",
           "name": "paintSnapshotFrame",
-          "count": 7,
+          "count": 5,
           "inputs": [
-            "THREE",
             "beginSceneFrameTarget",
             "endSceneFramePresentation",
             "renderAxisOverlayPass",
             "renderSceneFrame",
-            "renderer",
-            "withSceneBackgroundDisabled"
+            "withTransparentBackground"
           ]
         }
       ]
@@ -5870,14 +5868,14 @@
     },
     "ensureSceneRenderTargets": {
       "before": "fa20e46ace2253821c45105c1b9d1c5a5330a144d2997bfdd1ef62d16c5a5817",
-      "after": "13c9d5595d1f0769eabbd270b2f50b0a7fd8c108f1f4a80c2f7f63c6d1e48f88",
-      "reason": "Draw Glass, give each orbital its own colours, and smooth exports of transparent surfaces.",
+      "after": "95d97b3736d2e84fc4c05389e22637f4adb44d45e6f31185f6c6d7abca69800a",
+      "reason": "Draw Glass, give each orbital its own colours, and smooth exports of transparent surfaces. Map tones in figures as on screen, and keep the chosen background in every final pass.",
       "units": []
     },
     "renderSceneFrame": {
       "before": "63f9fff46c4d015a8aad07bb825f0761051d28453759d157f7562769fdfc7261",
-      "after": "96d976820e77996a1d1df1bcd40296ce5e4423eba2b31094387e845c10a100e7",
-      "reason": "Draw Glass, give each orbital its own colours, and smooth exports of transparent surfaces.",
+      "after": "b784f2e589d7f6d495fbe257b489deaaa271eaba0ee8e15d4ed83d4cc31a52f5",
+      "reason": "Draw Glass, give each orbital its own colours, and smooth exports of transparent surfaces. Map tones in figures as on screen, and keep the chosen background in every final pass.",
       "units": []
     },
     "createSurfaceMaterial": {
@@ -5924,8 +5922,8 @@
     },
     "renderFigurePixels": {
       "before": "6f9e6bccd22016df47de133bc365eb9763b3f8121d4e16c3c281a5cea3f195ba",
-      "after": "7bd47f7ff86b85381d3d5285ba936952da5a1411101ce218030ba6faf3dbfb3d",
-      "reason": "Draw Glass, give each orbital its own colours, and smooth exports of transparent surfaces.",
+      "after": "0f1f0c583484a6e1372251d47dd4239a66fa4ed9b3a61b1b4c2814cc4ed482e7",
+      "reason": "Draw Glass, give each orbital its own colours, and smooth exports of transparent surfaces. Map tones in figures as on screen, and keep the chosen background in every final pass.",
       "units": []
     },
     "updateGlassFade": {
@@ -6012,6 +6010,98 @@
           ]
         }
       ]
+    },
+    "createDofPostMaterial": {
+      "before": "fdcf236d243aef7bd7052d33d53cc47814f88cb987827bbefa4ee1c0aa8fa315",
+      "after": "cff2e5044ae13026a65a92ce9e23cd7a008053a90e1b5ab6d22de9e1b06d9906",
+      "reason": "Map tones in figures as on screen, and keep the chosen background in every final pass.",
+      "units": []
+    },
+    "createSceneBlitMaterial": {
+      "before": "f393e3469139b28b59c0cd0640e01d7612403317a761a0e26ac29f47ae1a4959",
+      "after": "d8129daa06b32eff7af6f493ff4c55479ade10ea759dde9bae39101d78bf0a13",
+      "reason": "Map tones in figures as on screen, and keep the chosen background in every final pass.",
+      "units": []
+    },
+    "statement:dofUniforms": {
+      "before": "2919c433dd3f3ccae6bd30a9db706629bffa1939ba206fa6befe75a5fbba1529",
+      "after": "53bceae35f39dfc1e91470bb88b2f1afdd19c2b7e26dede2996e7e7311254094",
+      "reason": "Map tones in figures as on screen, and keep the chosen background in every final pass.",
+      "units": []
+    },
+    "statement:sceneBlitUniforms": {
+      "before": "f90eda4946e37ed4249c0f260a70446850d4ada7f6e89a6e2dcab819ba7da8f6",
+      "after": "8cde6349c3326c052dcaef1b89e7da71ab4ab191fef8e2ebddad5259bffb3a18",
+      "reason": "Map tones in figures as on screen, and keep the chosen background in every final pass.",
+      "units": []
+    },
+    "getUntonedBackground": {
+      "before": null,
+      "after": "8fae4a8980c5d00058cb2b8189d2821eae5f99130980a2dea433adbea4b9f1dc",
+      "reason": "Map tones in figures as on screen, and keep the chosen background in every final pass.",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "getUntonedBackground",
+          "count": 4,
+          "inputs": [
+            "THREE",
+            "renderer",
+            "scene",
+            "usesGlassSurfaces"
+          ]
+        }
+      ]
+    },
+    "drawSceneFrame": {
+      "before": null,
+      "after": "af7af5063318bc276316fefc6c1c7c2ba7a5b6d4dede33f0b626e61749ee4724",
+      "reason": "Map tones in figures as on screen, and keep the chosen background in every final pass.",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "drawSceneFrame",
+          "count": 7,
+          "inputs": [
+            "renderAlphaBetaSplitPass",
+            "renderAlphaBetaSplitWboitPass",
+            "renderMainScenePass",
+            "renderMainWboitPass",
+            "shouldUseWboitForCurrentFrame",
+            "wboitFallbackActive",
+            "wboitWarningLogged"
+          ]
+        }
+      ]
+    },
+    "withTransparentBackground": {
+      "before": null,
+      "after": "dae540147fa2d73651ca41d0285c5a0ed43aa5ab21e4930c6eb5a5769ded75b7",
+      "reason": "Map tones in figures as on screen, and keep the chosen background in every final pass.",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "withTransparentBackground",
+          "count": 3,
+          "inputs": [
+            "THREE",
+            "renderer",
+            "withSceneBackgroundDisabled"
+          ]
+        }
+      ]
+    },
+    "statement:finalBackground": {
+      "before": null,
+      "after": "862d39d5057f5b8df060c7e0630a85ee15e2c59560f0bf5156e0fd5240b5acec",
+      "reason": "Map tones in figures as on screen, and keep the chosen background in every final pass.",
+      "units": []
+    },
+    "statement:FINAL_COLOR_FRAGMENT": {
+      "before": null,
+      "after": "dfa36ef62d1fecde08447718de3fb2cd43a80e0c1498041a07554a8e4396bf2c",
+      "reason": "Map tones in figures as on screen, and keep the chosen background in every final pass.",
+      "units": []
     }
   },
   "placementChanges": {
@@ -6499,7 +6589,7 @@
   "singleHistoryChanges": {
     "app.js": {
       "before": "949b9a347a3ddb1c6754337f1f5c7ea95b74f4bd7035dbfba0c17e339359c268",
-      "after": "bee13bd258a1f1983b8cebe682826b546e8a32fd9261221123bfd83534776524",
+      "after": "01d60bfaa69f463db6772ac8158c38f2942d197d81c6fe0517fb0db0cfb2fb5c",
       "functions": {
         "runAppearanceEdit": {
           "before": "b1bb311b3fe80686d50457e63737d33876c51cab3142208091799eb000faa020",

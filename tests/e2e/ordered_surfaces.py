@@ -295,6 +295,41 @@ def whole_view(p):
         assert frame['corner'] == [255]*4 and frame['clear'] == 0 and min(frame['left'], frame['right']) > 5, seen
 
 
+def figure_colours(p):
+    """Figure shows the colours of the viewport, and no look changes the chosen background."""
+    call(p, 'files.load', files=[blob('ball.cube', 0)], options={'clearFirst': True})
+    call(p, 'view.pose', position=[6, 5, 4], target=[0, 0, 0], up=[0, 0, 1])
+    size = 400
+    for look, background in [('basic', '#ffffff'), ('ink', None), ('opal', None), ('porcelain', None), ('glass', '#ffffff')]:
+        call(p, 'looks.apply', style=look, colors=look)
+        p.evaluate('() => VibeMolPreset.import({kind: "vibemol.preset", presetVersion: 1, settings: {"render.dof.enabled": false}})')
+        for opacity in (1, 0.6):
+            for row in call(p, 'surfaces.list')['surfaces']:
+                call(p, 'surfaces.configure', id=row['id'], opacity=opacity)
+            p.wait_for_timeout(200)
+            shown = call(p, 'view.snapshot', width=size, height=size)['dataBase64']
+            figure = call(p, 'figure.export', width=size, cols=1, gutter=0, camera='current', background='look',
+                          sharedLook=False, sharedIso=False, format='png')['dataBase64']
+            chosen = p.evaluate('() => VibeMolPreset.export().settings["global.backgroundColor"]')
+            result = p.evaluate("""async ([shown, figure]) => {
+                const [a, b] = await Promise.all([shown, figure].map(__orderedPixels)), at = (image, x, y) => (y*image.width + x)*4;
+                const differences = [];
+                // The upper two thirds have no axes and no label.
+                for (let y = 1; y < a.height*0.66; y++) for (let x = 1; x < a.width - 1; x++) {
+                    const i = at(a, x, y), j = at(b, x, y), level = k => a.data[k] + a.data[k+1] + a.data[k+2];
+                    // An edge is smoothed differently in both.
+                    if ([4, -4, a.width*4, -a.width*4].some(o => Math.abs(level(i + o) - level(i)) > 20)) continue;
+                    differences.push(Math.max(...[0, 1, 2].map(c => Math.abs(a.data[i+c] - b.data[j+c]))));
+                }
+                differences.sort((p, q) => p - q);
+                const hex = image => '#' + [...image.data.subarray(at(image, 2, 2), at(image, 2, 2) + 3)].map(v => v.toString(16).padStart(2, '0')).join('');
+                return {pixels: differences.length, p99: differences[Math.floor(differences.length*0.99)], shown: hex(a), figure: hex(b)};
+            }""", [shown, figure])
+            marker('ordered-surfaces', case='figure colours', look=look, opacity=opacity, background=chosen, **result)
+            assert result['pixels'] > 50000 and result['p99'] <= 2, (look, opacity, result)
+            assert result['shown'] == result['figure'] == (background or chosen), (look, opacity, chosen, result)
+
+
 def inexact_depth(browser, url):
     """A card that stores depths one step too near must not draw a face twice."""
     read = 'texelFetch(tPeelPrevious, vmPeelPixel, 0).r'
@@ -333,6 +368,7 @@ def run_ordered_surface_cases(browser, url):
         averaging_with_clouds(p)
         split_view(p)
         whole_view(p)
+        figure_colours(p)
         assert not [text for text in messages if 'ReadPixels' not in text], messages
     inexact_depth(browser, url)
     marker('ordered-surfaces-completion', elapsedSeconds=time.monotonic()-start, load=os.getloadavg()[0])

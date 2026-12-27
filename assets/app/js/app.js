@@ -2542,7 +2542,22 @@
   let wboitFailureReason = '';
   let wboitWarningLogged = false;
   let wboitActiveFrame = false;
+  // The background that the final pass adds. Its alpha is 0 when the scene already has one.
+  const finalBackground = { value: new THREE.Vector4() };
+  // The last lines of both final passes. The scene color is premultiplied by its coverage.
+  // Tones are mapped before the coverage and the background, as in a direct draw.
+  const FINAL_COLOR_FRAGMENT = `
+          float vmCoverage = gl_FragColor.a;
+          bool vmStraight = uBackground.a > 0.0;
+          #ifdef STRAIGHT_ALPHA
+            vmStraight = true;
+          #endif
+          if (vmStraight && vmCoverage > 0.00001) gl_FragColor.rgb /= vmCoverage;
+          #include <tonemapping_fragment>
+          if (uBackground.a > 0.0) gl_FragColor = vec4(mix(uBackground.rgb, gl_FragColor.rgb, vmCoverage), 1.0);
+          #include <colorspace_fragment>`;
   const dofUniforms = {
+    uBackground: finalBackground,
     tColor: { value: null },
     tDepth: { value: null },
     resolution: { value: new THREE.Vector2(1, 1) },
@@ -2571,6 +2586,7 @@
         }
       `,
       fragmentShader: `
+        uniform vec4 uBackground;
         uniform sampler2D tColor;
         uniform sampler2D tDepth;
         uniform vec2 resolution;
@@ -2627,8 +2643,7 @@
             outColor = accum / weight;
           }
           gl_FragColor = outColor;
-          #include <tonemapping_fragment>
-          #include <colorspace_fragment>
+          ${FINAL_COLOR_FRAGMENT}
         }
       `,
     });
@@ -2637,6 +2652,7 @@
   const dofPostQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), dofPostMaterial);
   dofPostScene.add(dofPostQuad);
   const sceneBlitUniforms = {
+    uBackground: finalBackground,
     tColor: { value: null },
   };
 
@@ -2658,12 +2674,12 @@
         }
       `,
       fragmentShader: `
+        uniform vec4 uBackground;
         uniform sampler2D tColor;
         varying vec2 vUv;
         void main() {
           gl_FragColor = texture2D(tColor, vUv);
-          #include <tonemapping_fragment>
-          #include <colorspace_fragment>
+          ${FINAL_COLOR_FRAGMENT}
         }
       `,
     });
@@ -3057,7 +3073,10 @@
     const height = Math.max(1, Number(metrics && metrics.bufferHeight) || 1);
     const needsWboitTargets = ensureWboitSupport();
     // ACES needs values above 1. Glass blends in display colours, which 8 bits of linear light cannot hold.
-    const colorType = needsWboitTargets && (renderer.toneMapping === THREE.ACESFilmicToneMapping || usesGlassSurfaces()) ? THREE.HalfFloatType : THREE.UnsignedByteType;
+    // Those 8 bits also round dark colours visibly, so a figure of up to 16 megapixels uses more.
+    const fineFigure = figureRendering && width * height <= 4096 * 4096;
+    const fineColors = needsWboitTargets && (fineFigure || renderer.toneMapping === THREE.ACESFilmicToneMapping || usesGlassSurfaces());
+    const colorType = fineColors ? THREE.HalfFloatType : THREE.UnsignedByteType;
     const needsResize = !sceneRenderTarget
       || sceneRenderTarget.width !== width
       || sceneRenderTarget.height !== height
@@ -3206,6 +3225,30 @@
     updateSceneLightRigOrientation();
     updateSceneShadowBounds();
     updateGlassFade();
+    const background = getUntonedBackground(sceneTarget);
+    finalBackground.value.set(background?.r ?? 0, background?.g ?? 0, background?.b ?? 0, background ? 1 : 0);
+    if (background) withTransparentBackground(() => drawSceneFrame(metrics, sceneTarget));
+    else drawSceneFrame(metrics, sceneTarget);
+  }
+
+  /**
+   * Tone mapping changes the scene but not the chosen background. A direct draw does this
+   * by itself. When a final pass maps the tones, the scene is drawn on nothing, and that
+   * pass adds the returned colour behind it. Glass blends with its background, so it keeps it.
+   * @param {THREE.WebGLRenderTarget|null} sceneTarget
+   * @returns {THREE.Color|null}
+   */
+  function getUntonedBackground(sceneTarget) {
+    const mapped = sceneTarget && renderer.toneMapping !== THREE.NoToneMapping && !usesGlassSurfaces();
+    return mapped && scene.background?.isColor ? scene.background : null;
+  }
+
+  /**
+   * Draw the scene, with its transparent surfaces, into the current target.
+   * @param {{bufferWidth:number,bufferHeight:number}} metrics
+   * @param {THREE.WebGLRenderTarget|null} sceneTarget
+   */
+  function drawSceneFrame(metrics, sceneTarget) {
     let didSplit = false;
     wboitActiveFrame = false;
     if (sceneTarget && shouldUseWboitForCurrentFrame()) {
@@ -7138,6 +7181,22 @@
       return callback();
     } finally {
       scene.background = prevBackground;
+    }
+  }
+
+  /**
+   * Run one render callback on transparent black.
+   * @param {() => any} callback
+   * @returns {any}
+   */
+  function withTransparentBackground(callback) {
+    const color = renderer.getClearColor(new THREE.Color());
+    const alpha = renderer.getClearAlpha();
+    try {
+      renderer.setClearColor(0x000000, 0);
+      return withSceneBackgroundDisabled(callback);
+    } finally {
+      renderer.setClearColor(color, alpha);
     }
   }
 
@@ -33819,10 +33878,12 @@
     if(figurePostMaterial)figurePostMaterial.dispose();
     const source=isDepthOfFieldActive()?dofPostMaterial:sceneBlitMaterial;
     figurePostMaterial=source.clone();
-    // Our color passes blend onto transparent black. Unpremultiply BEFORE the
-    // final tone/color-space conversion so translucent edges retain their color.
-    figurePostMaterial.fragmentShader=source.fragmentShader.replace('#include <tonemapping_fragment>',
-      'if (gl_FragColor.a > 0.00001) gl_FragColor.rgb /= gl_FragColor.a;\n#include <tonemapping_fragment>');
+    // Our color passes blend onto transparent black, and a figure keeps straight colors.
+    // three.js maps tones only on the way to the window, so this target asks for it.
+    const mapTones={[THREE.LinearToneMapping]:'LinearToneMapping',[THREE.ACESFilmicToneMapping]:'ACESFilmicToneMapping'}[renderer.toneMapping];
+    figurePostMaterial.fragmentShader='#define STRAIGHT_ALPHA\n'
+      +(mapTones?`#define TONE_MAPPING\n#include <tonemapping_pars_fragment>\nvec3 toneMapping(vec3 color){return ${mapTones}(color);}\n`:'')
+      +source.fragmentShader;
     if(isDepthOfFieldActive()) {
       updateDofUniformState(metrics,target);figurePostMaterial.uniforms=dofUniforms;
       dofUniforms.blurAmount.value=getDofBlurAmount()*pixelScale;
@@ -35580,14 +35641,7 @@
       paint();
       return;
     }
-    const color = renderer.getClearColor(new THREE.Color());
-    const alpha = renderer.getClearAlpha();
-    try {
-      renderer.setClearColor(0x000000, 0);
-      withSceneBackgroundDisabled(paint);
-    } finally {
-      renderer.setClearColor(color, alpha);
-    }
+    withTransparentBackground(paint);
   }
 
   function captureViewportPng(width, height, transparent) {
