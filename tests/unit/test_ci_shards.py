@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import pathlib
+import re
 import subprocess
 import sys
 import tempfile
@@ -360,13 +361,16 @@ class BrowserPartTests(unittest.TestCase):
         workflow = (ROOT / '.github/workflows/ci.yml').read_text()
         probe = workflow.split('\n  shared-assertion-probe:\n', 1)[1].split('\n  forte2-compat:', 1)[0]
         gate = workflow.split('\n  browser-gate:\n', 1)[1].split('\n  characterization:', 1)[0]
-        self.assertIn('needs: [e2e, shared-assertion-probe, forte2-compat, psi4-compat]', gate)
+        self.assertIn('needs: [tested-tree, e2e, shared-assertion-probe, forte2-compat, psi4-compat]', gate)
         self.assertIn('needs.shared-assertion-probe.result', gate)
         self.assertIn('test "$PROBE_RESULT" = success', gate)
         self.assertIn('actions/checkout@v4', probe)
         self.assertIn('run: python tests/e2e/assertion_contract_probe.py', probe)
         self.assertIn('VIBEMOL_TEST_ARTIFACT_DIR: out/test-artifacts/assertion-contract-probe', probe)
-        self.assertNotRegex(probe, r'(?m)^ {4}(needs|if):')
+        # Only a tree that a pull request run already tested may skip the probe.
+        self.assertEqual(re.findall(r'(?m)^ {4}(?:needs|if):.*$', probe), [
+            '    needs: tested-tree',
+            "    if: ${{ !cancelled() && needs.tested-tree.outputs.tested != 'true' }}"])
         self.assertNotIn('actions/download-artifact', probe)
         self.assertEqual(workflow.count('python tests/e2e/assertion_contract_probe.py'), 1)
 

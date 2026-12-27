@@ -1,5 +1,13 @@
 # CI execution and evidence
 
+A push to main first looks for a pull request run that already tested the same
+tree. `tools/ci/find_tested_run.py` accepts a merge commit only if a CI run of
+its pull request passed on attempt 1 and that run's browser gate recorded the
+exact tree of the merge. The other jobs are then skipped, and the run summary
+links to the accepted run. A direct push, a squash merge, a merge that changed
+the tree, or any error in the search runs the full tests. Pull requests and
+manual runs always run them.
+
 Checks and units, the shared Chromium assertion probe, two characterization
 workers and WebKit can start independently. The browser matrix starts after a
 short job resolves `tests/baselines/browser-shards.json`. Chromium jobs
