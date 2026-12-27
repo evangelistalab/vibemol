@@ -1,11 +1,39 @@
 # AGENTS.md
 
+## 0.15.3 release — 2026-12-27
+
+- **VibeMol 0.15.3** shipped in [PR #169](https://github.com/evangelistalab/vibemol/pull/169).
+  Merge `7ccba03a180b41e7508359b139b855d4e082db65` and tested head
+  `484dfb72be20098d580d662ac1b45adc5b74796f` share tree
+  `9c2d174b3f40252d40529547b7dd8b2475b341fe`. The annotated tag `v0.15.3`
+  is pending: the session that made this release may push branches only, so
+  the maintainer pushes the tag. [Release notes](docs/releases/v0.15.3.md)
+- three.js maps tones only on the way to the window. Figure draws into a
+  render target, so it left out the tone mapping of Ink, Opal and Porcelain.
+  Both final passes now map the tones first and add the background after, so
+  tone mapping never changes the chosen background. `figure_colours` in
+  `tests/e2e/ordered_surfaces.py` compares figures with snapshots.
+- [Acceptance run 52147747395](https://github.com/evangelistalab/vibemol/actions/runs/52147747395) passed all 23 jobs on
+  attempt 1. All 39 browser suites passed with an empty accepted set. 1,095
+  Node and 267 Python unit tests, WebKit, 41 construction stages, 647 widget
+  tests and 38 MCP tests passed. The
+  [projection](tests/baselines/version-projection-0.15.3.json) changed 204
+  version leaves.
+- [Pages run 52184537580](https://github.com/evangelistalab/vibemol/actions/runs/52184537580) deployed the merge.
+  Both index routes and the 125 versioned assets they link matched it
+  byte-for-byte. The live `app.info` returned 0.15.3 and command version 1,
+  with 68 commands. Before the merge, the same drawing code ran on an M1 Max:
+  figures and snapshots agreed within 1 level in Basic, Ink, Opal, Porcelain
+  and both IBOView looks. The tagged pip and uvx checks are pending with the
+  tag. The widget is unchanged at 0.12.2. The automatic
+  [main run 52184539949](https://github.com/evangelistalab/vibemol/actions/runs/52184539949) is monitored separately.
+
 ## 0.15.2 release — 2026-12-24
 
 - **VibeMol 0.15.2** went straight to `main` at the owner's request, without a
   pull request and without CI. Its release commit is
   `3658d81004abcc2ac1e6c4932ab424648b749f98`. The annotated tag
-  `v0.15.2` is pending. [Release notes](docs/releases/v0.15.2.md)
+  `v0.15.2` points to it. [Release notes](docs/releases/v0.15.2.md)
 - The looks `glass` and `glass-shiny` are now named IBOView and IBOView,
   shiny. Their ids and the Glass material family are unchanged.
 - Lint, 1,095 Node and 267 Python unit tests, `style_studio.py` and
@@ -19,8 +47,7 @@
   Merge `5c501f35bc998045075107ad886e8a8090650830` and tested head
   `4d0343d680bd578e6b21eef98000543a0a70045d` share tree
   `27d5fb86f8a019d40d5309e2141bc42713c231e2`. The annotated tag `v0.15.1`
-  is pending: the session that made this release may push branches only, so
-  the maintainer pushes the tag. [Release notes](docs/releases/v0.15.1.md)
+  points to the merge. [Release notes](docs/releases/v0.15.1.md)
 - 0.15.0 drew dark dots on transparent surfaces on real graphics cards, and
   with Glass it left out everything outside the area around the orbitals.
   CI draws without a graphics card and missed the first error. Look at each
@@ -36,7 +63,7 @@
   byte-for-byte. The live `app.info` returned 0.15.1 and command version 1,
   with 68 commands. On an M1 Max, the live Glass and Glass, shiny looks drew
   two overlapping orbitals without dots and with the background over the whole
-  view. The tagged pip and uvx checks are pending with the tag. The widget is
+  view. The tagged pip and uvx checks have not run. The widget is
   unchanged at 0.12.2. The automatic
   [main run 51684981406](https://github.com/evangelistalab/vibemol/actions/runs/51684981406) is monitored separately.
 
@@ -47,7 +74,7 @@
   `fe982811f55c594b4624a7088a5b898c7286a068` and tested head
   `f0db3f6ba2ca3a30ed0d2cd6ad3b26024f390644` share tree
   `659cf7df635c2e466b8850eec89e52aae4368acc`. The annotated tag `v0.15.0`
-  is pending with `v0.15.1`. [Release notes](docs/releases/v0.15.0.md)
+  points to that merge. [Release notes](docs/releases/v0.15.0.md)
 - Transparent surfaces blend in true front-to-back order by depth peeling.
   Glass and Glass, shiny are new looks with colours per orbital. See
   [appearance looks](docs/appearance-looks.md).
