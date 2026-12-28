@@ -1,5 +1,39 @@
 # AGENTS.md
 
+## 0.17.0 release — 2026-12-28
+
+- **VibeMol 0.17.0** shipped in [PR #172](https://github.com/evangelistalab/vibemol/pull/172).
+  Merge `499fdded2096ce3b01a23f6b6aaa50dbf32ac1e8` and tested head
+  `e736bb24c91c3a495496c5a459dff63cd90bb29a` share tree
+  `8c6547670bb8c48c229a0eb08c0f864e74219c78`. The annotated tags `v0.16.0` and
+  `v0.17.0` are pending: the session that made these releases may push
+  branches only, so the maintainer pushes the tags.
+  [Release notes](docs/releases/v0.17.0.md)
+- A Figure can draw each scene with the background and lights of its own look:
+  **Background → Each scene's look**, or `background: 'scene'` in
+  `figure.export`. The default is unchanged. `activateFigureTarget` returns
+  what undoes the scene's view. The Figure renderer runs it before the next
+  panel and before it restores the workspace. See the
+  [Figure composer](docs/figure-composer.md).
+- [Acceptance run 52320480189](https://github.com/evangelistalab/vibemol/actions/runs/52320480189) passed all 23 test jobs on
+  attempt 1. All 39 browser suites passed with an empty accepted set. 1,098
+  Node and 273 Python unit tests, WebKit, 41 construction stages, 647 widget
+  tests and 38 MCP tests passed. The
+  [projection](tests/baselines/version-projection-0.17.0.json) changed 204
+  version leaves. `looks_presets` took 1,747 s against 684 s in the plan, and
+  1,135 to 1,445 s in the three runs before.
+- [Pages run 52328416356](https://github.com/evangelistalab/vibemol/actions/runs/52328416356) deployed the merge.
+  Both index routes and the 125 versioned assets they link matched it
+  byte-for-byte. The live `app.info` returned 0.17.0 and command version 1,
+  with 68 commands. Before the merge, the same drawing code drew six looks in
+  one Figure on an M1 Max. Each panel had the exact background of its look.
+  Five matched the look alone in every pixel, and Kit differed in 3 colour
+  values. The tagged pip and uvx checks are pending with the tag. The widget
+  is unchanged at 0.12.2.
+- [Main run 52328420599](https://github.com/evangelistalab/vibemol/actions/runs/52328420599) found that run 52320480189 had tested
+  the same tree and skipped the other jobs. The full run of the 0.16.0 record,
+  [52313422804](https://github.com/evangelistalab/vibemol/actions/runs/52313422804), passed.
+
 ## 0.16.0 release — 2026-12-28
 
 - **VibeMol 0.16.0** shipped in [PR #171](https://github.com/evangelistalab/vibemol/pull/171).
