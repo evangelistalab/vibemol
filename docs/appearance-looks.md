@@ -16,7 +16,7 @@ Nocturne and Atelier remain experimental candidates in the [real-renderer compar
 
 ## Looks per scene
 
-A scene can have its own style, sizes and colours. From VibeMol 0.16 its surfaces follow them. A surface shows its own colours and opacity if it has any, then those of its scene, then those of the workspace look. Background and lighting belong to the whole view. See [Scene looks](api/commands.md#scene-looks).
+A scene can have its own style, sizes and colours. From VibeMol 0.16 its surfaces follow them. A surface shows its own colours and opacity if it has any, then those of its scene, then those of the workspace look. Background and lighting belong to the whole view, on screen. A [Figure](figure-composer.md) can draw each scene with its own. See [Scene looks](api/commands.md#scene-looks).
 
 ## Glass
 

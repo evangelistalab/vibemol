@@ -197,7 +197,7 @@
       cols: { type: 'integer', minimum: 1, maximum: 12 }, gutter: { type: 'integer', minimum: 0, maximum: 1000 },
       border: boolean, camera: choice('current', 'fit'), sharedIso: boolean, iso: nonnegative, sharedLook: boolean,
       widthIn: { type: 'number', minimum: 0.1, maximum: 40 }, dpi: { type: 'number', minimum: 36, maximum: 2400 },
-      width: { type: 'integer', minimum: 16, maximum: 32767 }, background: choice('transparent', 'look', 'white'),
+      width: { type: 'integer', minimum: 16, maximum: 32767 }, background: choice('transparent', 'look', 'white', 'scene'),
       format: choice('png', 'svg'), labelPosition: choice('below', 'overlay'),
       fontPt: { type: 'number', minimum: 4, maximum: 48 },
     }), false, 'none', 'VibeMolFigure.export', envelope),

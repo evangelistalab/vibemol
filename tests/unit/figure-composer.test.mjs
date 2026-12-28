@@ -18,6 +18,17 @@ test('SVG has physical page size and safely escaped editable labels',()=>{
   assert.match(svg,/width="6.5in"/);assert.match(svg,/viewBox="0 0 1950 1950"/);assert.match(svg,/<text /);
   assert.match(svg,/&lt;orbital &amp; &quot;a&quot;&gt;/);assert.doesNotMatch(svg,/<orbital/);assert.match(svg,/<image .*data:image\/png;base64/);
 });
+test('panels with a background of their own get readable labels, and the gutters keep the background of the figure',()=>{
+  const p=F.layout(3,{background:'scene',border:true}),image='data:image/png;base64,AA==';
+  const svg=F.svg(p,[image,image,image],['a','b','c'],{background:'#ffffff',foreground:'#1a2230',panels:[
+    {background:'#171b2b',foreground:'#ffffff'},{background:'#ffffff',foreground:'#1a2230'},{background:'#f4eeda',foreground:'#1a2230'}]});
+  const tiles=[...svg.matchAll(/<rect x="(\d+)" y="0" width="634" height="701" fill="(#\w+)"/g)].map(m=>[+m[1],m[2]]);
+  assert.deepEqual(tiles,[[p.slots[0].x,'#171b2b'],[p.slots[2].x,'#f4eeda']]);
+  assert.match(svg,/<rect width="100%" height="100%" fill="#ffffff"/);
+  assert.deepEqual([...svg.matchAll(/<text [^>]*fill="(#\w+)"/g)].map(m=>m[1]),['#ffffff','#1a2230','#1a2230']);
+  assert.deepEqual([...svg.matchAll(/stroke="(#\w+)"/g)].map(m=>m[1]),['#ffffff','#1a2230','#1a2230']);
+  assert.throws(()=>F.layout(1,{background:'panel'}));
+});
 test('PNG density is replaced with requested DPI without changing IDAT pixels',async()=>{
   const data=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jL7sAAAAASUVORK5CYII=','base64');
   const encoded=await F.pngDensity(new Blob([data]),300), bytes=Buffer.from(await encoded.arrayBuffer());

@@ -14,7 +14,7 @@
     }
     if (!Number.isInteger(count) || count < 1 || count > MAX_PANELS) throw new Error(`Choose 1–${MAX_PANELS} panels.`);
     number('cols', 1, 12, true); number('gutter', 0, 1000, true); number('widthIn', .1, 40); number('dpi', 36, 2400); number('fontPt', 4, 48);
-    for (const [key, allowed] of Object.entries({ camera:['current','fit'], background:['transparent','look','white'], format:['png','svg'], labelPosition:['below','overlay'] })) {
+    for (const [key, allowed] of Object.entries({ camera:['current','fit'], background:['transparent','look','white','scene'], format:['png','svg'], labelPosition:['below','overlay'] })) {
       if (!allowed.includes(o[key])) throw new Error(`Unknown ${key}.`);
     }
     const width = input.width == null ? Math.round(o.widthIn * o.dpi) : Math.round(Number(input.width));
@@ -32,17 +32,19 @@
     return { options:o, width, height, cols, rows, panel, font, labelHeight, cap, error,
       slots:Array.from({ length:count }, (_, i) => ({ x:left + i % cols * (panel + o.gutter), y:Math.floor(i / cols) * (panel + labelHeight + o.gutter) })) };
   }
-  function svg(plan, images, labels, { background = null, foreground = '#1a2230', fontFamily = 'sans-serif' } = {}) {
+  function svg(plan, images, labels, { background = null, foreground = '#1a2230', fontFamily = 'sans-serif', panels = [] } = {}) {
     const o = plan.options, lines = [`<svg xmlns="http://www.w3.org/2000/svg" width="${o.widthIn}in" height="${plan.height / o.dpi}in" viewBox="0 0 ${plan.width} ${plan.height}">`];
     if (background) lines.push(`<rect width="100%" height="100%" fill="${escapeXml(background)}"/>`);
     lines.push('<defs>' + plan.slots.map((p,i) => `<clipPath id="label-${i}"><rect x="${p.x}" y="${p.y}" width="${plan.panel}" height="${plan.panel + plan.labelHeight}"/></clipPath>`).join('') + '</defs>');
     plan.slots.forEach((p, i) => {
+      const own = panels[i] || { background, foreground };
+      if (own.background && own.background !== background) lines.push(`<rect x="${p.x}" y="${p.y}" width="${plan.panel}" height="${plan.panel + plan.labelHeight}" fill="${escapeXml(own.background)}"/>`);
       lines.push(`<image x="${p.x}" y="${p.y}" width="${plan.panel}" height="${plan.panel}" href="${images[i]}"/>`);
-      if (o.border) lines.push(`<rect x="${p.x}" y="${p.y}" width="${plan.panel}" height="${plan.panel}" fill="none" stroke="${escapeXml(foreground)}" stroke-width="${o.dpi / 96}"/>`);
+      if (o.border) lines.push(`<rect x="${p.x}" y="${p.y}" width="${plan.panel}" height="${plan.panel}" fill="none" stroke="${escapeXml(own.foreground)}" stroke-width="${o.dpi / 96}"/>`);
       const x = o.labelPosition === 'below' ? p.x + plan.panel / 2 : p.x + plan.font * .4;
       const y = o.labelPosition === 'below' ? p.y + plan.panel + plan.font * 1.15 : p.y + plan.font * 1.2;
-      const outline = o.labelPosition === 'overlay' ? ` paint-order="stroke" stroke="${escapeXml(background || '#ffffff')}" stroke-width="${plan.font * .16}" stroke-linejoin="round"` : '';
-      lines.push(`<text x="${x}" y="${y}" text-anchor="${o.labelPosition === 'below' ? 'middle' : 'start'}" font-family="${escapeXml(fontFamily)}" font-size="${plan.font}" fill="${escapeXml(foreground)}" clip-path="url(#label-${i})"${outline}>${escapeXml(labels[i])}</text>`);
+      const outline = o.labelPosition === 'overlay' ? ` paint-order="stroke" stroke="${escapeXml(own.background || '#ffffff')}" stroke-width="${plan.font * .16}" stroke-linejoin="round"` : '';
+      lines.push(`<text x="${x}" y="${y}" text-anchor="${o.labelPosition === 'below' ? 'middle' : 'start'}" font-family="${escapeXml(fontFamily)}" font-size="${plan.font}" fill="${escapeXml(own.foreground)}" clip-path="url(#label-${i})"${outline}>${escapeXml(labels[i])}</text>`);
     });
     return lines.join('\n') + '\n</svg>';
   }
@@ -96,7 +98,7 @@
       if (colors.background) { ctx.fillStyle = colors.background; ctx.fillRect(0,0,plan.width,plan.height); }
       const options = { ...plan.options, iso: input.iso ?? deps.sharedIso(targets), signal:input.signal };
       if (!(Number(options.iso) > 0)) throw new Error('Shared iso value must be positive.');
-      const images = []; let prepared = false, index = 0;
+      const images = [], panels = []; let prepared = false, index = 0;
       const check = () => { if (canceled || input.signal?.aborted) throw new DOMException('Figure canceled.', 'AbortError'); };
       running = true; canceled = false;
       try {
@@ -115,15 +117,20 @@
               input.onPanel?.({ index, layerId:target.layer.id, ...deps.cameraSnapshot() });
               if (input._forceThrowOnPanel === index + 1) throw new Error('Forced figure capture failure.');
               if (options.format === 'svg' && !input.preview) images.push(image.toDataURL('image/png'));
-              const p = plan.slots[index]; ctx.drawImage(image,p.x,p.y,plan.panel,plan.panel);
-              ctx.strokeStyle = colors.foreground; ctx.lineWidth = options.dpi / 96;
+              // The background that this panel was just drawn on, with a readable label color.
+              const p = plan.slots[index], own = deps.colors(options.background); panels.push(own);
+              if (own.background && own.background !== colors.background) {
+                ctx.fillStyle = own.background; ctx.fillRect(p.x,p.y,plan.panel,plan.panel + plan.labelHeight);
+              }
+              ctx.drawImage(image,p.x,p.y,plan.panel,plan.panel);
+              ctx.strokeStyle = own.foreground; ctx.lineWidth = options.dpi / 96;
               if (options.border) ctx.strokeRect(p.x,p.y,plan.panel,plan.panel);
-              ctx.font = `${plan.font}px ${fontFamily}`; ctx.fillStyle = colors.foreground; ctx.textBaseline='alphabetic';
+              ctx.font = `${plan.font}px ${fontFamily}`; ctx.fillStyle = own.foreground; ctx.textBaseline='alphabetic';
               const below = options.labelPosition === 'below'; ctx.textAlign = below ? 'center' : 'left';
               const x = below ? p.x + plan.panel / 2 : p.x + plan.font * .4;
               const y = below ? p.y + plan.panel + plan.font * 1.15 : p.y + plan.font * 1.2;
               ctx.save(); ctx.beginPath(); ctx.rect(p.x,p.y,plan.panel,plan.panel + plan.labelHeight); ctx.clip();
-              if (!below) { ctx.strokeStyle=colors.background || '#ffffff'; ctx.lineWidth=plan.font*.16;ctx.lineJoin='round';ctx.strokeText(target.label,x,y); }
+              if (!below) { ctx.strokeStyle=own.background || '#ffffff'; ctx.lineWidth=plan.font*.16;ctx.lineJoin='round';ctx.strokeText(target.label,x,y); }
               ctx.fillText(target.label,x,y); ctx.restore();
               index++;
               input.onProgress?.(`Rendering panel ${index} of ${targets.length}…`);
@@ -133,7 +140,7 @@
           restore: deps.restore,
         });
         check();
-        if (options.format === 'svg' && !input.preview) return new Blob([svg(plan, images, targets.map(t => t.label), { ...colors, fontFamily })], { type:'image/svg+xml' });
+        if (options.format === 'svg' && !input.preview) return new Blob([svg(plan, images, targets.map(t => t.label), { ...colors, fontFamily, panels })], { type:'image/svg+xml' });
         const blob = await toBlob(canvas);
         return input.preview ? blob : pngDensity(blob, options.dpi);
       } finally { running=false; canvas.width=1;canvas.height=1; }

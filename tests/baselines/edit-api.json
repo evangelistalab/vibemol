@@ -5434,8 +5434,8 @@
     },
     "activateFigureTarget": {
       "before": "c0cf8004427f236a7c4e290eb1f34ffc870f423911ef60b9ca4e53e53d907179",
-      "after": "425592c2d43bd0cf77fe17672dbf2bf42145ff90b767600ed5d615ca50c4ed1e",
-      "reason": "Choose and read the percentage of the electrons that a surface encloses, and count electrons for densities (0.14.0). Draw Glass, give each orbital its own colours, and smooth exports of transparent surfaces. Let surfaces follow the look of their scene, and keep the background and Glass out of tone mapping.",
+      "after": "c38d0788043dce7fc492024874b63b62af0d1a6370b89e5322f0dcc7e96c0eb2",
+      "reason": "Choose and read the percentage of the electrons that a surface encloses, and count electrons for densities (0.14.0). Draw Glass, give each orbital its own colours, and smooth exports of transparent surfaces. Let surfaces follow the look of their scene, and keep the background and Glass out of tone mapping. Let a Figure draw each scene with the background and lights of its own look.",
       "units": []
     },
     "applySessionState": {
@@ -6210,6 +6210,58 @@
       "after": "4a0178ecdba05b212e2f61954b4da94eda2e311889384ff2c088041869ed39e5",
       "reason": "Let surfaces follow the look of their scene, and keep the background and Glass out of tone mapping.",
       "units": []
+    },
+    "getWorkspaceView": {
+      "before": null,
+      "after": "5c66dacad7205f62fbd3cbd3fed1f747a5f52b2dec88ee6926b82aecdc8c757b",
+      "reason": "Let a Figure draw each scene with the background and lights of its own look.",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "getWorkspaceView",
+          "count": 5,
+          "inputs": [
+            "appearanceState",
+            "moleculeFogDepth",
+            "moleculeFogEnabled",
+            "moleculeShadowsEnabled",
+            "sceneBackgroundColor"
+          ]
+        }
+      ]
+    },
+    "setWorkspaceView": {
+      "before": null,
+      "after": "676a50a16e89e495b9cd789477daeccc04391db63fc29d653d7231635e5eae7a",
+      "reason": "Let a Figure draw each scene with the background and lights of its own look.",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "setWorkspaceView",
+          "count": 2,
+          "inputs": [
+            "appearanceState",
+            "applyMoleculeStyleLighting"
+          ]
+        }
+      ]
+    },
+    "getSceneView": {
+      "before": null,
+      "after": "0c640c50cf7f9372c05da8af2cf1dea0b86b01483ed75bbd4846ad7bf67975c1",
+      "reason": "Let a Figure draw each scene with the background and lights of its own look.",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "getSceneView",
+          "count": 3,
+          "inputs": [
+            "lookModule",
+            "lookReferences",
+            "sceneGraphController"
+          ]
+        }
+      ]
     }
   },
   "placementChanges": {
@@ -6697,7 +6749,7 @@
   "singleHistoryChanges": {
     "app.js": {
       "before": "949b9a347a3ddb1c6754337f1f5c7ea95b74f4bd7035dbfba0c17e339359c268",
-      "after": "3291976cf6b7dc816194fd0ca3929e0231dec55c7eeb3e739f1c70f19eddc407",
+      "after": "5f11f63051bce58aacb0fb4ccfc7856086d292c510444415df67a68123e6b252",
       "functions": {
         "runAppearanceEdit": {
           "before": "b1bb311b3fe80686d50457e63737d33876c51cab3142208091799eb000faa020",

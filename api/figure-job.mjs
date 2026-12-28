@@ -50,7 +50,7 @@ export function validateJob(input) {
   if (f.width!==undefined&&f.widthIn!==undefined) fail('Specify figure.width or figure.widthIn, not both.');
   if (f.width!==undefined) delete options.widthIn;
   for (const key of ['border','sharedIso','sharedLook']) if (typeof options[key]!=='boolean') fail(`figure.${key} must be boolean.`);
-  choice(options.camera,['current','fit'],'figure.camera'); choice(options.background,['look','white','transparent'],'figure.background');
+  choice(options.camera,['current','fit'],'figure.camera'); choice(options.background,['look','white','transparent','scene'],'figure.background');
   choice(options.format,['png','svg'],'figure.format'); choice(options.labelPosition,['below','overlay'],'figure.labelPosition');
   if (f.iso!==undefined) number(f.iso,Number.MIN_VALUE,Number.MAX_VALUE,'figure.iso');
   if (options.sharedIso&&f.iso===undefined) fail('Set figure.iso explicitly when sharedIso is true.');

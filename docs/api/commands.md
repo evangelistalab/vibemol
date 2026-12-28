@@ -589,8 +589,12 @@ closed as it found it. Both commands have Undo class `none`.
 | `cols`, `gutter`, `border` | 1–12 columns, 0–1000 pixels and a boolean |
 | `camera`, `sharedIso`, `iso`, `sharedLook` | `current` or `fit`, a boolean, a positive isovalue and a boolean |
 | `widthIn`, `dpi`, `width` | 0.1–40 inches and 36–2400 dpi, or an explicit width of 16–32767 pixels |
-| `background`, `format` | `transparent`, `look` or `white` and `png` or `svg` |
+| `background`, `format` | `transparent`, `look`, `white` or `scene` and `png` or `svg` |
 | `labelPosition`, `fontPt` | `below` or `overlay` and 4–48 points |
+
+With `background: 'scene'`, each panel has the background and lights of its
+scene's own look. Gutters, and scenes without a look of their own, keep those
+of the workspace.
 
 The reply has `mime`, `width`, `height`, `dataBase64` and `panels`. Each
 panel has `id`, `label`, `position`, `quaternion` and `zoom`. Decode SVG

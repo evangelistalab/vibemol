@@ -44,7 +44,7 @@
     field('[data-grid]','labelPosition','Labels','select',[['below','Below'],['overlay','Overlay top-left']]);field('[data-grid]','fontPt','Font size (pt)','number');
     field('[data-lock]','sharedIso','Shared iso value','checkbox');field('[data-lock]','sharedLook','Shared Look','checkbox');
     field('[data-output]','widthIn','Width (in)','number');field('[data-output]','dpi','DPI','number');
-    field('[data-output]','background','Background','select',[['look','Look background'],['white','White'],['transparent','Transparent']]);
+    field('[data-output]','background','Background','select',[['look','Look background'],['scene','Each scene’s look'],['white','White'],['transparent','Transparent']]);
     field('[data-output]','format','Format','select',[['png','PNG'],['svg','SVG (editable labels)']]);
     panel.querySelectorAll('[name="figure-camera"]').forEach(input=>input.onchange=()=>{options.camera=input.value;changed();});
     function selected(){return rows.filter(r=>r.checked).map(r=>({id:r.id,label:r.label}));}

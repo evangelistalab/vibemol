@@ -2,7 +2,7 @@
   'use strict';
   function create(deps) {
     const { THREE, renderer, scene, controls } = deps;
-    let saved = null, locked = null, pixelScale = 1;
+    let saved = null, locked = null, pixelScale = 1, leaveView = null;
     function limits() {
       const gl=renderer.getContext(), gpu=gl.getParameter(gl.MAX_RENDERBUFFER_SIZE);
       return { gpu, panel:Math.min(8192,gpu,gl.getParameter(gl.MAX_TEXTURE_SIZE)), tiled:false };
@@ -36,11 +36,16 @@
       deps.camera().copy(locked.camera);controls.target.copy(locked.target);
       deps.camera().updateMatrixWorld(true);
     }
+    // A panel can have its scene's own background and lights. Leave them before the next panel.
+    function activate(target, options) {
+      leaveView?.();leaveView=null;
+      leaveView=deps.activate(target,options);
+    }
     async function prepare(targets, options, plan, check, progress) {
       const bounds=new THREE.Box3();
       for (let i=0;i<targets.length;i++) {
         check(); progress?.(`Preparing panel ${i+1} of ${targets.length}…`);
-        deps.activate(targets[i],options);deps.rebuild();
+        activate(targets[i],options);deps.rebuild();
         bounds.union(deps.bounds());
         await new Promise(resolve=>setTimeout(resolve,0));
       }
@@ -71,7 +76,8 @@
       applyLocked();projection(pixels,pixels);
       renderer.setSize(pixels,pixels,false);
       const height=deps.viewportHeight();pixelScale=pixels/Math.max(1,height);
-      scene.background=options.background==='transparent'?null:options.background==='white'?new THREE.Color('#ffffff'):saved.background;
+      scene.background=options.background==='transparent'?null:options.background==='white'?new THREE.Color('#ffffff')
+        :options.background==='scene'?scene.background:saved.background;
       renderer.setClearColor(0x000000,options.background==='transparent'?0:1);
       // Only actual pixel-based quantities scale. Outline meshes, atom labels,
       // bond radii and world-space contour offsets already scale in projection.
@@ -87,7 +93,7 @@
       finally { for(const restore of undo)restore();pixelScale=1; }
     }
     function restore(state) {
-      try { deps.restoreApp(state.app); }
+      try { leaveView?.();leaveView=null;deps.restoreApp(state.app); }
       finally {
         try {
           deps.dispose();
@@ -102,7 +108,7 @@
         } finally { saved=null;locked=null;deps.resume(); }
       }
     }
-    return { limits,cameraSnapshot,captureState,prepare,activate:deps.activate,rebuild:deps.rebuild,capture,restore,projection };
+    return { limits,cameraSnapshot,captureState,prepare,activate,rebuild:deps.rebuild,capture,restore,projection };
   }
   global.VibeMolFigureRenderer=Object.freeze({create});
 })(window);

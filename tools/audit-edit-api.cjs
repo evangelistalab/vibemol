@@ -165,6 +165,7 @@ const privateProductChanges = [
       'keepStoredDensityIsovalues','validateProductEnclosedPercent',
       'resolveProductOrbitalIndices','validateProductOrbitalAppearance','productOrbitalAppearance',
       'statement:depthPeeling','getTransparentPassMaterial','withTransparentPassMaterials','bindRenderTargetRect','getSurfacesRect','drawSceneFrame','getUntonedBackground','createLookMaterial','getSceneSettings','getSceneSurfaceStyle','inheritSceneSurfaces','statement:mapTonesFragment','withTransparentBackground','statement:finalBackground','statement:FINAL_COLOR_FRAGMENT','statement:dofUniforms','statement:sceneBlitUniforms','renderOrderedSurfaces',
+      'getWorkspaceView','setWorkspaceView','getSceneView',
       'statement:glassScene','statement:glassFade','updateGlassFade','usesGlassSurfaces','smoothExportMetrics',
 ];
 

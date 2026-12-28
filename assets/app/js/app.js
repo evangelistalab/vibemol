@@ -33890,6 +33890,30 @@
     return Number(getActiveCubeLayer()?.iso) || Number(targets.find(t => Number(t.iso || t.layer?.iso)>0)?.iso
       || targets.find(t => Number(t.layer?.iso)>0)?.layer.iso) || DEFAULT_ISO_VALUE;
   }
+  /** The background, lights, exposure, shadows and fog: everything that a whole view shares. */
+  function getWorkspaceView() {
+    return { background:sceneBackgroundColor,lighting:appearanceState.lighting,shadows:moleculeShadowsEnabled,
+      fog:moleculeFogEnabled,fogDepth:moleculeFogDepth };
+  }
+  function setWorkspaceView(view) {
+    sceneBackgroundColor=view.background;appearanceState.lighting=view.lighting;moleculeShadowsEnabled=view.shadows;
+    moleculeFogEnabled=view.fog;moleculeFogDepth=view.fogDepth;
+    applyMoleculeStyleLighting();
+  }
+  /** The view as the scene's own look would show it alone. What the scene does not choose stays as in the workspace. */
+  function getSceneView(targetScene, view) {
+    const {styleRef,colorsRef}=sceneGraphController.getLayerById(targetScene.moleculeLayerId)?.sceneLook || {};
+    // A saved style that was deleted since has no lights to look up.
+    const style=styleRef&&lookReferences.resolve(styleRef,true)?.settings;
+    const colors=lookModule.builtins.find(look=>look.id===colorsRef)?.settings;
+    const lighting=look=>look?look['appearance.rendering'].lighting:view.lighting;
+    return { background:colors?colors['global.backgroundColor']:view.background,
+      // As in the workspace, following the light or dark interface belongs to the colors.
+      lighting:{...lighting(style),followTheme:lighting(colors).followTheme},
+      ...(style?{ shadows:style['molecule.feature.shadows'],fog:style['molecule.feature.fog'],fogDepth:style['molecule.feature.fog.depth'] }
+        :{ shadows:view.shadows,fog:view.fog,fogDepth:view.fogDepth }) };
+  }
+  /** Show one panel's layer. Returns what undoes the scene's own view, when the panel has one. */
   function activateFigureTarget(target, options) {
     figureExporter.activateTarget(sceneGraphController,target);
     target.layer.visible=true;
@@ -33915,6 +33939,10 @@
           ...sceneGraphController.pickSurfaceColors(target.layer,shared['surface.colorScheme'])});
       }
     }
+    if(options.background!=='scene')return null;
+    const view=getWorkspaceView();
+    setWorkspaceView(getSceneView(target.scene,view));
+    return ()=>setWorkspaceView(view);
   }
   function figureHelpers() {
     return [editGridHelper,editSelGroup,addPreviewGroup,addAngleGuideGroup,transformGuideGroup,symmetryElementGuideGroup,
