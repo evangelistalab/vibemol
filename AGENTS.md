@@ -6,8 +6,7 @@
   Merge `499fdded2096ce3b01a23f6b6aaa50dbf32ac1e8` and tested head
   `e736bb24c91c3a495496c5a459dff63cd90bb29a` share tree
   `8c6547670bb8c48c229a0eb08c0f864e74219c78`. The annotated tags `v0.16.0` and
-  `v0.17.0` are pending: the session that made these releases may push
-  branches only, so the maintainer pushes the tags.
+  `v0.17.0` are on GitHub.
   [Release notes](docs/releases/v0.17.0.md)
 - A Figure can draw each scene with the background and lights of its own look:
   **Background → Each scene's look**, or `background: 'scene'` in
@@ -28,8 +27,8 @@
   with 68 commands. Before the merge, the same drawing code drew six looks in
   one Figure on an M1 Max. Each panel had the exact background of its look.
   Five matched the look alone in every pixel, and Kit differed in 3 colour
-  values. The tagged pip and uvx checks are pending with the tag. The widget
-  is unchanged at 0.12.2.
+  values. `pip install` from both tags gave vibemol-widget 0.12.2, and
+  `vibemol-mcp --help` ran.
 - [Main run 52328420599](https://github.com/evangelistalab/vibemol/actions/runs/52328420599) found that run 52320480189 had tested
   the same tree and skipped the other jobs. The full run of the 0.16.0 record,
   [52313422804](https://github.com/evangelistalab/vibemol/actions/runs/52313422804), passed.
@@ -1049,12 +1048,13 @@
   evidence. Stop for inherited failures, unexplained behavior, or a change
   outside the authorization.
 
-## Current handoff — 2026-12-15
+## Current handoff — 2026-12-28
 
 [NEXT_AGENT_INTRO.md](NEXT_AGENT_INTRO.md), [VIBEMOL_CONTEXT.md](VIBEMOL_CONTEXT.md)
-and [the roadmap](docs/roadmap.md) are current as of 0.10.31. Read them before
-starting Track A from Francesco's prompt. The historical receipts below
-preserve their actual counts and rejected candidates.
+and [the roadmap](docs/roadmap.md) are current as of 0.17.1. Read them before
+starting. The work queue is in the roadmap. The receipts below, up to the end of
+this section, are history from 0.10.15 and earlier. They preserve their actual
+counts and rejected candidates, and their holds count only where the roadmap repeats them.
 
 - **0.10.15 camera fix.** The first visible Molden surface preserves the view
   direction and camera up vector in perspective and orthographic projection.

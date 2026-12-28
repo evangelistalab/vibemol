@@ -1,5 +1,7 @@
 # Scene style inventory for 0.13.0
 
+**Status, 2026-12-28: complete.** Scene colours shipped in 0.12.0, scene styles and sizes in 0.13.0, surfaces in 0.16.0, and backgrounds and lights in Figures in 0.17.0. This is the record of the code before 0.13.0. For today's design, see [Scene architecture](../scene-architecture.md#scene-looks-and-drawing).
+
 Part A traces the 0.12.2 release record [`953aa87e`](https://github.com/evangelistalab/vibemol/tree/953aa87ed6b3d657967e0c851c0fc994dbb78a39). All line numbers refer to that tree under `assets/app/js/`. Each row identifies a reader by its declaration or a specific read inside a callback. The last column describes a proposal.
 
 **335 inventory rows.** Start with the drawing and interaction paths. The later sections separate incidental calculations, shared settings and workspace controls from per-scene rendering.

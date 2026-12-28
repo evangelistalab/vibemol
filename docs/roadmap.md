@@ -1,20 +1,94 @@
 # VibeMol product roadmap
 
-Reviewed **2026-12-19** for **0.11.0**. See the [current handoff](../VIBEMOL_CONTEXT.md)
-for verification and [AGENTS.md](../AGENTS.md) for release records.
+Reviewed **2026-12-28** for **0.17.1**. See the [current handoff](../VIBEMOL_CONTEXT.md)
+for the state of the release and [AGENTS.md](../AGENTS.md) for standing rules and release records.
 
-## VibeMol 0.11
+The 0.11 to 0.17 plans are complete: the MCP server and its commands, scene looks,
+enclosed percentages, the IBOView looks, background surface meshes and Figures
+with scene looks. [Delivered](#delivered) lists each release.
 
-**An AI agent can drive VibeMol.** Version 0.11.0 ships an [MCP server](api/mcp.md) (`vibemol-widget[mcp]`, `vibemol-mcp`). It exposes the command registry as tools, returns snapshots and Figure grids as images, and validates Results files offline.
+## Current priority
 
-- **Track A, released in 0.10.32.** The registry gained twelve commands, `scene.list`, `scene.activate`, `view.pose`, `looks.list`, `looks.apply`, `figure.targets`, `figure.export`, `files.importExample`, `files.importPubChem`, `session.clear`, `orbitals.configureGrid`, `vibrations.reset`.
-  - Each shares an internal function with its UI control.
-  - No UI handler is routed through the registry, and the command bus stays stopped.
-- **Track A2, released in 0.10.34.** The Build API gained six registry commands, `build.catalog`, `build.sites`, `build.validate`, `build.apply`, `edit.translate` and `edit.copySelection`. `files.load` gained `options.units` (`prompt`, `angstrom` or `bohr`) so unattended clients never see the XYZ unit confirmation.
-- **Track B, released in 0.11.0.** The server generates tools from all 57 commands in `VibeMolCommands.list()` and supplies four local tools. The widget job tests it through an MCP client against headless Chromium.
-- **Track C, not gating.** The Psi4 adapter writes Results v2. A `(set, row)` orbital helper. `properties.entries` becomes stable once Forte2 exports AVAS `selection.score`.
+Francesco selects the work. The order below is a proposal, with the most useful items
+first. Items 4 to 8 are small or wait for something. Start an item only when he asks for it.
+**Needs a decision** marks what to ask him first.
 
-The server starts its own Playwright browser with a temporary profile. It loads `vibemol.org` by default, checks the command version and accepts a local deployment via `--url`. Install from the `v0.11.0` Git tag. The paused AI connector remains separate.
+### 1. Psi4 exports Results v2
+
+`vibemol.psi4.results()` still writes format v1. Forte2 has written v2 by default
+since widget 0.8.0, and the panel shows checks, stages and properties only for v2.
+
+- **Needs a decision:** which Psi4 calculations to cover. Proposal: first the same
+  set as today (RHF, UHF, ROHF and their DFT equivalents, TD-SCF/TDA excitations,
+  harmonic frequencies). Charges and post-SCF natural occupations can follow.
+- Start from [psi4.py](../python/vibemol/psi4.py), the Forte2 v2 writer in
+  `python/vibemol/`, and the [v2 format](formats/vibemol-results-v2.md).
+  Keep the [Psi4 normalization findings](maintenance/psi4-molden-conformance.md).
+- Keep `version=1` available, as `forte2.results()` does.
+- Done when `results.check` reports no rejected field for each supported
+  calculation, the orbital probes are verified, the formaldehyde notebook runs on v2
+  with the same published numbers, and `psi4-compat` covers it.
+
+### 2. Shorter browser tests
+
+A full CI run takes 34 to 40 minutes. Three entries that cannot be divided set the limit:
+
+| Entry | Median time |
+| --- | ---: |
+| `looks_presets.py` | 1,596 s |
+| `premerge.py`, part `structure-and-imports` | 1,531 s |
+| `look_references.py` | 1,471 s |
+
+- Split them into parts, as `premerge.py` and the three Looks suites were split.
+  Every original case must run exactly once. Then refresh the plan with
+  `tools/ci/refresh_shard_plan.py`. The limit is 12 browser machines.
+- **Needs a decision:** a split changes the suite manifest and the join checks,
+  so ask before changing them.
+- Done when the gate still counts every case and the longest shard is below 20 minutes.
+
+### 3. Clearer Results panel tables
+
+0.17.1 made the numbers readable. These points were seen in the same tables, and
+**need a decision** before work starts:
+
+- Leading configurations open inside the Energy column and stretch it.
+- Column headings show raw names such as `charges.iao · S0 · mcoptimizer`.
+- With several orbital sets, labels such as `Orbital 72 in max-correlated-0` are long.
+- The exact value needs a mouse. Touch screens have no hover.
+
+### 4. Notebook framing ([#118](https://github.com/evangelistalab/vibemol/issues/118))
+
+The excited-state pictures leave more white space than needed. `view.pose` and
+`figure.export` now exist, so the notebook can set one camera and magnification for
+each comparison. Keep every arrow tip visible.
+
+### 5. Unused Auto-iso worker
+
+`applyAutoIsoToIsoInput` in `app.js` has no caller. It is the only way into the
+asynchronous part of `autoiso.js` and into `autoiso-worker.js`. Remove all three
+after a reachability check. `asset_cache.py` lists the worker file.
+
+### 6. Forte2 race ([#141](https://github.com/evangelistalab/vibemol/issues/141))
+
+The fix, forte2 PR 340, was merged on 2026-12-14. The newest conda-forge package
+is still 2026.12.3, without the fix. When a newer package appears, run
+`forte2-compat` once and close the issue if it passes.
+
+### 7. Stable Results properties
+
+The `properties` block of v2 stays provisional until the Forte2 adapter exports the
+AVAS values as `selection.score`. Forte2 computes them but does not keep them
+for each orbital. A helper that opens an orbital by `(set, row)` belongs to the same work.
+
+### 8. Tests for record commits
+
+A commit that changes only `AGENTS.md` and `VIBEMOL_CONTEXT.md` still runs all tests
+on main. Skipping them **needs a decision**, because it changes the CI workflow.
+
+### For Francesco
+
+- Write to Gerald Knizia. Two looks carry the name of his program IboView.
+- Decide when to publish `vibemol-widget` on PyPI. Until then, users install it from GitHub.
 
 ## Delivered
 
@@ -25,10 +99,10 @@ The server starts its own Playwright browser with a temporary profile. It loads 
 | Measurements | Persistent distances/angles/dihedrals, live coordinate updates, undo and CSV. [Measurements](measurements.md). |
 | Undo and Redo | One history for structure edits, measurements, user vectors and appearance in 0.10.24. [Commands](api/commands.md#undo-and-redo). |
 | Playback/export | XYZ trajectories, synchronized playback, vibrations, real cropped WebM from both exporters; PNG/XYZ and batch images. |
-| Figures | Publication grids and pinned-browser runner with explicit readiness/environment provenance. [Composer](figure-composer.md), [runner](../api/README.md). |
-| Appearance | Shared geometry/material/color/light settings, portable Looks, named libraries, Style Studio and Object/Look inspector. [Looks](appearance-looks.md). |
+| Figures | Publication grids, optionally with the background and lights of each scene's look, and a pinned-browser runner with explicit readiness/environment provenance. [Composer](figure-composer.md), [runner](../api/README.md). |
+| Appearance | Shared geometry/material/color/light settings, a look for each scene that its orbitals follow, exact front-to-back transparency, portable Looks, named libraries, Style Studio and Object/Look inspector. [Looks](appearance-looks.md). |
 | Scientific ownership | Private source buffers, copy boundaries, sealing and write-trap checks. [Ownership](maintenance/private-scientific-buffers.md). |
-| APIs | The [command registry](api/commands.md) exposes 57 commands through the [embed bridge](api/embed.md) and [notebook widget](../python/README.md). The [Results v2](formats/vibemol-results-v2.md) Python kit and browser reader validate the same scientific record. The twelve-method [Edit API](api/edit-build-api.md) and export-only [Forte2 ASET/AVAS interchange](forte2-interchange.md) remain available. |
+| APIs | The [command registry](api/commands.md) exposes 68 commands through the [embed bridge](api/embed.md) and [notebook widget](../python/README.md). The [Results v2](formats/vibemol-results-v2.md) Python kit and browser reader validate the same scientific record. The twelve-method [Edit API](api/edit-build-api.md) and export-only [Forte2 ASET/AVAS interchange](forte2-interchange.md) remain available. |
 | 0.10.3–0.10.8 | Live formula/electron count, mode badges/Help, water tutorial, parser/recovery repairs, conjugated bond matching, UFF aromatic typing, import camera fitting and Edit target/drag/placement repairs. |
 | 0.10.9 | Transition-metal site-based building, ligand/charge/bond controls, XYZ vector arrows and corrected diffuse-basis Molden normalization. [Vectors](xyz-vectors.md). |
 | 0.10.10 | App-settings reset, COM/alignment/gizmo tutorial steps, compact panel tabs with close/add/options. |
@@ -53,28 +127,49 @@ The server starts its own Playwright browser with a temporary profile. It loads 
 | [0.10.29](releases/v0.10.29.md) | Deferred Figure previews while the user interacts with a control. |
 | [0.10.30](releases/v0.10.30.md) | Hardened both Results v2 readers and checked their agreement with deterministic input mutations. |
 | [0.10.31](releases/v0.10.31.md) | Evaluated far-off orbital probes as zero, revealed orbitals from their rows, labelled frontiers by spin and refreshed the in-app What's new list. |
+| [0.10.32](releases/v0.10.32.md) | Added twelve commands for scenes, poses, looks, Figures, imports and grids (Track A). |
+| [0.10.33](releases/v0.10.33.md) | Computed orbital grids in background workers, 15.7 times faster for the measured large molecule. |
+| [0.10.34](releases/v0.10.34.md) | Added the Build and Edit commands and explicit XYZ units (Track A2). |
+| [0.10.35](releases/v0.10.35.md) | Rebalanced the browser tests. |
+| [0.11.0](releases/v0.11.0.md) | Shipped the MCP server, so an AI agent can drive VibeMol (Track B). |
+| [0.11.1](releases/v0.11.1.md) | Made Build errors specific and completed automatic hydrogens. |
+| [0.12.0](releases/v0.12.0.md) | Gave each scene its own colours. |
+| [0.12.1](releases/v0.12.1.md) | Framed all visible molecules with Fit and Reset view. |
+| [0.12.2](releases/v0.12.2.md) | Rebalanced the browser tests. |
+| [0.13.0](releases/v0.13.0.md) | Gave each scene its own drawing style and sizes. |
+| [0.13.1](releases/v0.13.1.md) | Added measurement and surface commands. |
+| [0.13.2](releases/v0.13.2.md) | Built large surface meshes in the background. |
+| [0.14.0](releases/v0.14.0.md) | Let users choose the percentage that an automatic surface encloses, and corrected it for densities. |
+| [0.15.0](releases/v0.15.0.md) | Added the Glass finish, two looks after IboView and exact front-to-back order for transparent surfaces. |
+| [0.15.1](releases/v0.15.1.md) | Repaired two drawing errors of 0.15.0. |
+| [0.15.2](releases/v0.15.2.md) | Renamed the two looks to IBOView and IBOView, shiny. |
+| [0.15.3](releases/v0.15.3.md) | Gave exported Figures the colors of the screen in every look. |
+| [0.16.0](releases/v0.16.0.md) | Made orbitals and other surfaces follow the look of their scene. |
+| [0.17.0](releases/v0.17.0.md) | Let a Figure draw each scene with the background and lights of its own look. |
+| [0.17.1](releases/v0.17.1.md) | Showed readable numbers in the Results panel, with the exact value on hover. |
 
 The original 0.11 paired-control census found **zero same-scope divergences**, superseding the historical five of fourteen. Keep its invariant; it did not justify starting a command bus. [Decision](maintenance/paired-controls-invariant.md).
 
 ## Paused or held
 
-- **AI connector:** paused; shell, adapter and consent reverted from main. Preserve local prototypes/designs; keep the prototype unmerged and retain the Edit audit. The 0.11 MCP server is new code under the scope above. [Historical consent design](connector-consent.md).
-- **Command bus/declarative controls:** stopped at the measurement gate. No Phase 0 or bus.
-- **Testing wrappers after batch 1:** held, including isolated fragment-cue review. Retain `performSelectionMoveDrag` and native-click suites.
-- **Browser sharding:** needs new scope and timing analysis; one Looks duration is not a stable allocation basis.
-- **Placement policy #55:** justified, not scheduled. The strict guard supplies the checking/data model; runtime placement is missing. Twelve exact latent pairs are not ordinary accepted failures; coverage remains incomplete. [Audit](maintenance/coordinates-placement-policy.md), [0.11 evidence](maintenance/0.11-controls-evidence.md).
-- **Runner migration #81:** Ubuntu 24.04 stays pinned. OS-key caches before unpinning, centralize the pin in that pass and recheck Figure CDP classification when moving Chrome.
-- **Clamp/relocations:** preserve branches/evidence. Write-only bindings ride with the first authorized relocation, not this handoff.
+- **AI connector** ([#96](https://github.com/evangelistalab/vibemol/pull/96)): paused. The shell, adapter and consent were reverted from main. Preserve the prototypes and designs, never merge the prototype, and keep the Edit audit. The MCP server replaced its purpose with new code. [Historical consent design](connector-consent.md).
+- **Command bus and declarative controls:** stopped at the measurement gate.
+- **Material sliders for each scene:** not planned. Save a look and choose it for the scene. On screen, all scenes share one background and one set of lights.
+- **Testing wrappers after batch 1:** held, including the review of the fragment cue. Retain `performSelectionMoveDrag` and the native-click suites.
+- **Placement policy [#55](https://github.com/evangelistalab/vibemol/issues/55) to [#67](https://github.com/evangelistalab/vibemol/issues/67):** justified, not scheduled. The strict guard supplies the data model; runtime placement is missing. Twelve exact latent pairs are not accepted failures. [Audit](maintenance/coordinates-placement-policy.md), [0.11 evidence](maintenance/0.11-controls-evidence.md), [ledger](../tests/baselines/carried-defects.json).
+- **Runner migration [#81](https://github.com/evangelistalab/vibemol/issues/81):** Ubuntu 24.04 stays pinned. Add the OS version to the browser cache keys before unpinning, keep the pin in one place, and recheck the Figure runner's four browser messages when Chrome changes.
+- **Clamp and relocations:** preserve the branches and evidence. Write-only bindings go with the first authorized relocation.
 
-### Carried into 0.11
+### Open defects
 
-- [#118](https://github.com/evangelistalab/vibemol/issues/118) moves to 0.11. Exact framing for notebook figures uses the planned `view.pose` and `figure.export` commands.
-- [#141](https://github.com/evangelistalab/vibemol/issues/141) tracks the upstream Forte2/libint race on the first threaded three-center derivative. The issue includes a standalone Forte2 reproduction and ThreadSanitizer evidence from the libint header.
-- [#81](https://github.com/evangelistalab/vibemol/issues/81) stays on the pinned runner plan. [#71](https://github.com/evangelistalab/vibemol/issues/71) stays carried and unaccepted.
-- [#70](https://github.com/evangelistalab/vibemol/issues/70) and [#42](https://github.com/evangelistalab/vibemol/issues/42) stay open, unclassified, uncarried and unaccepted. [#43](https://github.com/evangelistalab/vibemol/issues/43) remains the record for the responsive budget and environmental runner failures.
-- [#55](https://github.com/evangelistalab/vibemol/issues/55) through [#67](https://github.com/evangelistalab/vibemol/issues/67) retain their placement dispositions in the [overlap inventory](maintenance/coordinates-placement-policy.md) and [carried-defects ledger](../tests/baselines/carried-defects.json).
-- [#40](https://github.com/evangelistalab/vibemol/issues/40) remains open as a camera-pose precision issue. The 0.11 scope allows it when `view.pose` supplies a stable reference.
-- [#5](https://github.com/evangelistalab/vibemol/issues/5) remains open for element identity and clamp maintenance. [#4](https://github.com/evangelistalab/vibemol/issues/4) remains the historical umbrella. Its shipped Axis Escape and Coordinates repairs are recorded under #52 and #53.
+| Issue | State |
+| --- | --- |
+| [#71](https://github.com/evangelistalab/vibemol/issues/71) | Clearing a selection can report no change after it cleared a bond-center target. Affects only a hint. Carried, not accepted. |
+| [#70](https://github.com/evangelistalab/vibemol/issues/70), [#42](https://github.com/evangelistalab/vibemol/issues/42) | Two test timeouts without a known cause. Open and unclassified. Later passes do not close them. |
+| [#43](https://github.com/evangelistalab/vibemol/issues/43) | Record for environmental CI failures. Add new ones there and do not rerun. |
+| [#40](https://github.com/evangelistalab/vibemol/issues/40) | `camera_depth.py` compares a camera pose exactly and can fail on rounding. |
+| [#5](https://github.com/evangelistalab/vibemol/issues/5) | Unknown elements and clamping behave differently in duplicated helpers. Read the issue against today's code first: the element catalog and parsers changed since. |
+| [#4](https://github.com/evangelistalab/vibemol/issues/4) | Historical umbrella of the refactoring. Its shipped repairs are recorded under #52 and #53. |
 
 ## Candidate work awaiting selection
 
@@ -85,6 +180,7 @@ These extend working features rather than introduce missing foundations:
 - **Integration:** Web/CLI/notebook/VS Code compatibility, packaging provenance, schema compatibility and automation use cases. Connector restart/interchange import require separate scope.
 - **Scientific validation/performance:** repeatable timing/memory and chemistry measurements, repeated disposal checks and accuracy documentation. UFF heteroaromatic equalization is a known approximation.
 - **Analysis/export:** physical trajectory time, stable-mapping RMSD, trajectory reports, deterministic frame sequences/CLI movies, general synchronized comparisons and recent-session access. Persistent measurements, CSV, Figure grids and real WebM completion already exist.
+- **Results format:** densities, natural transition orbitals, derivative couplings, Dyson orbitals, paths and more are named in [Appendix D](formats/vibemol-results-v2.md#appendix-d-deferred-features-and-reserved-names) of the v2 format. Each needs a producer first.
 
 Reaction Guess Camera and VibeDJ remain unscheduled ideas. No old phase label or unchecked item selects a release scope.
 

@@ -20,6 +20,18 @@ Focusing an Orbitals group opens Appearance for all its cube/arithmetic children
 
 `scene-outliner.js` owns the tree DOM, rename sessions, drag feedback, context menus, and arithmetic form. It calls model/controller operations supplied by `app.js`. Its stylesheet is separate from the HTML shell. Rename inputs stay mounted during unrelated redraws.
 
+## Scene looks and drawing
+
+A Structure layer can hold a `sceneLook`: references to a style and to colours (`styleRef`, `colorsRef`) and copies of the settings that belong to one scene. `resolveScene()` in `appearance-looks.js` combines them with the workspace look. The background, lights, exposure, fog and shadows belong to the whole view and are never stored for a scene.
+
+A surface takes each setting from the first owner that has it: the surface itself, its scene's look, the workspace look. `getSceneSettings()`, `getSurfaceStyleDefaults()` and `getSurfaceMaterialDescriptor()` in `app.js` resolve this. A session stores the surface part of a scene look with the scene.
+
+A Figure panel can show the view that its scene's look has alone. `getSceneView()` looks up the lights through `styleRef` and the background through `colorsRef`. `activateFigureTarget()` sets that view and returns what undoes it. `figure-renderer.js` runs the undo before the next panel and before it restores the workspace, also after a failure.
+
+`depth-peeling.js` draws transparent surfaces in exact front-to-back order with up to 8 layers. While a Glass surface is visible, each material maps its own tones, so its colours stay exact. Otherwise the final pass maps the tones and adds the background. Software drawing in CI does not show every fault of this code, so check changes on a real graphics card.
+
+Large surface meshes are built in a worker when an orbital is selected or its isovalue changes. The result is identical to the direct path.
+
 ## Grid arithmetic
 
 Each Molden source/orbital/geometry/grid-settings combination has its own scalar grid in `grid-store.js`. Consumers treat buffers as read-only; grid metadata is frozen. The cache retains at most 16 entries and 128 MiB per source. Eviction never detaches a field already held by a consumer. Rendering or hovering an orbital does not change the selected orbital.

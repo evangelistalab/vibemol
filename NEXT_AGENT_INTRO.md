@@ -1,25 +1,46 @@
 # Start here — VibeMol handoff
 
-Reviewed **2026-12-15** for the **0.10.31** runtime.
+Reviewed **2026-12-28** for **0.17.1**.
 
-Read these files in order:
+VibeMol draws molecules, orbitals and vibrations in the browser at
+[vibemol.org](https://vibemol.org). Francesco Evangelista is the product owner and
+a computational chemist. No release is in progress. The next work is in
+[Current priority](docs/roadmap.md#current-priority). Start an item when Francesco asks for it.
 
-1. [AGENTS.md](AGENTS.md): current instructions first, followed by historical evidence. Historical requests to start a stage are not a current work order.
-2. [VIBEMOL_CONTEXT.md](VIBEMOL_CONTEXT.md): shipped behavior, architecture, verification and paused work.
-3. [Product roadmap](docs/roadmap.md): the selected 0.11 scope, delivered features and held work.
+## Read first
 
-The latest runtime covered by this handoff is **0.10.31**. The
-[release sections in AGENTS.md](AGENTS.md) hold the verified deployment evidence.
+1. [Standing rules in AGENTS.md](AGENTS.md#verification-tiers-standing-rule-2026-11-24), then its newest release section as a pattern. Older sections are evidence, not work orders.
+2. [VIBEMOL_CONTEXT.md](VIBEMOL_CONTEXT.md): what the product does, how it is built, what is paused.
+3. [Roadmap](docs/roadmap.md): the work queue, decisions still needed, open defects.
 
-**0.11 is selected.** See [Current priority](docs/roadmap.md#current-priority).
-The first task is Track A, the registry gaps, from a prompt Francesco supplies.
-The command bus stays stopped, and the paused AI connector prototype stays
-unmerged.
+Then run `git status` and check `origin/main`, open pull requests and tags.
 
-Francesco is the product owner and a computational chemist. Use plain language, concrete measurements and a recommendation. Diagnose before changing product code. Keep visual review iterative when requested. Do not ask again for work already authorized or expand a small repair into an architecture program.
+## Rules that are easy to break
 
-The runtime uses **classic scripts in fixed order, with no bundler or ES modules**. Keep new units below 15 dependencies and audit construction order on extraction. Scientific source buffers have private ownership; use their copy boundaries.
+- **Nothing is merged without Francesco's yes.** Pushing a work branch and opening a draft pull request is fine. A merge to `main` publishes vibemol.org.
+- Merge only if `main` has not moved since the test run, so the merge has the tested tree.
+- The first CI run of a candidate is its acceptance. Do not rerun it. Record environmental failures in [#43](https://github.com/evangelistalab/vibemol/issues/43).
+- Look at every change to the drawing on a real graphics card, and show Francesco pictures, before asking to release it. CI draws in software.
+- Ask before changing an audit, a workflow file, an accepted failure or a reference capture, and before adding a public module member or command.
+- **IboView is GPL-3.0 and VibeMol is MIT.** Do not open, copy or translate IboView source.
+- Do not publish to PyPI. Never merge the AI connector prototype ([#96](https://github.com/evangelistalab/vibemol/pull/96)).
+- Do not commit local research files such as `large.molden`, and leave Francesco's own checkout of `main` alone.
+- The app uses classic scripts in a fixed order, with no bundler or ES modules. `app.js` may have at most 260 `let` bindings and has 258.
 
-The acceptance rule is **39 passing / 0 failing / 39**, with the accepted-failure set **intentionally empty**. Both video exporters and both Looks material-family paths must complete. Captures, checkpoint counts, cache identities, units, WebKit, construction, widget and compatibility jobs, and the 260-binding AST ratchet remain required. Preserve failures and report them; do not retry, change expectations or re-record captures without the relevant authorization.
+## How a release goes
 
-Start by reading `git status`, the branch and recent history. Preserve unrelated local files. `docs/connector-pilot/`, `COMMANDS_AND_CONTROLS_PLAN.md` and the reference patch were local, untracked material at this handoff; do not assume another checkout contains them or add them incidentally. See the context file for preserved prototype branches.
+1. Work on a branch from `origin/main`. Review and simplify the change before testing it.
+2. Run `make check`, `make test-unit`, every local audit and the affected browser suites. The audits need the pinned Babel packages, see `VIBEMOL_BABEL_ROOT` in [CI](.github/workflows/ci.yml).
+3. Record a changed Edit API function with its reason, and run `node tools/census/command_census.cjs` if commands or controls changed.
+4. Write `docs/releases/vX.Y.Z.md`. Run `tools/sync_asset_versions.py --version X.Y.Z` and update the What's new sentence in `index.html`. Commit.
+5. Run `tools/project_version_goldens.py --commit … --from-version … --to-version …`. It must change exactly 204 leaves. Commit.
+6. Push, open a draft pull request, follow its first CI run (35 to 40 minutes), then ask Francesco to approve the merge.
+7. After the merge, check Pages and the served files, add the release section to AGENTS.md and update the table in VIBEMOL_CONTEXT.md. Tag the merge as `vX.Y.Z` with an annotated tag.
+
+A change to documents, tests or notebooks alone needs no version.
+
+## Working with Francesco
+
+Use plain language and concrete measurements, and recommend one option. Find the
+cause before changing product code. Show pictures of visual changes. Do not ask again
+for work he already approved, and do not turn a small repair into a large program.

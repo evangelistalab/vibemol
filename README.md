@@ -10,8 +10,8 @@ Turn a completed Forte2 or Psi4 calculation into a VibeMol results document. Loa
 
 | Notebook | What it shows |
 | --- | --- |
-| [Forte2 cyclopropene](https://github.com/evangelistalab/vibemol/blob/v0.10.22/python/examples/forte2_cyclopropene.ipynb) | A two-state CASSCF calculation with active orbitals, excited-state forces, state and transition dipoles, and a C=C stretch. |
-| [Psi4 formaldehyde](https://github.com/evangelistalab/vibemol/blob/v0.10.22/python/examples/psi4_formaldehyde.ipynb) | Geometry optimization and TDA excitations, with lone-pair and π* orbitals, a transition dipole, and a C=O stretch. |
+| [Forte2 cyclopropene](https://github.com/evangelistalab/vibemol/blob/main/python/examples/forte2_cyclopropene.ipynb) | A two-state CASSCF calculation with active orbitals, excited-state forces, state and transition dipoles, a comparison of the two wavefunctions, and a C=C stretch. |
+| [Psi4 formaldehyde](https://github.com/evangelistalab/vibemol/blob/main/python/examples/psi4_formaldehyde.ipynb) | Geometry optimization and TDA excitations, with lone-pair and π* orbitals, a transition dipole, and a C=O stretch. |
 
 ### Install the Python package from GitHub
 
