@@ -1,13 +1,46 @@
 # AGENTS.md
 
+## 0.16.0 release — 2026-12-28
+
+- **VibeMol 0.16.0** shipped in [PR #171](https://github.com/evangelistalab/vibemol/pull/171).
+  Merge `f2c1d5b1b4151c041a7e53f7a01bcc4c3e1208b6` and tested head
+  `99d202ae762ee91dc1f7b0d4fcbd81d0d3413850` share tree
+  `5b0e30c995504ff2137513416832b14807efb1f6`. The annotated tag `v0.16.0`
+  is pending: the session that made this release may push branches only, so
+  the maintainer pushes the tag. [Release notes](docs/releases/v0.16.0.md)
+- Surfaces follow the look of their scene. A surface shows its own colours
+  and opacity, else those of its scene, else those of the workspace look. The
+  finish comes from the scene's style. A style copied before 0.16 has no
+  surface part, and leaves its surfaces to the workspace look. See
+  [scene looks](docs/api/commands.md#scene-looks).
+- While a Glass surface is visible, each material maps its own tones, so Glass
+  and the background keep their colours in the ACES looks. Other views keep
+  the drawing of 0.15.3: 30 pictures were identical in every pixel.
+- [Acceptance run 52230758760](https://github.com/evangelistalab/vibemol/actions/runs/52230758760) passed all 23 test jobs on
+  attempt 1. All 39 browser suites passed with an empty accepted set. 1,096
+  Node and 273 Python unit tests, WebKit, 41 construction stages, 647 widget
+  tests and 38 MCP tests passed. The
+  [projection](tests/baselines/version-projection-0.16.0.json) changed 204
+  version leaves. Three browser shards ran over 25% longer than planned.
+  `balanced-5` took 2,174 s against 942 s.
+- [Pages run 52313030051](https://github.com/evangelistalab/vibemol/actions/runs/52313030051) deployed the merge.
+  Both index routes and the 125 versioned assets they link matched it
+  byte-for-byte. The live `app.info` returned 0.16.0 and command version 1,
+  with 68 commands. Before the merge, the same drawing code ran on an M1 Max:
+  Kit, Porcelain and IBOView side by side in Basic, Opal and Ink workspaces,
+  on exact backgrounds. The tagged pip and uvx checks are pending with the
+  tag. The widget is unchanged at 0.12.2.
+- [Main run 52313034197](https://github.com/evangelistalab/vibemol/actions/runs/52313034197) found that run 52230758760 had tested
+  the same tree and skipped the other jobs. [PR #170](https://github.com/evangelistalab/vibemol/pull/170) added
+  that check. See [CI](docs/ci.md).
+
 ## 0.15.3 release — 2026-12-27
 
 - **VibeMol 0.15.3** shipped in [PR #169](https://github.com/evangelistalab/vibemol/pull/169).
   Merge `7ccba03a180b41e7508359b139b855d4e082db65` and tested head
   `484dfb72be20098d580d662ac1b45adc5b74796f` share tree
   `9c2d174b3f40252d40529547b7dd8b2475b341fe`. The annotated tag `v0.15.3`
-  is pending: the session that made this release may push branches only, so
-  the maintainer pushes the tag. [Release notes](docs/releases/v0.15.3.md)
+  points to the merge. [Release notes](docs/releases/v0.15.3.md)
 - three.js maps tones only on the way to the window. Figure draws into a
   render target, so it left out the tone mapping of Ink, Opal and Porcelain.
   Both final passes now map the tones first and add the background after, so
@@ -24,9 +57,9 @@
   byte-for-byte. The live `app.info` returned 0.15.3 and command version 1,
   with 68 commands. Before the merge, the same drawing code ran on an M1 Max:
   figures and snapshots agreed within 1 level in Basic, Ink, Opal, Porcelain
-  and both IBOView looks. The tagged pip and uvx checks are pending with the
-  tag. The widget is unchanged at 0.12.2. The automatic
-  [main run 52184539949](https://github.com/evangelistalab/vibemol/actions/runs/52184539949) is monitored separately.
+  and both IBOView looks. The tagged pip and uvx checks have not run. The
+  widget is unchanged at 0.12.2. The automatic
+  [main run 52184539949](https://github.com/evangelistalab/vibemol/actions/runs/52184539949) passed.
 
 ## 0.15.2 release — 2026-12-24
 

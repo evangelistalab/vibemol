@@ -1,6 +1,6 @@
 # VibeMol — current handoff
 
-Reviewed **2026-12-27** for **0.15.3**. [AGENTS.md](AGENTS.md) holds standing
+Reviewed **2026-12-28** for **0.16.0**. [AGENTS.md](AGENTS.md) holds standing
 instructions and release evidence. The [roadmap](docs/roadmap.md) records
 Tracks A, A2 and B. See the [MCP guide](docs/api/mcp.md) for installation.
 
@@ -8,17 +8,17 @@ Tracks A, A2 and B. See the [MCP guide](docs/api/mcp.md) for installation.
 
 | Item | Verified reference |
 | --- | --- |
-| Runtime version in this handoff | **0.15.3**, with [figures in the colors of the screen](docs/releases/v0.15.3.md). |
-| Release merge | [PR #169](https://github.com/evangelistalab/vibemol/pull/169) merged as [`7ccba03a180b41e7508359b139b855d4e082db65`](https://github.com/evangelistalab/vibemol/commit/7ccba03a180b41e7508359b139b855d4e082db65). |
-| Tested head and tree | [`484dfb72be20098d580d662ac1b45adc5b74796f`](https://github.com/evangelistalab/vibemol/commit/484dfb72be20098d580d662ac1b45adc5b74796f) and the merge share tree `9c2d174b3f40252d40529547b7dd8b2475b341fe`. |
-| Annotated tag | `v0.15.3` is pending. The maintainer pushes it to its merge. `v0.15.0`, `v0.15.1` and `v0.15.2` are on GitHub. |
-| Pages deployment | [Run 52184537580](https://github.com/evangelistalab/vibemol/actions/runs/52184537580) deployed the release merge. |
-| Automatic main CI | [Run 52184539949](https://github.com/evangelistalab/vibemol/actions/runs/52184539949) is tracked separately under the merge rule. |
-| Live verification | Both index routes and the 125 versioned assets they link matched the merge byte-for-byte. `app.info` returned 0.15.3 and command version 1, with 68 commands. Before the merge, figures and snapshots agreed within 1 level in six looks on an M1 Max. |
+| Runtime version in this handoff | **0.16.0**, with [surfaces that follow the look of their scene](docs/releases/v0.16.0.md). |
+| Release merge | [PR #171](https://github.com/evangelistalab/vibemol/pull/171) merged as [`f2c1d5b1b4151c041a7e53f7a01bcc4c3e1208b6`](https://github.com/evangelistalab/vibemol/commit/f2c1d5b1b4151c041a7e53f7a01bcc4c3e1208b6). |
+| Tested head and tree | [`99d202ae762ee91dc1f7b0d4fcbd81d0d3413850`](https://github.com/evangelistalab/vibemol/commit/99d202ae762ee91dc1f7b0d4fcbd81d0d3413850) and the merge share tree `5b0e30c995504ff2137513416832b14807efb1f6`. |
+| Annotated tag | `v0.16.0` is pending. The maintainer pushes it to its merge. Earlier tags up to `v0.15.3` are on GitHub. |
+| Pages deployment | [Run 52313030051](https://github.com/evangelistalab/vibemol/actions/runs/52313030051) deployed the release merge. |
+| Automatic main CI | [Run 52313034197](https://github.com/evangelistalab/vibemol/actions/runs/52313034197) passed. It skipped the full tests, because the acceptance run had tested the same tree. |
+| Live verification | Both index routes and the 125 versioned assets they link matched the merge byte-for-byte. `app.info` returned 0.16.0 and command version 1, with 68 commands. Before the merge, three looks were drawn side by side in three workspaces on an M1 Max. |
 | Tagged MCP verification | Pending with the tag. vibemol-widget is at 0.12.2. |
-| Release base | [0.15.2 record commit](https://github.com/evangelistalab/vibemol/commit/5ae84536170f8a4d4f3c6a9f31555b2a57bfc7e5). 0.15.2 only [renamed two looks](docs/releases/v0.15.2.md) and had no CI run of its own. |
-| [Candidate acceptance 52147747395](https://github.com/evangelistalab/vibemol/actions/runs/52147747395) | **39 passing / 0 failing / 39** across 12 shards, empty accepted set, 1,095 Node and 267 Python unit tests, WebKit, 41 construction stages, 647 widget tests and 38 MCP tests. |
-| Version projection | The [projection receipt](tests/baselines/version-projection-0.15.3.json) records 204 version leaves in 102 captures. The captured API surface stayed unchanged from 0.15.2. |
+| Release base | [`d452ce82d3d8bc945c6798c2d45ecd7eb35d53ed`](https://github.com/evangelistalab/vibemol/commit/d452ce82d3d8bc945c6798c2d45ecd7eb35d53ed), the merge of [PR #170](https://github.com/evangelistalab/vibemol/pull/170) after 0.15.3. |
+| [Candidate acceptance 52230758760](https://github.com/evangelistalab/vibemol/actions/runs/52230758760) | **39 passing / 0 failing / 39** across 12 shards, empty accepted set, 1,096 Node and 273 Python unit tests, WebKit, 41 construction stages, 647 widget tests and 38 MCP tests. |
+| Version projection | The [projection receipt](tests/baselines/version-projection-0.16.0.json) records 204 version leaves in 102 captures. The captured API surface stayed unchanged from 0.15.3. |
 
 Documentation-only commits can follow the runtime commit. Check refs before
 starting a branch. Keep existing tags at their release commits.
