@@ -244,8 +244,9 @@ export helper for builds with the [Molden writer](https://github.com/evangelista
 
 Open [the cyclopropene tutorial](examples/forte2_cyclopropene.ipynb) in
 JupyterLab and choose **Run → Run All Cells**. It shows the orbitals, forces,
-state and transition dipoles, and the ground-state C=C stretch. It saves a
-complete Results file with orbitals, states, transitions, and vibrations. The default notebook smoke tests use the demo notebooks. The
+state and transition dipoles, how the wavefunctions and charges of the two
+states differ, and the ground-state C=C stretch. It saves a
+complete Results file with orbitals, states, transitions, analysis, and vibrations. The default notebook smoke tests use the demo notebooks. The
 tutorial runs a live Forte2 calculation.
 
 ## Psi4

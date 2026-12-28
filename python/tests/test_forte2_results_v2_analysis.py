@@ -2,6 +2,8 @@
 
 from functools import cache, partial
 from importlib import import_module
+import json
+from pathlib import Path
 
 import pytest
 
@@ -191,3 +193,29 @@ def test_export_rejects_transposed_correlation_rotation(h2_analysis, monkeypatch
     monkeypatch.setattr(MutualCorrelationAnalysis, "optimize_orbitals", transpose)
     with pytest.raises(ValueError, match=r"Correlation orientation for max-correlated-0: M2"):
         _export(h2_analysis(nroots=1), analysis=("correlation",))
+
+
+def test_cyclopropene_notebook_compares_the_states(cyclopropene, capsys):
+    import numpy as np
+    from vibemol import forte2 as vmf
+
+    method, _ = cyclopropene
+    notebook = Path(__file__).resolve().parents[1] / "examples/forte2_cyclopropene.ipynb"
+    cell, = [cell for cell in json.loads(notebook.read_text())["cells"] if cell["id"] == "analysis"]
+    namespace = {"mc": method, "np": np, "vmf": vmf}
+    exec(compile("".join(cell["source"]), str(notebook), "exec"), namespace)
+    document = namespace["results"]
+    read = namespace["state_property"]
+    report = check(document)
+    assert report["conforms"], report
+    assert {item["code"] for item in report["diagnostics"]} == {"charge-sum-mismatch"}, report
+    leading, other = document["states"][1]["configurations"]["entries"][:2]
+    assert {leading["occupation"], other["occupation"]} == {"2ab", "2ba"}
+    assert leading["weight"] == pytest.approx(other["weight"], abs=1e-10)
+    np.testing.assert_allclose(document["orbitals"]["spectra"][1]["occupations"], [2, 1, 1], atol=1e-6)
+    # Exact for two electrons in an open-shell singlet.
+    assert float(read("correlation.total", 1)) == pytest.approx(7 / 8, abs=1e-6)
+    shift = read("charges.mulliken", 1) - read("charges.mulliken", 0)
+    assert shift[namespace["methylene"]].sum() == pytest.approx(0.307, abs=2e-3)
+    assert shift[namespace["alkene"]].sum() == pytest.approx(-0.307, abs=2e-3)
+    assert "MO 11 and MO 12: 0.729" in capsys.readouterr().out
