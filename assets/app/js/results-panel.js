@@ -14,6 +14,35 @@ let vmResultsPanel;
     return node;
   }
 
+  // Decimals shown for each kind of quantity. The exact value is in the tooltip.
+  const decimals = { hartree: 8, electronvolt: 4, nanometre: 2, standard: 4 };
+
+  /** Decimals that suit a whole set of values. A set of small values gets more, so that it does not turn into zeros. */
+  function decimalsFor(values) {
+    const largest = Math.max(0, ...[values].flat(Infinity).map(Math.abs));
+    return largest === 0 || largest >= 0.01 ? decimals.standard : 3 - Math.floor(Math.log10(largest));
+  }
+
+  function fixed(value, places) {
+    // Beyond eight decimals, leading zeros are harder to read than an exponent.
+    const text = value && places > decimals.hartree ? value.toExponential(3) : value.toFixed(Math.min(places, decimals.hartree));
+    return Number(text) === 0 ? text.replace('-', '') : text;
+  }
+
+  function withExact(text, exact) {
+    const node = element('span', text);
+    if (text !== exact) {
+      node.title = exact;
+      node.dataset.tooltip = exact;
+    }
+    return node;
+  }
+
+  /** A rounded number that shows its exact value on hover. */
+  function rounded(value, places = decimals.standard) {
+    return value == null ? '—' : withExact(fixed(value, places), String(value));
+  }
+
   function table(title, headings) {
     const figure = element('div', undefined, 'resultsTable');
     const node = element('table');
@@ -33,7 +62,7 @@ let vmResultsPanel;
     const heading = element('th', label);
     heading.scope = 'row';
     row.append(heading);
-    for (const value of values) row.insertCell().textContent = value;
+    for (const value of values) row.insertCell().append(value);
     return row;
   }
 
@@ -77,7 +106,8 @@ let vmResultsPanel;
       const stage = energy.stage ?? (hasMultipleStages || energy.marks?.stage ? 'Unavailable stage' : 'Energy');
       if (!groups.has(stage)) groups.set(stage, element('ul'));
       const display = energy.id === state.displayEnergy ? ' · display' : '';
-      const line = element('li', `${energy.label ?? energy.id} · ${energy.kind} · ${energy.value ?? '—'} Eh${display}`);
+      const line = element('li', `${energy.label ?? energy.id} · ${energy.kind} · `);
+      line.append(rounded(energy.value, decimals.hartree), ` Eh${display}`);
       markField(line, energy.marks?.value);
       groups.get(stage).append(line);
     }
@@ -149,10 +179,11 @@ let vmResultsPanel;
   }
 
   function configurationCoefficient({ coefficient, coefficientImag }) {
-    if (coefficientImag === undefined) return coefficient === undefined ? '—' : String(coefficient);
-    if (coefficient === undefined) return `${coefficientImag}i`;
+    if (coefficientImag === undefined) return rounded(coefficient);
+    if (coefficient === undefined) return withExact(`${fixed(coefficientImag, decimals.standard)}i`, `${coefficientImag}i`);
     const sign = coefficientImag < 0 ? '−' : '+';
-    return `${coefficient} ${sign} ${Math.abs(coefficientImag)}i`;
+    const text = write => `${write(coefficient)} ${sign} ${write(Math.abs(coefficientImag))}i`;
+    return withExact(text(value => fixed(value, decimals.standard)), text(String));
   }
 
   function appendConfigurations(cell, config, context, message) {
@@ -191,16 +222,16 @@ let vmResultsPanel;
       const row = rows.insertRow();
       row.setAttribute('aria-label', entry.occupation);
       for (const character of entry.occupation) row.insertCell().append(element('code', character));
-      row.insertCell().textContent = entry.weight.toFixed(4);
-      if (hasCoefficient) row.insertCell().textContent = configurationCoefficient(entry);
+      row.insertCell().append(rounded(entry.weight));
+      if (hasCoefficient) row.insertCell().append(configurationCoefficient(entry));
     }
     tableWrap.append(node);
     details.append(tableWrap);
-    const footer = element('p', [
-      `Represented weight ${config.representedWeight}`,
+    const footer = element('p', 'Represented weight ');
+    footer.append(rounded(config.representedWeight), ...[
       config.truncation,
       config.totalCount === undefined ? undefined : `${config.totalCount} total determinants`,
-    ].filter(Boolean).join(' · '));
+    ].filter(Boolean).map(text => ` · ${text}`));
     markField(footer, config.marks.configurations);
     details.append(footer);
     cell.append(details);
@@ -216,7 +247,8 @@ let vmResultsPanel;
       const energyMark = state.marks?.energy;
       const excitation = energyMark?.status === 'inconsistent' || !Number.isFinite(ground) ? null
         : (state.energy - ground) * window.VibeMolResultsModel.hartreeEv;
-      const row = rowWithValues(rows, label, [String(state.energy), format(excitation, 14), state.multiplicity ?? '—']);
+      const row = rowWithValues(rows, label, [rounded(state.energy, decimals.hartree),
+        rounded(excitation, decimals.electronvolt), state.multiplicity ?? '—']);
       markField(row.cells[1], energyMark);
       appendEnergyRecords(row.cells[1], state, stageCount > 1);
       if (orbitalContext) appendConfigurations(row.cells[1], state.configurations, orbitalContext, panelState.message);
@@ -241,12 +273,12 @@ let vmResultsPanel;
     for (const transition of transitions) {
       const { from, to } = transition;
       const label = `${labels.get(from)} → ${labels.get(to)}`;
-      const row = rowWithValues(rows, label, [format(transition.excitationEnergyEv, 14),
-        format(transition.wavelengthNm, 14), transition.oscillatorStrength == null ? '—' : String(transition.oscillatorStrength)]);
+      const row = rowWithValues(rows, label, [rounded(transition.excitationEnergyEv, decimals.electronvolt),
+        rounded(transition.wavelengthNm, decimals.nanometre), rounded(transition.oscillatorStrength)]);
       markField(row.cells[3], transition.marks?.oscillatorStrength);
       const dipole = addSwitch(row, panelState, transition.vectors.transitionDipole, `${label} transition dipole`,
         { quantity: 'transitionDipole', from, to }, transition.dipoleUnavailableReason);
-      if (transition.dipoleMagnitude !== undefined) dipole.append(element('span', ` ${format(transition.dipoleMagnitude, 14)} e·bohr`));
+      if (transition.dipoleMagnitude !== undefined) dipole.append(' ', rounded(transition.dipoleMagnitude), ' e·bohr');
       markField(dipole, transition.marks?.dipole);
       if (transition.marks?.stage) dipole.append(element('small', ' · stage unavailable'));
     }
@@ -265,7 +297,7 @@ let vmResultsPanel;
       const { density, space, stage, label, occupations, marks } = spectrum;
       const owner = Object.hasOwn(density, 'state') ? labels.get(density.state) : `ensemble ${density.ensemble}`;
       const row = rowWithValues(rows, owner, [space, ...(multistage ? [stage ?? '—'] : []), label ?? '—',
-        String(occupations.length), occupations.map(value => value.toFixed(4)).join(', ')]);
+        String(occupations.length), occupations.map(value => fixed(value, decimals.standard)).join(', ')]);
       if (multistage) markField(row.cells[2], marks.stage);
       const values = row.cells[row.cells.length - 1];
       values.title = occupations.join(', ');
@@ -300,23 +332,27 @@ let vmResultsPanel;
   function addAtomProperties(section, entries, atomicNumbers, labels, multistage) {
     if (!entries.length) return;
     const { figure, body } = propertyTable('Atom properties', 'Center', entries, labels, multistage);
+    const places = entries.map(entry => decimalsFor(entry.values));
     atomicNumbers.forEach((number, index) => {
       const symbol = window.VibeMolElementUtils.getElementSymbol(number, window.ATOM_Z_TO_DATA);
-      rowWithValues(body, `${index} · ${symbol}`, entries.map(entry => String(entry.values[index])));
+      const row = rowWithValues(body, `${index} · ${symbol}`, entries.map(() => ''));
+      entries.forEach((entry, column) => propertyValue(row.cells[column + 1], entry.values[index], places[column]));
     });
     section.append(figure);
   }
 
-  function propertyValue(cell, value) {
-    if (!Array.isArray(value) || !Array.isArray(value[0])) {
-      cell.textContent = Array.isArray(value) ? value.join(', ') : String(value);
+  function propertyValue(cell, value, places) {
+    if (!Array.isArray(value)) {
+      cell.append(rounded(value, places));
+      return;
+    }
+    if (!Array.isArray(value[0])) {
+      cell.append(withExact(value.map(number => fixed(number, places)).join(', '), value.join(', ')));
       return;
     }
     const grid = element('div', undefined, 'resultsPropertyGrid');
     grid.style.gridTemplateColumns = `repeat(${value[0].length}, max-content)`;
-    for (const row of value) {
-      for (const number of row) grid.append(element('span', String(number)));
-    }
+    grid.append(...value.flat().map(number => rounded(number, places)));
     cell.append(grid);
   }
 
@@ -325,10 +361,11 @@ let vmResultsPanel;
     const { figure, body } = table('State properties', ['Property', 'Value', 'Unit', 'Origin (bohr)', 'Picture change', 'Set', 'Status']);
     for (const entry of entries) {
       const row = rowWithValues(body, propertyHeading(entry, labels, multistage), [
-        '', entry.unit, entry.origin?.join(', ') ?? '—',
+        '', entry.unit, entry.origin ? '' : '—',
         entry.pictureChange === undefined ? '—' : entry.pictureChange ? 'Applied' : 'Not applied', entry.set ?? '—', '',
       ]);
-      propertyValue(row.cells[1], entry.values);
+      propertyValue(row.cells[1], entry.values, decimalsFor(entry.values));
+      if (entry.origin) propertyValue(row.cells[3], entry.origin, decimals.standard);
       markProperty(row.cells[6], entry, false);
       markField(row.cells[3], entry.marks.origin);
     }
@@ -345,8 +382,10 @@ let vmResultsPanel;
     for (const group of groups.values()) {
       const { set, orbitalIndices } = group[0];
       const { figure, body } = propertyTable(`Orbital properties · ${set}`, 'Orbital', group, labels, multistage);
+      const places = group.map(entry => decimalsFor(entry.values));
       orbitalIndices.forEach((index, rowIndex) => {
-        const row = rowWithValues(body, '', group.map(entry => String(entry.values[rowIndex])));
+        const row = rowWithValues(body, '', group.map(() => ''));
+        group.forEach((entry, column) => propertyValue(row.cells[column + 1], entry.values[rowIndex], places[column]));
         const label = orbitalLabel(index, set, orbitals);
         row.cells[0].append(orbitalButton([index], label, label, orbitals, message));
       });
@@ -364,13 +403,13 @@ let vmResultsPanel;
     return maximum;
   }
 
-  function pairCell(cell, i, j, entry, maximum, orbitals, message) {
+  function pairCell(cell, i, j, entry, maximum, places, orbitals, message) {
     if (i === j) return;
     const { orbitalIndices, set, values } = entry;
     const indices = [orbitalIndices[i], orbitalIndices[j]];
     const value = values[i][j];
     const label = `${orbitalLabel(indices[0], set, orbitals)} × ${orbitalLabel(indices[1], set, orbitals)}: ${value}`;
-    const button = orbitalButton(indices, format(value, 4), label, orbitals, message);
+    const button = orbitalButton(indices, fixed(value, places), label, orbitals, message);
     const tip = button.title ? `${label} · ${button.title}` : label;
     button.title = tip;
     button.dataset.tooltip = tip;
@@ -388,13 +427,13 @@ let vmResultsPanel;
       const { figure, body } = table(title, ['Orbital', ...labelsByOrbital]);
       const maximum = pairMaximum(values);
       const signed = values.some((row, i) => row.some((value, j) => i !== j && value < 0));
-      const legend = element('p', signed ? `Magnitude 0 to ${maximum} · blue positive · gold negative`
-        : `Magnitude 0 to ${maximum} · darker blue means larger`);
+      const places = decimalsFor(maximum);
+      const legend = element('p', `Magnitude 0 to ${fixed(maximum, places)} · ${signed ? 'blue positive · gold negative' : 'darker blue means larger'}`);
       markProperty(legend, entry);
       figure.append(legend);
       labelsByOrbital.forEach((label, i) => {
         const row = rowWithValues(body, label, []);
-        for (let j = 0; j < orbitalIndices.length; j++) pairCell(row.insertCell(), i, j, entry, maximum, orbitals, message);
+        for (let j = 0; j < orbitalIndices.length; j++) pairCell(row.insertCell(), i, j, entry, maximum, places, orbitals, message);
       });
       section.append(figure);
     }

@@ -33,6 +33,12 @@ def value(page, name, /, **params):
     return result["value"]
 
 
+def exact(locator):
+    """The stored number behind a rounded one: its tooltip, or its text when rounding changed nothing."""
+    number = locator.locator("span").first if locator.locator("span").count() else locator
+    return float(number.get_attribute("title") or number.inner_text())
+
+
 def session(page):
     return json.loads(value(page, "session.export"))
 
@@ -216,16 +222,19 @@ def test_panel_and_commands_share_vectors_and_preserve_view(page, app_url):
     doc = json.loads(CYCLOPROPENE.read_text())
     rows = panel.get_by_role("table", name="States").locator("tbody tr")
     compare("root labels", rows.locator("th").all_text_contents(), ["S0", "S1"])
-    compare("displayed energies", [float(rows.nth(i).locator("td").nth(0).inner_text()) for i in range(2)],
-            [state["energy"] for state in doc["states"]])
+    energies = [rows.nth(i).locator("td").nth(0) for i in range(2)]
+    compare("displayed energies", [cell.inner_text() for cell in energies],
+            [f"{state['energy']:.8f}" for state in doc["states"]])
+    compare("exact energies on hover", [exact(cell) for cell in energies], [state["energy"] for state in doc["states"]])
     transition = panel.get_by_role("table", name="Transitions").locator("tbody tr")
     delta = (doc["states"][1]["energy"] - doc["states"][0]["energy"]) * 27.211386245988
-    compare_number("state excitation in eV", float(rows.nth(1).locator("td").nth(1).inner_text()), delta)
-    compare_number("transition excitation in eV", float(transition.locator("td").nth(0).inner_text()), delta)
-    compare_number("transition wavelength in nm", float(transition.locator("td").nth(1).inner_text()),
+    compare_number("state excitation in eV", exact(rows.nth(1).locator("td").nth(1)), delta)
+    compare_number("transition excitation in eV", exact(transition.locator("td").nth(0)), delta)
+    compare_number("transition wavelength in nm", exact(transition.locator("td").nth(1)),
                    1239.8419843320026 / delta)
-    compare("oscillator strength to six decimals", round(float(transition.locator("td").nth(2).inner_text()), 6),
-            0.278215)
+    compare("oscillator strength to six decimals", round(exact(transition.locator("td").nth(2)), 6), 0.278215)
+    compare("rounded transition", transition.locator("td").all_inner_texts()[:3],
+            [f"{delta:.4f}", f"{1239.8419843320026 / delta:.2f}", "0.2782"])
 
     s1 = panel.get_by_role("checkbox", name="S1 forces", exact=True)
     s1.check()
@@ -560,7 +569,11 @@ def test_v2_h2_leading_configurations_and_orbital_controls(page, app_url):
     compare("first determinant and formatted weight", ["".join(first[:len(indices)]), first[len(indices)]],
             ["2000000000", f"{config['entries'][0]['weight']:.4f}"])
     compare("represented weight and truncation", panel.get_by_text(
-        f"Represented weight {config['representedWeight']} · top 5 by weight", exact=True).is_visible(), True)
+        f"Represented weight {config['representedWeight']:.4f} · top 5 by weight", exact=True).is_visible(), True)
+    for column, name in enumerate(["weight", "coefficient"], len(indices)):
+        cell = rows.first.get_by_role("cell").nth(column)
+        compare(f"rounded and exact {name}", [cell.inner_text(), exact(cell)],
+                [f"{config['entries'][0][name]:.4f}", config["entries"][0][name]])
     compare("restricted determinant legend", panel.get_by_text(
         "2 doubly occupied · a alpha · b beta · 0 empty", exact=True).is_visible(), True)
     buttons = table.get_by_role("button")
@@ -625,15 +638,18 @@ def test_v2_water_properties_match_document_frame(page, app_url):
     mulliken, iao, quadrupole = document["properties"]["entries"]
     compare("center index and element in structure order", atoms.locator("tbody th").all_inner_texts(),
             ["0 · O", "1 · H", "2 · H"])
-    charges = [[float(cell) for cell in row.get_by_role("cell").all_inner_texts()]
+    charges = [[exact(cell) for cell in row.get_by_role("cell").all()]
                for row in atoms.locator("tbody tr").all()]
     compare("stored Mulliken and IAO charges", charges, list(map(list, zip(mulliken["values"], iao["values"]))))
     compare("both charge sums verified",
             [row["status"] for row in description["report"]["checks"] if row["check"] == "charge-sum"],
             ["verified", "verified"])
+    compare("charges are shown to four decimals", atoms.locator("tbody td").first.inner_text(), f"{mulliken['values'][0]:.4f}")
     tensor = section.get_by_role("table", name="State properties", exact=True)
-    compare("quadrupole grid", [float(cell) for cell in tensor.locator(".resultsPropertyGrid span").all_inner_texts()],
-            [value for row in quadrupole["values"] for value in row])
+    grid = tensor.locator(".resultsPropertyGrid span")
+    stored = [value for row in quadrupole["values"] for value in row]
+    compare("quadrupole grid", [exact(cell) for cell in grid.all()], stored)
+    compare("rounding shows no negative zero", grid.all_inner_texts(), [f"{value:.4f}".replace("-0.0000", "0.0000") for value in stored])
     volume = json.loads(value(page, "structure.export"))["volume"]
     compare("coordinates agree with the quadrupole's document frame",
             [volume["units"], [[atom[axis] for axis in "xyz"] for atom in volume["atoms"]]],
@@ -667,6 +683,7 @@ def test_v2_correlation_pairs_open_exact_set_rows(page, app_url):
         label = f"Orbital {expected[0]} in {set_id} × Orbital {expected[1]} in {set_id}: {entry['values'][0][1]}"
         compare("cell accessible label and full-precision tooltip",
                 [cell.get_attribute("aria-label"), cell.get_attribute("data-tooltip")], [label, label])
+        compare("pair element is shown to four decimals", cell.inner_text(), f"{entry['values'][0][1]:.4f}")
         if set_id == "max-correlated-0":
             cell.click()
             visible = """async () => {
@@ -703,7 +720,7 @@ def test_v2_properties_display_warns_without_showing_unknown_values(page, app_ur
         charges = section.get_by_role("table", name="Atom properties", exact=True)
         header = charges.get_by_role("columnheader", name="charges.mulliken", exact=False)
         compare("charge-sum warning marks the column", header.inner_text().endswith(" · inconsistent"), True)
-        compare("marked charge is still shown", float(charges.locator("tbody td").first.inner_text()),
+        compare("marked charge is still shown", exact(charges.locator("tbody td").first),
                 doc["properties"]["entries"][0]["values"][0])
     else:
         unknown = doc["properties"]["entries"][-1]["property"]
@@ -712,6 +729,22 @@ def test_v2_properties_display_warns_without_showing_unknown_values(page, app_ur
         compare("unknown property omitted from tables", section.get_by_text(unknown, exact=False).count(), 0)
     panel.locator("summary").first.click()
     compare("diagnostic remains visible", panel.locator("li", has_text=f"warning · {code} ·").is_visible(), True)
+
+
+def test_v2_small_values_keep_their_digits(page, app_url):
+    page.goto(app_url + "?appearanceStudy=1", wait_until="commit")
+    page.wait_for_function("() => window.VibeMolCommands && document.querySelector('#canvas')")
+    document = json.loads((V2_FIXTURES / "documents" / "forte2-water-analysis.vibemol.json").read_text())
+    quadrupole = document["properties"]["entries"][2]
+    for size, expected in ((3e-6, "0.000003"), (3.2164e-6, "3.216e-6"), (0.0032164, "0.003216"), (1234.56789, "1234.5679")):
+        quadrupole["values"] = [[size, 0, 0], [0, -size, 0], [0, 0, 0]]
+        open_v2_document(page, "small", document)
+        panel = page.locator("#resultsPanel")
+        if not panel.is_visible():
+            open_results(page)
+        grid = panel.locator(".resultsPropertyGrid span")
+        compare(f"{size} is readable", [float(grid.first.inner_text()), exact(grid.first)], [float(expected), size])
+        compare(f"zeros beside {size}", float(grid.nth(1).inner_text()), 0.0)
 
 
 def test_v2_property_pairs_disable_unavailable_surfaces(page, app_url):
