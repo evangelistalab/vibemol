@@ -1,5 +1,6 @@
 """Transparent surfaces blend in true front-to-back order, on screen and in every export."""
 
+import json
 import math
 import os
 from pathlib import Path
@@ -330,6 +331,103 @@ def figure_colours(p):
             assert result['shown'] == result['figure'] == (background or chosen), (look, opacity, chosen, result)
 
 
+def scene_surfaces(p):
+    """A surface shows its own colours and opacity, else its scene's look, else the workspace look."""
+    # The same atom would put both files into one scene.
+    call(p, 'files.load', files=[blob('left.cube', -3.5)], options={'clearFirst': True})
+    call(p, 'files.load', files=[blob('right.cube', 3.5)], options={'clearFirst': False, 'newScenes': True})
+    left, right = (scene['key'] for scene in call(p, 'scene.list')['scenes'])
+    for key in (left, right):
+        call(p, 'scene.setVisible', key=key, visible=True)
+    call(p, 'view.pose', position=[22, 6, 0], target=[0, 0, 0], up=[0, 0, 1])
+
+    def surfaces():
+        """Colours, opacity and finish of each surface, as listed and as drawn."""
+        rows = call(p, 'surfaces.list')['surfaces']
+        drawn = p.evaluate("""ids => ids.map(id => {
+            const layer = __colorGraph.getLayerById(id), {material} = layer.posMesh, {vmGlass, vmSurfaceStyle} = material.userData;
+            return {color: '#' + material.color.getHexString(), opacity: material.opacity, finish: vmGlass ? 'glass' : material.type};
+        })""", [row['id'] for row in rows])
+        for row, mesh in zip(rows, drawn):
+            assert (row['posColor'], row['opacity']) == (mesh['color'], mesh['opacity']), (row, mesh)
+        return [(row['colorScheme'], row['posColor'], row['opacity'], mesh['finish']) for row, mesh in zip(rows, drawn)]
+
+    builtin = lambda look: p.evaluate("""id => {const s = VibeMolLooks.builtins.find(l => l.id === id).settings;
+        return [s['surface.colorScheme'], s['surface.posColor'], s['surface.opacity']]}""", look)
+    clear = (*builtin('glass'), 'glass')
+    call(p, 'looks.apply', style='opal', colors='opal')
+    opal = (*builtin('opal'), 'MeshPhysicalMaterial')
+    assert surfaces() == [opal, opal]
+
+    # The clear lobes next to an Opal surface, on the exact background of Opal.
+    call(p, 'scene.setLook', key=right, style='glass', colors='glass')
+    assert surfaces() == [opal, clear]
+    chosen = p.evaluate('() => VibeMolPreset.export().settings["global.backgroundColor"]')
+    size = 400
+    pictures = [call(p, 'view.snapshot', width=size, height=size)['dataBase64'],
+                call(p, 'figure.export', width=size, cols=2, gutter=0, camera='current', background='look', sharedIso=False, format='png')['dataBase64']]
+    corners = p.evaluate("""async pictures => Promise.all(pictures.map(async picture => {
+        const {data, width} = await __orderedPixels(picture), i = (2*width + 2)*4;
+        return '#' + [...data.subarray(i, i + 3)].map(v => v.toString(16).padStart(2, '0')).join('');
+    }))""", pictures)
+    marker('ordered-surfaces', case='scene surfaces', background=chosen, corners=corners, surfaces=surfaces())
+    assert corners == [chosen, chosen]
+    assert surfaces() == [opal, clear], 'A figure must restore the surfaces.'
+
+    # The workspace changes only the surface that follows it. A surface's own colour stays.
+    call(p, 'looks.apply', style='kit', colors='kit')
+    kit = (*builtin('kit'), 'MeshPhongMaterial')
+    assert surfaces() == [kit, clear], surfaces()
+    second = call(p, 'surfaces.list')['surfaces'][1]['id']
+    call(p, 'surfaces.configure', id=second, posColor='#00ff00')
+    call(p, 'scene.setLook', key=right, style='porcelain', colors='porcelain')
+    assert surfaces()[1][1:] == ('#00ff00', 1, 'MeshPhysicalMaterial')
+    call(p, 'history.undo')
+    call(p, 'history.undo')
+    assert surfaces() == [kit, clear]
+    call(p, 'history.redo')
+    assert surfaces()[1][1:] == ('#00ff00', clear[2], 'glass')
+    call(p, 'history.undo')
+
+    # A new surface in this scene, and one in the other scene.
+    p.evaluate("""([second, left]) => {
+        const layer = __colorGraph.getLayerById(second), {record, cubeData} = layer, styleOverrides = {colors: false, opacity: false};
+        __colorGraph.addCubeLayer(__colorGraph.getSceneForLayer(layer), {name: 'same', record, cubeData, styleOverrides});
+        __colorGraph.addCubeLayer(__colorGraph.getScenes().find(scene => scene.sceneKey === left), {name: 'other', record, cubeData, styleOverrides});
+    }""", [second, left])
+    added = {row['name']: row for row in call(p, 'surfaces.list')['surfaces'] if row['name'] in ('same', 'other')}
+    assert (added['same']['colorScheme'], added['same']['opacity']) == (clear[0], clear[2])
+    assert added['other']['colorScheme'] != clear[0]
+    p.evaluate("""ids => ids.forEach(id => __colorGraph.removeLayer(id))""", [row['id'] for row in added.values()])
+
+    # A session keeps all of it. One from before 0.16 leaves the surfaces to the workspace.
+    text = call(p, 'session.export')
+    call(p, 'session.import', text=text)
+    p.wait_for_function('() => __colorGraph.getScenes().length === 2 && !!__colorGraph.listLayers(__colorGraph.getScenes()[1]).find(l => l.posMesh)')
+    assert surfaces() == [kit, clear]
+    old = json.loads(text)
+    for scene in old['graph']['scenes']:
+        for layer in scene['layers']:
+            settings = layer.get('sceneStyle', {}).get('settings')
+            if settings:
+                for key in ('surface.opacity', 'surface.colorScheme', 'surface.posColor', 'surface.negColor'):
+                    del settings[key]
+                del settings['appearance.rendering']['surfaceMaterial']
+            if layer['kind'] == 'cube':
+                layer.update(colorScheme=kit[0], posColor=kit[1], opacity=kit[2])
+    call(p, 'session.import', text=json.dumps(old))
+    p.wait_for_function('() => __colorGraph.getScenes().length === 2 && !!__colorGraph.listLayers(__colorGraph.getScenes()[1]).find(l => l.posMesh)')
+    assert surfaces() == [kit, kit]
+    call(p, 'looks.apply', style='opal', colors='opal')
+    assert surfaces() == [opal, opal]
+    right = call(p, 'scene.list')['scenes'][1]['key']
+    assert call(p, 'scene.look', key=right)['styleModified'] is False
+    call(p, 'scene.setLook', key=right, style=None, colors=None)
+    assert surfaces() == [opal, opal]
+    call(p, 'scene.setLook', key=right, style='glass', colors='glass')
+    assert surfaces() == [opal, clear]
+
+
 def inexact_depth(browser, url):
     """A card that stores depths one step too near must not draw a face twice."""
     read = 'texelFetch(tPeelPrevious, vmPeelPixel, 0).r'
@@ -369,6 +467,7 @@ def run_ordered_surface_cases(browser, url):
         split_view(p)
         whole_view(p)
         figure_colours(p)
+        scene_surfaces(p)
         assert not [text for text in messages if 'ReadPixels' not in text], messages
     inexact_depth(browser, url)
     marker('ordered-surfaces-completion', elapsedSeconds=time.monotonic()-start, load=os.getloadavg()[0])

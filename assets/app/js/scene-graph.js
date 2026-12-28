@@ -119,6 +119,7 @@
 
   function createSceneGraphController(options = {}) {
     const disposeLayer = typeof options.disposeLayer === 'function' ? options.disposeLayer : null;
+    const onSurfaceAdded = typeof options.onSurfaceAdded === 'function' ? options.onSurfaceAdded : null;
     const state = {
       scenes: [],
       activeSceneId: null,
@@ -517,13 +518,19 @@
       return colors(pairs[counts.indexOf(Math.min(...counts))]);
     }
 
+    function addSurface(scene, props) {
+      const layer = addLayer(scene, props);
+      onSurfaceAdded?.(layer);
+      return layer;
+    }
+
     function addCubeLayer(sceneOrId, props = {}, defaults = {}) {
       const scene = typeof sceneOrId === 'string' ? findScene(sceneOrId) : sceneOrId;
       if (!scene) return null;
       const group = ensureOrbitalsGroup(scene);
       const labelId = String(props.labelId || nextCubeLabelId(scene));
       const appearance = createCubeAppearance(Object.assign({}, defaults, props));
-      return addLayer(scene, Object.assign({
+      return addSurface(scene, Object.assign({
         kind: LAYER_KIND.CUBE,
         parentId: group ? group.id : null,
         name: props.name || labelId,
@@ -552,7 +559,7 @@
         layerId: normalizeId(input && input.layerId),
         coefficient: normalizeNumber(input && input.coefficient, 1),
       })).filter((input) => input.layerId);
-      return addLayer(scene, Object.assign({
+      return addSurface(scene, Object.assign({
         kind: LAYER_KIND.ARITHMETIC,
         parentId: group ? group.id : null,
         name: props.name || labelId,

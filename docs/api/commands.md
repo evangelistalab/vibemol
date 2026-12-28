@@ -513,14 +513,14 @@ Undo and Redo. Ctrl-click or Cmd-click several Structure rows to edit them toget
 in one step. Mixed values are labelled **Mixed**.
 
 1. Set `style` to an ID from the `looks` or `saved` list in `looks.list`.
-   The scene copies the geometry, finish, effects and both sizes. Colours
-   stay as they were. Editing or deleting a saved look leaves the scene
+   The scene copies the geometry, finish, effects and both sizes, and the
+   finish and opacity for its surfaces. Colours stay as they were. Editing or deleting a saved look leaves the scene
    unchanged. Set `style: null` to inherit the workspace style and keep
    the scene's current sizes.
 2. Supply `atomScale` or `bondScale` from 0.60 to 1.60. Explicit sizes
    apply after the style. Use `null` to inherit either size independently.
 3. Set `colors` to a built-in ID from `looks.list` to replace the palette,
-   element-colouring switch and scheme swatches for this scene. An unknown
+   element-colouring switch, scheme swatches and surface colours for this scene. An unknown
    scheme gives `invalid-params` with the valid IDs in `details.expected`.
    Use `colors: null` to inherit the current workspace scheme.
 4. Each `elementColors` item takes `element` (symbol or atomic number 1–118)
@@ -528,7 +528,18 @@ in one step. Mixed values are labelled **Mixed**.
    if they match the current default. Turning off element colouring masks
    them until it is enabled again.
 
-Background, lighting, exposure, fog and shadows remain shared. Applying a
+**Surfaces** follow their scene from VibeMol 0.16. Each surface shows its own
+colours and opacity if `surfaces.configure` or the panel set them, then those
+of its scene, then those of the workspace look. The finish comes from the
+scene's style, or from the workspace look. A session saved by an older version
+opens as it was: a style copied there says nothing about surfaces. Choose
+**Inherit** and then the style again to let its surfaces follow.
+
+Background, lighting, exposure, fog and shadows remain shared. So a finish
+made for one kind of light can look weaker under another. The IBOView finish
+has its own light and ignores exposure and tone mapping. Its clear surfaces are
+blended in display colours. While one is visible, all transparent surfaces
+in the view are blended in that way. Applying a
 workspace Look or preset retains the scene overrides. A full display reset
 clears them. Sessions and recovery preserve the overrides. Named Looks,
 presets and startup defaults do not store them. Both Figure modes preserve

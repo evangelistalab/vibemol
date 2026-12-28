@@ -1874,6 +1874,7 @@
   scene.background = new THREE.Color(0xffffff);
   // Uniforms of every Glass material: the middle of the scene with the fade length, and the colour far away.
   const glassScene = { vmGlassCentre: { value: new THREE.Vector4() }, vmGlassFar: { value: new THREE.Color(0xffffff) } };
+  // Set by the first Glass material, so that other views never look for one.
   const glassFade = { used: false, bounds: new THREE.Box3(), point: new THREE.Vector3(), size: new THREE.Vector3() };
   const DEFAULT_PERSPECTIVE_FOV = 45;
   const perspectiveCamera = new THREE.PerspectiveCamera(DEFAULT_PERSPECTIVE_FOV, 2, 0.1, 1e6);
@@ -1996,6 +1997,13 @@
   function updateSceneLightRigOrientation() {
     sceneLightRig.quaternion.copy(camera.quaternion);
     sceneLightRig.updateMatrixWorld();
+  }
+
+  /** Whether any visible mesh has a Glass surface: an atom, a bond or an orbital. */
+  function usesGlassSurfaces() {
+    let found = false;
+    if (glassFade.used) contentGroup.traverseVisible(node => { found ||= !!node.material?.userData?.vmGlass; });
+    return found;
   }
 
   /** Let Glass atoms and lobes fade into the background, from the middle of the visible Glass atoms. */
@@ -2542,6 +2550,14 @@
   let wboitFailureReason = '';
   let wboitWarningLogged = false;
   let wboitActiveFrame = false;
+  // For a shader that replaces the last lines of three.js. The defines are there when the
+  // target asks its materials to map their own tones, as on the way to the window.
+  // three.js asks for that with the flag of a headset, isXRRenderTarget.
+  const mapTonesFragment = (color) => `
+      #ifdef TONE_MAPPING
+        ${color} = toneMapping(${color});
+      #endif
+`;
   // The background that the final pass adds. Its alpha is 0 when the scene already has one.
   const finalBackground = { value: new THREE.Vector4() };
   // The last lines of both final passes. The scene color is premultiplied by its coverage.
@@ -2743,6 +2759,7 @@
   const sceneGraphController = createSceneGraphController({
     mixedSelection: workspaceEnabled,
     disposeLayer: disposeSceneGraphLayer,
+    onSurfaceAdded: inheritSceneSurfaces,
   });
   const sceneSources = window.VibeMolSceneSources.createSceneSources({
     graph: sceneGraphController,
@@ -3095,6 +3112,7 @@
         stencilBuffer: false,
       });
       target.texture.generateMipmaps = false;
+      target.texture.colorSpace = THREE.LinearSRGBColorSpace;
       target.depthTexture = sceneDepthTexture;
       sceneRenderTarget = target;
       if (needsWboitTargets) {
@@ -3107,6 +3125,7 @@
           stencilBuffer: false,
         });
         accumTarget.texture.generateMipmaps = false;
+        accumTarget.texture.colorSpace = THREE.LinearSRGBColorSpace;
         accumTarget.depthTexture = sceneDepthTexture;
         const revealTarget = new THREE.WebGLRenderTarget(width, height, {
           type: THREE.HalfFloatType,
@@ -3225,7 +3244,12 @@
     updateSceneLightRigOrientation();
     updateSceneShadowBounds();
     updateGlassFade();
-    const background = getUntonedBackground(sceneTarget);
+    // Glass keeps its own colours, so with Glass each material maps its own tones, as in a direct draw.
+    // Otherwise the final pass maps the blended light, which keeps highlights bright.
+    const inMaterials = usesGlassSurfaces();
+    for (const target of [sceneRenderTarget, wboitAccumTarget]) if (target) target.isXRRenderTarget = inMaterials;
+    dofPostMaterial.toneMapped = sceneBlitMaterial.toneMapped = !inMaterials;
+    const background = inMaterials ? null : getUntonedBackground(sceneTarget);
     finalBackground.value.set(background?.r ?? 0, background?.g ?? 0, background?.b ?? 0, background ? 1 : 0);
     if (background) withTransparentBackground(() => drawSceneFrame(metrics, sceneTarget));
     else drawSceneFrame(metrics, sceneTarget);
@@ -3234,12 +3258,12 @@
   /**
    * Tone mapping changes the scene but not the chosen background. A direct draw does this
    * by itself. When a final pass maps the tones, the scene is drawn on nothing, and that
-   * pass adds the returned colour behind it. Glass blends with its background, so it keeps it.
+   * pass adds the returned colour behind it.
    * @param {THREE.WebGLRenderTarget|null} sceneTarget
    * @returns {THREE.Color|null}
    */
   function getUntonedBackground(sceneTarget) {
-    const mapped = sceneTarget && renderer.toneMapping !== THREE.NoToneMapping && !usesGlassSurfaces();
+    const mapped = sceneTarget && renderer.toneMapping !== THREE.NoToneMapping;
     return mapped && scene.background?.isColor ? scene.background : null;
   }
 
@@ -4155,6 +4179,12 @@
     };
   }
 
+  // Every atom, bond and surface material of a look. ramp names the texture of the Toon steps.
+  function createLookMaterial(descriptor, color, ramp, options = {}) {
+    glassFade.used ||= !!descriptor.glass;
+    return appearanceModel.createMaterial(THREE, descriptor, color, getToonGradientTexture(ramp, descriptor.toonSteps), { ...options, glassScene });
+  }
+
   /**
    * Build an opaque atom material for the active molecule style.
    * Transient edit previews apply their own opacity after creating the material.
@@ -4164,8 +4194,7 @@
    */
   function createAtomMaterial(look, color, z) {
     const descriptor = appearanceModel.resolvedMaterial(look['appearance.rendering'], 'atoms', z);
-    glassFade.used ||= !!descriptor.glass;
-    const mat = appearanceModel.createMaterial(THREE, descriptor, color, getToonGradientTexture('atom', descriptor.toonSteps), { glassScene });
+    const mat = createLookMaterial(descriptor, color, 'atom');
     mat.userData.vmAppearanceTarget = 'atoms'; mat.userData.vmAppearanceZ = z; mat.userData.vmAppearanceColor = color.getHexString();
     return mat;
   }
@@ -4291,8 +4320,8 @@
     const coloring = look['appearance.rendering'].coloring;
     const cacheKey = JSON.stringify([descriptor, coloring, options]);
     if (bondMaterialCache.has(cacheKey)) return bondMaterialCache.get(cacheKey);
-    const mat = appearanceModel.createMaterial(THREE, descriptor, new THREE.Color(options.color || coloring.bondColor),
-      getToonGradientTexture('bond', descriptor.toonSteps), { vertexColors: options.vertexColors ?? coloring.elementBonds, glassScene });
+    const mat = createLookMaterial(descriptor, new THREE.Color(options.color || coloring.bondColor), 'bond',
+      { vertexColors: options.vertexColors ?? coloring.elementBonds });
     mat.userData.vmAppearanceTarget = 'bonds';
     mat.userData.vmAppearanceBondOptions = { ...options };
     bondMaterialCache.set(cacheKey, mat);
@@ -6016,14 +6045,26 @@
   }
 
   /**
-   * Resolve the look's surface finish, including Basic's original orbital recipe.
+   * The settings that a surface's scene has of its own.
+   * @returns {Record<string, any>} Empty when the scene follows the workspace.
    */
-  function getSurfaceMaterialDescriptor() { return appearanceModel.resolvedMaterial(appearanceState, 'surfaces'); }
-  function usesGlassSurfaces() { return !!getSurfaceMaterialDescriptor().glass; }
+  function getSceneSettings(layer) {
+    const scene = layer && sceneGraphController.getSceneForLayer(layer);
+    return scene && sceneGraphController.getLayerById(scene.moleculeLayerId)?.sceneLook?.settings || {};
+  }
+
+  /**
+   * Resolve the surface finish of the layer's scene, or of the workspace look.
+   */
+  function getSurfaceMaterialDescriptor(layer = null) {
+    const rendering = getSceneSettings(layer)['appearance.rendering'];
+    // A style that was copied before 0.16 says nothing about surfaces.
+    return appearanceModel.resolvedMaterial(rendering && Object.hasOwn(rendering, 'surfaceMaterial') ? rendering : appearanceState, 'surfaces');
+  }
   // Glass draws only the outside of a lobe. Positive lobes are wound inwards, negative ones outwards.
   function createSurfaceMaterial(color, opacity, layer, vertexColors = false, outside = THREE.BackSide) {
     const descriptor = getSurfaceMaterialDescriptor(layer);
-    const mat = appearanceModel.createMaterial(THREE, descriptor, color, getToonGradientTexture('surface', descriptor.toonSteps), { vertexColors, lobe: true, glassScene });
+    const mat = createLookMaterial(descriptor, color, 'surface', { vertexColors, lobe: true });
     mat.side = descriptor.glass ? outside : THREE.DoubleSide; mat.opacity = opacity;
     // Count the near wall once when casting an opacity-weighted surface shadow.
     mat.shadowSide = THREE.FrontSide;
@@ -6268,7 +6309,8 @@
         float vmAlpha = clamp(uWboitAlpha * vmGlassCover, 0.0, 1.0);
       #else
         float vmAlpha = clamp(uWboitAlpha, 0.0, 1.0);
-      #endif`;
+      #endif
+      ${mapTonesFragment('outgoingLight')}`;
       if (pass === 'peel') {
         Object.assign(shader.uniforms, depthPeeling.layerUniforms);
         shader.fragmentShader = window.VibeMolDepthPeeling.FRAGMENT_HEADER + shader.fragmentShader
@@ -6290,7 +6332,6 @@
     material.transparent = true;
     material.depthTest = true;
     material.depthWrite = pass === 'peel';
-    material.toneMapped = false;
     material.needsUpdate = true;
     if (pass === 'peel') {
       // Depth orders both faces, so one draw per surface is enough.
@@ -6379,7 +6420,7 @@
             float fall = smoothstep(0.5, 0.0, d);
             float vmAlpha = clamp(uAlpha * vStrength * fall, 0.0, 1.0);
             ${pass === 'accum'
-              ? 'float vmWeight = vmWboitWeight(vmViewZ, vmAlpha);\n            gl_FragColor = vec4(vColor * vmAlpha * vmWeight, vmAlpha * vmWeight);'
+              ? 'float vmWeight = vmWboitWeight(vmViewZ, vmAlpha);\n            vec3 vmColor = vColor;\n' + mapTonesFragment('vmColor') + '            gl_FragColor = vec4(vmColor * vmAlpha * vmWeight, vmAlpha * vmWeight);'
               : 'gl_FragColor = vec4(0.0, 0.0, 0.0, vmAlpha);'}
           }
         `
@@ -6398,14 +6439,13 @@
             float fall = smoothstep(0.5, 0.0, d);
             float vmAlpha = clamp(uAlpha * vStrength * fall, 0.0, 1.0);
             ${pass === 'accum'
-              ? 'float vmWeight = vmWboitWeight(vmViewZ, vmAlpha);\n            gl_FragColor = vec4(uColor * vmAlpha * vmWeight, vmAlpha * vmWeight);'
+              ? 'float vmWeight = vmWboitWeight(vmViewZ, vmAlpha);\n            vec3 vmColor = uColor;\n' + mapTonesFragment('vmColor') + '            gl_FragColor = vec4(vmColor * vmAlpha * vmWeight, vmAlpha * vmWeight);'
               : 'gl_FragColor = vec4(0.0, 0.0, 0.0, vmAlpha);'}
           }
         `,
       transparent: true,
       depthTest: true,
       depthWrite: false,
-      toneMapped: false,
       blending: THREE.CustomBlending,
       blendEquation: THREE.AddEquation,
       blendEquationAlpha: THREE.AddEquation,
@@ -10392,9 +10432,11 @@
       const styleRef = layer.sceneLook?.styleRef ?? null;
       const recipe = styleRef && lookReferences.resolve(styleRef, true);
       const size = key => ({ value: look[key], source: Object.hasOwn(layer.sceneLook?.settings || {}, key) ? 'scene' : 'workspace' });
+      const withSurfaces = Object.hasOwn(layer.sceneLook?.settings || {}, 'surface.opacity');
       const style = source => {
-        const { geometry, material, effects } = source['appearance.rendering'];
-        return { 'molecule.style': source['molecule.style'], 'appearance.rendering': { geometry, material, effects } };
+        const { geometry, material, effects, surfaceMaterial } = source['appearance.rendering'];
+        return { 'molecule.style': source['molecule.style'], 'appearance.rendering': { geometry, material, effects,
+          ...(withSurfaces && { surfaceMaterial }) }, ...(withSurfaces && { 'surface.opacity': source['surface.opacity'] }) };
       };
       // Size controls have their own inheritance and do not rename the style.
       const styleModified = !!styleRef && (!recipe || recipe.name !== styleRef.name || !lookModule.equal(style(look), style(recipe.settings)));
@@ -10426,12 +10468,18 @@
       const patches = layers.map(layer => [layer, lookReferences.patchSceneLook(layer.sceneLook, value)])
         .filter(([layer, next]) => JSON.stringify(layer.sceneLook) !== JSON.stringify(next));
       if (!patches.length) return;
+      // Sizes and element colours leave the surfaces alone.
+      const surfaces = value.style === undefined && value.colors === undefined ? []
+        : patches.flatMap(([layer]) => sceneGraphController.listLayers(sceneGraphController.getSceneForLayer(layer))).filter(isCubeLikeLayer);
       runAppearanceEdit('scene-look', 'change', () => {
+        // Older surfaces do not say what they inherit. Compare them with the look before the change.
+        for (const layer of surfaces) getSurfaceStyleOverrides(layer);
         for (const [layer, next] of patches) {
           if (next) layer.sceneLook = next;
           else delete layer.sceneLook;
         }
-        finishLookChange({ targets: ['atoms', 'bonds'] });
+        applyInheritedSurfaceSettings(surfaces);
+        finishLookChange({ layers: surfaces });
         markSessionChanged();
         return true;
       });
@@ -27655,7 +27703,7 @@
     if (!getLayerAutoIsoEnabled(layer)) layer.isoPending = false;
     layer.opacity = Math.max(0.05, Math.min(1, Number(opInput && opInput.value) || 1));
     layer.surfaceStyle = 'solid';
-    if (options.materialChanged) layer.material = appearanceModel.clone(getSurfaceMaterialDescriptor());
+    if (options.materialChanged) layer.material = appearanceModel.clone(getSurfaceMaterialDescriptor(layer));
     layer.solidPreset = String(surfaceMaterialPresetSelect && surfaceMaterialPresetSelect.value || getSurfaceMaterialPresetKey(layer)).toLowerCase();
     if (!Object.prototype.hasOwnProperty.call(SURFACE_MATERIAL_PRESETS, layer.solidPreset)) layer.solidPreset = DEFAULT_SURFACE_MATERIAL_PRESET;
     layer.colorScheme = (schemeSelect && schemeSelect.value) || surfaceColorSchemeDefault || 'emory';
@@ -29205,21 +29253,28 @@
     const values = exportPresetEnvelope({ persistScope: APPEARANCE_AUTOSAVE_PERSIST_SCOPE }).settings;
     return lookModule.settings(values);
   }
-  function getSurfaceStyleDefaults() {
+  // The surface colours and opacity that the layer's scene has of its own.
+  function getSceneSurfaceStyle(layer) {
+    const settings = getSceneSettings(layer);
+    return Object.fromEntries(Object.values(lookModule.surfaceGroups).flat().filter(key => key in settings).map(key => [key, settings[key]]));
+  }
+  // What a surface without colours or opacity of its own shows: its scene's look, else the workspace look.
+  function getSurfaceStyleDefaults(layer = null) {
     return { 'surface.opacity': surfaceOpacityDefault, 'surface.colorScheme': surfaceColorSchemeDefault,
-      'surface.posColor': surfacePosColorDefault, 'surface.negColor': surfaceNegColorDefault };
+      'surface.posColor': surfacePosColorDefault, 'surface.negColor': surfaceNegColorDefault, ...getSceneSurfaceStyle(layer) };
   }
   function getSurfaceStyleOverrides(layer) {
-    layer.styleOverrides = lookModule.surfaceOverrides(getLookSurfaceSettings(layer), getSurfaceStyleDefaults(), layer.styleOverrides);
+    layer.styleOverrides = lookModule.surfaceOverrides(getLookSurfaceSettings(layer), getSurfaceStyleDefaults(layer), layer.styleOverrides);
     return layer.styleOverrides;
   }
   function getSurfaceOverrideCounts(layers = getAllLookLayers()) {
     return Object.fromEntries(Object.keys(lookModule.surfaceGroups).map(group =>
       [group, layers.filter(layer => getSurfaceStyleOverrides(layer)[group]).length]));
   }
-  function applyInheritedSurfaceSettings(layers, settings = getSurfaceStyleDefaults()) {
+  function applyInheritedSurfaceSettings(layers, workspace = getSurfaceStyleDefaults()) {
     for (const layer of layers) {
       const overrides = getSurfaceStyleOverrides(layer);
+      const settings = { ...workspace, ...getSceneSurfaceStyle(layer) };
       // Choose before the defaults overwrite the pair that this surface already has.
       const own = !overrides.colors && sceneGraphController.pickSurfaceColors(layer, settings['surface.colorScheme']);
       for (const [group, keys] of Object.entries(lookModule.surfaceGroups)) {
@@ -29228,6 +29283,10 @@
       Object.assign(layer, own);
       persistActiveCubeLayerState(layer, { render: false });
     }
+  }
+  // A new surface starts with the workspace look. In a scene with its own look, it takes that one.
+  function inheritSceneSurfaces(layer) {
+    if (Object.keys(getSceneSurfaceStyle(layer)).length) applyInheritedSurfaceSettings([layer]);
   }
   function normalizeSurfaceStylePatch(patch, base, layer = null) {
     const next = { ...patch };
@@ -29399,7 +29458,7 @@
     applyInheritedSurfaceSettings(layers, settings);
     for (const layer of layers) {
       if ('surface.materialPreset' in settings) layer.solidPreset = settings['surface.materialPreset'];
-      if ('appearance.rendering' in settings || 'surface.materialPreset' in settings) layer.material = appearanceModel.clone(getSurfaceMaterialDescriptor());
+      if ('appearance.rendering' in settings || 'surface.materialPreset' in settings) layer.material = appearanceModel.clone(getSurfaceMaterialDescriptor(layer));
       persistActiveCubeLayerState(layer, { render: false });
     }
   }
@@ -33849,9 +33908,12 @@
         const iso=figureAutoIsoValues.get(target.layer);
         if(Number.isFinite(iso)&&iso>0)Object.assign(target.layer,{iso,isoPending:false});
       }
-      if(options.sharedLook)Object.assign(target.layer,{opacity:surfaceOpacityDefault,colorScheme:surfaceColorSchemeDefault,
-        posColor:surfacePosColorDefault,negColor:surfaceNegColorDefault,styleOverrides:{},
-        ...sceneGraphController.pickSurfaceColors(target.layer,surfaceColorSchemeDefault)});
+      if(options.sharedLook) {
+        const shared=getSurfaceStyleDefaults(target.layer);
+        Object.assign(target.layer,{opacity:shared['surface.opacity'],colorScheme:shared['surface.colorScheme'],
+          posColor:shared['surface.posColor'],negColor:shared['surface.negColor'],styleOverrides:{},
+          ...sceneGraphController.pickSurfaceColors(target.layer,shared['surface.colorScheme'])});
+      }
     }
   }
   function figureHelpers() {
@@ -33880,7 +33942,7 @@
     figurePostMaterial=source.clone();
     // Our color passes blend onto transparent black, and a figure keeps straight colors.
     // three.js maps tones only on the way to the window, so this target asks for it.
-    const mapTones={[THREE.LinearToneMapping]:'LinearToneMapping',[THREE.ACESFilmicToneMapping]:'ACESFilmicToneMapping'}[renderer.toneMapping];
+    const mapTones=source.toneMapped&&{[THREE.LinearToneMapping]:'LinearToneMapping',[THREE.ACESFilmicToneMapping]:'ACESFilmicToneMapping'}[renderer.toneMapping];
     figurePostMaterial.fragmentShader='#define STRAIGHT_ALPHA\n'
       +(mapTones?`#define TONE_MAPPING\n#include <tonemapping_pars_fragment>\nvec3 toneMapping(vec3 color){return ${mapTones}(color);}\n`:'')
       +source.fragmentShader;
