@@ -12,7 +12,31 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # A merge whose tree a pull request run already tested is not tested again.
+  # This job runs only on main. If it is skipped or fails, its output is empty
+  # and the full tests run.
+  tested-tree:
+    name: Look for a finished run of this tree
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      tested: ${{ steps.find.outputs.tested }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Compare this tree with the tested one
+        id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/ci/find_tested_run.py
+
   checks-and-unit:
+    needs: tested-tree
+    if: ${{ !cancelled() && needs.tested-tree.outputs.tested != 'true' }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -81,6 +105,8 @@ jobs:
 
   browser-plan:
     name: Resolve browser shard plan
+    needs: tested-tree
+    if: ${{ !cancelled() && needs.tested-tree.outputs.tested != 'true' }}
     runs-on: ubuntu-24.04
     outputs:
       shards: ${{ steps.plan.outputs.shards }}
@@ -111,6 +137,7 @@ jobs:
   e2e:
     name: Browser suites (${{ matrix.shard }})
     needs: browser-plan
+    if: ${{ !cancelled() && needs.browser-plan.result == 'success' }}
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
@@ -153,6 +180,8 @@ jobs:
 
   shared-assertion-probe:
     name: Shared assertion contract
+    needs: tested-tree
+    if: ${{ !cancelled() && needs.tested-tree.outputs.tested != 'true' }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -199,8 +228,8 @@ jobs:
   browser-gate:
     name: Aggregate browser gate (39/0/39)
     runs-on: ubuntu-24.04
-    needs: [e2e, shared-assertion-probe, forte2-compat, psi4-compat]
-    if: ${{ always() && !cancelled() }}
+    needs: [tested-tree, e2e, shared-assertion-probe, forte2-compat, psi4-compat]
+    if: ${{ !cancelled() && needs.tested-tree.outputs.tested != 'true' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -245,6 +274,8 @@ jobs:
 
   characterization:
     name: Characterization (${{ matrix.run }})
+    needs: tested-tree
+    if: ${{ !cancelled() && needs.tested-tree.outputs.tested != 'true' }}
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
@@ -285,8 +316,8 @@ jobs:
   characterization-gate:
     name: Exact characterization repeat and goldens
     runs-on: ubuntu-24.04
-    needs: [characterization]
-    if: ${{ always() && !cancelled() }}
+    needs: [tested-tree, characterization]
+    if: ${{ !cancelled() && needs.tested-tree.outputs.tested != 'true' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -312,6 +343,8 @@ jobs:
 
   webkit-properties:
     name: WebKit Properties interactions
+    needs: tested-tree
+    if: ${{ !cancelled() && needs.tested-tree.outputs.tested != 'true' }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -343,6 +376,8 @@ jobs:
 
   python-widget:
     name: Python notebook widget
+    needs: tested-tree
+    if: ${{ !cancelled() && needs.tested-tree.outputs.tested != 'true' }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
