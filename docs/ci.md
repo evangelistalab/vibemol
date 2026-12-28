@@ -151,14 +151,15 @@ adds a measured helper to the preceding target.
 
 The 20 Looks cases now run in three parts, Materials, Surfaces and Presets.
 The split unit checks each original case exactly once, original case bodies
-and the original checkpoint inventory. The [0.12.2 plan](../tests/baselines/browser-shards.json)
-uses the median of three CI measurements for each suite or Premerge part,
+and the original checkpoint inventory. The 0.12.2 plan
+used the median of three CI measurements for each suite or Premerge part,
 including separate measurements for all three Looks suites. Case timings
-are logged separately. Look References sets the target of **945.43 s**
-across 12 shards. Smoke runs alone. Planned times exclude job setup,
+are logged separately. Smoke runs alone. Planned times exclude job setup,
 artifact transport and joins.
 
-TODO: Split `calculations.py` in a follow-up after the concurrent product work.
+The plan of 2026-12-28 uses the median of four full runs from their job logs. It has 10
+shards with a target of **1,596 s**, the time of `looks_presets.py`. The first two full
+runs with it took 34 and 40 minutes. [Next step](roadmap.md#2-shorter-browser-tests)
 
 ## Browser worker configuration
 
