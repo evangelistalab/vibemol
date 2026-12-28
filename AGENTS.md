@@ -1,5 +1,30 @@
 # AGENTS.md
 
+## 0.17.1 release — 2026-12-28
+
+- **VibeMol 0.17.1** shipped in [PR #175](https://github.com/evangelistalab/vibemol/pull/175).
+  Merge `f8ff14c2f132939184f46b5150e9d464d5894c6b` and tested head
+  `558bcf61bcffb29bc2631839c77eb84b2dff1e3d` share tree
+  `0cf657651d9365661a9e08866954a081125d8285`. The annotated tag `v0.17.1`
+  points to the merge. [Release notes](docs/releases/v0.17.1.md)
+- The Results panel shows rounded numbers, with the exact value on hover.
+  Results files, sessions and `results.describe` keep every digit. The same
+  pull request brought the roadmap and the handoff documents up to date.
+- [Acceptance run 52388461797](https://github.com/evangelistalab/vibemol/actions/runs/52388461797) passed on
+  attempt 1. All 39 browser suites passed with an empty accepted set. 1,098
+  Node and 273 Python unit tests, WebKit, 41 construction stages, 648 widget
+  tests and 38 MCP tests passed. The
+  [projection](tests/baselines/version-projection-0.17.1.json) changed 204
+  version leaves. `balanced-5` and `balanced-6` ran over 25% longer than
+  planned: 2,135 s and 2,166 s against 1,589 s and 1,588 s.
+- [Pages run 52397180508](https://github.com/evangelistalab/vibemol/actions/runs/52397180508) deployed the merge.
+  Both index routes and the 125 versioned assets they link matched it
+  byte-for-byte. The live `app.info` returned 0.17.1 and command version 1,
+  with 68 commands. `pip install` from the tag gave vibemol-widget 0.12.2, and
+  `vibemol-mcp --help` ran.
+- [Main run 52397184037](https://github.com/evangelistalab/vibemol/actions/runs/52397184037) found that run 52388461797 had tested
+  the same tree and skipped the other jobs.
+
 ## 0.17.0 release — 2026-12-28
 
 - **VibeMol 0.17.0** shipped in [PR #172](https://github.com/evangelistalab/vibemol/pull/172).
