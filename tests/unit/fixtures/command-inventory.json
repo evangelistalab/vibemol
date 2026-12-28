@@ -1417,7 +1417,8 @@
           "enum": [
             "transparent",
             "look",
-            "white"
+            "white",
+            "scene"
           ]
         },
         "format": {

@@ -1,5 +1,6 @@
 """Transparent surfaces blend in true front-to-back order, on screen and in every export."""
 
+import base64
 import json
 import math
 import os
@@ -331,6 +332,62 @@ def figure_colours(p):
             assert result['shown'] == result['figure'] == (background or chosen), (look, opacity, chosen, result)
 
 
+def figure_scene_looks(p):
+    """A panel can show its scene as that look shows it alone: with its own background, lights, shadows and fog."""
+    call(p, 'files.load', files=[blob('one.cube', -3.5)], options={'clearFirst': True})
+    for name, x in (('two.cube', 0), ('three.cube', 3.5)):
+        call(p, 'files.load', files=[blob(name, x)], options={'clearFirst': False, 'newScenes': True})
+    keys = [scene['key'] for scene in call(p, 'scene.list')['scenes']]
+    call(p, 'view.pose', position=[22, 6, 5], target=[0, 0, 0], up=[0, 0, 1])
+    # Glass is first: its palette gives each orbital the next colours.
+    size, looks = 300, ('glass', 'opal', 'ink')
+    ids = [target['id'] for target in call(p, 'figure.targets')['targets']]
+
+    def figure(background, targets=ids, **options):
+        return call(p, 'figure.export', targets=[{'id': i, 'label': 'Label'} for i in targets], width=size*len(targets), cols=3,
+                    gutter=0, camera='current', background=background, sharedIso=False, **options)['dataBase64']
+
+    # Each file alone in the workspace look.
+    alone = []
+    for look, target in zip(looks, ids):
+        call(p, 'looks.apply', style=look, colors=look)
+        alone.append(figure('look', [target]))
+    chosen = p.evaluate("ids => ids.map(id => VibeMolLooks.builtins.find(l => l.id === id).settings['global.backgroundColor'])", looks)
+    # The third scene follows the workspace.
+    for key, look in zip(keys[:2], looks):
+        call(p, 'scene.setLook', key=key, style=look, colors=look)
+    held = lambda: (call(p, 'view.snapshot', width=size, height=size)['dataBase64'],
+                    p.evaluate('() => JSON.stringify(VibeMolPreset.export().settings)'))
+    before = held()
+    compare = """async ([figure, alone, size]) => {
+        const whole = await __orderedPixels(figure), results = [];
+        for (const [index, picture] of alone.entries()) {
+            const one = await __orderedPixels(picture);
+            let most = 0;
+            for (let y = 0; y < one.height; y++) for (let x = 0; x < size; x++) for (let c = 0; c < 4; c++) {
+                most = Math.max(most, Math.abs(one.data[(y*size + x)*4 + c] - whole.data[(y*whole.width + index*size + x)*4 + c]));
+            }
+            const hex = y => '#' + [...one.data.subarray((y*size + 2)*4, (y*size + 2)*4 + 3)].map(v => v.toString(16).padStart(2, '0')).join('');
+            results.push({most, panel: hex(2), label: hex(one.height - 3)});
+        }
+        return results;
+    }"""
+    result = p.evaluate(compare, [figure('scene'), alone, size])
+    marker('ordered-surfaces', case='figure scene looks', backgrounds=chosen, panels=result)
+    for row, background in zip(result, chosen):
+        # The panel and its label are drawn on the look's exact background.
+        assert row == {'most': 0, 'panel': background, 'label': background}, (chosen, result)
+    assert held() == before
+    # The other choices are what they were: one background, and the lights of the workspace.
+    one = p.evaluate(compare, [figure('look'), alone, size])
+    assert one[1]['most'] > 50 and one[2]['most'] == 0, one
+    failed = p.evaluate("""() => VibeMolFigure.compose({width: 600, cols: 3, background: 'scene', _forceThrowOnPanel: 2})
+        .then(() => 'no failure', error => error.message)""")
+    assert failed == 'Forced figure capture failure.' and held() == before, failed
+    svg = base64.b64decode(figure('scene', format='svg')).decode()
+    assert [f'fill="{background}"' in svg for background in chosen] == [True]*3, chosen
+
+
 def scene_surfaces(p):
     """A surface shows its own colours and opacity, else its scene's look, else the workspace look."""
     # The same atom would put both files into one scene.
@@ -468,6 +525,7 @@ def run_ordered_surface_cases(browser, url):
         whole_view(p)
         figure_colours(p)
         scene_surfaces(p)
+        figure_scene_looks(p)
         assert not [text for text in messages if 'ReadPixels' not in text], messages
     inexact_depth(browser, url)
     marker('ordered-surfaces-completion', elapsedSeconds=time.monotonic()-start, load=os.getloadavg()[0])
