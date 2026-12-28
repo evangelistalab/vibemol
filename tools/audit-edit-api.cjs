@@ -164,7 +164,7 @@ const privateProductChanges = [
       'formatEnclosedPercent','summarizeEnclosedPercent','syncEnclosedPercentField','applyEnclosedPercentField',
       'keepStoredDensityIsovalues','validateProductEnclosedPercent',
       'resolveProductOrbitalIndices','validateProductOrbitalAppearance','productOrbitalAppearance',
-      'statement:depthPeeling','getTransparentPassMaterial','withTransparentPassMaterials','bindRenderTargetRect','getSurfacesRect','drawSceneFrame','getUntonedBackground','withTransparentBackground','statement:finalBackground','statement:FINAL_COLOR_FRAGMENT','statement:dofUniforms','statement:sceneBlitUniforms','renderOrderedSurfaces',
+      'statement:depthPeeling','getTransparentPassMaterial','withTransparentPassMaterials','bindRenderTargetRect','getSurfacesRect','drawSceneFrame','getUntonedBackground','createLookMaterial','getSceneSettings','getSceneSurfaceStyle','inheritSceneSurfaces','statement:mapTonesFragment','withTransparentBackground','statement:finalBackground','statement:FINAL_COLOR_FRAGMENT','statement:dofUniforms','statement:sceneBlitUniforms','renderOrderedSurfaces',
       'statement:glassScene','statement:glassFade','updateGlassFade','usesGlassSurfaces','smoothExportMetrics',
 ];
 

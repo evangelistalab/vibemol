@@ -14,6 +14,10 @@ Classic defaults to atom scale **1.00**, metal scale **1.15**, and bond radius *
 
 Nocturne and Atelier remain experimental candidates in the [real-renderer comparison](experiments/style-lab/compare.html). The comparison supports methane, pyridine, metal coordination, and orbital lobes. **Materials only** holds the reference geometry, palette, background, and lighting fixed. Each preview opens the actual VibeMol editor. Study previews skip normal autosave, startup defaults, and workspace recovery; explicit saves and exports remain available.
 
+## Looks per scene
+
+A scene can have its own style, sizes and colours. From VibeMol 0.16 its surfaces follow them. A surface shows its own colours and opacity if it has any, then those of its scene, then those of the workspace look. Background and lighting belong to the whole view. See [Scene looks](api/commands.md#scene-looks).
+
 ## Glass
 
 The looks **IBOView** and **IBOView, shiny** use the Glass material. They draw orbitals as clear coloured lobes around a small ball-and-stick molecule. They follow the look of [IboView](http://www.iboview.org) by Gerald Knizia. VibeMol's code is its own, written from a description of the shading.
@@ -25,7 +29,7 @@ Glass is a material family of its own, usable with any other look settings. It i
 - cover: surface opacity × soft light ÷ the cosine to the viewer. A lobe hides more at its edge, where you look through it at an angle;
 - depth fade: colours fade into the background from the middle of the molecule backwards, over 11.6 Å or the size of a larger molecule.
 
-Only the outside of a lobe is drawn, and lobes blend in the colours of the screen. The other surfaces blend in linear light. Tone mapping other than **None** and exposures other than 1 still change the finished picture. **Gloss**, **Softness**, and **Depth fade** are in the editor; opacity is the surface opacity.
+Only the outside of a lobe is drawn, and lobes blend in the colours of the screen. The other surfaces blend in linear light, unless a Glass surface is visible in the same view. Exposure and tone mapping do not change Glass or the background. While Glass is visible, every other material maps its own tones before blending. In the ACES looks, highlights on other transparent surfaces are then a little less bright. **Gloss**, **Softness**, and **Depth fade** are in the editor; opacity is the surface opacity.
 
 The material is stored as a physical one with an extra `glass` part. VibeMol 0.14.0 and older ignore that part and draw a clear-coated surface. They refuse a session in which one molecule has its own **Glass** colour scheme.
 

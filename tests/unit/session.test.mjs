@@ -387,7 +387,7 @@ test('sceneStyle is a version-neutral sibling of stage-1 colours, joined only in
   assert.equal(saved.sessionVersion, before.sessionVersion);
   const disk = structure(saved.graph.scenes[0]);
   assert.deepEqual(structuredClone(disk.sceneLook), colors);
-  assert.deepEqual(Object.keys(disk.sceneStyle.settings).sort(), ['appearance.rendering', 'molecule.atomRadiusScale', 'molecule.style']);
+  assert.deepEqual(Object.keys(disk.sceneStyle.settings).sort(), ['appearance.rendering', 'molecule.atomRadiusScale', 'molecule.style', 'surface.opacity']);
   disk.sceneStyle.future = 1;
   disk.sceneStyle.settings.future = { shape: 2 };
   const layer = structure(ctx.VibeMolSessionModule.hydrate(saved).graph.scenes[0]);
@@ -402,6 +402,13 @@ test('sceneStyle is a version-neutral sibling of stage-1 colours, joined only in
   assert.throws(() => format.validate(saved), /requires a structure/i);
   live.sceneLook = refs.patchSceneLook(undefined, style);
   assert.equal(Object.hasOwn(structure(capture().graph.scenes[0]), 'sceneLook'), false);
+
+  // Surface colours stay out of the strict colour envelope, also without a style.
+  live.sceneLook = refs.patchSceneLook(undefined, { colors: 'glass' });
+  const colored = await format.decode(await format.encode(capture())), surfaceColors = structure(colored.graph.scenes[0]);
+  assert.deepEqual(structuredClone(surfaceColors.sceneLook), { colorsRef: 'glass', settings: {} });
+  assert.deepEqual(Object.keys(surfaceColors.sceneStyle.settings).sort(), ['surface.colorScheme', 'surface.negColor', 'surface.posColor']);
+  assert.deepEqual(structuredClone(structure(ctx.VibeMolSessionModule.hydrate(colored).graph.scenes[0]).sceneLook), structuredClone(live.sceneLook));
 });
 
 test('a scene style from a built-in of a newer version keeps its copy and its reference', async () => {

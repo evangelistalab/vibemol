@@ -66,6 +66,14 @@ on their own. Missing sizes follow the workspace independently.
 VibeMol 0.12 reads the colours and ignores `sceneStyle`. Saving there
 drops the per-scene styles and sizes. The session version is unchanged.
 
+From 0.16.0 the `settings` of `sceneStyle` can also hold the surfaces' part of
+the look. `surfaceMaterial` in `appearance.rendering` and `surface.opacity`
+belong to the style. `surface.colorScheme`, `surface.posColor` and
+`surface.negColor` belong to the colour scheme, and are present together or not
+at all. Without them, the scene's surfaces follow the workspace look. Versions
+0.13 to 0.15 ignore these fields and draw all surfaces in the workspace look.
+Saving there drops them.
+
 ## Session versions
 
 The file is JSON with `kind: "vibemol.session"`. Sessions without Results sources

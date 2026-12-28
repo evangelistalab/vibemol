@@ -219,13 +219,14 @@
 
   /**
    * A thin coloured sheet: soft even light, a highlight with a darker ring, and
-   * more cover where the sheet is seen at an angle. All of it in display colours.
+   * more cover where the sheet is seen at an angle. All of it in display colours, so
+   * the exposure and tone mapping of the view do not apply.
    * options.lobe marks an orbital surface; the molecule has half its gloss.
    * options.glassScene holds the uniforms that every Glass material shares: the
    * scene centre with its fade length, and the colour far away.
    */
   function createGlassMaterial(THREE, d, color, options) {
-    const mat = new THREE.MeshPhongMaterial({ color, vertexColors: !!options.vertexColors });
+    const mat = new THREE.MeshPhongMaterial({ color, vertexColors: !!options.vertexColors, toneMapped: false });
     const uniforms = { vmGlass: { value: new THREE.Vector4(d.softness, d.strength, d.gloss * (options.lobe ? 1 : 0.5), d.ring) },
       vmGlassDepthFade: { value: d.depthFade },
       vmGlassCentre: { value: new THREE.Vector4() }, vmGlassFar: { value: new THREE.Color(0xffffff) }, ...options.glassScene };

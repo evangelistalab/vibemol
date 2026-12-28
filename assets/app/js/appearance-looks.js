@@ -268,11 +268,14 @@
   // Scene settings are sparse. The scheme is a reference, so replacing it
   // never loses a separately pinned swatch, even one matching the scheme.
   const styleParts = ['geometry', 'material', 'effects'];
+  // From 0.16 a scene's style also has a surface finish and opacity, and its colour scheme has
+  // surface colours. A scene without them, from an older session, leaves its surfaces to the workspace.
+  const surfacePart = 'surfaceMaterial';
   const sizeKeys = { atomScale: 'molecule.atomRadiusScale', bondScale: 'molecule.bondRadiusScale' };
   const renderingKey = 'appearance.rendering';
   const styleKey = 'molecule.style';
   const sceneColorKeys = ['global.elementColors', 'global.elementColorOverrides', renderingKey];
-  const sceneStyleKeys = [styleKey, ...Object.values(sizeKeys), renderingKey];
+  const sceneStyleKeys = [styleKey, ...Object.values(sizeKeys), renderingKey, ...surfaceGroups.opacity];
   const dictionary = value => value && typeof value === 'object' && !Array.isArray(value);
   const only = (value, keys) => dictionary(value) && Object.keys(value).every(key => keys.includes(key));
   const subset = (value, keys) => Object.fromEntries(keys.filter(key => Object.hasOwn(value, key)).map(key => [key, value[key]]));
@@ -281,7 +284,7 @@
     const selected = subset(source, sceneStyleKeys);
     if (Object.hasOwn(selected, renderingKey)) {
       if (!dictionary(selected[renderingKey])) throw new Error('Invalid scene rendering.');
-      selected[renderingKey] = subset(selected[renderingKey], styleParts);
+      selected[renderingKey] = subset(selected[renderingKey], [...styleParts, surfacePart]);
       if (!Object.keys(selected[renderingKey]).length) delete selected[renderingKey];
     }
     return selected;
@@ -296,7 +299,7 @@
     }
     if (style === undefined) return colors;
     if (!dictionary(style) || !dictionary(style.settings)) throw new Error('Invalid scene style.');
-    const patch = styleSettings(style.settings);
+    const patch = { ...styleSettings(style.settings), ...subset(style.settings, surfaceGroups.colors) };
     const joined = { ...colors, settings: { ...colors?.settings, ...patch } };
     if (Object.hasOwn(style, 'styleRef')) joined.styleRef = style.styleRef;
     if (patch[renderingKey]) joined.settings[renderingKey] = { ...colors?.settings[renderingKey], ...patch[renderingKey] };
@@ -307,9 +310,9 @@
     if (stored) value = storedSceneLook(value, sceneStyle);
     if (!only(value, ['colorsRef', 'styleRef', 'settings'])
       || ('colorsRef' in value && !builtins.some(look => look.id === value.colorsRef))
-      || !only(value.settings, [...sceneColorKeys, ...sceneStyleKeys])) throw new Error('Invalid scene look.');
+      || !only(value.settings, [...sceneColorKeys, ...sceneStyleKeys, ...surfaceGroups.colors])) throw new Error('Invalid scene look.');
     const patch = value.settings, rendering = patch[renderingKey], ref = value.styleRef;
-    if (rendering !== undefined && (!only(rendering, ['coloring', ...styleParts])
+    if (rendering !== undefined && (!only(rendering, ['coloring', ...styleParts, surfacePart])
       || ('coloring' in rendering && !only(rendering.coloring, ['palette', 'elementBonds', 'bondColor'])))) {
       throw new Error('Invalid scene coloring.');
     }
@@ -322,6 +325,9 @@
     if ((styleKey in patch) !== !!ref || styleParts.some(key => Object.hasOwn(rendering || {}, key) !== !!ref)) {
       throw new Error('Invalid scene style copy.');
     }
+    const surfaceColorCount = surfaceGroups.colors.filter(key => key in patch).length;
+    if ((!ref && (surfacePart in (rendering || {}) || 'surface.opacity' in patch))
+      || surfaceColorCount && (surfaceColorCount < 3 || !('colorsRef' in value))) throw new Error('Invalid scene surface style.');
     // Validate the sparse patch against the same bounds as a workspace Look.
     settings(rendering === undefined ? patch : { ...patch, [renderingKey]: {
       ...defaults[renderingKey], ...rendering,
@@ -355,7 +361,8 @@
       if (style === null) {
         delete next.styleRef;
         delete patch[styleKey];
-        for (const key of styleParts) delete patch[renderingKey]?.[key];
+        delete patch['surface.opacity'];
+        for (const key of [...styleParts, surfacePart]) delete patch[renderingKey]?.[key];
       } else {
         const builtin = builtins.find(item => item.id === style);
         const source = builtin || library.find(item => item.id === style);
@@ -371,8 +378,14 @@
       else if (change[name] !== undefined) patch[key] = change[name];
     }
     if (colors !== undefined) {
-      if (colors === null) delete next.colorsRef;
-      else next.colorsRef = colors;
+      if (colors === null) {
+        delete next.colorsRef;
+        for (const key of surfaceGroups.colors) delete patch[key];
+      } else {
+        next.colorsRef = colors;
+        const scheme = builtins.find(look => look.id === colors);
+        if (scheme) Object.assign(patch, subset(scheme.settings, surfaceGroups.colors));
+      }
       delete patch['global.elementColors'];
       delete patch[renderingKey]?.coloring;
     }

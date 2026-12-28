@@ -4358,8 +4358,8 @@
     },
     "getBondMaterial": {
       "before": "b5e31798a3e7fb5302be8820088544d6e26354b63b111fd991268ca251d95012",
-      "after": "d6e39607d3f971711f7a311df7551ada02387a4b5455875488d6fb565d4b7527",
-      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0). Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0). Draw Glass, give each orbital its own colours, and smooth exports of transparent surfaces.",
+      "after": "5c4fa42a20ed9674f6aa516de42d3801cd38e0dff917bb8ab040ce94ac078eda",
+      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0). Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0). Draw Glass, give each orbital its own colours, and smooth exports of transparent surfaces. Let surfaces follow the look of their scene, and keep the background and Glass out of tone mapping.",
       "units": []
     },
     "getAromaticRingMaterial": {
@@ -4400,8 +4400,8 @@
     },
     "getMoleculeDisplay": {
       "before": "ad7a1730f44ccdd74b54f96b26dfb235287e945e83870b20ac6b6cc5b999da11",
-      "after": "2daae34ca1864c2fc9cb1f87e87b59b8ec738ae4cc78df8e21641d8dc3744325",
-      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0). Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0). Copy a chosen Structure style, resolve independent size overrides and report library provenance without changing workspace settings (0.13.0).",
+      "after": "1f3d68e3f017cf0573affd0af3ee6d750852c8953a79a3ede89efc5ea5a2db70",
+      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0). Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0). Copy a chosen Structure style, resolve independent size overrides and report library provenance without changing workspace settings (0.13.0). Let surfaces follow the look of their scene, and keep the background and Glass out of tone mapping.",
       "units": []
     },
     "getPropertyObjects": {
@@ -4412,8 +4412,8 @@
     },
     "editMoleculeDisplay": {
       "before": "a163dccdac22e1d8177023e03d6cb43a35ec142eaa306555398cb3a4a89b6dc4",
-      "after": "92e58f50e34881675f8e1d0bfb817957c1ff68a132509efd655cc14eeea53e40",
-      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0).",
+      "after": "6716d6198a0332b36a856b0bad2c00cd152b245a83c21086b2d171de9037b708",
+      "reason": "Resolve Structure colors for each scene, including previews and motion, and expose the three authorized scene operations (0.12.0). Let surfaces follow the look of their scene, and keep the background and Glass out of tone mapping.",
       "units": []
     },
     "toggleCubeLayerSelection": {
@@ -4605,8 +4605,8 @@
     },
     "createAtomMaterial": {
       "before": "fe60c3d78f9d5df16c3cf31cc4359f394894453623670f729f03e741e7bc1ff2",
-      "after": "d853bbb0689c0f0e32a4088a9fdde420a58b10bbf78d04886c19e7b2388d0c46",
-      "reason": "Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0). Draw Glass, give each orbital its own colours, and smooth exports of transparent surfaces.",
+      "after": "a9d9bd49417a63c61c4e8962fa279e2d80d87a25bc28d71d4db38aa6105120fe",
+      "reason": "Resolve geometry, sizes and materials at each Structure drawing, motion or preview boundary and retire empty placeholders (0.13.0). Draw Glass, give each orbital its own colours, and smooth exports of transparent surfaces. Let surfaces follow the look of their scene, and keep the background and Glass out of tone mapping.",
       "units": []
     },
     "createGhostAtomPreviewMaterial": {
@@ -5434,8 +5434,8 @@
     },
     "activateFigureTarget": {
       "before": "c0cf8004427f236a7c4e290eb1f34ffc870f423911ef60b9ca4e53e53d907179",
-      "after": "d526b23c24a8f9a925ae1b94db0a2dfa71792cb27bbf9c3296f03ea6a53a506f",
-      "reason": "Choose and read the percentage of the electrons that a surface encloses, and count electrons for densities (0.14.0). Draw Glass, give each orbital its own colours, and smooth exports of transparent surfaces.",
+      "after": "425592c2d43bd0cf77fe17672dbf2bf42145ff90b767600ed5d615ca50c4ed1e",
+      "reason": "Choose and read the percentage of the electrons that a surface encloses, and count electrons for densities (0.14.0). Draw Glass, give each orbital its own colours, and smooth exports of transparent surfaces. Let surfaces follow the look of their scene, and keep the background and Glass out of tone mapping.",
       "units": []
     },
     "applySessionState": {
@@ -5760,8 +5760,8 @@
     },
     "applyWboitMeshPassPatch": {
       "before": "0a34680eda2a9fe55dbba372a5e741e1c192364fcaa542539d8d8c2c08d4c485",
-      "after": "a3182aeea7b988641bff48229bacb82b3c5882bc5f1d07aa8fcbc5f221366846",
-      "reason": "Draw transparent surfaces in true front-to-back order by depth peeling. Draw Glass, give each orbital its own colours, and smooth exports of transparent surfaces.",
+      "after": "61541e533497bc0ce5143b4eb5a36b515f071a9fdf5784e5527f1ce9a6b69aac",
+      "reason": "Draw transparent surfaces in true front-to-back order by depth peeling. Draw Glass, give each orbital its own colours, and smooth exports of transparent surfaces. Let surfaces follow the look of their scene, and keep the background and Glass out of tone mapping.",
       "units": []
     },
     "renderTransparentWboitPass": {
@@ -5868,20 +5868,20 @@
     },
     "ensureSceneRenderTargets": {
       "before": "fa20e46ace2253821c45105c1b9d1c5a5330a144d2997bfdd1ef62d16c5a5817",
-      "after": "95d97b3736d2e84fc4c05389e22637f4adb44d45e6f31185f6c6d7abca69800a",
-      "reason": "Draw Glass, give each orbital its own colours, and smooth exports of transparent surfaces. Map tones in figures as on screen, and keep the chosen background in every final pass.",
+      "after": "6a0f4cf303a3e789170f9a998999f6de0f5310ec12ccf23d1dca07e254ecd4d8",
+      "reason": "Draw Glass, give each orbital its own colours, and smooth exports of transparent surfaces. Map tones in figures as on screen, and keep the chosen background in every final pass. Let surfaces follow the look of their scene, and keep the background and Glass out of tone mapping.",
       "units": []
     },
     "renderSceneFrame": {
       "before": "63f9fff46c4d015a8aad07bb825f0761051d28453759d157f7562769fdfc7261",
-      "after": "b784f2e589d7f6d495fbe257b489deaaa271eaba0ee8e15d4ed83d4cc31a52f5",
-      "reason": "Draw Glass, give each orbital its own colours, and smooth exports of transparent surfaces. Map tones in figures as on screen, and keep the chosen background in every final pass.",
+      "after": "765d59266b05fa3fc3102f5185e7554246a349fda9375b579073047372e53421",
+      "reason": "Draw Glass, give each orbital its own colours, and smooth exports of transparent surfaces. Map tones in figures as on screen, and keep the chosen background in every final pass. Let surfaces follow the look of their scene, and keep the background and Glass out of tone mapping.",
       "units": []
     },
     "createSurfaceMaterial": {
       "before": "02748fdb69117984852b001ee8e76d229ba4cc4aeaa32cf13870d7cf52766de5",
-      "after": "3e116919172231b62b2f6b6bc1041b0b4b469ed773c7f3ce134f321f6cb3455c",
-      "reason": "Draw Glass, give each orbital its own colours, and smooth exports of transparent surfaces.",
+      "after": "178a23ead2821d37f37089920c85a40c13c082d599c054d12ec073551be511d5",
+      "reason": "Draw Glass, give each orbital its own colours, and smooth exports of transparent surfaces. Let surfaces follow the look of their scene, and keep the background and Glass out of tone mapping.",
       "units": []
     },
     "createIsoMaterial": {
@@ -5898,8 +5898,8 @@
     },
     "applySurfaceControlsToActiveCubeLayerFromUi": {
       "before": "5f285f505d500de5b180c625de430ea0afb108bcfaf841e0de4130baff9b22c5",
-      "after": "d6fa7d4963385e1b9a9d3e03d90d45c72c9cb11e20d54fa281efd20489fbf20e",
-      "reason": "Draw Glass, give each orbital its own colours, and smooth exports of transparent surfaces.",
+      "after": "9ba3355cb58211b3cc7acea1d5558478aed42af40a7d845b64c9fb4b18655e89",
+      "reason": "Draw Glass, give each orbital its own colours, and smooth exports of transparent surfaces. Let surfaces follow the look of their scene, and keep the background and Glass out of tone mapping.",
       "units": []
     },
     "prepareAppearanceAutosaveRestore": {
@@ -5910,8 +5910,8 @@
     },
     "applyInheritedSurfaceSettings": {
       "before": "55adc9086c6662e3b6dc108c55660aa9ad47c26ec6c3bf6d84d5aecef52d44aa",
-      "after": "ec838f9053ea63059fd30284e9fda11cfea840263bd6e955539138b789ffef06",
-      "reason": "Draw Glass, give each orbital its own colours, and smooth exports of transparent surfaces.",
+      "after": "7b81f1116322b254fcb5b40f5c22822ecc84204ef28affd973661e0d5476982b",
+      "reason": "Draw Glass, give each orbital its own colours, and smooth exports of transparent surfaces. Let surfaces follow the look of their scene, and keep the background and Glass out of tone mapping.",
       "units": []
     },
     "normalizeSurfaceStylePatch": {
@@ -5922,8 +5922,8 @@
     },
     "renderFigurePixels": {
       "before": "6f9e6bccd22016df47de133bc365eb9763b3f8121d4e16c3c281a5cea3f195ba",
-      "after": "0f1f0c583484a6e1372251d47dd4239a66fa4ed9b3a61b1b4c2814cc4ed482e7",
-      "reason": "Draw Glass, give each orbital its own colours, and smooth exports of transparent surfaces. Map tones in figures as on screen, and keep the chosen background in every final pass.",
+      "after": "4f8c6cedd8baff6df98346c66337bb73168198faa4fb485929b2a64a4771c819",
+      "reason": "Draw Glass, give each orbital its own colours, and smooth exports of transparent surfaces. Map tones in figures as on screen, and keep the chosen background in every final pass. Let surfaces follow the look of their scene, and keep the background and Glass out of tone mapping.",
       "units": []
     },
     "updateGlassFade": {
@@ -5947,15 +5947,16 @@
     },
     "usesGlassSurfaces": {
       "before": null,
-      "after": "bc44308e079e93bf9b9fd882ff31d021c9c3d1161a24d56b444fcaab063a85f6",
-      "reason": "Draw Glass, give each orbital its own colours, and smooth exports of transparent surfaces.",
+      "after": "1c37dd3965e5bbb861da04308dbe5a7cb2ce189b68e15153b39e1c4dbc65446b",
+      "reason": "Draw Glass, give each orbital its own colours, and smooth exports of transparent surfaces. Let surfaces follow the look of their scene, and keep the background and Glass out of tone mapping.",
       "units": [
         {
           "file": "app.js",
           "name": "usesGlassSurfaces",
-          "count": 1,
+          "count": 2,
           "inputs": [
-            "getSurfaceMaterialDescriptor"
+            "contentGroup",
+            "glassFade"
           ]
         }
       ]
@@ -6037,18 +6038,17 @@
     },
     "getUntonedBackground": {
       "before": null,
-      "after": "8fae4a8980c5d00058cb2b8189d2821eae5f99130980a2dea433adbea4b9f1dc",
-      "reason": "Map tones in figures as on screen, and keep the chosen background in every final pass.",
+      "after": "bbc11523ce877955f0229d1cb1cf95853d811df0d18d77bc8e7bc14de0d6c6c8",
+      "reason": "Map tones in figures as on screen, and keep the chosen background in every final pass. Let surfaces follow the look of their scene, and keep the background and Glass out of tone mapping.",
       "units": [
         {
           "file": "app.js",
           "name": "getUntonedBackground",
-          "count": 4,
+          "count": 3,
           "inputs": [
             "THREE",
             "renderer",
-            "scene",
-            "usesGlassSurfaces"
+            "scene"
           ]
         }
       ]
@@ -6101,6 +6101,114 @@
       "before": null,
       "after": "dfa36ef62d1fecde08447718de3fb2cd43a80e0c1498041a07554a8e4396bf2c",
       "reason": "Map tones in figures as on screen, and keep the chosen background in every final pass.",
+      "units": []
+    },
+    "getSurfaceMaterialDescriptor": {
+      "before": "ac98a9091967d420e34f723e8721a8162339de7b53950e766bb87d45aa3f8a6b",
+      "after": "8309548b5cb26687cee0399e12b45c3e8e76187bd75efa5cfe863b47a776f9e6",
+      "reason": "Let surfaces follow the look of their scene, and keep the background and Glass out of tone mapping.",
+      "units": []
+    },
+    "createCloudPointWboitMaterial": {
+      "before": "7e1da458a7562a79fe4dbb8a5da544a3490841888ee33a4f55edad675da1d3cd",
+      "after": "f3b38f6bc53a188e822fb684a628ac2ffece4c83a64f0ca5f2b9701eff087db2",
+      "reason": "Let surfaces follow the look of their scene, and keep the background and Glass out of tone mapping.",
+      "units": []
+    },
+    "getSurfaceStyleDefaults": {
+      "before": "46bbaef480d24a238e262b8eeb0f63fc78f4178dae058ac4ad30db2fdedacd96",
+      "after": "d28ddcd1191b7dad40e0078e4368c87043f3377f7b5c604de5f0af5f4240449d",
+      "reason": "Let surfaces follow the look of their scene, and keep the background and Glass out of tone mapping.",
+      "units": []
+    },
+    "getSurfaceStyleOverrides": {
+      "before": "dc8946d5cb9c3b269a79e55968ca3400b76bb52e7090d5aa2f276a1b335008f9",
+      "after": "6db0273c2c55d93bd51dbc0e352352c6139894c6285c17bcacb1eca6f3670802",
+      "reason": "Let surfaces follow the look of their scene, and keep the background and Glass out of tone mapping.",
+      "units": []
+    },
+    "applyLookSettings": {
+      "before": "2cc44ad0c41f9a4a37a59770f4bb033559cf5b2d91e91cc73c83e51f5680b9a6",
+      "after": "ab55f0480fc9052eaf150aace66d6b3022ad31f86ec5372f695fdb3821da91dc",
+      "reason": "Let surfaces follow the look of their scene, and keep the background and Glass out of tone mapping.",
+      "units": []
+    },
+    "statement:sceneGraphController": {
+      "before": "6d77d6dcddd864ada35139126db6bb4735ca32598f3d7892cd550a3a970be86f",
+      "after": "69ae49215fa086f99fa879a485f82928edd3958914e5520093b2e383ce2cddcd",
+      "reason": "Let surfaces follow the look of their scene, and keep the background and Glass out of tone mapping.",
+      "units": []
+    },
+    "createLookMaterial": {
+      "before": null,
+      "after": "04e0ad48f0c49e42ec1d111c132db1f08b1bb984a0d613ee5e88453218952e2c",
+      "reason": "Let surfaces follow the look of their scene, and keep the background and Glass out of tone mapping.",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "createLookMaterial",
+          "count": 5,
+          "inputs": [
+            "THREE",
+            "appearanceModel",
+            "getToonGradientTexture",
+            "glassFade",
+            "glassScene"
+          ]
+        }
+      ]
+    },
+    "getSceneSettings": {
+      "before": null,
+      "after": "86854dd5bc151b29d1150b8ec5ee12c4b0d6b44356a1484881f5ae3a87e6e4a4",
+      "reason": "Let surfaces follow the look of their scene, and keep the background and Glass out of tone mapping.",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "getSceneSettings",
+          "count": 1,
+          "inputs": [
+            "sceneGraphController"
+          ]
+        }
+      ]
+    },
+    "getSceneSurfaceStyle": {
+      "before": null,
+      "after": "9fa0955dca8d5858634d145ebe20405a6b458544d5d48c3d51a5387604ed686c",
+      "reason": "Let surfaces follow the look of their scene, and keep the background and Glass out of tone mapping.",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "getSceneSurfaceStyle",
+          "count": 2,
+          "inputs": [
+            "getSceneSettings",
+            "lookModule"
+          ]
+        }
+      ]
+    },
+    "inheritSceneSurfaces": {
+      "before": null,
+      "after": "ec762961a01b61318508da4721a4c523af9b5d66d716e2f616c7ff7ec4b55134",
+      "reason": "Let surfaces follow the look of their scene, and keep the background and Glass out of tone mapping.",
+      "units": [
+        {
+          "file": "app.js",
+          "name": "inheritSceneSurfaces",
+          "count": 2,
+          "inputs": [
+            "applyInheritedSurfaceSettings",
+            "getSceneSurfaceStyle"
+          ]
+        }
+      ]
+    },
+    "statement:mapTonesFragment": {
+      "before": null,
+      "after": "4a0178ecdba05b212e2f61954b4da94eda2e311889384ff2c088041869ed39e5",
+      "reason": "Let surfaces follow the look of their scene, and keep the background and Glass out of tone mapping.",
       "units": []
     }
   },
@@ -6589,7 +6697,7 @@
   "singleHistoryChanges": {
     "app.js": {
       "before": "949b9a347a3ddb1c6754337f1f5c7ea95b74f4bd7035dbfba0c17e339359c268",
-      "after": "01d60bfaa69f463db6772ac8158c38f2942d197d81c6fe0517fb0db0cfb2fb5c",
+      "after": "3291976cf6b7dc816194fd0ca3929e0231dec55c7eeb3e739f1c70f19eddc407",
       "functions": {
         "runAppearanceEdit": {
           "before": "b1bb311b3fe80686d50457e63737d33876c51cab3142208091799eb000faa020",

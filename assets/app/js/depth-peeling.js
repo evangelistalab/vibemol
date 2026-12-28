@@ -80,6 +80,7 @@
         type: THREE.HalfFloatType, format: THREE.RGBAFormat,
         minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter,
       });
+      target.texture.colorSpace = THREE.LinearSRGBColorSpace;
       // Floats keep the exact depth, so a surface never peels itself twice.
       target.depthTexture = new THREE.DepthTexture(width, height, THREE.FloatType);
       target.depthTexture.minFilter = target.depthTexture.magFilter = THREE.NearestFilter;
@@ -118,6 +119,7 @@
      */
     function render({ target, accumulator, displayColors, liveView, bind, bindArea, drawSurfaces }) {
       ensureLayers(target);
+      for (const layer of layers) layer.isXRRenderTarget = !!target.isXRRenderTarget;
       layerUniforms.tPeelOpaque.value = target.depthTexture;
       bind(accumulator, true);
       const view = liveView ? readLiveView(liveView) : null;

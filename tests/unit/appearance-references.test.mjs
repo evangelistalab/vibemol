@@ -132,7 +132,7 @@ test('a Structure inherits workspace settings and resolves schemes before explic
   }
 });
 
-test('a scene copies only the molecular style and inherits each size independently', () => {
+test('a scene copies the whole style and inherits each size independently', () => {
   const { L, refs, look } = setup();
   const workspace = copy(look('basic').settings);
   const rendering = 'appearance.rendering', atom = 'molecule.atomRadiusScale', bond = 'molecule.bondRadiusScale';
@@ -147,12 +147,13 @@ test('a scene copies only the molecular style and inherits each size independent
     assert.equal(result[atom], 0.6);
     assert.equal(result[bond], source.settings[bond]);
     assert.equal(result['global.elementColorOverrides'][6], '#00ff00');
-    assert.deepEqual(Object.keys(layer.settings[rendering]).sort(), ['effects', 'geometry', 'material']);
-    for (const key of ['geometry', 'material', 'effects']) {
+    assert.deepEqual(Object.keys(layer.settings[rendering]).sort(), ['effects', 'geometry', 'material', 'surfaceMaterial']);
+    assert.equal(layer.settings['surface.opacity'], source.settings['surface.opacity']);
+    for (const key of ['geometry', 'material', 'effects', 'surfaceMaterial']) {
       assert.deepEqual(copy(result[rendering][key]), copy(source.settings[rendering][key]));
-      assert.notEqual(layer.settings[rendering][key], source.settings[rendering][key]);
+      if (source.settings[rendering][key]) assert.notEqual(layer.settings[rendering][key], source.settings[rendering][key]);
     }
-    for (const key of ['coloring', 'lighting', 'surfaceMaterial']) {
+    for (const key of ['coloring', 'lighting']) {
       assert.deepEqual(result[rendering][key], workspace[rendering][key]);
     }
     const inherited = refs.patchSceneLook(layer, { style: null, bondScale: null });
@@ -163,4 +164,37 @@ test('a scene copies only the molecular style and inherits each size independent
     assert.deepEqual(refs.resolveScene(workspace, palette)[rendering].coloring, look('toon').settings[rendering].coloring);
   }
   assert.throws(() => refs.patchSceneLook(undefined, { style: 'bad' }), /Unknown scene style/);
+});
+
+test('the surfaces of a scene follow its style and its colour scheme, each on its own', () => {
+  const { L, refs, look } = setup();
+  const pick = (source, keys) => Object.fromEntries(keys.map(key => [key, source[key]]));
+  const glass = look('glass').settings, colors = L.surfaceGroups.colors, surfaces = ({ settings }) => copy(pick(settings, [...colors, 'surface.opacity'].filter(key => key in settings)));
+  const style = refs.patchSceneLook(undefined, { style: 'glass' });
+  assert.deepEqual(surfaces(style), { 'surface.opacity': 0.6 });
+  const both = refs.patchSceneLook(style, { colors: 'glass' });
+  assert.deepEqual(surfaces(both), copy(pick(glass, [...colors, 'surface.opacity'])));
+  assert.deepEqual(surfaces(refs.patchSceneLook(both, { style: null })), copy(pick(glass, colors)));
+  assert.deepEqual(surfaces(refs.patchSceneLook(both, { colors: null })), { 'surface.opacity': 0.6 });
+  assert.deepEqual(surfaces(refs.patchSceneLook(both, { style: null, colors: null })), {});
+  assert.deepEqual(surfaces(refs.patchSceneLook(undefined, { atomScale: 0.8, elementColors: [{ Z: 6, color: '#00ff00' }] })), {});
+
+  // A style copied before 0.16 has no surface part, and stays valid.
+  const old = copy(both);
+  for (const key of [...colors, 'surface.opacity']) delete old.settings[key];
+  delete old.settings['appearance.rendering'].surfaceMaterial;
+  assert.deepEqual(surfaces(refs.validateSceneLook(old)), {});
+
+  for (const change of [
+    s => { delete s.settings['surface.posColor']; },
+    s => { delete s.colorsRef; },
+    s => { s.settings['surface.posColor'] = 'red'; },
+    s => { s.settings['surface.opacity'] = 0; },
+    s => { s.settings['appearance.rendering'].surfaceMaterial = { model: 'unknown' }; },
+  ]) {
+    const bad = copy(both);
+    change(bad);
+    assert.throws(() => refs.validateSceneLook(bad));
+  }
+  assert.throws(() => refs.validateSceneLook({ settings: { 'surface.opacity': 0.5 } }), /Invalid scene surface style/);
 });

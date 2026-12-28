@@ -94,8 +94,9 @@
     if (!out.sceneLook) return;
     const { styleRef, settings } = out.sceneLook;
     const rendering = settings['appearance.rendering'];
-    const style = pick(settings, ['molecule.style', 'molecule.atomRadiusScale', 'molecule.bondRadiusScale']);
-    if (styleRef) style['appearance.rendering'] = pick(rendering, ['geometry', 'material', 'effects']);
+    const style = pick(settings, ['molecule.style', 'molecule.atomRadiusScale', 'molecule.bondRadiusScale', 'surface.opacity',
+      'surface.colorScheme', 'surface.posColor', 'surface.negColor']);
+    if (styleRef) style['appearance.rendering'] = pick(rendering, ['geometry', 'material', 'effects', 'surfaceMaterial']);
     if (Object.keys(style).length) {
       out.sceneStyle = styleRef ? { styleRef, settings: style } : { settings: style };
       const colors = { ...settings };
